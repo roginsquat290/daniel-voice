@@ -45,6 +45,11 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <!-- Modèles ML Kit téléchargés à l'installation par les services Google -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="face,ocr" />
+
         <!-- Accélération GPU de l'IA locale -->
         <uses-native-library android:name="libOpenCL.so" android:required="false" />
         <uses-native-library android:name="libOpenCL-car.so" android:required="false" />
@@ -64,6 +69,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".FaceActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
 
         <service
             android:name=".VoiceService"

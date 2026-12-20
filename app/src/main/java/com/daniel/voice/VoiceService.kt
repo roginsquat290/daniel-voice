@@ -39,6 +39,10 @@ class VoiceService : Service(), CommandProcessor.Listener {
 
         val isRunning: Boolean get() = instance != null
 
+        /** L'utilisateur regarde le visage de Daniel : il écoute sans qu'on dise son nom. */
+        @Volatile
+        var gazeActive = false
+
         /** Dernières phrases entendues, affichées dans l'appli. */
         val history = ArrayDeque<String>()
 
@@ -274,7 +278,9 @@ class VoiceService : Service(), CommandProcessor.Listener {
     private val listener = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) {}
         override fun onBeginningOfSpeech() {}
-        override fun onRmsChanged(rmsdB: Float) {}
+        override fun onRmsChanged(rmsdB: Float) {
+            Bubble.mirror?.onLevel(((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
+        }
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() {}
         override fun onEvent(eventType: Int, params: Bundle?) {}
@@ -355,6 +361,9 @@ class VoiceService : Service(), CommandProcessor.Listener {
         val best = hypotheses.first()
         val n = TextUtil.norm(best)
 
+        if (isCancel(n) && FaceActivity.stopScanIfRunning()) {
+            say("J'arrête."); return
+        }
         // « stop » arrête immédiatement l'IA ou la parole, même sans mot d'activation
         if ((processor.agentRunning || speaker.speaking) && (isCancel(n) || containsWakeWord(best)?.let { isCancel(TextUtil.norm(it)) } == true)) {
             processor.cancelAgent(); speaker.stop(); say("Annulé.")
@@ -396,7 +405,10 @@ class VoiceService : Service(), CommandProcessor.Listener {
         if ((processor.agentRunning || speaker.speaking) && isCancel(n)) {
             processor.cancelAgent(); speaker.stop(); say("Annulé."); return
         }
-        val rest = containsWakeWord(text) ?: return
+        if (isCancel(n) && FaceActivity.stopScanIfRunning()) {
+            say("J'arrête."); return
+        }
+        val rest = containsWakeWord(text) ?: if (gazeActive && n.split(' ').size >= 2) text else return
         if (rest.isEmpty() || (processor.agentRunning && isCancel(TextUtil.norm(rest)))) {
             if (processor.agentRunning && rest.isNotEmpty()) {
                 processor.cancelAgent(); say("Annulé."); return
@@ -503,6 +515,10 @@ class VoiceService : Service(), CommandProcessor.Listener {
             bubble.message(text, (2500 + text.length * 60L).coerceAtMost(12_000))
             speakThen(text)
         }
+    }
+
+    fun setBubbleVisible(v: Boolean) {
+        main.post { bubble.setHidden(!v) }
     }
 
     override fun needAccessibility() {

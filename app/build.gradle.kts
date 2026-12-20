@@ -11,8 +11,8 @@ android {
         applicationId = "com.daniel.voice"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
         ndk {
             // 64 bits (IA locale) + 32 bits (anciens téléphones, sans IA locale)
             abiFilters += setOf("arm64-v8a", "armeabi-v7a")
@@ -71,6 +71,14 @@ dependencies {
     // Détection du mot « Daniel » hors ligne, sans les bips de la reconnaissance Google
     implementation("com.alphacephei:vosk-android:0.3.75")
     implementation("net.java.dev.jna:jna:5.18.1@aar")
+    // Visage : caméras (CameraX) + détection de visage et lecture de texte sur l'appareil (ML Kit)
+    implementation("androidx.activity:activity-ktx:1.13.1")
+    implementation("androidx.camera:camera-camera2:1.7.0")
+    implementation("androidx.camera:camera-lifecycle:1.7.0")
+    implementation("androidx.camera:camera-view:1.7.0")
+    // Versions « légères » : les modèles sont fournis par les services Google du téléphone (APK plus petit)
+    implementation("com.google.android.gms:play-services-mlkit-face-detection:17.1.0")
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.2")
 }
 
 dependencies {

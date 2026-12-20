@@ -27,6 +27,26 @@ class Bubble(private val appContext: Context, private val onTap: () -> Unit, pri
 
     enum class State { WAITING, LISTENING, THINKING, SPEAKING, PAUSED }
 
+    /** Écran qui reflète l'état de Daniel (le visage). */
+    interface Mirror {
+        fun onState(s: State)
+        fun onMessage(text: String)
+        fun onLevel(level: Float)
+    }
+
+    companion object {
+        @Volatile
+        var mirror: Mirror? = null
+    }
+
+    private var hidden = false
+
+    /** Cache la bulle quand le visage est à l'écran. */
+    fun setHidden(h: Boolean) {
+        hidden = h
+        main.post { root?.visibility = if (h) View.GONE else View.VISIBLE }
+    }
+
     private val main = Handler(Looper.getMainLooper())
     private var root: LinearLayout? = null
     private var icon: ImageView? = null
@@ -169,12 +189,14 @@ class Bubble(private val appContext: Context, private val onTap: () -> Unit, pri
     }
 
     fun setState(s: State) {
+        mirror?.onState(s)
         main.post {
             (icon?.background as? GradientDrawable)?.setColor(colorFor(s))
         }
     }
 
     fun message(text: String, durationMs: Long = 4000) {
+        mirror?.onMessage(text)
         main.post {
             val tv = label ?: return@post
             tv.text = text

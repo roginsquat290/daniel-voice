@@ -185,6 +185,7 @@ class MainActivity : Activity() {
 
         buildUpdateCard()
         buildGuide()
+        button("😊 Voir le visage de Daniel") { startActivity(Intent(this, FaceActivity::class.java)) }
 
         // ---- marche / arrêt
         val startBtn = button("") {
