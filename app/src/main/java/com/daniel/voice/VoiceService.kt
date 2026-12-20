@@ -108,6 +108,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                prefs.wasRunning = false
                 shutdown(); return START_NOT_STICKY
             }
             ACTION_LISTEN_NOW -> {
@@ -125,6 +126,8 @@ class VoiceService : Service(), CommandProcessor.Listener {
             }
             else -> {
                 goForeground()
+                prefs.wasRunning = true
+                if (!Permissions.allGood(this)) Permissions.notifyMissing(this)
                 if (prefs.showBubble) bubble.show()
                 if (!listening && !paused) startListening()
             }
@@ -502,11 +505,33 @@ class VoiceService : Service(), CommandProcessor.Listener {
         }
     }
 
+    override fun needAccessibility() {
+        main.post {
+            Permissions.notifyMissing(this)
+            val stopped = Permissions.accessibilityState(this) == Permissions.AccState.ON_BUT_STOPPED
+            say(
+                if (stopped) "Le contrôle de l'écran est en veille. J'ouvre le réglage : désactive puis réactive Daniel."
+                else "Il faut d'abord activer le contrôle de l'écran. J'ouvre le réglage : active Daniel, puis reviens."
+            )
+            // Ouvre l'écran d'explication de Daniel (autorisé : service au premier plan + notification)
+            main.postDelayed({
+                val i = Intent(this, MainActivity::class.java)
+                    .setAction(Permissions.ACTION_FIX)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                try {
+                    startActivity(i)
+                } catch (_: Exception) {
+                }
+            }, 2500)
+        }
+    }
+
     override fun status(text: String) {
         main.post { bubble.message(text, 3000) }
     }
 
     override fun stopListening() {
+        prefs.wasRunning = false
         main.postDelayed({ shutdown() }, 2500)
     }
 

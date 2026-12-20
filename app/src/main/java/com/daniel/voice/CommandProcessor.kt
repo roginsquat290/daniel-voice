@@ -22,6 +22,8 @@ class CommandProcessor(
         fun status(text: String)
         /** Demande l'arrêt de l'écoute. */
         fun stopListening()
+        /** Le contrôle de l'écran est désactivé : prévenir et proposer de le réactiver. */
+        fun needAccessibility()
         /** Prochain énoncé = suite de la commande en cours (ex. le texte d'un SMS). */
         fun expectFollowUp(prompt: String, handler: (String) -> Unit)
     }
@@ -53,7 +55,7 @@ class CommandProcessor(
 
     private fun needAcc(): ControlService? {
         val a = acc
-        if (a == null) listener.say("Active d'abord le service d'accessibilité Daniel dans les réglages.")
+        if (a == null) listener.needAccessibility()
         return a
     }
 
@@ -393,7 +395,7 @@ class CommandProcessor(
         // 1) Mode IA : il voit l'écran et enchaîne les actions tout seul.
         if (aiReady()) {
             if (acc == null) {
-                listener.say("Le mode IA a besoin du service d'accessibilité. Active-le dans les réglages."); return
+                listener.needAccessibility(); return
             }
             listener.status("🤖 $raw")
             agent.run(raw, object : AiAgent.Callback {

@@ -64,13 +64,14 @@ class ControlService : AccessibilityService() {
         super.onServiceConnected()
         instance = this
         val prefs = Prefs(this)
+        if (Permissions.allGood(this)) Permissions.cancelNotification(this)
         if (VoiceService.isRunning) {
             // Réaffiche la bulle via l'accessibilité (plus besoin de l'autorisation de superposition)
             try {
                 VoiceService.start(this, VoiceService.ACTION_REFRESH)
             } catch (_: Exception) {
             }
-        } else if (prefs.startOnBoot) {
+        } else if (prefs.startOnBoot || prefs.wasRunning) {
             // Démarrage automatique (après un redémarrage du téléphone par exemple)
             try {
                 VoiceService.start(this)

@@ -72,6 +72,15 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("prefer_gemini", false)
         set(v) = sp.edit().putBoolean("prefer_gemini", v).apply()
 
+    var lastVersionCode: Int
+        get() = sp.getInt("last_version", 0)
+        set(v) = sp.edit().putInt("last_version", v).apply()
+
+    /** Daniel écoutait (pour le relancer tout seul après une mise à jour). */
+    var wasRunning: Boolean
+        get() = sp.getBoolean("was_running", false)
+        set(v) = sp.edit().putBoolean("was_running", v).apply()
+
     var onboardingDone: Boolean
         get() = sp.getBoolean("onboarding_done", false)
         set(v) = sp.edit().putBoolean("onboarding_done", v).apply()
