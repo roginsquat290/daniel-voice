@@ -122,7 +122,9 @@ class VoiceService : Service(), CommandProcessor.Listener {
                 shutdown(); return START_NOT_STICKY
             }
             ACTION_LISTEN_NOW -> {
-                goForeground(); listenNow()
+                goForeground()
+                if (!started) startup()   // « Démarrer Daniel » : démarre ET écoute tout de suite
+                listenNow()
             }
             ACTION_TOGGLE_PAUSE -> {
                 goForeground(); togglePause()
@@ -136,13 +138,20 @@ class VoiceService : Service(), CommandProcessor.Listener {
             }
             else -> {
                 goForeground()
-                prefs.wasRunning = true
-                if (!Permissions.allGood(this)) Permissions.notifyMissing(this)
-                if (prefs.showBubble) bubble.show()
+                startup()
                 if (!listening && !paused) startListening()
             }
         }
         return START_STICKY
+    }
+
+    private var started = false
+
+    private fun startup() {
+        started = true
+        prefs.wasRunning = true
+        if (!Permissions.allGood(this)) Permissions.notifyMissing(this)
+        if (prefs.showBubble) bubble.show()
     }
 
     private fun goForeground() {

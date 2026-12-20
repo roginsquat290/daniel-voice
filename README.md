@@ -10,11 +10,11 @@
 Dis « Daniel », puis ce que tu veux : il ouvre tes applis, appelle, écrit, touche l'écran à ta place,<br>
 lit ce qui est devant toi et, avec l'IA, enchaîne des tâches entières tout seul.
 
-![Version 1.4](https://img.shields.io/badge/version-1.4-5B5BF7)
+![Version 1.5](https://img.shields.io/badge/version-1.5-5B5BF7)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-22D3EE?logo=android&logoColor=white)
 ![Langue : français](https://img.shields.io/badge/langue-fran%C3%A7ais-0E1133)
 
-[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.4-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
+[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.5-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
 
 **[⬇️ Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#-installation) · [Ce que Daniel sait faire](#-ce-que-daniel-sait-faire) · [FAQ](#-faq--dépannage) · [Notes de version](CHANGELOG.md)
 

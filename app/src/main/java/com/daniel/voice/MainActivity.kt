@@ -64,6 +64,7 @@ class MainActivity : Activity() {
     }
 
     private var fixRequested = false
+    private var guideShowsStart = false
 
     override fun onResume() {
         super.onResume()
@@ -205,12 +206,14 @@ class MainActivity : Activity() {
                 if (!hasMic()) {
                     requestMic(); return@button
                 }
-                VoiceService.start(this)
+                VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW)
             }
             container.postDelayed({ refreshers.forEach { it() } }, 600)
         }
         refreshers.add {
             startBtn.text = if (VoiceService.isRunning) "⏹ Arrêter Daniel" else "▶️ Démarrer Daniel"
+            // Un seul bouton « Démarrer » à l'écran : si la carte du haut le propose déjà, on cache celui-ci
+            startBtn.visibility = if (!VoiceService.isRunning && guideShowsStart) View.GONE else View.VISIBLE
         }
 
         // ---- IA locale (toujours visible)
@@ -501,6 +504,7 @@ class MainActivity : Activity() {
 
         val refresh = refresh@{
             extra.visibility = View.GONE
+            guideShowsStart = false
             val missing = Permissions.missingRequired(this)
             if (missing.isNotEmpty()) {
                 // ---- autorisations indispensables
@@ -556,6 +560,7 @@ class MainActivity : Activity() {
                 return@refresh
             }
             c.visibility = View.VISIBLE
+            guideShowsStart = next == "start"
             skip.visibility = if (next == "start") View.GONE else View.VISIBLE
             skip.setOnClickListener { skipped = skipped + next; refreshers.forEach { it() } }
             when (next) {
@@ -583,7 +588,8 @@ class MainActivity : Activity() {
                     how.text = "Vous pouvez aussi toucher la bulle flottante pour parler."
                     main.text = "▶️ Démarrer Daniel"
                     main.setOnClickListener {
-                        VoiceService.start(this)
+                        // Démarre et écoute tout de suite : pas besoin de toucher la bulle ensuite
+                        VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW)
                         container.postDelayed({ refreshers.forEach { it() } }, 700)
                     }
                 }

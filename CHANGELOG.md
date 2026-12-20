@@ -5,6 +5,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 👉 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'écran principal).
 
+## [1.5] - 2026-12-20
+
+### Amélioré
+- « Démarrer Daniel » suffit : Daniel démarre et t'écoute tout de suite, plus besoin de toucher la bulle.
+- Un seul bouton « Démarrer Daniel » à l'écran.
+- Les notes de mise à jour s'affichent en entier, avec un bouton « Toutes les notes de version ».
+
 ## [1.4] — 2026-12-20
 
 Le visage futuriste, un regard qui te suit vraiment, et beaucoup plus de vitesse.
@@ -72,6 +79,7 @@ Première version.
 - Bulle flottante et tuile des réglages rapides.
 - IA locale et Gemini (facultatif) pour les demandes libres.
 
+[1.5]: https://github.com/roginsquat290/daniel-voice/commits/main
 [1.4]: https://github.com/roginsquat290/daniel-voice/commit/1697919
 [1.3]: https://github.com/roginsquat290/daniel-voice/commit/3fbd8c1
 [1.2]: https://github.com/roginsquat290/daniel-voice/commit/32df921
