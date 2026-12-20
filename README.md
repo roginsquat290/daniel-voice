@@ -48,7 +48,7 @@ Légende des besoins : 🖐️ contrôle de l'écran (accessibilité) · 🧠 IA
 
 ### 🎙️ Parler à Daniel
 
-| Façon | Comment |
+| Comment lui parler | Ce qu'il faut faire |
 |---|---|
 | Dire « Daniel » | Dis « Daniel », attends la petite vibration, puis ta demande. Ou tout d'une traite : « Daniel, retour ». L'écoute du mot « Daniel » se fait sans internet et sans bip. |
 | Toucher la bulle | La bulle flottante reste au bord de l'écran : touche-la pour parler, appui long pour ouvrir l'appli, glisse-la pour la déplacer. |
