@@ -146,6 +146,11 @@ class GuideActivity : Activity() {
             setTextColor(Color.WHITE); textSize = 21f; setTypeface(typeface, Typeface.BOLD)
         })
         texts.addView(TextView(this).apply {
+            text = getString(R.string.app_description)
+            setTextColor(Color.WHITE); textSize = 14f
+            setPadding(0, dp(6), 0, 0)
+        })
+        texts.addView(TextView(this).apply {
             text = "Touche un exemple pour l'essayer."
             setTextColor(0xFFEFF1FF.toInt()); textSize = 14f
             setPadding(0, dp(4), 0, 0)

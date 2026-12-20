@@ -5,16 +5,15 @@
   <img src="brand/daniel-logo.png" alt="Daniel" width="420">
 </picture>
 
-### Ton téléphone Android, entièrement à la voix. En français.
+### L'assistant Android qui écoute, voit et agit pour toi.
 
-Dis « Daniel », puis ce que tu veux : il ouvre tes applis, appelle, écrit, touche l'écran à ta place,<br>
-lit ce qui est devant toi et, avec l'IA, enchaîne des tâches entières tout seul.
+Daniel est un assistant pour Android qui fait les choses à ta place : à la voix, d'un regard ou d'un clin d'œil, il pilote tout ton téléphone. Il voit aussi à travers la caméra pour lire, traduire et décrire ce qui t'entoure, et son IA peut fonctionner sans internet.
 
-![Version 1.6](https://img.shields.io/badge/version-1.6-5B5BF7)
+![Version 1.7](https://img.shields.io/badge/version-1.7-5B5BF7)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-22D3EE?logo=android&logoColor=white)
 ![Langue : français](https://img.shields.io/badge/langue-fran%C3%A7ais-0E1133)
 
-[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.6-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
+[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.7-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
 
 **[Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#installation) · [Ce que Daniel sait faire](#ce-que-daniel-sait-faire) · [FAQ](#faq--dépannage) · [Notes de version](CHANGELOG.md)
 
@@ -87,6 +86,17 @@ Pour tout faire **sans les mains**, avec la caméra avant. C'est une option : ac
 | Trouver un objet (il cherche pendant une minute) | « où sont mes clés », « aide-moi à trouver mes lunettes » | IA visuelle |
 
 Daniel ne cherche **jamais** à reconnaître qui sont les personnes qu'il voit.
+
+### La visionneuse
+
+Regarde à travers la caméra de Daniel : il **traduit**, **scanne en PDF** et **lit les codes**. Pour l'ouvrir : bouton **« Visionneuse : traduire, scanner en PDF, QR codes »** sur l'écran principal, ou à la voix.
+
+| Quoi | Comment | Exemples | Besoin |
+|---|---|---|---|
+| **Traduction en direct** | Vise un panneau, un menu ou une notice dans une autre langue : le texte apparaît **en français, à sa place**, sur l'image. Tout se fait **sur le téléphone, sans internet** : le traducteur de chaque langue se télécharge une seule fois (environ 30 Mo). Alphabets latin, chinois, japonais, coréen et devanagari. **Pause** fige l'image pour lire tranquillement, **Lire** la dit à voix haute, **Copier** garde le texte traduit. | « traduis ce que je vois », « ouvre la visionneuse » | Caméra |
+| **Scanner en PDF organisé** | Photographie un tableau de cours (par exemple le cours de maths), des pages ou une feuille : Daniel **redresse et nettoie** chaque page (scanner de documents de Google), **lit le texte**, le **met en forme** (titre, parties, listes, formules) et crée un PDF dans **Téléchargements › Daniel**, que tu peux ouvrir ou partager. La mise en forme est meilleure avec **Gemma 4** ou **Gemini** ; sans IA, une mise en forme simple est appliquée. | « scanne ce tableau en PDF », « fais un PDF » | Caméra (IA conseillée) |
+| **QR codes et codes-barres** | Ouvre un lien, appelle un numéro ou récupère le mot de passe Wi-Fi d'un QR code. | « scanne le QR code » | Caméra |
+| **Lampe, zoom et mise au point** | Lampe pour lire dans le noir, pince pour zoomer, touche l'écran pour faire la mise au point. | | Caméra |
 
 ### Raccourcis et vitesse
 
@@ -161,7 +171,7 @@ Pour tout le reste, l'IA regarde l'écran et enchaîne les gestes toute seule :
 
 Daniel n'est pas sur le Play Store : tu l'installes à partir de son fichier APK.
 
-1. **Télécharge l'APK** sur ton téléphone : [Daniel.apk](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk).
+1. **Télécharge l'APK** sur ton téléphone : [Daniel.apk](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) (environ 77 Mo).
 2. **Ouvre le fichier** (depuis la notification de téléchargement ou l'appli Fichiers).
 3. Si Android bloque : autorise **« Installer des applis inconnues »** pour ton navigateur (ou l'appli Fichiers), puis reviens en arrière.
 4. Si **Play Protect** affiche un avertissement : touche **« Plus de détails » → « Installer quand même »**. C'est normal pour une appli qui ne vient pas du Play Store.
@@ -213,7 +223,7 @@ Pour les demandes libres (« réponds à Paul sur WhatsApp que j'arrive »), Dan
 
 > **À savoir sur Gemini gratuit** : avec l'offre gratuite, Google peut utiliser les données envoyées pour améliorer ses produits. Évite Gemini pour les données sensibles (banque, santé) — l'IA locale est là pour ça.
 
-Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voit : **Gemma 4** ou **Gemini**. La lecture de texte, elle, marche sans IA et sans internet.
+Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voit : **Gemma 4** ou **Gemini**. La lecture de texte et la traduction de la visionneuse, elles, marchent sans IA et sans internet. Pour mettre en forme un PDF scanné, Daniel utilise l'IA choisie (Gemma 4 ou Gemini), sinon une mise en forme simple.
 
 ---
 
@@ -225,6 +235,8 @@ Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voi
 - **Le visage** analyse la caméra avant sur le téléphone, image par image : rien n'est enregistré ni envoyé. Daniel ne reconnaît pas l'identité des personnes.
 - **La commande par les yeux et la tête** (option désactivée par défaut) fonctionne de la même façon : les images de la caméra avant sont analysées sur le téléphone, rien n'est enregistré ni envoyé.
 - **Rien ne part sur internet sauf si tu actives Gemini** : dans ce cas, le contenu de l'écran (texte et captures) pour les demandes libres, et les photos de la caméra pour « décris » / « trouve », sont envoyés à Google.
+- **La visionneuse** traduit et lit le texte (OCR) **sur le téléphone** : les modèles de traduction et de lecture sont téléchargés une seule fois depuis Google, puis tout marche sans internet. Les codes QR sont lus sur le téléphone.
+- **Le PDF scanné** est mis en forme par l'IA que tu as choisie : avec l'IA locale, rien ne sort du téléphone ; **avec Gemini, les images des pages sont envoyées à Google**. Le PDF est enregistré sur le téléphone, dans Téléchargements › Daniel.
 - **Les contacts** sont cherchés sur le téléphone pour appeler ou envoyer un SMS.
 
 <details>
@@ -234,7 +246,7 @@ Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voi
 |---|---|
 | Micro, service au premier plan | Entendre « Daniel » et tes commandes |
 | Accessibilité | Lire l'écran, toucher, défiler, écrire, faire des captures |
-| Caméra | Le visage et la commande par les yeux et la tête (caméra avant), les yeux de Daniel (caméra arrière) |
+| Caméra | Le visage et la commande par les yeux et la tête (caméra avant), les yeux de Daniel et la visionneuse (caméra arrière) |
 | Service caméra au premier plan | La lecture mains libres dans les autres applis, avec une notification « Arrêter » tant qu'elle tourne |
 | Notifications | Notification d'écoute, alertes après une mise à jour |
 | Superposition | La bulle flottante et la carte des étapes |
@@ -330,13 +342,14 @@ Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton télépho
 
 Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 
-**Daniel 1.6** — la commande par les yeux et la tête :
+**Daniel 1.7** — la visionneuse :
 
-- **Commande par les yeux et la tête** : option dans les réglages, désactivée par défaut.
-- **Clavier discret** ouvert par 5 clignements, piloté par la tête, avec mots proposés et phrases rapides.
-- **Lecture mains libres** par clins d'œil, dans toutes les applis.
-- **Oui / non et pause** par clignements longs.
-- Plus aucun émoji : de vraies icônes dans l'appli et sur GitHub.
+- **Traduction en direct** : le texte filmé apparaît en français à sa place, sans internet après un premier téléchargement par langue.
+- **Scanner en PDF organisé** : tableau de cours ou pages, mis en forme par l'IA, enregistré dans Téléchargements › Daniel.
+- **QR codes et codes-barres**, lampe, zoom et mise au point.
+- Nouvelles commandes : « traduis ce que je vois », « scanne ce tableau en PDF », « scanne le QR code ».
+- La définition de Daniel partout, dans l'appli aussi : « L'assistant Android qui écoute, voit et agit pour toi. »
+- APK d'environ 77 Mo.
 
 ---
 
@@ -350,7 +363,7 @@ Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 | Build | Gradle 8.14.3, Android Gradle Plugin 8.13.2, JDK 17 |
 | SDK | compileSdk 36, targetSdk 35, minSdk 26 |
 | Caméra | CameraX 1.7.0 |
-| Vision | ML Kit (Play services) : détection de visage, reconnaissance de texte |
+| Vision | ML Kit (Play services) : détection de visage, reconnaissance de texte (latin, chinois, japonais, coréen, devanagari), traduction sur l'appareil, scanner de documents, lecture de codes-barres |
 | IA locale | LiteRT-LM 0.21.0 |
 | Mot d'activation | vosk-android 0.3.75, modèle `vosk-model-small-fr-0.22` (inclus) |
 | Reconnaissance vocale | `SpeechRecognizer` d'Android |
@@ -408,6 +421,7 @@ Procédure détaillée et format de `latest.json` : **[docs/RELEASING.md](docs/R
 
 | | |
 |---|---|
+| Signature | « L'assistant Android qui écoute, voit et agit pour toi. » |
 | Dégradé | indigo `#5B5BF7` → cyan `#22D3EE` |
 | Fond | bleu nuit `#0E1133` |
 | Police | [Outfit](https://fonts.google.com/specimen/Outfit) (SIL Open Font License) |

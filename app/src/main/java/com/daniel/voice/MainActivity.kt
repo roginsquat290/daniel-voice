@@ -200,11 +200,12 @@ class MainActivity : Activity() {
                 setPadding(dp(12), 0, 0, 0)
             })
         }.also { container.addView(it) }
-        para("Contrôlez tout votre téléphone à la voix.")
+        para(getString(R.string.app_tagline))
 
         buildUpdateCard()
         buildGuide()
         button("Voir le visage de Daniel") { startActivity(Intent(this, FaceActivity::class.java)) }.icon(R.drawable.ic_face)
+        button("Visionneuse : traduire, scanner en PDF, QR codes") { ViewerActivity.open(this, "translate") }.icon(R.drawable.ic_translate)
         button("Tout ce que Daniel sait faire") { startActivity(Intent(this, GuideActivity::class.java)) }.icon(R.drawable.ic_guide)
 
         // ---- marche / arrêt

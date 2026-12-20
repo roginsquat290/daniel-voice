@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Daniel</string>
+    <string name="app_tagline">L\'assistant Android qui écoute, voit et agit pour toi.</string>
+    <string name="app_description">Daniel est un assistant pour Android qui fait les choses à ta place : à la voix, d\'un regard ou d\'un clin d\'œil, il pilote tout ton téléphone. Il voit aussi à travers la caméra pour lire, traduire et décrire ce qui t\'entoure, et son IA peut fonctionner sans internet.</string>
     <string name="accessibility_label">Daniel – contrôle vocal</string>
-    <string name="accessibility_description">Permet à Daniel d\'exécuter vos commandes vocales : appuyer sur des boutons, faire défiler, écrire du texte, revenir en arrière, ouvrir les notifications, lire l\'écran. Aucune donnée n\'est envoyée sauf si vous activez le mode IA.</string>
+    <string name="accessibility_description">L\'assistant Android qui écoute, voit et agit pour toi. Ce service permet à Daniel d\'exécuter vos commandes vocales : appuyer sur des boutons, faire défiler, écrire du texte, revenir en arrière, ouvrir les notifications, lire l\'écran. Aucune donnée n\'est envoyée sauf si vous activez le mode IA.</string>
     <string name="shortcut_listen">Parler</string>
     <string name="shortcut_listen_long">Parler à Daniel</string>
     <string name="shortcut_face">Visage</string>

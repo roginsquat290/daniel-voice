@@ -56,7 +56,7 @@
         <!-- Modèles ML Kit téléchargés à l'installation par les services Google -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="face,ocr" />
+            android:value="face,ocr,ocr_chinese,ocr_japanese,ocr_korean,ocr_devanagari,barcode,langid" />
 
         <!-- Accélération GPU de l'IA locale -->
         <uses-native-library android:name="libOpenCL.so" android:required="false" />
@@ -92,6 +92,14 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
+
+        <!-- Visionneuse : traduction en direct de ce que filme la caméra, QR codes, scan en PDF -->
+        <activity
+            android:name=".ViewerActivity"
+            android:exported="false"
+            android:screenOrientation="unspecified"
+            android:configChanges="orientation|screenSize|keyboardHidden"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
 
         <service
@@ -148,5 +156,14 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+            <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

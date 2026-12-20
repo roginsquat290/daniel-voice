@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- PDF créés par le scanner (Android 9 et moins) : getExternalFilesDir(DIRECTORY_DOCUMENTS)/Daniel -->
+    <external-files-path name="documents" path="Documents/" />
+    <!-- Repli si le stockage externe n'est pas disponible -->
+    <files-path name="internal_documents" path="Documents/" />
+</paths>

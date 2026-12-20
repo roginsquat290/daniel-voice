@@ -285,6 +285,15 @@ class CommandProcessor(
         }
 
         // ---------------- visage et caméras
+        if (has("^(traduis|traduire|traduction)( moi)?( (ce texte|ca|ce que je vois|ce panneau|ce menu|en direct|avec la camera))?$|^(ouvre |lance )?(la )?(visionneuse|traduction en direct|camera de traduction)$")) {
+            ViewerActivity.open(context, "translate"); return true
+        }
+        if (has("^(scanne|scanner|numerise|fais un pdf|cree un pdf|transforme en pdf|mets en pdf)( (ce|le|la|ces|les) (tableau|cours|document|page|pages|feuille|feuilles|texte))?( en pdf)?$")) {
+            ViewerActivity.open(context, "pdf"); return true
+        }
+        if (has("^(scanne|lis|lire|ouvre)( le| un| ce)? (qr ?code|code qr|code barre|code-barre)$")) {
+            ViewerActivity.open(context, "qr"); return true
+        }
         if (has("^(lecture|mode|lis|lire) (en )?mains libres$|^(active|lance) (la )?lecture mains libres$")) {
             if (!prefs.eyeControl) listener.say("Active d'abord la commande par les yeux dans les réglages de Daniel.")
             else FaceActivity.open(context, FaceActivity.ACT_HANDSFREE)

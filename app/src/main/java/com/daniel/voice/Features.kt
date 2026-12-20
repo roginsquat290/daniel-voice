@@ -59,6 +59,28 @@ object Features {
             )
         ),
         Section(
+            R.drawable.ic_translate, "La visionneuse",
+            "Regarde à travers la caméra de Daniel : il traduit, scanne et lit les codes. Bouton « Visionneuse » sur l'écran principal.",
+            listOf(
+                Item(
+                    "Traduction en direct",
+                    "Vise un panneau, un menu ou une notice dans une autre langue : le texte apparaît en français à sa place, sur l'image. " +
+                        "La traduction se fait sur le téléphone, sans internet (le traducteur de chaque langue se télécharge une seule fois, environ 30 Mo). " +
+                        "« Pause » fige l'image pour lire tranquillement, « Lire » la dit à voix haute, « Copier » la garde.",
+                    listOf("traduis ce que je vois", "ouvre la visionneuse"), NEEDS_CAM
+                ),
+                Item(
+                    "Scanner en PDF organisé",
+                    "Photographie un tableau de cours, des pages ou une feuille : Daniel redresse et nettoie chaque page, lit le texte, " +
+                        "le met en forme (titre, parties, listes, formules) et crée un PDF dans Téléchargements > Daniel. " +
+                        "La mise en forme est meilleure avec Gemma 4 ou Gemini.",
+                    listOf("scanne ce tableau en PDF", "fais un PDF"), NEEDS_CAM
+                ),
+                Item("QR codes et codes-barres", "Ouvre un lien, appelle un numéro ou récupère le mot de passe Wi-Fi d'un QR code.", listOf("scanne le QR code"), NEEDS_CAM),
+                Item("Lampe, zoom et mise au point", "Lampe pour lire dans le noir, pince pour zoomer, touche l'écran pour faire la mise au point."),
+            )
+        ),
+        Section(
             R.drawable.ic_eye, "Commande par les yeux et la tête",
             "Pour tout faire sans les mains. À activer dans les réglages : « Commande par les yeux et la tête ». Tout se fait avec la caméra avant, rien n'est enregistré.",
             listOf(

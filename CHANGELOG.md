@@ -5,6 +5,19 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'écran principal).
 
+## [1.7] - 2026-12-20
+
+### Ajouté
+- **Visionneuse caméra** : bouton « Visionneuse : traduire, scanner en PDF, QR codes » sur l'écran principal.
+- **Traduction en direct** : le texte filmé (panneau, menu, notice) apparaît en français à la place du texte d'origine, sur l'image. Hors ligne après un premier téléchargement par langue (environ 30 Mo) ; alphabets latin, chinois, japonais, coréen et devanagari. Boutons Pause, Lire et Copier.
+- **Scanner en PDF organisé** (tableau de cours, pages, feuilles) : pages redressées et nettoyées, texte lu, mise en forme par l'IA (Gemma 4 ou Gemini, sinon mise en forme simple), PDF enregistré dans Téléchargements › Daniel, à ouvrir ou partager.
+- **QR codes et codes-barres** : ouvrir un lien, appeler un numéro, récupérer le mot de passe Wi-Fi.
+- **Lampe, zoom et mise au point** dans la visionneuse.
+- Nouvelles commandes vocales : « traduis ce que je vois », « ouvre la visionneuse », « scanne ce tableau en PDF », « fais un PDF », « scanne le QR code ».
+
+### Amélioré
+- Nouvelle définition de Daniel partout (appli, guide, GitHub) : « L'assistant Android qui écoute, voit et agit pour toi. »
+
 ## [1.6] - 2026-12-20
 
 ### Ajouté
@@ -92,7 +105,8 @@ Première version.
 - Bulle flottante et tuile des réglages rapides.
 - IA locale et Gemini (facultatif) pour les demandes libres.
 
-[1.6]: https://github.com/roginsquat290/daniel-voice/commits/main
+[1.7]: https://github.com/roginsquat290/daniel-voice/commits/main
+[1.6]: https://github.com/roginsquat290/daniel-voice/commit/90ce37c
 [1.5]: https://github.com/roginsquat290/daniel-voice/commit/7d3c61d
 [1.4]: https://github.com/roginsquat290/daniel-voice/commit/1697919
 [1.3]: https://github.com/roginsquat290/daniel-voice/commit/3fbd8c1
