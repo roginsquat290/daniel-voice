@@ -43,6 +43,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     packaging {
+        jniLibs {
+            // Bibliothèques compressées : APK plus léger à télécharger
+            useLegacyPackaging = true
+            // L'IA locale n'existe pas en 32 bits : inutile d'embarquer son moteur
+            excludes += setOf("lib/armeabi-v7a/libLiteRt.so", "lib/armeabi-v7a/libLiteRtClGlAccelerator.so", "lib/armeabi-v7a/liblitert_jni.so")
+        }
         resources {
             excludes += setOf(
                 "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*",

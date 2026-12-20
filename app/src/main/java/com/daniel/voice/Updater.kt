@@ -21,7 +21,8 @@ import java.net.URL
  */
 object Updater {
     const val REPO = "roginsquat290/daniel-voice"
-    private const val API = "https://api.github.com/repos/$REPO/releases/latest"
+    /** Fiche de la dernière version, publiée sur la branche « updates » du dépôt. */
+    private const val MANIFEST = "https://raw.githubusercontent.com/$REPO/updates/latest.json"
 
     data class Release(val version: String, val notes: String, val apkUrl: String, val sizeMb: Long)
 
@@ -42,27 +43,19 @@ object Updater {
 
     /** Appel réseau bloquant : à faire hors du thread principal. Renvoie null s'il n'y a rien de plus récent. */
     fun check(ctx: Context): Release? {
-        val conn = URL(API).openConnection() as HttpURLConnection
+        val conn = URL(MANIFEST + "?t=" + System.currentTimeMillis()).openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 15_000
             conn.readTimeout = 15_000
-            conn.setRequestProperty("Accept", "application/vnd.github+json")
+            conn.useCaches = false
             if (conn.responseCode == 404) throw RuntimeException("aucune version publiée pour l'instant")
-            if (conn.responseCode !in 200..299) throw RuntimeException("GitHub a répondu ${conn.responseCode}")
+            if (conn.responseCode !in 200..299) throw RuntimeException("le serveur a répondu ${conn.responseCode}")
             val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-            val tag = json.optString("tag_name")
-            val assets = json.optJSONArray("assets")
-            var url = ""
-            var size = 0L
-            if (assets != null) for (i in 0 until assets.length()) {
-                val a = assets.getJSONObject(i)
-                if (a.optString("name").endsWith(".apk")) {
-                    url = a.optString("browser_download_url"); size = a.optLong("size"); break
-                }
-            }
+            val version = json.optString("version")
+            val url = json.optString("apk")
             Prefs(ctx).lastUpdateCheck = System.currentTimeMillis()
-            if (url.isEmpty() || !isNewer(tag, currentVersion(ctx))) return null
-            return Release(tag.trimStart('v', 'V'), json.optString("body"), url, size / 1_048_576)
+            if (url.isEmpty() || !isNewer(version, currentVersion(ctx))) return null
+            return Release(version, json.optString("notes"), url, json.optLong("sizeMb"))
         } finally {
             conn.disconnect()
         }
