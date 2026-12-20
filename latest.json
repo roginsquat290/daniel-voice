@@ -1,0 +1,7 @@
+{
+  "version": "1.16",
+  "versionCode": 28,
+  "apk": "https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk",
+  "sizeMb": 77,
+  "notes": "« Montre-moi comment » s'affiche tout de suite pour une cinquantaine de demandes courantes (message vocal, photo, contact, mail…), sans IA. Pour les autres, Gemini cherche pendant que tu finis ta phrase, et un second modèle prend le relais s'il tarde."
+}
