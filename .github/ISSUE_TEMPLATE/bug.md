@@ -1,0 +1,32 @@
+---
+name: 🐞 Signaler un problème
+about: Daniel ne fait pas ce qu'il devrait ? Raconte-nous.
+title: "[Bug] "
+labels: bug
+---
+
+Merci de prendre le temps de signaler ce problème ! Plus tu donnes de détails, plus vite on pourra le corriger.
+
+**Modèle du téléphone** (ex. Xiaomi Redmi Note 12, Samsung Galaxy A54) :
+
+
+**Version d'Android** (Paramètres › À propos du téléphone) :
+
+
+**Version de Daniel** (affichée en haut de l'écran principal de l'appli) :
+
+
+**Ce que tu as dit** (la phrase exacte, si possible) :
+
+
+**Ce qui s'est passé** :
+
+
+**Ce que tu attendais** :
+
+
+**IA utilisée** (aucune / IA locale Qwen3 / IA locale Gemma 4 / Gemini) :
+
+
+**Captures d'écran ou vidéo** (facultatif, vérifie qu'elles ne montrent rien de personnel) :
+

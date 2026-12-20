@@ -1,34 +1,404 @@
-![Daniel](brand/daniel-illustration.png)
+<div align="center">
 
-# Daniel – contrôle vocal d'Android
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/daniel-logo-sombre.png">
+  <img src="brand/daniel-logo.png" alt="Daniel" width="420">
+</picture>
 
-Application Android (Android 8 et plus) pour piloter tout le téléphone à la voix, en français.
+### Ton téléphone Android, entièrement à la voix. En français.
 
-## Installer
-1. Téléchargez le fichier `.apk` de la [dernière version](https://github.com/roginsquat290/daniel-voice/releases/latest) sur le téléphone et ouvrez-le. Autorisez l'installation depuis cette source si Android le demande.
-2. Ouvrez Daniel et suivez l'assistant (une étape à la fois) :
-   micro → service d'accessibilité → IA intégrée (facultatif) → batterie → Démarrer.
-3. Dites « Daniel, ouvre YouTube », ou touchez la bulle flottante pour parler.
+Dis « Daniel », puis ce que tu veux : il ouvre tes applis, appelle, écrit, touche l'écran à ta place,<br>
+lit ce qui est devant toi et, avec l'IA, enchaîne des tâches entières tout seul.
 
-Android 13+ : si le service d'accessibilité est grisé (« paramètre restreint »), ouvrez
-Paramètres > Applications > Daniel > ⋮ > « Autoriser les paramètres restreints ».
+![Version 1.4](https://img.shields.io/badge/version-1.4-5B5BF7)
+![Android 8+](https://img.shields.io/badge/Android-8.0%2B-22D3EE?logo=android&logoColor=white)
+![Langue : français](https://img.shields.io/badge/langue-fran%C3%A7ais-0E1133)
 
-## Comment ça marche
-- `VoiceService` : écoute permanente (reconnaissance vocale d'Android), mot d'activation « Daniel », bulle flottante.
-- `ControlService` : service d'accessibilité qui lit l'écran et agit (appuyer, défiler, écrire, retour, accueil…).
-- `CommandProcessor` : commandes fixes en français, fonctionnent sans internet.
-- `AiAgent` : demandes libres. Il voit l'écran et enchaîne les actions avec
-  - l'IA intégrée (`LocalAi`, LiteRT-LM) : Qwen3 0.6B (≈ 330 Mo) ou Gemma 4 E2B (≈ 2,6 Go, 8 Go de RAM), téléchargée depuis l'appli ;
-  - ou Gemini en ligne (clé gratuite Google AI Studio, facultative).
-- Le catalogue de modèles est dans `LocalAi.CATALOG` : changer un `id`/`url` dans une nouvelle version propose la mise à jour.
+[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.4-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
 
-## Compiler
-```
+**[⬇️ Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#-installation) · [Ce que Daniel sait faire](#-ce-que-daniel-sait-faire) · [FAQ](#-faq--dépannage) · [Notes de version](CHANGELOG.md)
+
+<img src="docs/images/visage.jpg" alt="Le visage holographique de Daniel" width="720">
+
+</div>
+
+---
+
+## Sommaire
+
+- [Ce que Daniel sait faire](#-ce-que-daniel-sait-faire)
+- [Installation](#-installation)
+- [Mises à jour](#-mises-à-jour)
+- [Premiers pas](#-premiers-pas)
+- [IA : locale ou Gemini](#-ia--locale-ou-gemini)
+- [Confidentialité](#-confidentialité)
+- [Téléphones compatibles et astuces](#-téléphones-compatibles-et-astuces)
+- [FAQ / Dépannage](#-faq--dépannage)
+- [Notes de version](#-notes-de-version)
+- [Pour les développeurs](#-pour-les-développeurs)
+- [Identité visuelle](#-identité-visuelle)
+
+---
+
+## ✨ Ce que Daniel sait faire
+
+> Tout est aussi expliqué **dans l'appli**, sur l'écran « Tout ce que Daniel sait faire » : tu peux y chercher une fonction et toucher un exemple pour l'essayer.
+
+Légende des besoins : 🖐️ contrôle de l'écran (accessibilité) · 🧠 IA locale ou clé Gemini gratuite · 👁️ Gemma 4 (IA locale) ou clé Gemini gratuite · 📷 caméra
+
+### 🎙️ Parler à Daniel
+
+| Façon | Comment |
+|---|---|
+| Dire « Daniel » | Dis « Daniel », attends la petite vibration, puis ta demande. Ou tout d'une traite : « Daniel, retour ». L'écoute du mot « Daniel » se fait sans internet et sans bip. |
+| Toucher la bulle | La bulle flottante reste au bord de l'écran : touche-la pour parler, appui long pour ouvrir l'appli, glisse-la pour la déplacer. |
+| Regarder le visage | Ouvre le visage de Daniel et regarde-le : il t'écoute sans que tu dises son nom. |
+| Gestes rapides | Appui long sur l'icône → « Parler », « Visage » ou « Décrire ». Ou la tuile Daniel dans les réglages rapides, ou Daniel comme assistant (appui long sur Accueil). |
+| Annuler | « stop » ou « annule » pendant qu'il travaille. |
+
+### 😊 Le visage
+
+Un visage holographique vivant qui te regarde par la caméra avant. **Rien n'est enregistré ni envoyé.**
+
+- **L'ouvrir** : bouton « Voir le visage de Daniel », ou dis « montre-toi », « regarde-moi ».
+- **Il te suit du regard** 📷 : ses pupilles et sa tête suivent ton visage, « Je te vois » s'allume quand il te repère. Il cligne des yeux, sourit quand tu souris, s'étonne quand tu reviens et s'endort quand personne n'est là.
+- **Regarder pour parler** 📷 : regarde-le en face plus d'une seconde (« Je t'écoute » s'affiche) et dis ta demande, sans « Daniel ».
+- **Il écrit ce qu'il fait** : pendant une tâche, une carte montre chaque étape (« J'ouvre WhatsApp », « Je touche Paul »…), le type de commande (directe, raccourci, IA, caméra) et le **temps restant estimé**.
+
+### 📷 Les yeux de Daniel (caméra arrière)
+
+| Quoi | Exemples | Besoin |
+|---|---|---|
+| Décrire ce qu'il voit | « qu'est-ce que tu vois », « décris ce qu'il y a devant moi » | 👁️ |
+| Lire un texte à voix haute (courrier, panneau, menu) — **sans internet** | « lis ce texte », « lis ce panneau » | 📷 |
+| Trouver un objet (il cherche pendant une minute) | « où sont mes clés », « aide-moi à trouver mes lunettes » | 👁️ |
+
+Daniel ne cherche **jamais** à reconnaître qui sont les personnes qu'il voit.
+
+### ⚡ Raccourcis et vitesse
+
+| Quoi | Exemples |
+|---|---|
+| **Commandes directes** : ouvrir une appli, appeler, le son, la lampe… tout de suite, sans internet ni IA | « ouvre YouTube », « allume la lampe » |
+| **Tâches apprises** 🧠 : quand l'IA réussit une tâche, Daniel retient les gestes et les rejoue en quelques secondes la fois suivante | (la même phrase qu'avant) |
+| **Enchaîner** avec « puis » ou « ensuite » | « ouvre YouTube puis monte le son » |
+| **Tes raccourcis** | « quand je dis bonne nuit, fais mode silencieux puis éteins la lampe », « liste mes raccourcis », « supprime le raccourci bonne nuit » |
+| **Refaire** la dernière commande | « refais », « encore une fois » |
+
+### 📱 Contrôler l'écran 🖐️
+
+| Quoi | Exemples |
+|---|---|
+| Naviguer | « retour », « accueil », « applications récentes », « notifications », « réglages rapides » |
+| Faire défiler | « descends », « monte », « glisse à gauche », « tout en haut » |
+| Toucher un bouton par son nom | « clique sur Envoyer », « appuie sur Paramètres » |
+| Numéros sur l'écran | « montre les numéros », « appuie sur 4 », « cache les numéros » |
+| Écrire (dans le champ sélectionné) | « écris bonjour à tous », « efface », « valide » |
+| Lire l'écran | « lis l'écran », « lis les notifications » |
+| Écran et téléphone | « capture d'écran », « verrouille l'écran », « écran partagé » |
+
+### 📞 Appels et messages
+
+Les contacts sont cherchés sur ton téléphone, rien n'est envoyé ailleurs.
+
+- « appelle Marie », « appelle le 06 12 34 56 78 »
+- « envoie un SMS à Paul disant j'arrive » (sans le texte, Daniel te demande quoi écrire)
+- « décroche », « raccroche »
+
+### 🔊 Son, écran et connexions
+
+- **Son** : « monte le son », « baisse le son », « volume à 50 », « coupe le son », « remets le son »
+- **Modes** : « mode vibreur », « mode normal », « active ne pas déranger »
+- **Lampe et luminosité** : « allume la lampe », « éteins la lampe », « luminosité à 30 », « luminosité automatique »
+- **Connexions** (ouvre le bon réglage) : « wifi », « bluetooth », « mode avion », « données mobiles »
+
+### 🎵 Musique et vidéos
+
+- « pause », « lecture », « chanson suivante », « chanson précédente »
+- « joue Daft Punk », « cherche chats drôles sur YouTube »
+
+### ⏰ Heure, réveil et infos
+
+- « quelle heure est-il », « quel jour sommes-nous », « batterie »
+- « réveil à 7 heures 30 », « minuteur de 10 minutes », « montre les alarmes »
+
+### 🌍 Web, cartes et applis
+
+- « ouvre WhatsApp », « ouvre les paramètres », « ouvre l'appareil photo »
+- « recherche recette de crêpes », « qui est Victor Hugo »
+- « itinéraire vers la gare », « où est la tour Eiffel »
+
+### 🤖 Le mode IA 🧠
+
+Pour tout le reste, l'IA regarde l'écran et enchaîne les gestes toute seule :
+« ouvre Gmail et lis-moi le dernier mail », « réponds à Paul sur WhatsApp que j'arrive », « active le mode sombre ».
+
+**Prudence** : avant un paiement, un achat ou une suppression définitive, Daniel s'arrête et te demande confirmation.
+
+### 🔄 Mises à jour et réglages
+
+- La version, la recherche de mise à jour et l'installation sont réunies **en haut** de l'écran principal.
+- Après chaque mise à jour, Daniel revérifie ses autorisations et t'emmène au bon réglage s'il en manque une.
+- « arrête d'écouter » met l'écoute en pause.
+
+---
+
+## 📲 Installation
+
+Daniel n'est pas sur le Play Store : tu l'installes à partir de son fichier APK.
+
+1. **Télécharge l'APK** sur ton téléphone : [Daniel.apk](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk).
+2. **Ouvre le fichier** (depuis la notification de téléchargement ou l'appli Fichiers).
+3. Si Android bloque : autorise **« Installer des applis inconnues »** pour ton navigateur (ou l'appli Fichiers), puis reviens en arrière.
+4. Si **Play Protect** affiche un avertissement : touche **« Plus de détails » → « Installer quand même »**. C'est normal pour une appli qui ne vient pas du Play Store.
+5. **Ouvre Daniel** et suis la carte de configuration : elle te propose **une seule chose à la fois** et le bouton ouvre directement le bon réglage :
+   - 🎙️ **Micro** — pour t'entendre ;
+   - 🖐️ **Contrôle de l'écran** (service d'accessibilité) — pour toucher l'écran à ta place ;
+   - 🔔 **Notifications** — pour l'écoute en continu et les alertes.
+
+> **Android 13 et plus** : si le service d'accessibilité est grisé avec « **Paramètre restreint** », va dans
+> **Paramètres › Applications › Daniel (Infos sur l'appli) › ⋮ (en haut à droite) › Autoriser les paramètres restreints**, puis réessaie.
+
+Téléphone **Xiaomi / Redmi / POCO** ? Lis aussi [les astuces Xiaomi](#xiaomi--redmi--poco-miui--hyperos).
+
+---
+
+## 🔄 Mises à jour
+
+Pas besoin de revenir ici : **Daniel se met à jour tout seul**.
+
+- En haut de l'écran principal, une carte affiche **ta version**, le bouton **« Rechercher une mise à jour »** et, quand une nouvelle version existe, le bouton pour **l'installer**.
+- Après la mise à jour, Daniel **redémarre tout seul** et **revérifie ses autorisations** (Android en retire parfois une) : s'il en manque une, il te le dit et t'emmène au bon endroit.
+- Les mises à jour doivent être signées avec la même clé : si tu as installé une version compilée par quelqu'un d'autre, désinstalle-la d'abord.
+
+---
+
+## 🚀 Premiers pas
+
+1. **Termine la carte de configuration** (micro, contrôle de l'écran, notifications). Elle disparaît quand tout est prêt.
+2. **Dis « Daniel, ouvre YouTube »** — ou touche la bulle flottante et dis « ouvre YouTube ».
+3. **Explore** : touche « Tout ce que Daniel sait faire » pour voir toutes les fonctions et essayer les exemples d'un toucher. Ouvre aussi le visage (« Daniel, montre-toi ») et regarde-le : il te suit du regard.
+
+Envie d'aller plus loin ? Active une [IA](#-ia--locale-ou-gemini) pour les demandes libres.
+
+---
+
+## 🧠 IA : locale ou Gemini
+
+Les **commandes fixes** (ouvrir une appli, appeler, le son, la lampe, faire défiler…) marchent **sans internet et sans IA**.
+Pour les demandes libres (« réponds à Paul sur WhatsApp que j'arrive »), Daniel a besoin d'une IA. Tu as le choix — **aucune clé payante n'est jamais nécessaire**.
+
+| | IA locale | Gemini (en ligne) |
+|---|---|---|
+| Prix | Gratuit | Gratuit (clé gratuite) |
+| Internet | Non, tout reste sur le téléphone | Oui |
+| Installation | Téléchargée dans l'appli (moteur LiteRT-LM) | Clé à créer sur [Google AI Studio](https://aistudio.google.com/apikey) et à coller dans les réglages |
+| Modèles | **Qwen3 0.6B** (≈ 330 Mo, pour les petits téléphones) ou **Gemma 4 E2B** (≈ 2,6 Go, voit aussi les images) | `gemini-3.5-flash-lite` par défaut |
+| Vitesse / intelligence | Correcte, dépend du téléphone | Plus rapide et plus intelligent |
+| Téléphones | **64 bits uniquement** (Gemma 4 : idéalement 8 Go de RAM) | Tous |
+
+> ⚠️ **À savoir sur Gemini gratuit** : avec l'offre gratuite, Google peut utiliser les données envoyées pour améliorer ses produits. Évite Gemini pour les données sensibles (banque, santé) — l'IA locale est là pour ça.
+
+Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voit : **Gemma 4** ou **Gemini**. La lecture de texte, elle, marche sans IA et sans internet.
+
+---
+
+## 🔒 Confidentialité
+
+- **Pas de compte, pas de publicité, pas de statistiques.** Daniel n'a pas de serveur.
+- **Le mot « Daniel » est écouté sur le téléphone**, sans internet (Vosk).
+- **Tes commandes** passent par la reconnaissance vocale d'Android, qui peut utiliser les services de Google selon ton téléphone.
+- **Le visage** analyse la caméra avant sur le téléphone, image par image : rien n'est enregistré ni envoyé. Daniel ne reconnaît pas l'identité des personnes.
+- **Rien ne part sur internet sauf si tu actives Gemini** : dans ce cas, le contenu de l'écran (texte et captures) pour les demandes libres, et les photos de la caméra pour « décris » / « trouve », sont envoyés à Google.
+- **Les contacts** sont cherchés sur le téléphone pour appeler ou envoyer un SMS.
+
+<details>
+<summary>Pourquoi autant d'autorisations ?</summary>
+
+| Autorisation | À quoi elle sert |
+|---|---|
+| Micro, service au premier plan | Entendre « Daniel » et tes commandes |
+| Accessibilité | Lire l'écran, toucher, défiler, écrire, faire des captures |
+| Caméra | Le visage (caméra avant) et les yeux de Daniel (caméra arrière) |
+| Notifications | Notification d'écoute, alertes après une mise à jour |
+| Superposition | La bulle flottante et la carte des étapes |
+| Appels, contacts, SMS | « appelle Marie », « envoie un SMS à Paul » |
+| Son, Ne pas déranger, réglages système | Volume, modes, luminosité |
+| Réveil | « réveil à 7 heures 30 », minuteurs |
+| Internet, installation d'applis | Télécharger l'IA locale et les mises à jour, utiliser Gemini |
+| Démarrage, batterie | Redémarrer après le démarrage du téléphone et rester actif |
+
+</details>
+
+---
+
+## 📱 Téléphones compatibles et astuces
+
+- **Android 8.0 ou plus** (API 26).
+- IA locale : téléphones **64 bits** (presque tous les téléphones récents). Sur les anciens téléphones 32 bits, tout le reste fonctionne, avec Gemini pour l'IA.
+
+### Xiaomi / Redmi / POCO (MIUI / HyperOS)
+
+MIUI est le plus strict avec les applis installées hors Play Store :
+
+- **Accessibilité** : **Paramètres › Paramètres supplémentaires › Accessibilité › Applications téléchargées › Daniel** (le bouton de Daniel essaie plusieurs écrans pour t'y emmener).
+- **Démarrage automatique** : active-le pour Daniel.
+- **Batterie** : choisis **« Aucune restriction »**.
+- Sans ces deux réglages, MIUI endort le service d'accessibilité et Daniel ne peut plus toucher l'écran. Le bouton **« Empêcher qu'Android l'arrête »** de l'appli t'y emmène.
+
+### Samsung (One UI)
+
+- **Paramètres › Accessibilité › Applications installées › Daniel**.
+- **Paramètres › Applications › Daniel › Batterie › Non restreinte**, et vérifie que Daniel n'est pas dans les « applis en veille ».
+
+### Android 13 et plus
+
+- « **Paramètre restreint** » sur l'accessibilité : **Infos sur l'appli › ⋮ › Autoriser les paramètres restreints**.
+- Autorise les notifications quand Daniel le demande (nécessaire pour l'écoute en continu).
+
+---
+
+## ❓ FAQ / Dépannage
+
+<details>
+<summary><b>Daniel ne réagit pas quand je dis « Daniel »</b></summary>
+
+Vérifie que l'écoute est lancée (notification permanente « Daniel »), que le micro est autorisé et qu'une autre appli n'utilise pas le micro (appel, enregistrement). Parle normalement, à une distance raisonnable. Tu peux toujours toucher la bulle pour parler.
+</details>
+
+<details>
+<summary><b>Il comprend mais ne touche pas l'écran</b></summary>
+
+Le contrôle de l'écran (accessibilité) est coupé. Android le désactive parfois après une mise à jour ou pour économiser la batterie. Ouvre Daniel : la carte de configuration te ramène au bon réglage. Sur Xiaomi, active aussi le démarrage automatique et la batterie « Aucune restriction ».
+</details>
+
+<details>
+<summary><b>Le service d'accessibilité est grisé (« paramètre restreint »)</b></summary>
+
+Android 13+ : Infos sur l'appli › ⋮ › Autoriser les paramètres restreints, puis réactive Daniel dans l'accessibilité.
+</details>
+
+<details>
+<summary><b>« Application non installée » pendant une mise à jour</b></summary>
+
+La version installée a été signée avec une autre clé (par exemple compilée par toi-même). Désinstalle Daniel puis installe l'APK officiel.
+</details>
+
+<details>
+<summary><b>Le téléchargement de l'IA locale n'est pas proposé</b></summary>
+
+Ton téléphone est en 32 bits : l'IA locale n'y fonctionne pas. Utilise une clé Gemini gratuite.
+</details>
+
+<details>
+<summary><b>L'IA est lente</b></summary>
+
+Le premier essai d'une tâche prend du temps ; ensuite Daniel la rejoue sans IA en quelques secondes. Utilise des commandes directes quand c'est possible, crée tes raccourcis (« quand je dis… fais… ») ou passe à Gemini, plus rapide.
+</details>
+
+<details>
+<summary><b>Le visage ne me suit pas du regard</b></summary>
+
+Autorise la caméra, mets-toi face au téléphone avec assez de lumière. « Je te vois » s'allume en haut quand il te repère.
+</details>
+
+<details>
+<summary><b>J'ai trouvé un bug / j'ai une idée</b></summary>
+
+Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton téléphone, la version d'Android, la version de Daniel, ce que tu as dit et ce qui s'est passé.
+</details>
+
+---
+
+## 📝 Notes de version
+
+Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)** (chaque version a son tag `vX.Y`).
+
+**Daniel 1.4** — le visage futuriste et la vitesse :
+
+- 🌐 Nouveau visage holographique (visière, orbites, sol en perspective) qui **te suit vraiment du regard**.
+- 📋 Carte des étapes avec **temps restant estimé**, aussi dans la bulle.
+- ⚡ Plus rapide : attente de l'écran au lieu de délais fixes, tâches apprises rejouées sans IA, enchaînements « puis / ensuite », raccourcis personnels, « refais ».
+- 📖 Guide « Tout ce que Daniel sait faire » avec recherche et exemples à essayer d'un toucher.
+- 🚀 Raccourcis sur l'icône (Parler, Visage, Décrire), mise à jour regroupée en haut, meilleure prise en charge des Xiaomi.
+
+---
+
+## 🛠️ Pour les développeurs
+
+### Technologies
+
+| | |
+|---|---|
+| Langage | Kotlin 2.4.21 |
+| Build | Gradle 8.14.3, Android Gradle Plugin 8.13.2, JDK 17 |
+| SDK | compileSdk 36, targetSdk 35, minSdk 26 |
+| Caméra | CameraX 1.7.0 |
+| Vision | ML Kit (Play services) : détection de visage, reconnaissance de texte |
+| IA locale | LiteRT-LM 0.21.0 |
+| Mot d'activation | vosk-android 0.3.75, modèle `vosk-model-small-fr-0.22` (inclus) |
+| Reconnaissance vocale | `SpeechRecognizer` d'Android |
+
+### Compiler
+
+```bash
 echo "sdk.dir=/chemin/vers/android-sdk" > local.properties
 ./gradlew assembleRelease   # → app/build/outputs/apk/release/app-release.apk
 ```
-Les mises à jour doivent être signées avec la même clé (`keystore/daniel.jks`, conservée hors du dépôt).
-L'appli vérifie elle-même les nouvelles versions publiées dans les Releases de ce dépôt.
 
-## Identité visuelle
-Emblème, logos et illustration : dossier [`brand/`](brand/) (SVG et PNG). Police : Outfit (SIL Open Font License).
+La clé de signature de publication (`keystore/daniel.jks`) **n'est pas dans le dépôt** : sans elle, l'APK est signé avec la clé de debug. Il s'installe, mais ne peut pas mettre à jour l'APK officiel (et inversement).
+
+### Architecture
+
+Code dans [`app/src/main/java/com/daniel/voice/`](app/src/main/java/com/daniel/voice/) :
+
+| Fichier | Rôle |
+|---|---|
+| `VoiceService` | Service au premier plan : micro, mot d'activation, reconnaissance des commandes |
+| `WakeWordEngine` | Détection hors ligne de « Daniel » avec Vosk |
+| `CommandProcessor` | Règles en français, enchaînements (« puis »), alias |
+| `AiAgent` | Boucle d'agent (Gemini ou IA locale), rejeu des tâches apprises |
+| `LocalAi` | IA locale LiteRT-LM et catalogue de modèles |
+| `AiVision` | Description d'images et recherche d'objets |
+| `ControlService` | Service d'accessibilité : gestes, clics, texte, captures d'écran |
+| `Shortcuts` | Raccourcis personnels et tâches apprises |
+| `TaskStatus` | Étapes en cours et temps restant estimé |
+| `FaceActivity`, `FaceView` | Écran et dessin du visage, suivi du regard |
+| `GuideActivity`, `Features` | Guide « Tout ce que Daniel sait faire » (`Features` = liste des fonctions) |
+| `MainActivity` | Écran principal, carte de configuration, carte de mise à jour |
+| `Permissions` | Vérification et ouverture des bons réglages |
+| `Updater` | Vérification, téléchargement et installation des mises à jour |
+| `Bubble` | Bulle flottante |
+| `PhoneActions` | Appels, SMS, son, lampe, réveil… |
+| `AppLauncher` | Recherche et lancement des applis |
+| `Speaker` | Synthèse vocale |
+| `DanielTileService` | Tuile des réglages rapides |
+| `BootReceiver`, `UpdateReceiver` | Redémarrage après démarrage du téléphone et après mise à jour |
+
+### Publier une version (résumé)
+
+1. Augmente `versionCode` et `versionName` dans `app/build.gradle.kts`.
+2. Compile l'APK **signé avec la clé de publication**.
+3. Sur la branche `updates`, remplace `Daniel.apk` et `latest.json`.
+4. Ajoute la version dans [CHANGELOG.md](CHANGELOG.md) et crée le tag `vX.Y`.
+
+Procédure détaillée et format de `latest.json` : **[docs/RELEASING.md](docs/RELEASING.md)**.
+
+---
+
+## 🎨 Identité visuelle
+
+<p align="center"><img src="brand/daniel-illustration.png" alt="Illustration Daniel" width="560"></p>
+
+| | |
+|---|---|
+| Dégradé | indigo `#5B5BF7` → cyan `#22D3EE` |
+| Fond | bleu nuit `#0E1133` |
+| Police | [Outfit](https://fonts.google.com/specimen/Outfit) (SIL Open Font License) |
+| Fichiers | [`brand/`](brand/) : logo clair et sombre, emblème, icône, illustration (SVG et PNG) |
+
+<p align="center">
+  <img src="brand/daniel-embleme.png" alt="Emblème" height="96">
+  &nbsp;&nbsp;
+  <img src="brand/daniel-icone.png" alt="Icône" height="96">
+</p>

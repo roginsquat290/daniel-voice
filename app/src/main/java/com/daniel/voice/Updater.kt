@@ -20,6 +20,8 @@ import java.net.URL
  * la télécharge et lance l'installation (Android demande une confirmation).
  */
 object Updater {
+    const val CHANGELOG_URL = "https://github.com/roginsquat290/daniel-voice/blob/main/CHANGELOG.md"
+
     const val REPO = "roginsquat290/daniel-voice"
     /** Fiche de la dernière version, publiée sur la branche « updates » du dépôt. */
     private const val MANIFEST = "https://raw.githubusercontent.com/$REPO/updates/latest.json"

@@ -373,6 +373,7 @@ class MainActivity : Activity() {
     private var updateCard: LinearLayout? = null
     private var updateText: TextView? = null
     private var updateBtn: Button? = null
+    private var notesBtn: Button? = null
     private var pendingRelease: Updater.Release? = null
 
     private fun buildUpdateCard() {
@@ -380,8 +381,12 @@ class MainActivity : Activity() {
         container.addView(c)
         val t = TextView(this).apply { textSize = 15f; setPadding(0, 0, 0, dp(8)) }
         val b = Button(this).apply { isAllCaps = false; textSize = 16f }
-        c.addView(t); c.addView(b)
-        updateCard = c; updateText = t; updateBtn = b
+        val notes = Button(this).apply {
+            isAllCaps = false; text = "📝 Toutes les notes de version"
+            setOnClickListener { open(Intent(Intent.ACTION_VIEW, Uri.parse(Updater.CHANGELOG_URL))) }
+        }
+        c.addView(t); c.addView(b); c.addView(notes)
+        updateCard = c; updateText = t; updateBtn = b; notesBtn = notes
         val tick = object : Runnable {
             override fun run() {
                 refreshUpdateCard()
@@ -416,8 +421,10 @@ class MainActivity : Activity() {
             }
             r != null -> {
                 c.visibility = View.VISIBLE
+                // Notes complètes (plus de coupure), et lien vers toutes les notes de version
                 t.text = "🆕 Nouvelle version ${r.version} disponible" +
-                    (if (r.notes.isNotBlank()) " :\n${r.notes.take(400)}" else ".")
+                    (if (r.notes.isNotBlank()) " :\n${r.notes}" else ".")
+                notesBtn?.visibility = View.VISIBLE
                 b.text = "⬇️ Mettre à jour (${r.sizeMb} Mo)"
                 b.setOnClickListener {
                     Updater.download(this, r)
