@@ -152,10 +152,11 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
             face.lensRect.set(lp.leftMargin.toFloat(), lp.topMargin.toFloat(), (lp.leftMargin + size).toFloat(), (lp.topMargin + size).toFloat())
         }
 
-        face.hint = if (prefs.wakeWordEnabled) "Regardez-moi et parlez, ou dites « Daniel »." else "Touchez-moi pour parler."
+        face.hint = if (prefs.wakeWordEnabled) "Regarde-moi et parle, ou dis « Daniel »." else "Touche-moi pour parler."
         face.setOnClickListener { VoiceService.instance?.listenNow() ?: VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW) }
 
         intent?.getStringExtra(EXTRA_ACTION)?.let { pending = it to intent.getStringExtra(EXTRA_QUERY) }
+        if (intent?.action == "com.daniel.voice.DESCRIBE") pending = ACT_DESCRIBE to null
         if (!VoiceService.isRunning && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             VoiceService.start(this)
         }
@@ -165,6 +166,7 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra(EXTRA_ACTION)?.let { perform(it, intent.getStringExtra(EXTRA_QUERY)) }
+        if (intent.action == "com.daniel.voice.DESCRIBE") perform(ACT_DESCRIBE, null)
     }
 
     override fun onResume() {
@@ -215,6 +217,7 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         pill("👁 Décrire") { perform(ACT_DESCRIBE, null) }
         pill("📄 Lire") { perform(ACT_READ, null) }
         pill("🎤 Parler") { VoiceService.instance?.listenNow() ?: VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW) }
+        pill("?") { startActivity(Intent(this, GuideActivity::class.java)) }
         pill("✕") { if (busy) cancelScan = true else finish() }
         return row
     }
@@ -272,7 +275,10 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 9) {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) ensureCamera()
-            else face.hint = "Sans la caméra, je ne peux pas vous voir. Touchez-moi pour parler."
+            else {
+                face.cameraOk = false
+                face.hint = "Sans la caméra, je ne peux pas te voir. Touche-moi pour parler."
+            }
         }
     }
 
@@ -284,7 +290,9 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
     @SuppressLint("UnsafeOptInUsageError")
     private fun bindFront() {
         val p = provider ?: return
-        if (!p.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA)) return
+        if (!p.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA)) {
+            face.cameraOk = false; return
+        }
         val analysis = ImageAnalysis.Builder()
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
             .setResolutionSelector(smallRes())
@@ -293,14 +301,27 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         try {
             p.unbindAll()
             p.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, analysis)
+            face.cameraOk = true
         } catch (_: Exception) {
+            face.cameraOk = false
         }
         preview.visibility = View.GONE
         face.scanMode = false
     }
 
+    // Suivi du visage : ML Kit si disponible, sinon le détecteur intégré à Android (marche sur tous les téléphones).
+    @Volatile
+    private var mlkitRetryAt = 0L
+    private var legacyAt = 0L
+    private var smoothX = 0f
+    private var smoothY = 0f
+    private var lastSeenAt = 0L
+
     @ExperimentalGetImage
     private fun analyzeFace(proxy: ImageProxy) {
+        if (System.currentTimeMillis() < mlkitRetryAt) {
+            analyzeLegacy(proxy); return
+        }
         val img = proxy.image ?: run { proxy.close(); return }
         val rot = proxy.imageInfo.rotationDegrees
         val uw = if (rot % 180 == 0) proxy.width else proxy.height
@@ -308,19 +329,65 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         detector.process(InputImage.fromMediaImage(img, rot))
             .addOnSuccessListener { faces ->
                 val f = faces.maxByOrNull { it.boundingBox.width() * it.boundingBox.height() }
-                if (f == null) {
-                    face.noFace(); face.userSmiling = false; setGaze(false)
-                } else {
-                    val nx = f.boundingBox.exactCenterX() / uw
-                    val ny = f.boundingBox.exactCenterY() / uh
-                    // L'image de la caméra avant n'est pas en miroir : un visage à droite du téléphone apparaît à gauche.
-                    face.lookAt((0.5f - nx) * 2.4f, (ny - 0.45f) * 2.2f)
-                    face.userSmiling = (f.smilingProbability ?: 0f) > 0.7f
-                    val looking = kotlin.math.abs(f.headEulerAngleY) < 18f && kotlin.math.abs(f.headEulerAngleX) < 18f
-                    setGaze(looking)
+                if (f == null) onNoFace()
+                else {
+                    val looking = kotlin.math.abs(f.headEulerAngleY) < 20f && kotlin.math.abs(f.headEulerAngleX) < 20f
+                    onFace(f.boundingBox.exactCenterX() / uw, f.boundingBox.exactCenterY() / uh, (f.smilingProbability ?: 0f) > 0.7f, looking)
                 }
             }
+            .addOnFailureListener {
+                // Modèle pas encore téléchargé par Google Play, ou ML Kit absent : on passe au détecteur d'Android
+                mlkitRetryAt = System.currentTimeMillis() + 30_000
+            }
             .addOnCompleteListener { proxy.close() }
+    }
+
+    /** Détecteur de visages intégré à Android depuis toujours (android.media.FaceDetector). */
+    private fun analyzeLegacy(proxy: ImageProxy) {
+        try {
+            val now = System.currentTimeMillis()
+            if (now - legacyAt < 110) return // ~9 analyses par seconde suffisent
+            legacyAt = now
+            val src = proxy.toBitmap()
+            val rot = proxy.imageInfo.rotationDegrees
+            val scale = 240f / maxOf(src.width, src.height)
+            val m = Matrix().apply { postScale(scale, scale); if (rot != 0) postRotate(rot.toFloat()) }
+            val small = Bitmap.createBitmap(src, 0, 0, src.width, src.height, m, true)
+            val evenW = small.width and 1.inv()
+            val rgb = Bitmap.createBitmap(evenW, small.height, Bitmap.Config.RGB_565)
+            android.graphics.Canvas(rgb).drawBitmap(small, 0f, 0f, null)
+            val found = arrayOfNulls<android.media.FaceDetector.Face>(1)
+            val n = android.media.FaceDetector(rgb.width, rgb.height, 1).findFaces(rgb, found)
+            val f = found[0]
+            if (n > 0 && f != null && f.confidence() > 0.3f) {
+                val pt = android.graphics.PointF()
+                f.getMidPoint(pt)
+                onFace(pt.x / rgb.width, (pt.y + f.eyesDistance() * 0.4f) / rgb.height, false, true)
+            } else onNoFace()
+        } catch (_: Throwable) {
+            onNoFace()
+        } finally {
+            proxy.close()
+        }
+    }
+
+    private fun onFace(nx: Float, ny: Float, smiling: Boolean, looking: Boolean) {
+        lastSeenAt = System.currentTimeMillis()
+        // L'image de la caméra avant n'est pas en miroir : un visage à votre droite apparaît à gauche de l'image.
+        // On amplifie pour que le regard se voie bien, et on lisse pour éviter les tremblements.
+        val tx = ((0.5f - nx) * 3.4f).coerceIn(-1f, 1f)
+        val ty = ((ny - 0.42f) * 3.0f).coerceIn(-1f, 1f)
+        smoothX += (tx - smoothX) * 0.5f
+        smoothY += (ty - smoothY) * 0.5f
+        face.lookAt(smoothX, smoothY)
+        face.userSmiling = smiling
+        setGaze(looking)
+    }
+
+    private fun onNoFace() {
+        // On tolère une courte perte (cligne, mouvement rapide) avant de dire « personne »
+        if (System.currentTimeMillis() - lastSeenAt < 700) return
+        face.noFace(); face.userSmiling = false; setGaze(false)
     }
 
     /** Vous regardez Daniel depuis plus d'une seconde : il vous écoute sans qu'il faille dire son nom. */
@@ -407,6 +474,21 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         }
         busy = true
         cancelScan = false
+        val gemini = AiVision.provider(this) == "gemini"
+        TaskStatus.start(
+            when (action) {
+                ACT_READ -> "Lire le texte devant moi"
+                ACT_FIND -> "Trouver ${query ?: "l'objet"}"
+                else -> "Décrire ce que je vois"
+            },
+            TaskStatus.Mode.CAMERA,
+            when (action) {
+                ACT_READ -> 3000L
+                ACT_FIND -> 0L
+                else -> if (gemini) 5000L else 18000L
+            }
+        )
+        TaskStatus.step("J'ouvre la caméra arrière")
         face.mood = FaceView.Mood.THINKING
         face.scanLabel = when (action) {
             ACT_READ -> "Visez le texte…"
@@ -415,7 +497,7 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         }
         work.execute {
             try {
-                Thread.sleep(1300) // laisse la caméra régler l'exposition
+                Thread.sleep(900) // laisse la caméra régler l'exposition
                 when (action) {
                     ACT_READ -> doRead()
                     ACT_FIND -> doFind(query ?: "")
@@ -425,6 +507,7 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
                 main.post { say("Je n'ai pas réussi : ${e.message ?: "erreur inconnue"}") }
             } finally {
                 main.post {
+                    TaskStatus.finish()
                     busy = false
                     face.mood = FaceView.Mood.IDLE
                     bindFront()
@@ -436,6 +519,7 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
     private fun doDescribe() {
         val b = snap() ?: throw RuntimeException("photo impossible")
         main.post { face.scanLabel = "J'analyse…" }
+        TaskStatus.step("Photo prise, j'analyse l'image")
         val r = AiVision.ask(this, jpeg(b), "Décris en quelques phrases ce que tu vois, comme à un ami, en commençant par l'essentiel.")
         if (!cancelScan) main.post { say(r.ifBlank { "Je ne sais pas trop ce que je vois." }) }
     }
@@ -443,6 +527,7 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
     private fun doRead() {
         val b = snap() ?: throw RuntimeException("photo impossible")
         main.post { face.scanLabel = "Je lis…" }
+        TaskStatus.step("Photo prise, je lis le texte (sans internet)")
         val lock = Object()
         var result: String? = null
         var done = false
@@ -458,8 +543,11 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         val until = System.currentTimeMillis() + 60_000
         main.post { say("D'accord, montrez-moi les alentours, je cherche $what.") }
         Thread.sleep(2500)
+        var tries = 0
         while (!cancelScan && System.currentTimeMillis() < until) {
             val b = snap() ?: break
+            tries++
+            TaskStatus.step("Je regarde (essai $tries)… bouge doucement le téléphone", until - System.currentTimeMillis())
             val r = AiVision.ask(
                 this, jpeg(b, 768),
                 "Y a-t-il « $what » sur cette image ? Réponds uniquement en JSON : {\"found\": true/false, \"where\": \"position courte, ex. en bas à gauche, sur la table\"}"

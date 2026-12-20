@@ -75,7 +75,10 @@ object Permissions {
                 Missing(
                     "acc", "Le contrôle de l'écran est bloqué",
                     "Il est activé mais Android l'a mis en veille (cela arrive après une mise à jour ou une économie de batterie).",
-                    "Le bouton ouvre le réglage : désactivez « Daniel – contrôle vocal », puis réactivez-le.",
+                    "Le bouton ouvre le réglage : désactivez « Daniel – contrôle vocal », puis réactivez-le " +
+                        "(sinon, à la main : ${accessibilityPath()}).\n\n" +
+                        "Pour que ça ne revienne pas, touchez ensuite « Empêcher qu'Android l'arrête »" +
+                        (if (isXiaomi()) " et activez le démarrage automatique de Daniel." else " et choisissez « Sans restriction » ou « Ne pas optimiser »."),
                     "♿ Relancer le contrôle de l'écran"
                 )
             )
@@ -96,24 +99,78 @@ object Permissions {
 
     fun allGood(ctx: Context) = missingRequired(ctx).isEmpty()
 
+    fun isXiaomi() = Build.MANUFACTURER.lowercase().let { it.contains("xiaomi") || it.contains("redmi") || it.contains("poco") }
+
+    /**
+     * Réglage qui empêche le fabricant d'arrêter Daniel en arrière-plan :
+     * démarrage automatique (Xiaomi, Huawei, Oppo, Vivo…), sinon l'optimisation de batterie, sinon les infos de l'appli.
+     */
+    fun keepAliveIntent(ctx: Context): Intent {
+        val pm = ctx.packageManager
+        val candidates = listOf(
+            ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+            ComponentName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+            ComponentName("com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"),
+            ComponentName("com.oplus.safecenter", "com.oplus.safecenter.permission.startup.StartupAppListActivity"),
+            ComponentName("com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"),
+            ComponentName("com.samsung.android.lool", "com.samsung.android.sm.battery.ui.BatteryActivity"),
+        )
+        for (c in candidates) {
+            val i = Intent().setComponent(c).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (i.resolveActivity(pm) != null) return i
+        }
+        val pmgr = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        if (!pmgr.isIgnoringBatteryOptimizations(ctx.packageName)) {
+            @Suppress("BatteryLife")
+            val i = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${ctx.packageName}"))
+            if (i.resolveActivity(pm) != null) return i
+        }
+        return appInfoIntent(ctx)
+    }
+
     /**
      * Ouvre le réglage d'accessibilité au plus près de Daniel :
      * la page de Daniel elle-même quand Android le permet, sinon la liste avec Daniel mis en évidence.
      */
-    fun accessibilityIntent(ctx: Context): Intent {
+    fun accessibilityIntent(ctx: Context): Intent = accessibilityIntents(ctx).first()
+
+    /**
+     * Les écrans possibles, du plus direct au plus général. Certains téléphones (Xiaomi notamment) refusent
+     * l'accès direct à la fiche de Daniel : on essaie alors la liste d'accessibilité, puis les réglages.
+     */
+    fun accessibilityIntents(ctx: Context): List<Intent> {
         val comp = component(ctx).flattenToString()
-        if (Build.VERSION.SDK_INT >= 31) {
-            val direct = Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
+        val out = mutableListOf<Intent>()
+        if (Build.VERSION.SDK_INT >= 31 && !isXiaomi()) {
+            out.add(Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS")
                 .putExtra(Intent.EXTRA_COMPONENT_NAME, comp)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (direct.resolveActivity(ctx.packageManager) != null) return direct
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
         val args = Bundle().apply { putString(":settings:fragment_args_key", comp) }
-        return Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+        out.add(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
             .putExtra(":settings:fragment_args_key", comp)
             .putExtra(":settings:show_fragment_args", args)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        out.add(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        out.add(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        return out
     }
+
+    /** Ouvre le premier écran qui accepte de s'ouvrir. */
+    fun openFirst(ctx: Context, intents: List<Intent>): Boolean {
+        for (i in intents) {
+            try {
+                ctx.startActivity(i); return true
+            } catch (_: Exception) {
+            }
+        }
+        return false
+    }
+
+    /** Chemin à suivre à la main si aucun bouton ne marche. */
+    fun accessibilityPath(): String =
+        if (isXiaomi()) "Paramètres > Paramètres supplémentaires > Accessibilité > Applications téléchargées > Daniel"
+        else "Paramètres > Accessibilité > Applications installées (ou Services) > Daniel"
 
     fun appInfoIntent(ctx: Context): Intent =
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))

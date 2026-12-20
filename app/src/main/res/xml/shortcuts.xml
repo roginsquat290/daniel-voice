@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:shortcutId="listen"
+        android:enabled="true"
+        android:icon="@drawable/ic_mic"
+        android:shortcutShortLabel="@string/shortcut_listen"
+        android:shortcutLongLabel="@string/shortcut_listen_long">
+        <intent
+            android:action="com.daniel.voice.LISTEN"
+            android:targetPackage="com.daniel.voice"
+            android:targetClass="com.daniel.voice.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="face"
+        android:enabled="true"
+        android:icon="@drawable/ic_daniel_emblem"
+        android:shortcutShortLabel="@string/shortcut_face"
+        android:shortcutLongLabel="@string/shortcut_face_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.daniel.voice"
+            android:targetClass="com.daniel.voice.FaceActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="describe"
+        android:enabled="true"
+        android:icon="@drawable/ic_daniel_emblem"
+        android:shortcutShortLabel="@string/shortcut_describe"
+        android:shortcutLongLabel="@string/shortcut_describe_long">
+        <intent
+            android:action="com.daniel.voice.DESCRIBE"
+            android:targetPackage="com.daniel.voice"
+            android:targetClass="com.daniel.voice.FaceActivity" />
+    </shortcut>
+</shortcuts>

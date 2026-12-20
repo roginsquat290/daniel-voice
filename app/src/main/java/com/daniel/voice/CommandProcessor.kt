@@ -32,6 +32,7 @@ class CommandProcessor(
     private val launcher = AppLauncher(context)
     private val main = Handler(Looper.getMainLooper())
     val agent = AiAgent(context, prefs)
+    private val shortcuts = Shortcuts(context)
 
     private val acc: ControlService? get() = ControlService.instance
 
@@ -43,14 +44,132 @@ class CommandProcessor(
 
     /** Exécute une commande. [raw] est la phrase telle que reconnue. */
     fun handle(raw: String, onNotUnderstood: (() -> Unit)? = null) {
-        val text = raw.trim()
+        val text = raw.trim().trimEnd('.', '!', '?')
         if (text.isEmpty()) return
-        val n = TextUtil.wordsToDigits(TextUtil.norm(text).replace("'", " ").replace("\\s+".toRegex(), " ").trim())
+        val n = norm(text)
         try {
-            if (!runRules(text, n)) fallback(text, onNotUnderstood)
+            // « refais » : répète la dernière commande
+            if (Regex("^(refais( le| la| ca| cela)?|recommence|encore une fois|une nouvelle fois|refais la meme chose|repete l action)$").containsMatchIn(n)) {
+                val last = shortcuts.lastCommand
+                if (last.isBlank()) listener.say("Je n'ai encore rien fait.") else handle(last)
+                return
+            }
+            if (manageShortcuts(text, n)) return
+            shortcuts.lastCommand = text
+            // raccourci personnel : « bonne nuit » → « mode silencieux puis éteins la lampe »
+            shortcuts.alias(text)?.let { target ->
+                if (Shortcuts.key(target) != Shortcuts.key(text)) {
+                    runChain(text, splitChain(target), onNotUnderstood); return
+                }
+            }
+            val parts = splitChain(text)
+            if (parts.size > 1) {
+                runChain(text, parts, onNotUnderstood); return
+            }
+            single(text, onNotUnderstood)
         } catch (e: Exception) {
+            TaskStatus.finish()
             listener.say("Erreur : ${e.message ?: "inconnue"}")
         }
+    }
+
+    private fun norm(text: String) =
+        TextUtil.wordsToDigits(TextUtil.norm(text).replace("'", " ").replace("\\s+".toRegex(), " ").trim())
+
+    /** Une seule commande : règle fixe (instantanée), sinon IA. */
+    private fun single(text: String, onNotUnderstood: (() -> Unit)?) {
+        val t0 = android.os.SystemClock.uptimeMillis()
+        if (runRules(text, norm(text))) {
+            // Commande directe : faite tout de suite, sans internet
+            if (!TaskStatus.active || TaskStatus.mode == TaskStatus.Mode.DIRECT) {
+                if (!TaskStatus.active) TaskStatus.start(text, TaskStatus.Mode.DIRECT, 300)
+                TaskStatus.step("Fait sans internet en ${TaskStatus.seconds(android.os.SystemClock.uptimeMillis() - t0 + 50)}", 0)
+                if (!chainRunning) TaskStatus.finish()
+            }
+        } else fallback(text, onNotUnderstood)
+    }
+
+    /** « ouvre WhatsApp puis descends » → deux commandes enchaînées. */
+    private fun splitChain(text: String): List<String> {
+        val n = TextUtil.norm(text)
+        // Pas de découpe dans un message dicté (« envoie un SMS à Paul disant j'arrive puis je mange »)
+        if (Regex("\\b(sms|message|texto|disant|ecris|ecrit|dicte|note)\\b").containsMatchIn(n)) return listOf(text)
+        return text.split(Regex("\\s*(?:,\\s*)?\\b(?:puis|et ensuite|ensuite|et apr[eè]s|apr[eè]s [çc]a)\\b\\s*", RegexOption.IGNORE_CASE))
+            .map { it.trim().trim(',') }.filter { it.isNotBlank() }
+    }
+
+    @Volatile
+    private var chainRunning = false
+
+    private fun runChain(goal: String, parts: List<String>, onNotUnderstood: (() -> Unit)?) {
+        if (parts.size == 1) {
+            single(parts[0], onNotUnderstood); return
+        }
+        chainRunning = true
+        TaskStatus.start(goal, TaskStatus.Mode.DIRECT, parts.size * 1200L)
+        fun next(i: Int) {
+            if (i >= parts.size) {
+                chainRunning = false
+                if (TaskStatus.mode == TaskStatus.Mode.DIRECT) TaskStatus.finish()
+                return
+            }
+            if (TaskStatus.mode == TaskStatus.Mode.DIRECT) TaskStatus.step("« ${parts[i]} »", (parts.size - i) * 1200L)
+            single(parts[i], null)
+            // on attend que l'appli s'ouvre (ou que l'IA ait fini) avant la suite
+            val waitStep = object : Runnable {
+                override fun run() {
+                    if (agent.running) main.postDelayed(this, 400) else next(i + 1)
+                }
+            }
+            main.postDelayed(waitStep, 1100)
+        }
+        next(0)
+    }
+
+    /** Créer, lister ou supprimer des raccourcis à la voix. */
+    private fun manageShortcuts(raw: String, n: String): Boolean {
+        // « quand je dis bonne nuit, fais mode silencieux puis éteins la lampe »
+        Regex("^\\s*(?:quand je dis|si je dis|lorsque je dis)\\s+[«\"]?(.+?)[»\"]?\\s*,?\\s+(?:fais|tu fais|lance|alors)\\s+(.+)$", RegexOption.IGNORE_CASE).find(raw)?.let {
+            return createAlias(it.groupValues[1], it.groupValues[2])
+        }
+        // « crée un raccourci bonne nuit qui fait … » / « crée un raccourci bonne nuit : … »
+        Regex("^\\s*(?:cr[ée]e|ajoute|nouveau)\\s+(?:un\\s+)?raccourci\\s+[«\"]?(.+?)[»\"]?\\s*(?::|qui fait|pour faire|pour)\\s+(.+)$", RegexOption.IGNORE_CASE).find(raw)?.let {
+            return createAlias(it.groupValues[1], it.groupValues[2])
+        }
+        Regex("^(?:supprime|efface|oublie|enleve) (?:le )?raccourci (.+)$").find(n)?.let {
+            val name = it.groupValues[1]
+            val removed = shortcuts.removeAlias(name)
+            if (!removed) shortcuts.forgetLearned(name)
+            listener.say(if (removed) "Raccourci « $name » supprimé." else "D'accord, j'ai oublié « $name ».")
+            return true
+        }
+        if (Regex("^(?:oublie|efface|supprime) (?:tous )?(?:les |mes )?raccourcis( appris)?$").containsMatchIn(n)) {
+            shortcuts.forgetLearned()
+            listener.say("J'ai oublié les raccourcis appris. Tes raccourcis personnels sont gardés.")
+            return true
+        }
+        if (Regex("^(?:liste|montre|quels sont|dis moi)( moi)? (?:les |mes )?raccourcis$").containsMatchIn(n)) {
+            val a = shortcuts.aliases()
+            val l = shortcuts.learned()
+            listener.say(
+                if (a.isEmpty() && l.isEmpty()) "Tu n'as pas encore de raccourci. Dis par exemple : quand je dis bonne nuit, fais mode silencieux puis éteins la lampe."
+                else buildString {
+                    if (a.isNotEmpty()) append("Tes raccourcis : ").append(a.keys.joinToString(", ")).append(". ")
+                    if (l.isNotEmpty()) append("J'ai aussi appris ${l.size} tâche${if (l.size > 1) "s" else ""} que je refais sans réfléchir.")
+                }
+            )
+            return true
+        }
+        return false
+    }
+
+    private fun createAlias(trigger: String, command: String): Boolean {
+        val t = trigger.trim().trim(',', ' ')
+        val c = command.trim().trimEnd('.')
+        if (t.isBlank() || c.isBlank()) return false
+        shortcuts.setAlias(t, c)
+        listener.say("C'est noté : quand tu diras « $t », je ferai « $c ».")
+        return true
     }
 
     private fun needAcc(): ControlService? {
@@ -82,8 +201,9 @@ class CommandProcessor(
         fun has(p: String) = Regex(p).containsMatchIn(n)
 
         // ---------------- aide
-        if (m("aide|au secours|qu est ce que tu (sais|peux) faire|que sais tu faire|liste des commandes") != null) {
-            listener.say(HELP_SHORT); return true
+        if (m("aide|au secours|qu est ce que tu (sais|peux) faire|que sais tu faire|liste des commandes|(ouvre|montre|affiche)( moi)? (le guide|les fonctionnalites|tes fonctionnalites|l aide)|guide|fonctionnalites") != null) {
+            GuideActivity.open(context)
+            listener.say("Voici tout ce que je sais faire."); return true
         }
 
         // ---------------- arrêt de l'écoute
@@ -417,9 +537,9 @@ class CommandProcessor(
             if (acc == null) {
                 listener.needAccessibility(); return
             }
-            listener.status("🤖 $raw")
             agent.run(raw, object : AiAgent.Callback {
-                override fun onProgress(text: String) = main.post { listener.status(text) }.let { }
+                // l'avancement s'affiche via TaskStatus (bulle + visage)
+                override fun onProgress(text: String) {}
                 override fun onSay(text: String) = main.post { listener.say(text) }.let { }
                 override fun onDone(summary: String) = main.post { listener.say(summary) }.let { }
             })

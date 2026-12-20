@@ -143,6 +143,15 @@ class MainActivity : Activity() {
     private fun ignoringBattery(): Boolean =
         (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
 
+    /** Ouvre le réglage d'accessibilité, en essayant plusieurs écrans selon le téléphone. */
+    private fun openAccessibility() {
+        if (Permissions.openFirst(this, Permissions.accessibilityIntents(this))) {
+            Toast.makeText(this, "Touchez « Daniel – contrôle vocal » et activez-le, puis revenez", Toast.LENGTH_LONG).show()
+        } else {
+            Toast.makeText(this, "Ouvrez à la main : ${Permissions.accessibilityPath()}", Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun open(i: Intent) {
         try {
             startActivity(i)
@@ -186,6 +195,7 @@ class MainActivity : Activity() {
         buildUpdateCard()
         buildGuide()
         button("😊 Voir le visage de Daniel") { startActivity(Intent(this, FaceActivity::class.java)) }
+        button("📖 Tout ce que Daniel sait faire") { startActivity(Intent(this, GuideActivity::class.java)) }
 
         // ---- marche / arrêt
         val startBtn = button("") {
@@ -220,7 +230,7 @@ class MainActivity : Activity() {
         title("1. Autorisations")
         step("Micro et notifications", true, { hasMic() }) { requestMic() }
         step("Service d'accessibilité (indispensable pour contrôler l'écran)", true, { accessibilityEnabled() }) {
-            open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            openAccessibility()
             Toast.makeText(this, "Choisissez « Daniel – contrôle vocal » puis activez-le", Toast.LENGTH_LONG).show()
         }
         if (Build.VERSION.SDK_INT >= 33) {
@@ -339,12 +349,23 @@ class MainActivity : Activity() {
         }
 
         // ---- aide
-        title("Commandes disponibles")
-        para(HELP, 13f)
+        title("Raccourcis")
+        val sc = para("", 13f)
+        refreshers.add {
+            val shortcuts = Shortcuts(this)
+            val a = shortcuts.aliases()
+            val l = shortcuts.learned()
+            sc.text = buildString {
+                append("Tes raccourcis : ").append(if (a.isEmpty()) "aucun pour l'instant." else a.entries.joinToString("\n", "\n") { "• « ${it.key} » → ${it.value}" })
+                append("\n\nTâches apprises (rejouées sans IA) : ").append(if (l.isEmpty()) "aucune." else l.joinToString("\n", "\n") { "• ${it.phrase}" + if (it.uses > 0) " (${it.uses}×)" else "" })
+                append("\n\nPour créer un raccourci, dis : « Quand je dis bonne nuit, fais mode silencieux puis éteins la lampe ».")
+            }
+        }
+        button("🗑 Oublier les tâches apprises") {
+            Shortcuts(this).forgetLearned(); refreshers.forEach { it() }
+        }
+        button("📖 Tout ce que Daniel sait faire") { startActivity(Intent(this, GuideActivity::class.java)) }
 
-        title("Version")
-        para("Daniel ${Updater.currentVersion(this)}", 13f)
-        button("🔄 Rechercher une mise à jour") { checkUpdate(manual = true) }
     }
 
     // ---------------------------------------------------------------- mises à jour
@@ -403,12 +424,21 @@ class MainActivity : Activity() {
                     refreshers.forEach { it() }
                 }
             }
-            else -> c.visibility = View.GONE
+            else -> {
+                // Toujours visible : la version et la recherche de mise à jour, au même endroit
+                c.visibility = View.VISIBLE
+                t.text = "Daniel ${Updater.currentVersion(this)}" + if (checking) " · recherche d'une mise à jour…" else ""
+                b.text = "🔄 Rechercher une mise à jour"
+                b.setOnClickListener { checkUpdate(manual = true) }
+            }
         }
     }
 
+    private var checking = false
+
     private fun checkUpdate(manual: Boolean) {
-        if (manual) Toast.makeText(this, "Recherche…", Toast.LENGTH_SHORT).show()
+        checking = true
+        refreshUpdateCard()
         Thread {
             val result = try {
                 Result.success(Updater.check(this))
@@ -416,6 +446,8 @@ class MainActivity : Activity() {
                 Result.failure(e)
             }
             ui.post {
+                checking = false
+                refreshUpdateCard()
                 result.onSuccess { r ->
                     pendingRelease = r
                     if (manual && r == null) Toast.makeText(this, "Daniel est à jour ✅", Toast.LENGTH_LONG).show()
@@ -480,11 +512,15 @@ class MainActivity : Activity() {
                     }
                     "acc" -> {
                         main.setOnClickListener {
-                            open(Permissions.accessibilityIntent(this))
-                            Toast.makeText(this, "Activez « Daniel – contrôle vocal », puis revenez", Toast.LENGTH_LONG).show()
+                            openAccessibility()
                         }
-                        if (Build.VERSION.SDK_INT >= 33) {
+                        if (Permissions.accessibilityState(this) == Permissions.AccState.ON_BUT_STOPPED) {
                             extra.visibility = View.VISIBLE
+                            extra.text = "🔋 Empêcher qu'Android l'arrête"
+                            extra.setOnClickListener { open(Permissions.keepAliveIntent(this)) }
+                        } else if (Build.VERSION.SDK_INT >= 33) {
+                            extra.visibility = View.VISIBLE
+                            extra.text = "Infos sur l'appli (paramètre restreint)"
                             extra.setOnClickListener { open(Permissions.appInfoIntent(this)) }
                         }
                     }
@@ -567,7 +603,7 @@ class MainActivity : Activity() {
                 .setPositiveButton("Régler maintenant") { _, _ ->
                     val m = missing.first()
                     when (m.id) {
-                        "acc" -> open(Permissions.accessibilityIntent(this))
+                        "acc" -> openAccessibility()
                         "mic" -> requestMic()
                         else -> refreshers.forEach { it() }
                     }
@@ -669,56 +705,4 @@ class MainActivity : Activity() {
             container.postDelayed({ VoiceService.start(this) }, 1200)
         }
     }
-
-    private val HELP = """
-Dites « Daniel » puis (ou appuyez sur la bulle) :
-
-NAVIGATION
-• retour • accueil • applications récentes
-• notifications / ferme les notifications • réglages rapides
-• verrouille l'écran • capture d'écran • écran partagé
-
-APPLICATIONS
-• ouvre WhatsApp / lance YouTube / ouvre l'appareil photo
-• paramètres wifi / paramètres batterie / paramètres
-
-À L'ÉCRAN
-• clique sur Envoyer / appuie sur Paramètres
-• appui long sur Photo
-• montre les numéros → puis « 12 » ou « appuie sur 12 »
-• descends / monte / défile à droite / page suivante
-• glisse à gauche / glisse à droite
-• lis l'écran
-• écris bonjour à tous / efface / valide
-
-TÉLÉPHONE ET MESSAGES
-• appelle Marie / appelle le 06 12 34 56 78
-• envoie un SMS à Paul disant j'arrive
-• décroche / raccroche
-
-SON, ÉCRAN, CONNEXIONS
-• monte le son / baisse le son / volume à 50 / coupe le son
-• mode silencieux / vibreur / mode normal / ne pas déranger
-• allume la lampe / éteins la lampe
-• luminosité à 30 / luminosité automatique
-• wifi / bluetooth / mode avion / données mobiles
-
-MÉDIAS
-• pause / lecture / chanson suivante / chanson précédente
-• joue Daft Punk / cherche chats drôles sur YouTube
-
-HEURE ET INFOS
-• quelle heure est-il / quel jour sommes-nous / batterie
-• réveil à 7 heures 30 / minuteur de 10 minutes
-
-WEB ET CARTES
-• recherche recette de crêpes / va sur le site wikipedia.org
-• itinéraire vers la gare de Lyon / où est la tour Eiffel
-
-DANIEL
-• aide • stop (annule l'IA) • arrête d'écouter
-
-Avec le mode IA, tout le reste : « ouvre Gmail et lis-moi le dernier mail »,
-« réponds à Paul sur WhatsApp que j'arrive », « active le mode sombre »…
-""".trimIndent()
 }

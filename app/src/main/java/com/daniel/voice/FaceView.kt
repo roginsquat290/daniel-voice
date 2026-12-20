@@ -20,8 +20,9 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Le visage de Daniel : une bulle lumineuse en forme de D, avec des yeux qui suivent votre visage,
- * clignent, sourient, une bouche qui parle et un halo futuriste qui réagit à la voix.
+ * Le visage de Daniel : une visière holographique en forme de D (le logo), en verre sombre cerclé de lumière,
+ * avec des yeux lumineux dont les pupilles suivent votre visage, une bouche-onde qui parle,
+ * des anneaux en orbite et un sol en perspective. Il écrit aussi ce qu'il fait (étapes + temps restant).
  * Tout est dessiné à la main (aucune image), 60 images par seconde.
  */
 class FaceView(context: Context) : View(context) {
@@ -38,7 +39,7 @@ class FaceView(context: Context) : View(context) {
 
     /** Position du visage de l'utilisateur, de -1 à 1 (null = personne). */
     private var target: Pair<Float, Float>? = null
-    private var lastFaceSeen = 0f
+    private var lastFaceSeen = -100f
     private var faceAbsentSince = 0f
 
     /** Niveau sonore du micro (0..1). */
@@ -56,6 +57,9 @@ class FaceView(context: Context) : View(context) {
     var userSmiling = false
     var userLooking = false
 
+    /** La caméra avant fonctionne (sinon on affiche « caméra indisponible »). */
+    var cameraOk = true
+
     fun lookAt(x: Float, y: Float) {
         val t = now()
         if (t - lastFaceSeen > 5f && mood != Mood.SPEAKING) surpriseUntil = t + 0.6f // il vous « remarque »
@@ -67,6 +71,8 @@ class FaceView(context: Context) : View(context) {
         if (target != null) faceAbsentSince = now()
         target = null
     }
+
+    private val seesSomeone get() = target != null || now() - lastFaceSeen < 0.6f
 
     // ------------------------------------------------------------------ animation interne
     private val start = SystemClock.elapsedRealtime()
@@ -88,33 +94,68 @@ class FaceView(context: Context) : View(context) {
     private var sleep = 0f
     private var smoothLevel = 0f
     private var mouthOpen = 0f
+    private var orbitPhase = 0f
+    private var panelShow = 0f
     private val bars = FloatArray(13)
 
     private data class Particle(var x: Float, var y: Float, val r: Float, val speed: Float, val phase: Float)
 
-    private val particles = List(46) {
-        Particle(Random.nextFloat(), Random.nextFloat(), 0.6f + Random.nextFloat() * 1.8f, 0.004f + Random.nextFloat() * 0.012f, Random.nextFloat() * 6f)
+    private val particles = List(60) {
+        Particle(Random.nextFloat(), Random.nextFloat(), 0.5f + Random.nextFloat() * 1.5f, 0.004f + Random.nextFloat() * 0.012f, Random.nextFloat() * 6f)
     }
 
     // ------------------------------------------------------------------ peintures
     private val INDIGO = Color.rgb(91, 91, 247)
     private val CYAN = Color.rgb(34, 211, 238)
-    private val NAVY = Color.rgb(14, 17, 51)
-    private val NAVY2 = Color.rgb(28, 33, 96)
+    private val LILAC = Color.rgb(201, 205, 251)
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE; textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
-    private val head = Path()
+    private val head = Path().also { buildHead(it) }
+    private val headInner = Path()
     private val tmp = Path()
     private val rect = RectF()
     private val dp = resources.displayMetrics.density
 
+    // Dégradés fixes (en unités du logo : calculés une seule fois)
+    private val headFill = LinearGradient(140f, 110f, 420f, 430f,
+        intArrayOf(Color.rgb(35, 42, 134), Color.rgb(18, 22, 80), Color.rgb(11, 30, 70)), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+    private val rimShader = LinearGradient(136f, 112f, 420f, 420f, Color.rgb(125, 125, 255), CYAN, Shader.TileMode.CLAMP)
+    private val glossShader = LinearGradient(0f, 112f, 0f, 220f, Color.argb(34, 255, 255, 255), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+    private val eyeShader = LinearGradient(0f, -28f, 0f, 28f, Color.rgb(232, 253, 255), Color.rgb(95, 227, 245), Shader.TileMode.CLAMP)
+
+    /** Halo doux : un disque de rayon 1 dont l'opacité s'efface vers le bord (mis à l'échelle au dessin). */
+    private fun glowPaint(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = RadialGradient(0f, 0f, 1f, intArrayOf(color, Color.argb(Color.alpha(color) / 3, Color.red(color), Color.green(color), Color.blue(color)), Color.TRANSPARENT),
+            floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP)
+    }
+    private val glowCyan = glowPaint(CYAN)
+    private val glowIndigo = glowPaint(INDIGO)
+    private val glowWhite = glowPaint(Color.WHITE)
+    private val glowLilac = glowPaint(Color.rgb(140, 150, 255))
+
+    private fun glow(c: Canvas, p: Paint, x: Float, y: Float, r: Float, alpha: Float) {
+        if (r <= 0f || alpha <= 0f) return
+        p.alpha = (alpha.coerceIn(0f, 1f) * 255).toInt()
+        c.save()
+        c.translate(x, y)
+        c.scale(r, r)
+        c.drawCircle(0f, 0f, 1f, p)
+        c.restore()
+    }
+
+    private var bgShader: Shader? = null
+    private var bgH = 0
+
     init {
         setLayerType(LAYER_TYPE_HARDWARE, null)
+        // Contour intérieur (verre) : la tête réduite de 6 %
+        val m = android.graphics.Matrix().apply { setScale(0.94f, 0.94f, 278f, 268f) }
+        head.transform(m, headInner)
     }
 
     /** Forme de la tête (même géométrie que le logo), en unités du logo. */
@@ -133,6 +174,7 @@ class FaceView(context: Context) : View(context) {
 
     private fun ease(cur: Float, target: Float, k: Float, dt: Float) = cur + (target - cur) * min(1f, k * dt)
 
+    // ------------------------------------------------------------------ dessin
     override fun onDraw(c: Canvas) {
         val t = now()
         val dt = (t - lastFrame).coerceIn(0.001f, 0.05f)
@@ -141,9 +183,14 @@ class FaceView(context: Context) : View(context) {
         val h = height.toFloat()
 
         update(t, dt)
+        val showPanel = TaskStatus.active || (TaskStatus.finishedAt > 0 && SystemClock.uptimeMillis() - TaskStatus.finishedAt < 6000)
+        panelShow = ease(panelShow, if (showPanel && !scanMode) 1f else 0f, 7f, dt)
 
-        // ---------------- fond
-        fill.shader = RadialGradient(w * 0.5f, h * 0.38f, max(w, h) * 0.75f, NAVY2, NAVY, Shader.TileMode.CLAMP)
+        // ---------------- fond : nuit bleue, aurores, sol en perspective
+        if (bgShader == null || bgH != height) {
+            bgShader = LinearGradient(0f, 0f, 0f, h, Color.rgb(10, 13, 44), Color.rgb(6, 8, 24), Shader.TileMode.CLAMP); bgH = height
+        }
+        fill.shader = bgShader
         if (scanMode) {
             tmp.reset()
             tmp.fillType = Path.FillType.EVEN_ODD
@@ -152,41 +199,345 @@ class FaceView(context: Context) : View(context) {
             c.drawPath(tmp, fill)
         } else c.drawRect(0f, 0f, w, h, fill)
         fill.shader = null
+        if (!scanMode) {
+            glow(c, glowIndigo, w * 0.2f + sin(t * 0.2f) * 22f * dp, h * 0.22f, w * 0.8f, 0.22f)
+            glow(c, glowCyan, w * 0.85f, h * 0.62f + cos(t * 0.17f) * 22f * dp, w * 0.75f, 0.13f)
+            drawFloor(c, t, w, h)
+        }
 
-        // particules (étoiles qui montent doucement)
+        // particules (poussière d'étoiles qui monte doucement)
         for (p in particles) {
             p.y -= p.speed * dt * (if (mood == Mood.THINKING) 3f else 1f)
             if (p.y < -0.02f) {
                 p.y = 1.02f; p.x = Random.nextFloat()
             }
-            val tw = 0.35f + 0.65f * (0.5f + 0.5f * sin(t * 1.7f + p.phase))
-            fill.color = Color.argb((tw * 150).toInt(), 200, 230, 255)
+            val tw = 0.3f + 0.7f * (0.5f + 0.5f * sin(t * 1.7f + p.phase))
+            fill.color = Color.argb((tw * 140).toInt(), 200, 230, 255)
             c.drawCircle(p.x * w, p.y * h, p.r * dp, fill)
         }
 
         if (scanMode) {
             drawLensHud(c, t)
-            // petite tête au-dessus de la lentille
             val s = min(w, h) * 0.11f
-            drawFace(c, t, w / 2f, lensRect.top - s * 1.25f, s)
+            drawHead(c, t, w / 2f, lensRect.top - s * 1.25f, s, small = true)
         } else {
-            val s = min(w * 0.36f, h * 0.24f)
-            val cy = h * 0.40f + sin(t * 0.9f) * 6f * dp
-            drawHalo(c, t, w / 2f, cy, s)
-            drawFace(c, t, w / 2f, cy, s)
-            drawBars(c, w / 2f, cy + s * 1.62f, s)
+            val s = min(w * 0.34f, h * 0.22f)
+            val baseY = h * (0.40f + 0.08f * panelShow)
+            drawHead(c, t, w / 2f, baseY, s, small = false)
+            if (mood == Mood.LISTENING) drawBars(c, w / 2f, baseY + s * 1.5f, s * 0.8f)
+            if (panelShow < 0.5f) drawChip(c, w / 2f, baseY - s * 1.72f)
         }
+        if (panelShow > 0.02f) drawTaskPanel(c, w)
 
         // ---------------- textes
-        text.textSize = 20f * dp
+        text.textSize = 19f * dp
         text.color = Color.WHITE
-        val capY = if (scanMode) lensRect.bottom + 46f * dp else h * 0.80f
+        val capY = if (scanMode) lensRect.bottom + 46f * dp else h * (0.79f + 0.02f * panelShow)
         drawWrapped(c, caption, w / 2f, capY, w * 0.86f, 2)
-        text.textSize = 14f * dp
+        text.textSize = 13.5f * dp
         text.color = Color.argb(170, 201, 205, 251)
         drawWrapped(c, if (scanMode) scanLabel else hint, w / 2f, capY + 34f * dp, w * 0.86f, 2)
 
         postInvalidateOnAnimation()
+    }
+
+    private var floorShader: Shader? = null
+    private var floorH = 0
+
+    private fun drawFloor(c: Canvas, t: Float, w: Float, h: Float) {
+        val hz = h * 0.70f
+        if (floorShader == null || floorH != height) {
+            floorShader = LinearGradient(0f, hz, 0f, hz + (h - hz) * 0.45f, Color.TRANSPARENT, Color.argb(26, 34, 211, 238), Shader.TileMode.CLAMP)
+            floorH = height
+        }
+        stroke.strokeWidth = 1.1f * dp
+        // lignes fuyantes : elles naissent à l'horizon et s'affirment en se rapprochant
+        stroke.shader = floorShader
+        for (i in -14..14) c.drawLine(w / 2f + i * 7f * dp, hz, w / 2f + i * 95f * dp, h, stroke)
+        stroke.shader = null
+        // lignes horizontales qui avancent
+        for (j in 0 until 14) {
+            val f = (j + (t * 0.5f) % 1f) / 14f
+            val y = hz + (h - hz) * f * f
+            val fade = min(1f, f / 0.3f)
+            stroke.color = Color.argb(((8 + 34 * f) * fade * fade).toInt(), 34, 211, 238)
+            c.drawLine(0f, y, w, y, stroke)
+        }
+    }
+
+    private fun drawOrbit(c: Canvas, cx: Float, cy: Float, s: Float, tiltDeg: Float, rx: Float, ry: Float, phase: Float, gp: Paint, color: Int, front: Boolean) {
+        c.save()
+        c.translate(cx, cy)
+        c.rotate(tiltDeg)
+        stroke.strokeWidth = 1.5f * dp
+        stroke.color = Color.argb(85, Color.red(color), Color.green(color), Color.blue(color))
+        rect.set(-rx * s, -ry * s, rx * s, ry * s)
+        c.drawArc(rect, if (front) 0f else 180f, 180f, false, stroke)
+        val a = ((phase % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)
+        val isFront = sin(a) > 0
+        if (isFront == front) {
+            val x = cos(a).toFloat() * rx * s
+            val y = sin(a).toFloat() * ry * s
+            glow(c, gp, x, y, 15f * dp, 0.9f)
+            fill.color = Color.WHITE
+            c.drawCircle(x, y, 3f * dp, fill)
+        }
+        c.restore()
+    }
+
+    private fun drawHead(c: Canvas, t: Float, cx0: Float, cy0: Float, s: Float, small: Boolean) {
+        val cx = cx0 + eyeX * s * 0.07f
+        val cy = cy0 + eyeY * s * 0.05f + sin(t * 1.1f) * (if (small) 2f else 5f) * dp
+        val L = if (mood == Mood.LISTENING) smoothLevel else 0f
+
+        // halo
+        glow(c, glowCyan, cx, cy, s * (1.9f + 0.45f * L), 0.20f + 0.25f * L + (if (mood == Mood.SPEAKING) 0.06f * mouthOpen else 0f))
+        glow(c, glowIndigo, cx, cy, s * 1.25f, 0.28f)
+
+        // orbites (moitié arrière)
+        if (!small) {
+            drawOrbit(c, cx0, cy0, s, -20f, 1.55f, 0.36f, orbitPhase, glowCyan, CYAN, false)
+            drawOrbit(c, cx0, cy0, s, 29f, 1.45f, 0.30f, -orbitPhase * 0.8f + 2f, glowIndigo, INDIGO, false)
+        }
+
+        val k = 2f * s / 300f
+        val breath = 1f + 0.015f * sin(t * 1.6f)
+        val bounce = if (t < surpriseUntil) sin((surpriseUntil - t) / 0.6f * Math.PI.toFloat()) * 0.05f else 0f
+        val squeeze = 1f - abs(eyeX) * 0.05f   // la tête « tourne » un peu vers vous
+
+        c.save()
+        c.translate(cx, cy)
+        c.rotate(eyeX * 3f + sin(t * 0.7f) * 1.2f)
+        c.scale(k * breath * (1f + bounce) * squeeze, k * breath * (1f + bounce))
+        c.translate(-278f, -270f)
+
+        // ---- visière en verre sombre
+        fill.shader = headFill
+        c.drawPath(head, fill)
+        c.save()
+        c.clipPath(head)
+        glow(c, glowLilac, 200f - eyeX * 30f, 150f, 260f, 0.35f)
+        fill.shader = null
+        fill.color = Color.argb(7, 255, 255, 255)
+        var y = 112f
+        while (y < 440f) {
+            c.drawRect(130f, y, 430f, y + 2f, fill); y += 9f
+        }
+        // ligne de scan qui descend lentement
+        val sy = 112f + ((t * 0.25f) % 1f) * 330f
+        fill.color = Color.argb(22, 34, 211, 238)
+        c.drawRect(130f, sy, 430f, sy + 6f, fill)
+        fill.shader = glossShader
+        rect.set(130f, 110f, 380f, 190f)
+        c.drawOval(rect, fill)
+        fill.shader = null
+        c.restore()
+        // contour lumineux
+        stroke.shader = rimShader
+        stroke.alpha = 60
+        stroke.strokeWidth = 14f
+        c.drawPath(head, stroke)
+        stroke.alpha = 255
+        stroke.strokeWidth = 5f
+        c.drawPath(head, stroke)
+        stroke.shader = null
+        stroke.color = Color.argb(26, 255, 255, 255)
+        stroke.strokeWidth = 1.5f
+        c.drawPath(headInner, stroke)
+
+        drawFeatures(c, t)
+
+        c.restore()
+
+        // orbites (moitié avant) et étincelles
+        if (!small) {
+            drawOrbit(c, cx0, cy0, s, -20f, 1.55f, 0.36f, orbitPhase, glowCyan, CYAN, true)
+            drawOrbit(c, cx0, cy0, s, 29f, 1.45f, 0.30f, -orbitPhase * 0.8f + 2f, glowIndigo, INDIGO, true)
+        }
+        c.save()
+        c.translate(cx, cy)
+        c.scale(k, k)
+        c.translate(-278f, -270f)
+        val tw = 0.72f + 0.28f * sin(t * 2.6f)
+        glow(c, glowWhite, 402f, 104f, 52f, 0.35f * tw)
+        drawSparkle(c, 402f, 104f, 27f * tw, Color.WHITE)
+        drawSparkle(c, 448f, 166f, 13f * (1.7f - tw), CYAN)
+        if (sleep > 0.7f) {
+            text.textSize = 40f
+            text.color = Color.argb((180 * sleep).toInt(), 255, 255, 255)
+            val zt = (t % 3f) / 3f
+            c.drawText("z", 440f + zt * 30f, 130f - zt * 60f, text)
+        }
+        c.restore()
+    }
+
+    /** Yeux, pupilles et bouche (avec parallaxe : ils bougent plus que la visière, effet 3D). */
+    private fun drawFeatures(c: Canvas, t: Float) {
+        val surprised = t < surpriseUntil || mood == Mood.SURPRISED
+        val happy = mood == Mood.HAPPY || (userSmiling && mood != Mood.THINKING && mood != Mood.SPEAKING)
+        val ox = eyeX * 30f
+        val oy = eyeY * 18f
+        val blink = blinkFactor(t)
+        val open = (if (surprised) 1.2f else 1f) * blink * (1f - 0.9f * sleep)
+        for (ex in floatArrayOf(222f, 310f)) {
+            val x = ex + ox
+            val yy = 232f + oy
+            glow(c, glowCyan, x, yy, 64f, 0.42f + 0.1f * sin(t * 2f))
+            if (happy && blink > 0.5f) {
+                stroke.color = Color.rgb(200, 250, 255)
+                stroke.strokeWidth = 12f
+                tmp.reset()
+                tmp.moveTo(x - 18f, yy + 8f)
+                tmp.quadTo(x, yy - 20f, x + 18f, yy + 8f)
+                c.drawPath(tmp, stroke)
+                continue
+            }
+            val eh = max(5f, 56f * open)
+            val ew = 34f
+            c.save()
+            c.translate(x, yy)
+            c.scale(1f, eh / 56f)
+            fill.shader = eyeShader
+            rect.set(-ew / 2f, -28f, ew / 2f, 28f)
+            c.drawRoundRect(rect, ew / 2f, ew / 2f, fill)
+            fill.shader = null
+            c.restore()
+            if (eh > 18f) {
+                // pupille : elle vous suit
+                val px = x + eyeX * 7f
+                val py = yy + eyeY * min(12f, eh / 2f - 14f)
+                fill.color = Color.argb(220, 18, 22, 80)
+                rect.set(px - 9f, py - min(13f, eh / 2f - 3f), px + 9f, py + min(13f, eh / 2f - 3f))
+                c.drawOval(rect, fill)
+                fill.color = Color.WHITE
+                c.drawCircle(px + 4f, py - 5f, 3.2f, fill)
+            }
+        }
+
+        // ---------------- bouche
+        val mx = 266f + ox * 0.7f
+        val my = 318f + oy * 0.6f
+        glow(c, glowCyan, mx, my, 70f, 0.22f + 0.2f * mouthOpen)
+        stroke.color = Color.rgb(200, 250, 255)
+        stroke.strokeWidth = 9f
+        when {
+            mouthOpen > 0.06f -> {
+                // la voix devient une onde
+                for (i in -5..5) {
+                    val hh = 6f + 30f * mouthOpen * abs(sin(t * 9f + i * 1.3f)) * (1f - abs(i) / 7f)
+                    fill.color = if (i % 2 == 0) Color.rgb(230, 253, 255) else Color.rgb(120, 240, 255)
+                    rect.set(mx + i * 9f - 3f, my - hh / 2f, mx + i * 9f + 3f, my + hh / 2f)
+                    c.drawRoundRect(rect, 3f, 3f, fill)
+                }
+            }
+            mood == Mood.THINKING -> {
+                // trois points qui pulsent
+                for (i in 0..2) {
+                    val a = 0.35f + 0.65f * (0.5f + 0.5f * sin(t * 6f - i * 0.9f))
+                    fill.color = Color.argb((a * 255).toInt(), 200, 250, 255)
+                    c.drawCircle(mx - 18f + i * 18f, my, 5.5f, fill)
+                }
+            }
+            surprised -> {
+                stroke.strokeWidth = 8f
+                c.drawCircle(mx, my - 2f, 11f, stroke)
+            }
+            sleep > 0.6f -> c.drawLine(mx - 18f, my, mx + 18f, my, stroke)
+            else -> {
+                val big = if (happy) 1.2f else if (mood == Mood.LISTENING) 0.8f else 1f
+                tmp.reset()
+                tmp.moveTo(mx - 40f * big, my - 8f)
+                tmp.quadTo(mx, my - 8f + 34f * big, mx + 40f * big, my - 8f)
+                c.drawPath(tmp, stroke)
+            }
+        }
+    }
+
+    /** Petite puce « je te vois » au-dessus de la tête. */
+    private fun drawChip(c: Canvas, cx: Float, y: Float) {
+        val seen = seesSomeone
+        val label = when {
+            !cameraOk -> "○  CAMÉRA INDISPONIBLE"
+            seen && userLooking -> "●  JE TE VOIS · JE T'ÉCOUTE"
+            seen -> "●  JE TE VOIS"
+            else -> "○  JE TE CHERCHE"
+        }
+        text.textSize = 12f * dp
+        val tw = text.measureText(label) + 28f * dp
+        rect.set(cx - tw / 2f, y, cx + tw / 2f, y + 30f * dp)
+        fill.color = Color.argb(16, 255, 255, 255)
+        c.drawRoundRect(rect, 15f * dp, 15f * dp, fill)
+        stroke.color = Color.argb(90, 34, 211, 238)
+        stroke.strokeWidth = 1f * dp
+        c.drawRoundRect(rect, 15f * dp, 15f * dp, stroke)
+        text.color = if (seen && cameraOk) CYAN else Color.argb(180, 201, 205, 251)
+        c.drawText(label, cx, y + 20f * dp, text)
+    }
+
+    /** Carte en haut : ce que fait Daniel, étape par étape, avec le temps restant. */
+    private fun drawTaskPanel(c: Canvas, w: Float) {
+        val steps = TaskStatus.steps.toList().takeLast(4)
+        val a = panelShow
+        val x = 18f * dp
+        val pw = w - 36f * dp
+        val y = 40f * dp - (1f - a) * 30f * dp
+        val ph = (66f + steps.size * 24f + 14f) * dp
+        c.save()
+        c.saveLayerAlpha(0f, 0f, w, y + ph + 10f * dp, (a * 255).toInt())
+        rect.set(x, y, x + pw, y + ph)
+        fill.color = Color.argb(160, 20, 26, 80)
+        c.drawRoundRect(rect, 20f * dp, 20f * dp, fill)
+        stroke.color = Color.argb(90, 120, 140, 255)
+        stroke.strokeWidth = 1f * dp
+        c.drawRoundRect(rect, 20f * dp, 20f * dp, stroke)
+
+        val left = x + 18f * dp
+        val right = x + pw - 18f * dp
+        text.textAlign = Paint.Align.LEFT
+        text.textSize = 11f * dp
+        text.color = CYAN
+        c.drawText(TaskStatus.mode.label.uppercase(), left, y + 24f * dp, text)
+        text.textAlign = Paint.Align.RIGHT
+        text.color = LILAC
+        val eta = if (TaskStatus.active) TaskStatus.remainingText() ?: TaskStatus.seconds(TaskStatus.elapsedMs())
+        else "✓ ${TaskStatus.seconds(TaskStatus.elapsedMs())}"
+        c.drawText(eta, right, y + 24f * dp, text)
+        text.textAlign = Paint.Align.LEFT
+        text.textSize = 16f * dp
+        text.color = Color.WHITE
+        c.drawText(ellipsize(TaskStatus.goal, right - left), left, y + 48f * dp, text)
+        text.textSize = 13.5f * dp
+        steps.forEachIndexed { i, st ->
+            val yy = y + (74f + i * 24f) * dp
+            text.color = if (st.done) Color.argb(150, 201, 205, 251) else Color.WHITE
+            c.drawText(ellipsize((if (st.done) "✓  " else "›  ") + st.text, right - left), left, yy, text)
+        }
+        // barre de progression
+        val by = y + ph - 14f * dp
+        rect.set(left, by, right, by + 4f * dp)
+        fill.color = Color.argb(22, 255, 255, 255)
+        c.drawRoundRect(rect, 2f * dp, 2f * dp, fill)
+        val p = TaskStatus.progress()
+        val bw = (right - left)
+        if (p != null) {
+            rect.set(left, by, left + bw * p, by + 4f * dp)
+        } else {
+            // durée inconnue : un segment qui va et vient
+            val f = (SystemClock.uptimeMillis() % 1400L) / 1400f
+            rect.set(left + bw * 0.75f * f, by, left + bw * (0.25f + 0.75f * f), by + 4f * dp)
+        }
+        fill.color = CYAN
+        c.drawRoundRect(rect, 2f * dp, 2f * dp, fill)
+        text.textAlign = Paint.Align.CENTER
+        c.restore()
+        c.restore()
+    }
+
+    private fun ellipsize(s: String, maxW: Float): String {
+        if (text.measureText(s) <= maxW) return s
+        var e = s
+        while (e.length > 1 && text.measureText("$e…") > maxW) e = e.dropLast(1)
+        return "$e…"
     }
 
     private fun update(t: Float, dt: Float) {
@@ -212,6 +563,8 @@ class FaceView(context: Context) : View(context) {
         eyeVY += (k * (ty - eyeY) - d * eyeVY) * dt
         eyeX += eyeVX * dt
         eyeY += eyeVY * dt
+
+        orbitPhase += dt * (if (mood == Mood.THINKING) 2.6f else 0.9f)
 
         // clignements
         if (t > nextBlink) {
@@ -247,161 +600,6 @@ class FaceView(context: Context) : View(context) {
         return b
     }
 
-    private fun drawHalo(c: Canvas, t: Float, cx: Float, cy: Float, s: Float) {
-        val breath = 0.5f + 0.5f * sin(t * 1.6f)
-        val listen = if (mood == Mood.LISTENING) smoothLevel else 0f
-        val r = s * (1.75f + 0.08f * breath + 0.35f * listen)
-        fill.shader = RadialGradient(
-            cx, cy, r, intArrayOf(Color.argb((90 + 70 * listen).toInt(), 34, 211, 238), Color.argb(40, 91, 91, 247), Color.TRANSPARENT),
-            floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
-        )
-        c.drawCircle(cx, cy, r, fill)
-        fill.shader = null
-
-        // anneaux HUD
-        val ringR = s * 1.42f
-        stroke.strokeWidth = 1.2f * dp
-        stroke.color = Color.argb(45, 201, 230, 255)
-        c.drawCircle(cx, cy, ringR, stroke)
-        c.drawCircle(cx, cy, ringR * 1.13f, stroke)
-
-        val speed = when (mood) {
-            Mood.THINKING -> 140f; Mood.LISTENING -> 60f; Mood.SPEAKING -> 45f; else -> 18f
-        }
-        rect.set(cx - ringR, cy - ringR, cx + ringR, cy + ringR)
-        stroke.strokeWidth = 3f * dp
-        stroke.color = Color.argb(190, 34, 211, 238)
-        for (i in 0 until 3) c.drawArc(rect, t * speed + i * 120f, 38f + 10f * sin(t + i), false, stroke)
-        val r2 = ringR * 1.13f
-        rect.set(cx - r2, cy - r2, cx + r2, cy + r2)
-        stroke.strokeWidth = 2f * dp
-        stroke.color = Color.argb(150, 91, 91, 247)
-        for (i in 0 until 2) c.drawArc(rect, -t * speed * 0.6f + i * 180f, 70f, false, stroke)
-
-        // graduations
-        stroke.strokeWidth = 1.4f * dp
-        for (i in 0 until 60) {
-            val a = Math.toRadians((i * 6f + t * 4f).toDouble())
-            val r0 = ringR * 1.22f
-            val r1 = r0 + (if (i % 5 == 0) 9f else 4f) * dp
-            stroke.color = Color.argb(if (i % 5 == 0) 110 else 50, 201, 230, 255)
-            c.drawLine(cx + (cos(a) * r0).toFloat(), cy + (sin(a) * r0).toFloat(), cx + (cos(a) * r1).toFloat(), cy + (sin(a) * r1).toFloat(), stroke)
-        }
-
-        // point en orbite quand il réfléchit
-        if (mood == Mood.THINKING) {
-            for (i in 0 until 3) {
-                val a = t * 4f + i * 0.45f
-                fill.color = Color.argb(255 - i * 70, 255, 255, 255)
-                c.drawCircle(cx + cos(a) * ringR, cy + sin(a) * ringR, (5f - i) * dp, fill)
-            }
-        }
-    }
-
-    private fun drawFace(c: Canvas, t: Float, cx: Float, cy: Float, s: Float) {
-        val k = 2f * s / 300f   // unités du logo → pixels
-        val breath = 1f + 0.018f * sin(t * 1.6f)
-        val surprised = t < surpriseUntil || mood == Mood.SURPRISED
-        val bounce = if (t < surpriseUntil) sin((surpriseUntil - t) / 0.6f * Math.PI.toFloat()) * 0.05f else 0f
-
-        c.save()
-        c.translate(cx, cy)
-        c.rotate(eyeX * 5f + sin(t * 0.7f) * 1.5f)
-        c.scale(k * breath * (1f + bounce), k * breath * (1f + bounce))
-        c.translate(-278f, -270f)
-
-        buildHead(head)
-        fill.shader = LinearGradient(136f, 112f, 420f, 420f, INDIGO, CYAN, Shader.TileMode.CLAMP)
-        c.drawPath(head, fill)
-        fill.shader = LinearGradient(0f, 112f, 0f, 300f, Color.argb(80, 255, 255, 255), Color.TRANSPARENT, Shader.TileMode.CLAMP)
-        c.drawPath(head, fill)
-        fill.shader = null
-        stroke.strokeWidth = 2.5f
-        stroke.color = Color.argb(70, 255, 255, 255)
-        c.drawPath(head, stroke)
-
-        // ---------------- yeux
-        val ox = eyeX * 16f
-        val oy = eyeY * 11f
-        val blink = blinkFactor(t)
-        val open = (if (surprised) 1.22f else 1f) * blink * (1f - 0.88f * sleep)
-        val happy = mood == Mood.HAPPY || (userSmiling && mood != Mood.THINKING)
-        for (ex in floatArrayOf(226f, 306f)) {
-            val x = ex + ox
-            val y = 229f + oy
-            if (happy && blink > 0.5f) {
-                // yeux rieurs « ^ ^ »
-                stroke.color = Color.WHITE
-                stroke.strokeWidth = 14f
-                tmp.reset()
-                tmp.moveTo(x - 16f, y + 8f)
-                tmp.quadTo(x, y - 18f, x + 16f, y + 8f)
-                c.drawPath(tmp, stroke)
-            } else {
-                val eh = max(5f, 50f * open)
-                // lueur
-                fill.color = Color.argb(70, 200, 245, 255)
-                rect.set(x - 19f, y - eh / 2f - 6f, x + 19f, y + eh / 2f + 6f)
-                c.drawRoundRect(rect, 19f, 19f, fill)
-                fill.color = Color.WHITE
-                rect.set(x - 13f, y - eh / 2f, x + 13f, y + eh / 2f)
-                c.drawRoundRect(rect, 13f, min(13f, eh / 2f), fill)
-                // reflet
-                if (eh > 20f) {
-                    fill.color = Color.argb(120, 91, 91, 247)
-                    c.drawCircle(x + 4f + eyeX * 3f, y - eh * 0.18f + eyeY * 3f, 4.5f, fill)
-                }
-            }
-        }
-
-        // ---------------- bouche
-        val mx = 266f + ox * 0.5f
-        val my = 312f + oy * 0.4f
-        stroke.color = Color.WHITE
-        stroke.strokeWidth = 20f
-        when {
-            mouthOpen > 0.06f -> {
-                val mh = 10f + 34f * mouthOpen
-                val mw = 64f - 14f * mouthOpen
-                fill.color = Color.WHITE
-                rect.set(mx - mw / 2f, my - 12f, mx + mw / 2f, my - 12f + mh)
-                c.drawRoundRect(rect, mw / 2f, mh / 2f, fill)
-                fill.color = Color.argb(200, 40, 50, 140)
-                rect.inset(9f, 7f)
-                if (rect.height() > 4f) c.drawRoundRect(rect, rect.width() / 2f, rect.height() / 2f, fill)
-            }
-            mood == Mood.THINKING -> {
-                c.drawLine(mx - 18f, my - 2f, mx + 22f, my - 8f, stroke)
-            }
-            surprised -> {
-                stroke.strokeWidth = 14f
-                c.drawCircle(mx, my - 4f, 14f, stroke)
-            }
-            sleep > 0.6f -> {
-                c.drawLine(mx - 20f, my, mx + 20f, my, stroke)
-            }
-            else -> {
-                val big = if (happy) 1.25f else if (mood == Mood.LISTENING) 0.8f else 1f
-                tmp.reset()
-                tmp.moveTo(mx - 52f * big, my - 12f)
-                tmp.quadTo(mx, my - 12f + 50f * big, mx + 52f * big, my - 12f)
-                c.drawPath(tmp, stroke)
-            }
-        }
-
-        // ---------------- étincelles
-        val tw = 0.75f + 0.25f * sin(t * 2.3f)
-        drawSparkle(c, 402f, 104f, 30f * tw, Color.WHITE)
-        drawSparkle(c, 446f, 168f, 14f * (1.7f - tw), CYAN)
-        if (sleep > 0.7f) {
-            text.textSize = 40f
-            text.color = Color.argb((180 * sleep).toInt(), 255, 255, 255)
-            val zt = (t % 3f) / 3f
-            c.drawText("z", 430f + zt * 30f, 120f - zt * 60f, text)
-        }
-        c.restore()
-    }
-
     private fun drawSparkle(c: Canvas, cx: Float, cy: Float, r: Float, color: Int) {
         val kk = r * 0.22f
         tmp.reset()
@@ -422,7 +620,7 @@ class FaceView(context: Context) : View(context) {
         var x = cx - total / 2f
         for (i in 0 until n) {
             val bh = max(bw, bars[i] * s * 0.7f)
-            fill.shader = LinearGradient(0f, cy - bh / 2f, 0f, cy + bh / 2f, CYAN, INDIGO, Shader.TileMode.CLAMP)
+            fill.color = if (i % 2 == 0) CYAN else Color.rgb(125, 125, 255)
             rect.set(x, cy - bh / 2f, x + bw, cy + bh / 2f)
             c.drawRoundRect(rect, bw / 2f, bw / 2f, fill)
             x += bw + gap

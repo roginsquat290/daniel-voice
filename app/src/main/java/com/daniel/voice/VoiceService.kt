@@ -107,6 +107,12 @@ class VoiceService : Service(), CommandProcessor.Listener {
         )
         wake.load()
         createChannel()
+        // La bulle écrit ce que fait Daniel pendant une tâche (étape + temps restant)
+        TaskStatus.onChange = { line ->
+            if (TaskStatus.active && (TaskStatus.mode == TaskStatus.Mode.AI || TaskStatus.mode == TaskStatus.Mode.SHORTCUT)) {
+                bubble.message(line, 6000)
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -579,6 +585,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
     }
 
     override fun onDestroy() {
+        TaskStatus.onChange = null
         stopping = true
         main.removeCallbacksAndMessages(null)
         try {

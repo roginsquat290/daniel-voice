@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.DisplayMetrics
 import android.view.Display
 import android.view.Gravity
@@ -80,7 +81,12 @@ class ControlService : AccessibilityService() {
         }
     }
 
+    /** Heure du dernier changement à l'écran (sert à attendre que l'écran soit stable). */
+    @Volatile
+    private var lastEventAt = 0L
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event != null && event.packageName?.toString() != packageName) lastEventAt = SystemClock.uptimeMillis()
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.toString()?.let { if (it != packageName) currentPackage = it }
         }
@@ -92,6 +98,33 @@ class ControlService : AccessibilityService() {
         hideLabels()
         instance = null
         super.onDestroy()
+    }
+
+    /**
+     * Attend que l'écran ne bouge plus depuis [quietMs] (au plus [maxMs]).
+     * Beaucoup plus rapide qu'une pause fixe : on repart dès que l'appli a fini de s'afficher.
+     */
+    fun waitIdle(quietMs: Long = 250, maxMs: Long = 1500) {
+        val start = SystemClock.uptimeMillis()
+        Thread.sleep(80)
+        while (true) {
+            val now = SystemClock.uptimeMillis()
+            if (now - lastEventAt >= quietMs || now - start >= maxMs) return
+            Thread.sleep(40)
+        }
+    }
+
+    /** Attend qu'un élément portant ce libellé apparaisse (pour rejouer un raccourci). */
+    fun waitFor(label: String, editableOnly: Boolean = false, maxMs: Long = 3000): UiElement? {
+        val start = SystemClock.uptimeMillis()
+        while (SystemClock.uptimeMillis() - start < maxMs) {
+            val els = collectElements()
+            val target = TextUtil.norm(label)
+            els.firstOrNull { (!editableOnly || it.editable) && it.pkg != packageName && TextUtil.norm(it.label) == target }
+                ?.let { return it }
+            Thread.sleep(120)
+        }
+        return findBest(label, editableOnly)
     }
 
     // ---------------------------------------------------------------- actions globales
@@ -406,7 +439,7 @@ class ControlService : AccessibilityService() {
         val e = lastElements.firstOrNull { it.id == id } ?: return false
         if (!e.editable) {
             clickElement(e)
-            Thread.sleep(400)
+            waitIdle(150, 700)
             return typeText(text, false)
         }
         return setText(e.node, text, false)

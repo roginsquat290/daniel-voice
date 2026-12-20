@@ -23,6 +23,11 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
     private val executor = Executors.newSingleThreadExecutor()
     private val phone = PhoneActions(context)
     private val launcher = AppLauncher(context)
+    private val shortcuts = Shortcuts(context)
+
+    /** Le modèle Gemini accepte-t-il le réglage « réflexion minimale » (plus rapide) ? */
+    @Volatile
+    private var thinkingParamOk = true
 
     @Volatile
     var running = false
@@ -44,12 +49,96 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         cancelled = false
         executor.execute {
             try {
-                loop(goal, cb)
+                val learned = shortcuts.findLearned(goal)
+                if (learned == null || !replay(goal, learned, cb)) loop(goal, cb)
             } catch (e: Throwable) {
+                TaskStatus.finish()
                 cb.onDone("Le mode IA a rencontré une erreur : ${e.message ?: e.javaClass.simpleName}")
             } finally {
                 running = false
             }
+        }
+    }
+
+    /** Peut-on rejouer cette tâche sans IA ? (raccourci appris) */
+    fun hasShortcut(goal: String) = shortcuts.findLearned(goal) != null
+
+    /**
+     * Rejoue un raccourci appris : mêmes gestes que la dernière fois, sans demander à l'IA.
+     * Renvoie false si un geste ne marche plus (l'IA prend alors le relais).
+     */
+    private fun replay(goal: String, l: Shortcuts.Learned, cb: Callback): Boolean {
+        val acc = ControlService.instance ?: return false
+        val n = l.actions.length()
+        val perStep = if (l.avgMs > 0) l.avgMs / n else 700L
+        TaskStatus.start(goal, TaskStatus.Mode.SHORTCUT, perStep * n)
+        val t0 = android.os.SystemClock.uptimeMillis()
+        for (i in 0 until n) {
+            if (cancelled) {
+                TaskStatus.finish(); cb.onDone("Tâche annulée."); return true
+            }
+            val a = l.actions.optJSONObject(i) ?: continue
+            TaskStatus.step(describe(a), perStep * (n - i))
+            val ok = try {
+                when {
+                    a.has("label") && a.optString("type") in listOf("tap", "long_press") -> {
+                        val e = acc.waitFor(a.optString("label"))
+                        e != null && acc.clickElement(e, a.optString("type") == "long_press")
+                    }
+                    a.has("label") && a.optString("type") == "type" -> {
+                        val e = acc.waitFor(a.optString("label"), editableOnly = true)
+                        if (e != null) acc.setText(e.node, a.optString("text"), false) else acc.typeText(a.optString("text"), false)
+                    }
+                    else -> execute(acc, a).let { it == "ok" || !it.contains("échec") && !it.contains("introuvable") }
+                }
+            } catch (_: Exception) {
+                false
+            }
+            if (!ok) {
+                // L'écran a changé depuis la dernière fois : on oublie ce raccourci et l'IA reprend.
+                shortcuts.forgetLearned(goal)
+                TaskStatus.step("Le raccourci ne marche plus, je réfléchis…", 0)
+                cb.onProgress("Le raccourci ne marche plus, je réfléchis…")
+                return false
+            }
+            acc.waitIdle(200, 1200)
+        }
+        val ms = android.os.SystemClock.uptimeMillis() - t0
+        shortcuts.recordUse(goal, ms)
+        TaskStatus.finish()
+        cb.onDone("C'est fait.")
+        return true
+    }
+
+    /** Phrase courte et claire pour l'écran : ce que Daniel fait. */
+    fun describe(a: JSONObject, label: String? = null): String {
+        val lb = label ?: a.optString("label")
+        return when (a.optString("type")) {
+            "tap" -> if (lb.isNotBlank()) "Je touche « ${lb.take(40)} »" else "Je touche l'écran"
+            "long_press" -> "Appui long sur « ${lb.take(40)} »"
+            "tap_xy" -> "Je touche l'écran"
+            "type" -> "J'écris « ${a.optString("text").take(40)} »"
+            "clear" -> "J'efface le texte"
+            "enter" -> "Je valide"
+            "scroll" -> "Je fais défiler"
+            "swipe" -> "Je glisse le doigt"
+            "back" -> "Retour"
+            "home" -> "Écran d'accueil"
+            "recents" -> "Applications récentes"
+            "notifications" -> "J'ouvre les notifications"
+            "quick_settings" -> "J'ouvre les réglages rapides"
+            "open_app" -> "J'ouvre ${a.optString("name")}"
+            "list_apps" -> "Je regarde les applications installées"
+            "open_url" -> "J'ouvre le site"
+            "web_search" -> "Je cherche « ${a.optString("query").take(40)} »"
+            "call" -> "J'appelle ${a.optString("contact")}"
+            "sms" -> "J'envoie un SMS à ${a.optString("contact")}"
+            "set_alarm" -> "Je règle le réveil"
+            "set_timer" -> "Je lance le minuteur"
+            "navigate" -> "Itinéraire vers ${a.optString("place")}"
+            "wait" -> "J'attends le chargement"
+            "read_screen" -> "Je lis l'écran"
+            else -> "Action"
         }
     }
 
@@ -60,21 +149,30 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         val local = provider == "local"
         val localVision = LocalAi.installed(context)?.vision == true
         val maxSteps = if (local) MAX_STEPS_LOCAL else MAX_STEPS
+        val stepMs = shortcuts.avgAiStepMs(provider)
+        if (!TaskStatus.active || TaskStatus.mode != TaskStatus.Mode.SHORTCUT) TaskStatus.start(goal, TaskStatus.Mode.AI, stepMs * 3)
+        val recorded = JSONArray()   // gestes faits, pour créer un raccourci si la tâche réussit
+        var replayable = true
+        var lastFailed = false
         val contents = JSONArray()            // historique complet (Gemini)
         val history = mutableListOf<String>() // historique résumé (IA locale, petite mémoire)
         var lastResults = "Aucune action encore."
         for (step in 1..maxSteps) {
             if (cancelled) {
-                cb.onDone("Tâche annulée."); return
+                TaskStatus.finish(); cb.onDone("Tâche annulée."); return
             }
             val acc = ControlService.instance ?: run {
-                cb.onDone("Le service d'accessibilité est désactivé."); return
+                TaskStatus.finish(); cb.onDone("Le service d'accessibilité est désactivé."); return
             }
+            val stepStart = android.os.SystemClock.uptimeMillis()
             val screen = acc.describeForAi()
-            val wantImage = prefs.aiUseScreenshots && (!local || localVision)
+            // La capture d'écran ralentit : on ne l'envoie qu'au début, si l'écran a peu de textes lisibles, ou après un échec.
+            val labeled = acc.lastElements.count { it.label.isNotBlank() }
+            val wantImage = prefs.aiUseScreenshots && (!local || localVision) && (step == 1 || labeled < 8 || lastFailed)
             val jpeg = if (wantImage) acc.captureJpeg() else null
 
-            cb.onProgress(if (local) "🤖 Réflexion (IA locale)… étape $step" else "🤖 Réflexion… étape $step")
+            TaskStatus.step(if (step == 1) "Je regarde l'écran et je réfléchis" else "Je regarde le nouvel écran", -1)
+            cb.onProgress((if (local) "🤖 Réflexion (IA locale)… étape $step" else "🤖 Réflexion… étape $step") + (TaskStatus.remainingText()?.let { " · $it" } ?: ""))
             val reply: String
             if (local) {
                 val prompt = buildString {
@@ -113,7 +211,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                 contents.put(JSONObject().put("role", "model").put("parts", JSONArray().put(JSONObject().put("text", reply))))
             }
             if (cancelled) {
-                cb.onDone("Tâche annulée."); return
+                TaskStatus.finish(); cb.onDone("Tâche annulée."); return
             }
 
             val obj = parseJson(reply)
@@ -124,30 +222,53 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
 
             obj.optString("say").takeIf { it.isNotBlank() }?.let { cb.onSay(it) }
             val thought = obj.optString("thought")
-            if (thought.isNotBlank()) cb.onProgress("🤖 $thought")
+            val remaining = obj.optInt("remaining", -1)
+            val remainingMs = if (remaining >= 0) remaining * stepMs else -1L
+            if (thought.isNotBlank()) {
+                TaskStatus.step(thought.take(90), remainingMs)
+                cb.onProgress("🤖 $thought" + (TaskStatus.remainingText()?.let { " · $it" } ?: ""))
+            }
 
             val actions = obj.optJSONArray("actions") ?: JSONArray()
             val results = mutableListOf<String>()
+            lastFailed = false
             for (i in 0 until actions.length()) {
                 if (cancelled) break
                 val a = actions.optJSONObject(i) ?: continue
+                val type = a.optString("type")
+                val el = if (a.has("id")) acc.lastElements.firstOrNull { it.id == a.optInt("id") } else null
+                TaskStatus.step(describe(a, el?.label), remainingMs)
                 val r = try {
                     execute(acc, a)
                 } catch (e: Exception) {
                     "erreur: ${e.message}"
                 }
-                results.add("${a.optString("type")} → ${r.take(300)}")
-                Thread.sleep(ACTION_DELAY_MS)
+                if (r.startsWith("échec") || r.startsWith("erreur") || r.contains("introuvable")) lastFailed = true
+                // mémorise le geste sous une forme rejouable (par libellé, pas par numéro)
+                if (type !in listOf("read_screen", "list_apps")) {
+                    val rec = JSONObject(a.toString())
+                    if (a.has("id")) {
+                        rec.remove("id")
+                        if (el == null || el.label.isBlank()) replayable = false else rec.put("label", el.label)
+                    }
+                    recorded.put(rec)
+                }
+                results.add("$type → ${r.take(300)}")
+                acc.waitIdle(150, 900)
             }
             lastResults = if (results.isEmpty()) "Aucune action." else results.joinToString("; ")
             history.add("étape $step : ${thought.take(120)} → $lastResults".take(400))
+            shortcuts.recordAiStep(provider, android.os.SystemClock.uptimeMillis() - stepStart)
 
             if (obj.optBoolean("done", false)) {
+                if (replayable && !lastFailed && recorded.length() > 0) shortcuts.saveLearned(goal, recorded)
+                TaskStatus.finish()
                 cb.onDone(obj.optString("summary").ifBlank { "C'est fait." })
                 return
             }
-            Thread.sleep(SETTLE_DELAY_MS)
+            acc.waitIdle(300, 1500)
         }
+        TaskStatus.finish()
         cb.onDone("J'ai atteint la limite de $maxSteps étapes sans terminer.")
     }
 
@@ -238,13 +359,25 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         }
     }
 
-    private fun callGemini(contents: JSONArray): String {
+    private fun callGemini(contents: JSONArray): String = try {
+        callGeminiOnce(contents, thinkingParamOk)
+    } catch (e: GeminiParamException) {
+        thinkingParamOk = false
+        callGeminiOnce(contents, false)
+    }
+
+    private class GeminiParamException : RuntimeException()
+
+    private fun callGeminiOnce(contents: JSONArray, minimalThinking: Boolean): String {
         val model = prefs.aiModel
         val url = URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
         val body = JSONObject()
             .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYSTEM_PROMPT))))
             .put("contents", contents)
-            .put("generationConfig", JSONObject().put("responseMimeType", "application/json"))
+            .put("generationConfig", JSONObject().put("responseMimeType", "application/json").also {
+                // Réflexion minimale = réponse bien plus rapide pour des gestes simples
+                if (minimalThinking) it.put("thinkingConfig", JSONObject().put("thinkingLevel", "minimal"))
+            })
         val conn = url.openConnection() as HttpURLConnection
         try {
             conn.requestMethod = "POST"
@@ -257,6 +390,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
+            if (code == 400 && minimalThinking && text.contains("thinking", ignoreCase = true)) throw GeminiParamException()
             if (code !in 200..299) {
                 val msg = try {
                     JSONObject(text).getJSONObject("error").optString("message")
@@ -292,8 +426,6 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         const val MAX_STEPS = 25
         const val MAX_STEPS_LOCAL = 15
         const val LOCAL_SCREEN_CHARS = 3500
-        const val ACTION_DELAY_MS = 600L
-        const val SETTLE_DELAY_MS = 900L
 
         val SYSTEM_PROMPT = """
 Tu es Daniel, un assistant qui contrôle un smartphone Android à la place de son utilisateur, qui te parle en français.
@@ -301,7 +433,8 @@ Tu es Daniel, un assistant qui contrôle un smartphone Android à la place de so
 à l'écran (id, type, libellé, propriétés, zone en pixels) et parfois une capture d'écran.
 
 Réponds UNIQUEMENT avec un objet JSON de cette forme :
-{"thought": "courte explication de ce que tu fais", "actions": [ ... ], "say": "", "done": false, "summary": ""}
+{"thought": "ce que tu fais, en une phrase courte et simple pour l'utilisateur", "actions": [ ... ], "remaining": 2, "say": "", "done": false, "summary": ""}
+"remaining" = ton estimation du nombre d'étapes encore nécessaires après celle-ci (0 si c'est la dernière).
 
 Actions possibles (en général 1 à 3 par étape, puis observe le nouvel écran) :
 - {"type":"tap","id":N}                  appuyer sur l'élément N
@@ -332,12 +465,14 @@ Règles :
   arrête-toi : done=true et demande confirmation dans "summary".
 - Si tu es bloqué (écran de verrouillage avec code, mot de passe demandé), arrête-toi et explique pourquoi.
 - Sois rapide : évite les étapes inutiles, enchaîne plusieurs actions sûres dans la même étape.
+- Préfère les raccourcis directs quand ils existent : open_app, call, sms, web_search, navigate, set_alarm,
+  set_timer, open_url (ex. lien direct vers une recherche) plutôt que de naviguer dans les menus.
 """.trimIndent()
 
         /** Version courte pour l'IA locale (petite mémoire). */
         val LOCAL_SYSTEM_PROMPT = """
 Tu contrôles un téléphone Android pour l'utilisateur. Tu reçois sa demande et la liste numérotée des éléments de l'écran.
-Réponds UNIQUEMENT en JSON : {"thought":"...","actions":[...],"done":false,"summary":""}
+Réponds UNIQUEMENT en JSON : {"thought":"...","actions":[...],"remaining":1,"done":false,"summary":""}
 Actions : {"type":"tap","id":N} {"type":"type","id":N,"text":"..."} {"type":"enter"}
 {"type":"scroll","direction":"down"} (ou up) {"type":"back"} {"type":"home"}
 {"type":"open_app","name":"..."} {"type":"web_search","query":"..."} {"type":"call","contact":"..."}
