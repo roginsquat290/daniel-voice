@@ -32,7 +32,9 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            // La clé n'est pas dans le dépôt public : sans elle, l'APK est signé avec la clé de debug.
+            signingConfig = if (file("../keystore/daniel.jks").exists()) signingConfigs.getByName("release")
+            else signingConfigs.getByName("debug")
         }
     }
 
