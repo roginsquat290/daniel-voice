@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="96 64 384 400" width="768" height="800"><defs>
+  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#5B5BF7"/><stop offset="1" stop-color="#22D3EE"/>
+  </linearGradient>
+  <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1">
+    <stop offset="0" stop-color="#1C2160"/><stop offset="1" stop-color="#0E1133"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#22D3EE" stop-opacity="0.45"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/>
+  </linearGradient>
+</defs><path d="M136.00,150.00 Q136.00,112.00 174.00,112.00 L276.00,112.00 A144.00,144.00 0 0 1 276.00,400.00 L196.00,400.00 Q182.00,400.00 171.00,409.00 L146.00,431.00 Q136.00,440.00 136.00,426.00 Z" fill="url(#g)"/><path d="M136.00,150.00 Q136.00,112.00 174.00,112.00 L276.00,112.00 A144.00,144.00 0 0 1 276.00,400.00 L196.00,400.00 Q182.00,400.00 171.00,409.00 L146.00,431.00 Q136.00,440.00 136.00,426.00 Z" fill="url(#shine)"/><rect x="213.00" y="204.00" width="26.00" height="50.00" rx="13.00" fill="#FFFFFF"/><rect x="293.00" y="204.00" width="26.00" height="50.00" rx="13.00" fill="#FFFFFF"/><path d="M214.00,300.00 Q266.00,350.00 318.00,300.00" fill="none" stroke="#FFFFFF" stroke-width="22.00" stroke-linecap="round"/><path d="M402.0,74.0 Q408.6,97.4 432.0,104.0 Q408.6,110.6 402.0,134.0 Q395.4,110.6 372.0,104.0 Q395.4,97.4 402.0,74.0 Z" fill="#5B5BF7"/><path d="M446.0,154.0 Q449.08,164.92 460.0,168.0 Q449.08,171.08 446.0,182.0 Q442.92,171.08 432.0,168.0 Q442.92,164.92 446.0,154.0 Z" fill="#22D3EE"/></svg>

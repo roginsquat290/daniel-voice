@@ -1,0 +1,668 @@
+package com.daniel.voice
+
+import android.Manifest
+import android.app.Activity
+import android.app.NotificationManager
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.CompoundButton
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Switch
+import android.widget.TextView
+import android.widget.Toast
+
+/** Écran principal : configuration pas à pas + réglages + test. */
+class MainActivity : Activity() {
+
+    companion object {
+        const val ACTION_LISTEN = "com.daniel.voice.LISTEN"
+        private const val REQ_MIC = 1
+        private const val REQ_OPTIONAL = 2
+    }
+
+    private lateinit var prefs: Prefs
+    private lateinit var container: LinearLayout
+    private val refreshers = mutableListOf<() -> Unit>()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        prefs = Prefs(this)
+        buildUi()
+        handleIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    /** Appui long sur le bouton d'accueil (assistant) ou tuile : on écoute tout de suite. */
+    private fun handleIntent(i: Intent?) {
+        val a = i?.action ?: return
+        if (a == Intent.ACTION_ASSIST || a == ACTION_LISTEN) {
+            if (hasMic()) {
+                VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW)
+                if (a == Intent.ACTION_ASSIST) moveTaskToBack(true)
+            } else requestMic()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshers.forEach { it() }
+    }
+
+    // ---------------------------------------------------------------- helpers UI
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private fun title(t: String) = TextView(this).apply {
+        text = t; textSize = 20f; setTypeface(typeface, Typeface.BOLD)
+        setPadding(0, dp(22), 0, dp(6))
+    }.also { container.addView(it) }
+
+    private fun para(t: String, size: Float = 14f) = TextView(this).apply {
+        text = t; textSize = size; setPadding(0, dp(2), 0, dp(6))
+    }.also { container.addView(it) }
+
+    private fun button(t: String, onClick: () -> Unit) = Button(this).apply {
+        text = t; isAllCaps = false; setOnClickListener { onClick() }
+    }.also { container.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) }
+
+    @Suppress("DEPRECATION")
+    private fun switch(t: String, initial: Boolean, onChange: (Boolean) -> Unit) = Switch(this).apply {
+        text = t; isChecked = initial; textSize = 15f
+        setPadding(0, dp(8), 0, dp(8))
+        setOnCheckedChangeListener { _: CompoundButton, v: Boolean -> onChange(v) }
+    }.also { container.addView(it) }
+
+    private fun field(hint: String, value: String, password: Boolean = false) = EditText(this).apply {
+        this.hint = hint; setText(value); isSingleLine = true
+        if (password) inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+    }.also { container.addView(it) }
+
+    /** Ligne d'étape : ✅ / ❌ + texte + bouton. */
+    private fun step(label: String, required: Boolean, isOk: () -> Boolean, action: () -> Unit) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        val tv = TextView(this).apply { textSize = 15f }
+        val btn = Button(this).apply { text = "Activer"; isAllCaps = false; setOnClickListener { action() } }
+        row.addView(tv, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(btn)
+        container.addView(row)
+        val refresh = {
+            val ok = isOk()
+            tv.text = (if (ok) "✅ " else if (required) "❌ " else "➖ ") + label + if (required) "" else " (facultatif)"
+            btn.visibility = if (ok) View.GONE else View.VISIBLE
+        }
+        refreshers.add(refresh); refresh()
+    }
+
+    // ---------------------------------------------------------------- permissions
+
+    private fun granted(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+    private fun hasMic() = granted(Manifest.permission.RECORD_AUDIO)
+
+    private fun requestMic() {
+        val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)
+        requestPermissions(perms.toTypedArray(), REQ_MIC)
+    }
+
+    private fun accessibilityEnabled(): Boolean {
+        if (ControlService.isRunning) return true
+        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
+        val me = ComponentName(this, ControlService::class.java).flattenToString()
+        return enabled.split(':').any { it.equals(me, ignoreCase = true) }
+    }
+
+    private fun ignoringBattery(): Boolean =
+        (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
+
+    private fun open(i: Intent) {
+        try {
+            startActivity(i)
+        } catch (_: Exception) {
+            Toast.makeText(this, "Impossible d'ouvrir cet écran sur ce téléphone", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        refreshers.forEach { it() }
+        if (requestCode == REQ_MIC && hasMic() && intent?.action == ACTION_LISTEN) {
+            VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW)
+        }
+    }
+
+    // ---------------------------------------------------------------- écran
+
+    private fun buildUi() {
+        val scroll = ScrollView(this)
+        container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(40))
+        }
+        scroll.addView(container)
+        setContentView(scroll)
+
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(android.widget.ImageView(this@MainActivity).apply {
+                setImageResource(R.drawable.ic_daniel_emblem)
+            }, LinearLayout.LayoutParams(dp(56), dp(58)))
+            addView(TextView(this@MainActivity).apply {
+                text = "Daniel"; textSize = 32f; setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(12), 0, 0, 0)
+            })
+        }.also { container.addView(it) }
+        para("Contrôlez tout votre téléphone à la voix.")
+
+        buildUpdateCard()
+        buildGuide()
+
+        // ---- démarrage
+        val state = para("", 16f)
+        val startBtn = button("") {
+            if (VoiceService.isRunning) VoiceService.stop(this)
+            else {
+                if (!hasMic()) {
+                    requestMic(); return@button
+                }
+                VoiceService.start(this)
+            }
+            container.postDelayed({ refreshers.forEach { it() } }, 600)
+        }
+        button("🎤 Parler maintenant") {
+            if (!hasMic()) {
+                requestMic(); return@button
+            }
+            VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW)
+        }
+        refreshers.add {
+            val running = VoiceService.isRunning
+            state.text = when {
+                !hasMic() -> "⚠️ Autorisez le micro pour commencer."
+                !accessibilityEnabled() -> "⚠️ Activez le service d'accessibilité pour contrôler l'écran."
+                running && prefs.wakeWordEnabled -> "✅ Daniel écoute. Dites « ${prefs.wakeWord}, ouvre YouTube »."
+                running -> "✅ Daniel écoute vos commandes."
+                else -> "Daniel est arrêté."
+            }
+            state.setTextColor(if (running) Color.rgb(0, 150, 80) else Color.GRAY)
+            startBtn.text = if (running) "⏹ Arrêter l'écoute" else "▶️ Démarrer l'écoute"
+        }
+
+        // ---- IA locale (toujours visible)
+        buildLocalAi()
+
+        // ---- réglages avancés (repliés par défaut)
+        val root = container
+        val advanced = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        val toggle = button("⚙️ Réglages et autorisations détaillés") {}
+        toggle.setOnClickListener {
+            advanced.visibility = if (advanced.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
+        root.addView(advanced)
+        container = advanced
+
+        // ---- configuration
+        title("1. Autorisations")
+        step("Micro et notifications", true, { hasMic() }) { requestMic() }
+        step("Service d'accessibilité (indispensable pour contrôler l'écran)", true, { accessibilityEnabled() }) {
+            open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            Toast.makeText(this, "Choisissez « Daniel – contrôle vocal » puis activez-le", Toast.LENGTH_LONG).show()
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            para(
+                "Si Android affiche « Paramètre restreint » : ouvrez Infos sur l'appli (bouton ci-dessous), " +
+                    "touchez ⋮ en haut à droite puis « Autoriser les paramètres restreints », et réessayez.", 13f
+            )
+            button("Infos sur l'appli") {
+                open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            }
+        }
+        step("Contacts, appels et SMS", false, {
+            granted(Manifest.permission.READ_CONTACTS) && granted(Manifest.permission.CALL_PHONE) && granted(Manifest.permission.SEND_SMS)
+        }) {
+            requestPermissions(
+                arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.SEND_SMS),
+                REQ_OPTIONAL
+            )
+        }
+        step("Ne pas être coupé par l'économie de batterie", false, { ignoringBattery() }) {
+            @Suppress("BatteryLife")
+            open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+        }
+        step("Modifier la luminosité", false, { Settings.System.canWrite(this) }) {
+            open(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName")))
+        }
+        step("Mode silencieux / Ne pas déranger", false, {
+            (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).isNotificationPolicyAccessGranted
+        }) { open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+        step("Bulle flottante sans accessibilité", false, { Settings.canDrawOverlays(this) }) {
+            open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        }
+        button("Définir Daniel comme assistant (appui long sur Accueil)") {
+            open(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS).takeIf { it.resolveActivity(packageManager) != null }
+                ?: Intent("android.settings.MANAGE_DEFAULT_APPS_SETTINGS"))
+        }
+        para("Astuce : ajoutez aussi la tuile « Daniel » dans vos réglages rapides pour parler d'un geste.", 13f)
+
+        // ---- réglages
+        title("2. Réglages")
+        switch("Mot d'activation (dire « Daniel », attendre la vibration, puis la commande)", prefs.wakeWordEnabled) {
+            prefs.wakeWordEnabled = it; restartIfRunning()
+        }
+        para("Mot d'activation :", 13f)
+        val wake = field("Daniel", prefs.wakeWord)
+        para("Avec le mot d'activation, Daniel écoute sans internet et sans bip. On peut aussi dire la commande d'une traite : « Daniel, retour ».\n" +
+            "Sans mot d'activation, tout ce qui est dit est traité comme une commande, mais le micro fait un bip toutes les quelques secondes. " +
+            "Vous pouvez aussi appuyer sur la bulle ou sur « Parler » dans la notification.", 13f)
+        switch("Daniel répond à voix haute", prefs.speakReplies) { prefs.speakReplies = it }
+        switch("Afficher la bulle flottante", prefs.showBubble) {
+            prefs.showBubble = it
+            if (VoiceService.isRunning) VoiceService.start(this, VoiceService.ACTION_REFRESH)
+        }
+        switch("Couper le bip du micro", prefs.muteBeeps) { prefs.muteBeeps = it }
+        switch("Démarrer Daniel automatiquement avec le téléphone", prefs.startOnBoot) { prefs.startOnBoot = it }
+        para("Langue de reconnaissance (ex. fr-FR, fr-BE, fr-CA) :", 13f)
+        val lang = field("fr-FR", prefs.language)
+
+        // ---- IA
+        title("3. IA en ligne Gemini (gratuite, facultative)")
+        para(
+            "Sans IA, Daniel comprend des commandes précises (voir la liste plus bas) et ne transmet rien sur internet.\n" +
+                "L'IA locale (ci-dessus) fonctionne sans clé ni internet. Gemini, l'IA en ligne de Google, est plus intelligente : il comprend les demandes libres (« réponds à Paul sur WhatsApp que j'arrive ») " +
+                "en regardant l'écran et en enchaînant les actions tout seul.\n\n" +
+                "La clé est gratuite, sans carte bancaire : connectez-vous avec un compte Google sur AI Studio, " +
+                "touchez « Create API key », copiez-la ici.\n" +
+                "⚠️ Avec l'offre gratuite, Google peut utiliser les échanges (dont des captures d'écran) pour améliorer ses produits : " +
+                "évitez le mode IA pour des données sensibles (banque, santé, mots de passe).", 13f
+        )
+        button("🔑 Obtenir une clé gratuite (Google AI Studio)") {
+            open(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
+        }
+        switch("Activer l'IA (locale ou Gemini)", prefs.aiEnabled) { prefs.aiEnabled = it }
+        switch("Utiliser Gemini plutôt que l'IA locale quand une clé est saisie", prefs.preferGemini) { prefs.preferGemini = it }
+        val key = field("Clé API Gemini (AIza…)", prefs.apiKey, password = true)
+        para("Modèle :", 13f)
+        val model = field(Prefs.DEFAULT_MODEL, prefs.aiModel)
+        switch("Envoyer une capture d'écran à l'IA (plus précis, Android 11+)", prefs.aiUseScreenshots) {
+            prefs.aiUseScreenshots = it
+        }
+
+        button("💾 Enregistrer les réglages") {
+            prefs.wakeWord = wake.text.toString()
+            prefs.language = lang.text.toString().trim().ifEmpty { "fr-FR" }
+            prefs.apiKey = key.text.toString()
+            prefs.aiModel = model.text.toString()
+            Toast.makeText(this, "Réglages enregistrés", Toast.LENGTH_SHORT).show()
+            restartIfRunning()
+            refreshers.forEach { it() }
+        }
+
+        container = root
+
+        // ---- test au clavier
+        title("Tester une commande au clavier")
+        val testField = field("ex. ouvre les paramètres", "")
+        button("Exécuter") {
+            val t = testField.text.toString()
+            if (t.isBlank()) return@button
+            if (!VoiceService.isRunning) {
+                if (!hasMic()) {
+                    requestMic(); return@button
+                }
+                VoiceService.start(this)
+            }
+            container.postDelayed({ VoiceService.instance?.execute(t) }, 800)
+        }
+
+        // ---- historique
+        title("Dernières commandes")
+        val hist = para("", 13f)
+        refreshers.add {
+            hist.text = synchronized(VoiceService.history) {
+                VoiceService.history.take(10).joinToString("\n") { "• $it" }
+            }.ifEmpty { "Aucune pour l'instant." }
+        }
+
+        // ---- aide
+        title("Commandes disponibles")
+        para(HELP, 13f)
+
+        title("Version")
+        para("Daniel ${Updater.currentVersion(this)}", 13f)
+        button("🔄 Rechercher une mise à jour") { checkUpdate(manual = true) }
+    }
+
+    // ---------------------------------------------------------------- mises à jour
+
+    private var updateCard: LinearLayout? = null
+    private var updateText: TextView? = null
+    private var updateBtn: Button? = null
+    private var pendingRelease: Updater.Release? = null
+
+    private fun buildUpdateCard() {
+        val c = card().apply { visibility = View.GONE }
+        container.addView(c)
+        val t = TextView(this).apply { textSize = 15f; setPadding(0, 0, 0, dp(8)) }
+        val b = Button(this).apply { isAllCaps = false; textSize = 16f }
+        c.addView(t); c.addView(b)
+        updateCard = c; updateText = t; updateBtn = b
+        val tick = object : Runnable {
+            override fun run() {
+                refreshUpdateCard()
+                if (prefs.updateDownloadId >= 0) ui.postDelayed(this, 1000)
+            }
+        }
+        refreshers.add {
+            ui.removeCallbacks(tick); tick.run()
+            // Vérification automatique au plus deux fois par jour
+            if (System.currentTimeMillis() - prefs.lastUpdateCheck > 12 * 3600_000L) checkUpdate(manual = false)
+        }
+    }
+
+    private fun refreshUpdateCard() {
+        val c = updateCard ?: return
+        val t = updateText ?: return
+        val b = updateBtn ?: return
+        val state = Updater.downloadState(this)
+        val r = pendingRelease
+        when {
+            state == 100 -> {
+                c.visibility = View.VISIBLE
+                t.text = "✅ Mise à jour téléchargée."
+                b.text = "Installer la mise à jour"
+                b.setOnClickListener { Updater.install(this) }
+            }
+            state != null && state >= 0 -> {
+                c.visibility = View.VISIBLE
+                t.text = "Téléchargement de la mise à jour… $state %"
+                b.text = "Patientez…"
+                b.setOnClickListener(null)
+            }
+            r != null -> {
+                c.visibility = View.VISIBLE
+                t.text = "🆕 Nouvelle version ${r.version} disponible" +
+                    (if (r.notes.isNotBlank()) " :\n${r.notes.take(400)}" else ".")
+                b.text = "⬇️ Mettre à jour (${r.sizeMb} Mo)"
+                b.setOnClickListener {
+                    Updater.download(this, r)
+                    refreshers.forEach { it() }
+                }
+            }
+            else -> c.visibility = View.GONE
+        }
+    }
+
+    private fun checkUpdate(manual: Boolean) {
+        if (manual) Toast.makeText(this, "Recherche…", Toast.LENGTH_SHORT).show()
+        Thread {
+            val result = try {
+                Result.success(Updater.check(this))
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+            ui.post {
+                result.onSuccess { r ->
+                    pendingRelease = r
+                    if (manual && r == null) Toast.makeText(this, "Daniel est à jour ✅", Toast.LENGTH_LONG).show()
+                    refreshUpdateCard()
+                }.onFailure { e ->
+                    if (manual) Toast.makeText(this, "Impossible de vérifier : ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
+    }
+
+    // ---------------------------------------------------------------- assistant de démarrage
+
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private fun card(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = dp(16).toFloat()
+            setColor(Color.argb(40, 61, 90, 254))
+        }
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lp.topMargin = dp(12)
+        layoutParams = lp
+    }
+
+    /** Affiche UNE seule étape à la fois, avec un gros bouton. */
+    private fun buildGuide() {
+        val c = card()
+        container.addView(c)
+        val head = TextView(this).apply { textSize = 18f; setTypeface(typeface, Typeface.BOLD) }
+        val body = TextView(this).apply { textSize = 15f; setPadding(0, dp(6), 0, dp(10)) }
+        val main = Button(this).apply { isAllCaps = false; textSize = 17f }
+        val skip = Button(this).apply { isAllCaps = false; text = "Passer cette étape" }
+        c.addView(head); c.addView(body); c.addView(main); c.addView(skip)
+        var skipped = setOf<String>()
+
+        val refresh = refresh@{
+            val steps = listOf(
+                Triple("mic", hasMic(), true),
+                Triple("acc", accessibilityEnabled(), true),
+                Triple("ai", !LocalAi.supported || LocalAi.installed(this) != null || prefs.pendingDownloadId >= 0 || prefs.geminiReady, false),
+                Triple("battery", ignoringBattery(), false),
+                Triple("start", VoiceService.isRunning, true)
+            )
+            val next = steps.firstOrNull { !it.second && it.first !in skipped }
+            val index = steps.indexOf(next) + 1
+            if (next == null) {
+                c.visibility = View.GONE
+                prefs.onboardingDone = true
+                return@refresh
+            }
+            c.visibility = View.VISIBLE
+            skip.visibility = if (next.third) View.GONE else View.VISIBLE
+            skip.setOnClickListener { skipped = skipped + next.first; refreshers.forEach { it() } }
+            head.text = "Étape $index sur ${steps.size}"
+            when (next.first) {
+                "mic" -> {
+                    body.text = "Daniel a besoin du micro pour vous entendre. Touchez le bouton puis « Autoriser »."
+                    main.text = "🎤 Autoriser le micro"
+                    main.setOnClickListener { requestMic() }
+                }
+                "acc" -> {
+                    body.text = "Pour appuyer sur les boutons à votre place, Daniel utilise le service d'accessibilité.\n\n" +
+                        "1. Touchez le bouton ci-dessous\n2. Choisissez « Daniel – contrôle vocal » (parfois dans « Applications installées »)\n" +
+                        "3. Activez-le puis revenez ici." +
+                        if (Build.VERSION.SDK_INT >= 33) "\n\nSi le réglage est grisé (« paramètre restreint ») : ouvrez Infos sur l'appli > ⋮ > « Autoriser les paramètres restreints »." else ""
+                    main.text = "♿ Ouvrir l'accessibilité"
+                    main.setOnClickListener { open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                }
+                "ai" -> {
+                    val rec = LocalAi.recommended(this)
+                    body.text = "Installez l'IA intégrée pour que Daniel comprenne les demandes libres, sans internet ni compte.\n\n" +
+                        "Recommandée pour votre téléphone : ${rec.name}\n${rec.description}\n\nUtilisez de préférence le Wi-Fi."
+                    main.text = "⬇️ Installer l'IA (${if (rec.sizeMb >= 1000) "%.1f Go".format(rec.sizeMb / 1000.0) else "${rec.sizeMb} Mo"})"
+                    main.setOnClickListener { LocalAi.download(this, rec); refreshers.forEach { it() } }
+                }
+                "battery" -> {
+                    body.text = "Pour que Daniel ne soit pas arrêté par l'économie de batterie, autorisez-le à fonctionner en arrière-plan."
+                    main.text = "🔋 Autoriser"
+                    main.setOnClickListener {
+                        @Suppress("BatteryLife")
+                        open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+                    }
+                }
+                "start" -> {
+                    body.text = "Tout est prêt ! Démarrez Daniel, puis dites par exemple « Daniel, ouvre YouTube ».\n" +
+                        "Vous pouvez aussi toucher la bulle flottante pour parler."
+                    main.text = "▶️ Démarrer Daniel"
+                    main.setOnClickListener {
+                        VoiceService.start(this)
+                        container.postDelayed({ refreshers.forEach { it() } }, 700)
+                    }
+                }
+            }
+        }
+        refreshers.add(refresh)
+    }
+
+    /** Bloc « IA intégrée » : état, téléchargement, mise à jour. */
+    private fun buildLocalAi() {
+        title("🧠 IA intégrée (sans internet)")
+        val status = para("", 14f)
+        val action = button("") {}
+        val other = button("") {}
+        val tick = object : Runnable {
+            override fun run() {
+                refreshLocal(status, action, other)
+                if (prefs.pendingDownloadId >= 0) ui.postDelayed(this, 1000)
+            }
+        }
+        refreshers.add {
+            ui.removeCallbacks(tick)
+            tick.run()
+        }
+    }
+
+    private fun refreshLocal(status: TextView, action: Button, other: Button) {
+        val p = LocalAi.progress(this)
+        val inst = LocalAi.installed(this)
+        val rec = LocalAi.recommended(this)
+        val ram = "%.0f".format(LocalAi.totalRamGb(this) + 0.5)
+        other.visibility = View.GONE
+        if (!LocalAi.supported) {
+            status.text = "L'IA intégrée demande un téléphone 64 bits, ce qui n'est pas le cas de celui-ci. " +
+                "Toutes les commandes vocales fonctionnent quand même, et vous pouvez utiliser l'IA en ligne Gemini (réglages détaillés)."
+            action.visibility = View.GONE
+            return
+        }
+        when {
+            p != null && !p.done && !p.failed -> {
+                status.text = p.text
+                action.text = "Annuler le téléchargement"
+                action.setOnClickListener {
+                    (getSystemService(DOWNLOAD_SERVICE) as android.app.DownloadManager).remove(prefs.pendingDownloadId)
+                    prefs.pendingDownloadId = -1
+                    refreshers.forEach { it() }
+                }
+            }
+            inst != null -> {
+                val upd = LocalAi.updateAvailable(this)
+                status.text = "✅ ${inst.name} installée.\n" +
+                    if (upd != null) "Une nouvelle version est disponible : ${upd.name}." else "Daniel l'utilise pour les demandes libres."
+                action.text = if (upd != null) "⬇️ Mettre à jour l'IA" else "Supprimer l'IA (libère ${inst.sizeMb} Mo)"
+                action.setOnClickListener {
+                    if (upd != null) LocalAi.download(this, upd) else LocalAi.delete(this)
+                    refreshers.forEach { it() }
+                }
+                val alt = LocalAi.CATALOG.firstOrNull { it.id != inst.id && it.minRamGb != inst.minRamGb }
+                if (alt != null) {
+                    other.visibility = View.VISIBLE
+                    other.text = "Passer à : ${alt.name}"
+                    other.setOnClickListener { confirmDownload(alt, ram) }
+                }
+            }
+            else -> {
+                status.text = (p?.takeIf { it.failed }?.text?.plus("\n\n") ?: "") +
+                    "Aucune IA installée. Votre téléphone a environ $ram Go de mémoire.\nRecommandée : ${rec.name}. ${rec.description}"
+                action.text = "⬇️ Installer ${rec.name}"
+                action.setOnClickListener { LocalAi.download(this, rec); refreshers.forEach { it() } }
+                val alt = LocalAi.CATALOG.firstOrNull { it.id != rec.id }
+                if (alt != null) {
+                    other.visibility = View.VISIBLE
+                    other.text = "Ou installer : ${alt.name}"
+                    other.setOnClickListener { confirmDownload(alt, ram) }
+                }
+            }
+        }
+    }
+
+    private fun confirmDownload(m: LocalAi.Model, ram: String) {
+        val tooBig = LocalAi.totalRamGb(this) + 0.5 < m.minRamGb
+        android.app.AlertDialog.Builder(this)
+            .setTitle(m.name)
+            .setMessage(
+                m.description + "\n\nTaille : ${m.sizeMb} Mo." +
+                    if (tooBig) "\n\n⚠️ Votre téléphone (≈ $ram Go) risque d'être trop juste : l'IA pourrait être très lente ou se fermer." else ""
+            )
+            .setPositiveButton("Télécharger") { _, _ -> LocalAi.download(this, m); refreshers.forEach { it() } }
+            .setNegativeButton("Annuler", null)
+            .show()
+    }
+
+    private fun restartIfRunning() {
+        if (VoiceService.isRunning) {
+            VoiceService.stop(this)
+            container.postDelayed({ VoiceService.start(this) }, 1200)
+        }
+    }
+
+    private val HELP = """
+Dites « Daniel » puis (ou appuyez sur la bulle) :
+
+NAVIGATION
+• retour • accueil • applications récentes
+• notifications / ferme les notifications • réglages rapides
+• verrouille l'écran • capture d'écran • écran partagé
+
+APPLICATIONS
+• ouvre WhatsApp / lance YouTube / ouvre l'appareil photo
+• paramètres wifi / paramètres batterie / paramètres
+
+À L'ÉCRAN
+• clique sur Envoyer / appuie sur Paramètres
+• appui long sur Photo
+• montre les numéros → puis « 12 » ou « appuie sur 12 »
+• descends / monte / défile à droite / page suivante
+• glisse à gauche / glisse à droite
+• lis l'écran
+• écris bonjour à tous / efface / valide
+
+TÉLÉPHONE ET MESSAGES
+• appelle Marie / appelle le 06 12 34 56 78
+• envoie un SMS à Paul disant j'arrive
+• décroche / raccroche
+
+SON, ÉCRAN, CONNEXIONS
+• monte le son / baisse le son / volume à 50 / coupe le son
+• mode silencieux / vibreur / mode normal / ne pas déranger
+• allume la lampe / éteins la lampe
+• luminosité à 30 / luminosité automatique
+• wifi / bluetooth / mode avion / données mobiles
+
+MÉDIAS
+• pause / lecture / chanson suivante / chanson précédente
+• joue Daft Punk / cherche chats drôles sur YouTube
+
+HEURE ET INFOS
+• quelle heure est-il / quel jour sommes-nous / batterie
+• réveil à 7 heures 30 / minuteur de 10 minutes
+
+WEB ET CARTES
+• recherche recette de crêpes / va sur le site wikipedia.org
+• itinéraire vers la gare de Lyon / où est la tour Eiffel
+
+DANIEL
+• aide • stop (annule l'IA) • arrête d'écouter
+
+Avec le mode IA, tout le reste : « ouvre Gmail et lis-moi le dernier mail »,
+« réponds à Paul sur WhatsApp que j'arrive », « active le mode sombre »…
+""".trimIndent()
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Daniel</string>
+    <string name="accessibility_label">Daniel – contrôle vocal</string>
+    <string name="accessibility_description">Permet à Daniel d\'exécuter vos commandes vocales : appuyer sur des boutons, faire défiler, écrire du texte, revenir en arrière, ouvrir les notifications, lire l\'écran. Aucune donnée n\'est envoyée sauf si vous activez le mode IA.</string>
+</resources>

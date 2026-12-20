@@ -1,0 +1,423 @@
+package com.daniel.voice
+
+import android.content.Context
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+import android.view.KeyEvent
+
+/**
+ * Comprend une phrase en français et l'exécute.
+ * Les commandes fixes marchent sans internet. Ce qui n'est pas reconnu part au mode IA (si une clé est configurée).
+ */
+class CommandProcessor(
+    private val context: Context,
+    private val prefs: Prefs,
+    private val listener: Listener
+) {
+    interface Listener {
+        /** Message à dire / afficher. */
+        fun say(text: String)
+        /** Affiche une info sans la dire (bulle, notification). */
+        fun status(text: String)
+        /** Demande l'arrêt de l'écoute. */
+        fun stopListening()
+        /** Prochain énoncé = suite de la commande en cours (ex. le texte d'un SMS). */
+        fun expectFollowUp(prompt: String, handler: (String) -> Unit)
+    }
+
+    private val phone = PhoneActions(context)
+    private val launcher = AppLauncher(context)
+    private val main = Handler(Looper.getMainLooper())
+    val agent = AiAgent(context, prefs)
+
+    private val acc: ControlService? get() = ControlService.instance
+
+    val agentRunning: Boolean get() = agent.running
+
+    fun cancelAgent() = agent.cancel()
+
+    private fun aiReady() = prefs.aiProvider(LocalAi.installed(context) != null) != null
+
+    /** Exécute une commande. [raw] est la phrase telle que reconnue. */
+    fun handle(raw: String, onNotUnderstood: (() -> Unit)? = null) {
+        val text = raw.trim()
+        if (text.isEmpty()) return
+        val n = TextUtil.wordsToDigits(TextUtil.norm(text).replace("'", " ").replace("\\s+".toRegex(), " ").trim())
+        try {
+            if (!runRules(text, n)) fallback(text, onNotUnderstood)
+        } catch (e: Exception) {
+            listener.say("Erreur : ${e.message ?: "inconnue"}")
+        }
+    }
+
+    private fun needAcc(): ControlService? {
+        val a = acc
+        if (a == null) listener.say("Active d'abord le service d'accessibilité Daniel dans les réglages.")
+        return a
+    }
+
+    private fun ok(msg: String = "") {
+        if (msg.isNotEmpty()) listener.say(msg) else listener.status("✓")
+    }
+
+    /** Partie de la phrase d'origine (avec accents et majuscules) située après le mot-clé. */
+    private fun rawAfter(raw: String, keywords: String): String? {
+        val r = Regex("^\\s*(?:$keywords)\\s*[:,]?\\s+(.+)$", RegexOption.IGNORE_CASE)
+        return r.find(raw)?.groupValues?.get(1)?.trim()
+    }
+
+    private fun dirOf(w: String): ControlService.Dir? = when {
+        w.contains("bas") || w.contains("descend") || w.contains("suivant") -> ControlService.Dir.DOWN
+        w.contains("haut") || w.contains("monte") || w.contains("precedent") -> ControlService.Dir.UP
+        w.contains("gauche") -> ControlService.Dir.LEFT
+        w.contains("droite") -> ControlService.Dir.RIGHT
+        else -> null
+    }
+
+    private fun runRules(raw: String, n: String): Boolean {
+        fun m(p: String) = Regex("^(?:$p)$").find(n)
+        fun has(p: String) = Regex(p).containsMatchIn(n)
+
+        // ---------------- aide
+        if (m("aide|au secours|qu est ce que tu (sais|peux) faire|que sais tu faire|liste des commandes") != null) {
+            listener.say(HELP_SHORT); return true
+        }
+
+        // ---------------- arrêt de l'écoute
+        if (m("(arrete|stop|cesse|desactive toi|tais toi)( d| de)? ecouter|(arrete|desactive|ferme) daniel|au revoir|bonne nuit") != null) {
+            listener.say("D'accord, j'arrête d'écouter.")
+            listener.stopListening(); return true
+        }
+
+        // ---------------- numéros à l'écran
+        if (has("^(montre|affiche|mets|active)( moi)? (les )?(numeros|chiffres)$|^numeros?$|^numerote")) {
+            val a = needAcc() ?: return true
+            val c = a.showLabels()
+            listener.say(if (c == 0) "Je ne vois rien de cliquable." else "Dis le numéro de l'élément.")
+            return true
+        }
+        if (has("^(cache|enleve|masque|retire)( les)? (numeros|chiffres)$")) {
+            acc?.hideLabels(); ok(); return true
+        }
+        m("(?:(?:appuie|appuyer|clique|cliquer|touche|toucher|tape|taper|selectionne|choisis|ouvre|numero) )?(?:sur |le |la )?(?:numero |n )?(\\d{1,3})")?.let {
+            val a = needAcc() ?: return true
+            val id = it.groupValues[1].toInt()
+            if (a.lastElements.isEmpty()) a.collectElements()
+            val done = a.clickById(id)
+            a.hideLabels()
+            if (!done) listener.say("Je ne trouve pas le numéro $id.") else ok()
+            return true
+        }
+        m("(?:appui long|appuie longtemps|reste appuye|maintiens|clic long)(?: sur)? (?:le |la |l )?(?:numero )?(\\d{1,3})")?.let {
+            val a = needAcc() ?: return true
+            if (!a.clickById(it.groupValues[1].toInt(), long = true)) listener.say("Numéro introuvable.") else ok()
+            a.hideLabels(); return true
+        }
+
+        // ---------------- navigation système
+        if (m("(retour|reviens|revenir|retourne|precedent|page precedente|en arriere)( en arriere)?") != null) {
+            needAcc()?.back(); return true
+        }
+        if (m("(accueil|ecran d accueil|maison|bureau|home|va a l accueil|retourne a l accueil|menu principal)") != null) {
+            needAcc()?.home(); return true
+        }
+        if (has("^(applications|applis|apps) recentes$|^multi ?taches?$|^recents?$|^(montre|affiche|ouvre) les (applications|applis|apps) (recentes|ouvertes)$")) {
+            needAcc()?.recents(); return true
+        }
+        if (has("^(ferme|cache|referme|masque) (les )?notifications?$|^ferme le volet$")) {
+            needAcc()?.closeNotifications(); return true
+        }
+        if (has("^((ouvre|affiche|montre|lis)( moi)? )?(les )?notifications?$|^volet( de notifications?)?$")) {
+            if (n.startsWith("lis")) {
+                val a = needAcc() ?: return true
+                a.notifications()
+                main.postDelayed({ listener.say(a.readScreenText().take(1200)) }, 1200)
+            } else needAcc()?.notifications()
+            return true
+        }
+        if (has("^((ouvre|affiche) )?(les )?(reglages|parametres) rapides$|^raccourcis$")) {
+            needAcc()?.quickSettings(); return true
+        }
+        if (has("^(verrouille|bloque|eteins)( l| le)? (ecran|telephone|portable)$|^verrouille$|^mets en veille$")) {
+            val a = needAcc() ?: return true
+            if (!a.lockScreen()) listener.say("Le verrouillage demande Android 9 ou plus.")
+            return true
+        }
+        if (has("^(fais |prends )?(une )?capture( d ecran)?$|^screenshot$")) {
+            val a = needAcc() ?: return true
+            if (!a.screenshot()) listener.say("La capture demande Android 9 ou plus.")
+            return true
+        }
+        if (has("^(menu (d )?alimentation|eteindre le telephone|eteins le telephone|redemarre( le telephone)?)$")) {
+            needAcc()?.powerDialog(); return true
+        }
+        if (has("^ecran (partage|divise)$|^partage d ecran$")) {
+            needAcc()?.splitScreen(); return true
+        }
+        if (has("^(lis|lire|qu est ce qu il y a sur|que dit|decris)( moi)?( l| le| la)? ?(ecran|page)$")) {
+            val a = needAcc() ?: return true
+            val t = a.readScreenText()
+            listener.say(if (t.isBlank()) "L'écran ne contient pas de texte lisible." else t.take(1500))
+            return true
+        }
+
+        // ---------------- défilement et glissements
+        m("(?:glisse|balaie|swipe)(?: vers)?(?: la| le)? (gauche|droite|haut|bas)")?.let {
+            val a = needAcc() ?: return true
+            dirOf(it.groupValues[1])?.let { d -> a.swipeDir(d) }
+            return true
+        }
+        m("(?:fais defiler|defile|defiler|scroll|descends|descend|monte|remonte|va)(?: vers)?(?: le| la| en)? ?(bas|haut|gauche|droite)?(?: encore)?")?.let {
+            val word = it.groupValues[1].ifEmpty { if (n.startsWith("monte") || n.startsWith("remonte")) "haut" else "bas" }
+            val a = needAcc() ?: return true
+            a.scroll(dirOf(word) ?: ControlService.Dir.DOWN); return true
+        }
+        if (has("^page suivante$|^plus bas$|^encore$|^suite$")) {
+            needAcc()?.scroll(ControlService.Dir.DOWN); return true
+        }
+        if (has("^plus haut$|^tout en haut$")) {
+            needAcc()?.scroll(ControlService.Dir.UP); return true
+        }
+
+        // ---------------- texte
+        if (!Regex("^\\s*(écris|ecris) (à|a) ", RegexOption.IGNORE_CASE).containsMatchIn(raw)) {
+            rawAfter(raw, "écris|ecris|écrit|ecrit|écrire|ecrire|tape le texte|saisis|dicte|marque")?.let { t ->
+                val a = needAcc() ?: return true
+                if (!a.typeText(t, append = true)) listener.say("Aucun champ de texte n'est sélectionné.") else ok()
+                return true
+            }
+        }
+        if (has("^(efface|supprime|vide)( tout| le texte| le champ| tout le texte)?$")) {
+            needAcc()?.clearText(); return true
+        }
+        if (has("^(valide|valider|entree|ok valide|confirme|envoie|envoyer|envoie le message|lance la recherche)$")) {
+            val a = needAcc() ?: return true
+            if (!a.pressEnter()) listener.say("Je ne trouve pas de bouton pour valider.")
+            return true
+        }
+
+        // ---------------- appels et SMS
+        rawAfter(raw, "envoie un (?:sms|message|texto) à|envoie un (?:sms|message|texto) a|envoyer un (?:sms|message|texto) à|envoyer un (?:sms|message|texto) a|(?:sms|texto|message) (?:à|a)|écris à|ecris à|ecris a")?.let { rest ->
+            val split = Regex("\\s+(?:disant|pour dire|qui dit|en disant|que|:)\\s+", RegexOption.IGNORE_CASE).split(rest, 2)
+            val who = split[0]
+            val body = split.getOrNull(1)
+            val number = phone.asPhoneNumber(who) ?: phone.findContact(who)?.number
+            if (number == null) {
+                listener.say("Je ne trouve pas $who dans tes contacts."); return true
+            }
+            val sendIt = { msg: String ->
+                if (phone.sendSms(number, msg)) listener.say("Message envoyé à $who.")
+                else listener.say("Je n'ai pas pu envoyer le message.")
+            }
+            if (body.isNullOrBlank()) {
+                listener.expectFollowUp("Que dois-je écrire à $who ?") { sendIt(it) }
+            } else sendIt(body)
+            return true
+        }
+        m("(?:appelle|appeler|telephone a|telephoner a|passe un appel a|compose le|compose) (.+)")?.let {
+            val who = rawAfter(raw, "appelle|appeler|téléphone à|telephone a|téléphoner à|passe un appel à|compose le|compose") ?: it.groupValues[1]
+            val number = phone.asPhoneNumber(who) ?: phone.findContact(who)?.number
+            if (number == null) listener.say("Je ne trouve pas $who dans tes contacts.")
+            else {
+                listener.say("J'appelle $who."); main.postDelayed({ phone.call(number) }, 900)
+            }
+            return true
+        }
+        if (has("^(decroche|reponds|repondre|accepte)( l| a l)?( appel)?$")) {
+            if (acc?.clickByText("répondre") != true) phone.answerCall()
+            return true
+        }
+        if (has("^(raccroche|raccrocher|termine l appel|fin d appel|refuse l appel)$")) {
+            val a = acc
+            if (a == null || !(a.clickByText("raccrocher") || a.clickByText("terminer l'appel") || a.clickByText("refuser")))
+                listener.say("Je ne trouve pas le bouton pour raccrocher.")
+            return true
+        }
+
+        // ---------------- son
+        if (has("^(monte|augmente|hausse) (le son|le volume|la musique)$|^plus fort$|^volume plus$")) {
+            phone.volume(true); return true
+        }
+        if (has("^(baisse|diminue|descends) (le son|le volume|la musique)$|^moins fort$|^volume moins$")) {
+            phone.volume(false); return true
+        }
+        m("(?:mets |regle )?(?:le )?volume (?:a|au) (\\d{1,3})(?: pour ?cents?| %)?")?.let {
+            phone.setVolumePercent(it.groupValues[1].toInt()); return true
+        }
+        if (has("^(mets le )?volume (au )?max(imum)?$")) { phone.setVolumePercent(100); return true }
+        if (has("^(coupe le son|mets en sourdine|sourdine|silence|mute)$")) { phone.mute(true); return true }
+        if (has("^(remets|reactive|retablis) le son$")) { phone.mute(false); return true }
+        if (has("^(mode |mets en |active le mode )?(silencieux|silence total)$")) {
+            phone.ringerMode(AudioManager.RINGER_MODE_SILENT); return true
+        }
+        if (has("^(mode |mets en |active le mode )?vibreur$")) { phone.ringerMode(AudioManager.RINGER_MODE_VIBRATE); return true }
+        if (has("^(mode normal|mode sonnerie|active la sonnerie|remets la sonnerie)$")) {
+            phone.ringerMode(AudioManager.RINGER_MODE_NORMAL); return true
+        }
+        if (has("ne pas deranger")) {
+            phone.doNotDisturb(!has("desactive|enleve|coupe|arrete")); return true
+        }
+
+        // ---------------- médias
+        if (has("^(pause|mets en pause|stop la musique|arrete la musique)$")) { phone.mediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE); return true }
+        if (has("^(lecture|reprends|reprendre|play|relance la musique|continue la musique)$")) {
+            phone.mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY); return true
+        }
+        if (has("^((chanson|morceau|piste|titre|musique|video) suivante?|suivant|next|passe)$")) {
+            phone.mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT); return true
+        }
+        if (has("^((chanson|morceau|piste|titre|musique|video) precedente?)$")) {
+            phone.mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS); return true
+        }
+        rawAfter(raw, "cherche sur youtube|recherche sur youtube|mets sur youtube|youtube")?.let {
+            phone.youtube(it); return true
+        }
+        Regex("^(?:cherche|recherche|mets|lance) (.+) sur youtube$").find(n)?.let {
+            phone.youtube(it.groupValues[1]); return true
+        }
+        rawAfter(raw, "joue|mets de la musique de|mets la chanson|mets la musique|écoute|ecoute|lance la musique")?.let {
+            if (TextUtil.norm(it) !in listOf("la musique", "de la musique", "musique")) { phone.playMusic(it); return true }
+            phone.mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY); return true
+        }
+
+        // ---------------- lampe, luminosité, connexions
+        if (has("\\b(lampe|torche)\\b|^(allume|eteins|active|desactive|coupe) (le )?flash$")) {
+            val off = has("eteins|eteindre|desactive|coupe|arrete|ferme")
+            if (!phone.torch(!off)) listener.say("Je n'ai pas pu contrôler la lampe.")
+            return true
+        }
+        if (has("luminosite")) {
+            val num = Regex("(\\d{1,3})").find(n)?.groupValues?.get(1)?.toInt()
+            val okb = when {
+                has("auto") -> phone.autoBrightness()
+                num != null -> phone.brightness(num)
+                has("max|fond|plus forte") -> phone.brightness(100)
+                has("min|plus faible") -> phone.brightness(5)
+                has("augmente|monte|plus") -> phone.brightness(80)
+                has("baisse|diminue|moins") -> phone.brightness(25)
+                else -> phone.openSettings("affichage")
+            }
+            if (!okb) listener.say("Autorise Daniel à modifier les paramètres système, puis redis la commande.")
+            return true
+        }
+        if (has("^(active|desactive|coupe|allume|eteins|ouvre|mets|enleve)? ?(le )?(wifi|wi fi)$")) { phone.wifiPanel(); return true }
+        if (has("^(active|desactive|coupe|allume|eteins|ouvre)? ?(le )?bluetooth$")) { phone.bluetoothSettings(); return true }
+        if (has("^(active|desactive|coupe|allume|eteins|ouvre|mets)? ?(le )?(mode )?avion$")) { phone.openSettings("avion"); return true }
+        if (has("^(active|desactive|coupe|ouvre)? ?(les )?donnees( mobiles)?$|^internet$")) { phone.internetPanel(); return true }
+        if (has("^(ouvre |affiche )?(le )?(panneau )?volume$")) { phone.volumePanel(); return true }
+
+        // ---------------- horloge, infos
+        if (has("quelle heure|l heure qu il est|donne moi l heure")) { listener.say(phone.timeText()); return true }
+        if (has("quel jour|quelle date|on est le combien|date d aujourd hui")) { listener.say(phone.dateText()); return true }
+        if (has("batterie") && !has("parametres|reglages")) { listener.say(phone.batteryText()); return true }
+
+        Regex("(?:reveil|alarme|reveille moi)(?: pour| a| demain a| demain matin a)? (\\d{1,2}) ?(?:h|heures?)? ?(\\d{1,2})?").find(n)?.let {
+            val h = it.groupValues[1].toInt()
+            val mn = it.groupValues[2].toIntOrNull() ?: 0
+            if (phone.setAlarm(h, mn)) listener.say("Réveil réglé à $h heures ${if (mn > 0) mn.toString() else ""}.")
+            else listener.say("Aucune application de réveil disponible.")
+            return true
+        }
+        if (has("^(montre|affiche|ouvre) (les |mes )?(alarmes|reveils)$")) { phone.showAlarms(); return true }
+        Regex("(?:minuteur|minuterie|chrono|compte a rebours|timer)(?: de| pour)? (\\S+(?: \\S+)?) (secondes?|minutes?|heures?)").find(n)?.let {
+            val num = TextUtil.parseNumber(it.groupValues[1]) ?: return@let
+            val mult = when {
+                it.groupValues[2].startsWith("sec") -> 1
+                it.groupValues[2].startsWith("min") -> 60
+                else -> 3600
+            }
+            if (phone.setTimer(num * mult)) listener.say("Minuteur de $num ${it.groupValues[2]} lancé.")
+            else listener.say("Aucune application de minuteur disponible.")
+            return true
+        }
+
+        // ---------------- web, cartes, photos
+        if (has("^(prends|prendre|fais) (une )?(photo|selfie)$|^(ouvre )?(l )?appareil photo$|^camera$")) {
+            phone.camera(); return true
+        }
+        if (has("^(filme|fais une video|enregistre une video)$")) { phone.camera(video = true); return true }
+        rawAfter(raw, "itinéraire vers|itineraire vers|itinéraire pour|emmène-moi à|emmène moi à|emmene moi a|guide-moi vers|guide moi vers|navigue vers|aller à|aller a|comment aller à|comment aller a")?.let {
+            phone.navigate(it); return true
+        }
+        rawAfter(raw, "où est|ou est|où se trouve|ou se trouve|montre-moi sur la carte|montre moi sur la carte|cherche sur la carte|carte de")?.let {
+            phone.showOnMap(it); return true
+        }
+        rawAfter(raw, "va sur le site|ouvre le site|va sur|site")?.let {
+            phone.openUrl(it.replace(" point ", ".").replace(" ", "")); return true
+        }
+        rawAfter(raw, "recherche|cherche|google|c'est quoi|qu'est-ce que|qui est")?.let {
+            val q = if (Regex("^(c'est quoi|qu'est-ce que|qui est)", RegexOption.IGNORE_CASE).containsMatchIn(raw)) raw else it
+            phone.webSearch(q); return true
+        }
+
+        // ---------------- réglages
+        m("(?:ouvre |va dans |affiche )?(?:les )?(?:parametres|reglages)(?: du| de la| des| de l| de)? ?(.*)")?.let {
+            phone.openSettings(it.groupValues[1]); return true
+        }
+
+        // ---------------- ouvrir une application
+        m("(?:ouvre|ouvrir|lance|lancer|demarre|demarrer|va sur|va dans|affiche|montre moi|ouvre moi|ouvre l application|lance l application)(?: l application| l appli)? (.+)")?.let {
+            val name = it.groupValues[1].removePrefix("l ").removePrefix("le ").removePrefix("la ").removePrefix("les ")
+            val app = launcher.find(name)
+            if (app != null) {
+                if (!launcher.launch(app)) phone.start(context.packageManager.getLaunchIntentForPackage(app.pkg)!!)
+                listener.status("Ouverture de ${app.label}")
+                return true
+            }
+            // Peut-être un bouton à l'écran ("ouvre Paramètres du compte")
+            if (acc?.clickByText(name) == true) return true
+            return false
+        }
+
+        // ---------------- cliquer sur un élément par son nom
+        m("(?:appuie|appuyer|clique|cliquer|touche|toucher|tape|taper|selectionne|choisis|active|desactive|coche|decoche)(?: sur| le bouton| sur le bouton)? (.+)")?.let {
+            val target = rawAfter(raw, "appuie sur le bouton|appuie sur|appuyer sur|clique sur le bouton|clique sur|cliquer sur|touche|toucher|tape sur|tape|sélectionne|selectionne|choisis|active|désactive|desactive|coche|décoche|decoche|appuie|clique") ?: it.groupValues[1]
+            val a = needAcc() ?: return true
+            if (!a.clickByText(target)) {
+                if (aiReady()) return false
+                listener.say("Je ne trouve pas « $target » à l'écran. Dis « montre les numéros ».")
+            }
+            return true
+        }
+        m("(?:appui long|appuie longtemps|reste appuye|maintiens|clic long)(?: sur)? (.+)")?.let {
+            val a = needAcc() ?: return true
+            if (!a.clickByText(it.groupValues[1], long = true)) listener.say("Je ne trouve pas cet élément.")
+            return true
+        }
+
+        return false
+    }
+
+    private fun fallback(raw: String, onNotUnderstood: (() -> Unit)?) {
+        // 1) Mode IA : il voit l'écran et enchaîne les actions tout seul.
+        if (aiReady()) {
+            if (acc == null) {
+                listener.say("Le mode IA a besoin du service d'accessibilité. Active-le dans les réglages."); return
+            }
+            listener.status("🤖 $raw")
+            agent.run(raw, object : AiAgent.Callback {
+                override fun onProgress(text: String) = main.post { listener.status(text) }.let { }
+                override fun onSay(text: String) = main.post { listener.say(text) }.let { }
+                override fun onDone(summary: String) = main.post { listener.say(summary) }.let { }
+            })
+            return
+        }
+        // 2) Sans IA : peut-être le nom d'un bouton dit tout seul ("Paramètres", "Suivant")
+        if (acc?.clickByText(raw) == true) return
+        // 3) ou le nom d'une application
+        launcher.find(raw)?.let { if (launcher.launch(it)) return }
+        if (onNotUnderstood != null) {
+            onNotUnderstood(); return
+        }
+        listener.say("Je n'ai pas compris « $raw ». Dis « aide » pour la liste des commandes.")
+    }
+
+    companion object {
+        const val HELP_SHORT =
+            "Tu peux dire par exemple : ouvre WhatsApp, appelle Marie, envoie un SMS à Paul disant j'arrive, " +
+                "retour, accueil, notifications, descends, clique sur Envoyer, montre les numéros, " +
+                "écris bonjour, monte le son, allume la lampe, réveil à 7 heures, quelle heure est-il, " +
+                "lis l'écran, ou arrête d'écouter."
+    }
+}
