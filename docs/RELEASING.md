@@ -7,7 +7,7 @@ Daniel ne passe pas par le Play Store ni par les GitHub Releases. Les mises à j
 | `Daniel.apk` | Le dernier APK signé. Lien de téléchargement public : <https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk> |
 | `latest.json` | La fiche de la dernière version, lue par l'appli (`Updater`) pour savoir s'il y a une mise à jour |
 
-Les notes de version complètes vivent dans [`CHANGELOG.md`](../CHANGELOG.md) et chaque version a un tag git `vX.Y`.
+Les notes de version complètes vivent dans [`CHANGELOG.md`](../CHANGELOG.md) ; chaque entrée renvoie au commit de la version.
 
 ---
 
@@ -76,8 +76,7 @@ Dès le push, l'appli des utilisateurs voit la nouvelle version (« Rechercher u
 ## 4. Taguer la version (branche `main`)
 
 ```bash
-git tag -a v1.5 -m "Daniel 1.5"
-git push origin main v1.5
+git push origin main
 ```
 
 ## Liste de contrôle

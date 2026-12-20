@@ -312,7 +312,7 @@ Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton télépho
 
 ## 📝 Notes de version
 
-Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)** (chaque version a son tag `vX.Y`).
+Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 
 **Daniel 1.4** — le visage futuriste et la vitesse :
 
@@ -380,7 +380,7 @@ Code dans [`app/src/main/java/com/daniel/voice/`](app/src/main/java/com/daniel/v
 1. Augmente `versionCode` et `versionName` dans `app/build.gradle.kts`.
 2. Compile l'APK **signé avec la clé de publication**.
 3. Sur la branche `updates`, remplace `Daniel.apk` et `latest.json`.
-4. Ajoute la version dans [CHANGELOG.md](CHANGELOG.md) et crée le tag `vX.Y`.
+4. Ajoute la version dans [CHANGELOG.md](CHANGELOG.md) (avec le lien vers le commit).
 
 Procédure détaillée et format de `latest.json` : **[docs/RELEASING.md](docs/RELEASING.md)**.
 

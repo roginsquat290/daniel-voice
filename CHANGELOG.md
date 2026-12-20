@@ -1,7 +1,7 @@
 # Notes de version
 
 Toutes les évolutions de Daniel, de la plus récente à la plus ancienne.
-Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque version correspond à un tag git `vX.Y`.
+Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque version renvoie au commit qui la publie.
 
 👉 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'écran principal).
 
@@ -72,8 +72,8 @@ Première version.
 - Bulle flottante et tuile des réglages rapides.
 - IA locale et Gemini (facultatif) pour les demandes libres.
 
-[1.4]: https://github.com/roginsquat290/daniel-voice/compare/v1.3...v1.4
-[1.3]: https://github.com/roginsquat290/daniel-voice/compare/v1.2...v1.3
-[1.2]: https://github.com/roginsquat290/daniel-voice/compare/v1.1...v1.2
-[1.1]: https://github.com/roginsquat290/daniel-voice/tree/v1.1
+[1.4]: https://github.com/roginsquat290/daniel-voice/commit/1697919
+[1.3]: https://github.com/roginsquat290/daniel-voice/commit/3fbd8c1
+[1.2]: https://github.com/roginsquat290/daniel-voice/commit/32df921
+[1.1]: https://github.com/roginsquat290/daniel-voice/commit/52887ba
 [1.0]: https://github.com/roginsquat290/daniel-voice/commits/main
