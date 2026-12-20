@@ -10,13 +10,13 @@
 Dis « Daniel », puis ce que tu veux : il ouvre tes applis, appelle, écrit, touche l'écran à ta place,<br>
 lit ce qui est devant toi et, avec l'IA, enchaîne des tâches entières tout seul.
 
-![Version 1.5](https://img.shields.io/badge/version-1.5-5B5BF7)
+![Version 1.6](https://img.shields.io/badge/version-1.6-5B5BF7)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-22D3EE?logo=android&logoColor=white)
 ![Langue : français](https://img.shields.io/badge/langue-fran%C3%A7ais-0E1133)
 
-[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.5-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
+[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.6-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
 
-**[⬇️ Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#-installation) · [Ce que Daniel sait faire](#-ce-que-daniel-sait-faire) · [FAQ](#-faq--dépannage) · [Notes de version](CHANGELOG.md)
+**[Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#installation) · [Ce que Daniel sait faire](#ce-que-daniel-sait-faire) · [FAQ](#faq--dépannage) · [Notes de version](CHANGELOG.md)
 
 <img src="docs/images/visage.jpg" alt="Le visage holographique de Daniel" width="720">
 
@@ -26,27 +26,27 @@ lit ce qui est devant toi et, avec l'IA, enchaîne des tâches entières tout se
 
 ## Sommaire
 
-- [Ce que Daniel sait faire](#-ce-que-daniel-sait-faire)
-- [Installation](#-installation)
-- [Mises à jour](#-mises-à-jour)
-- [Premiers pas](#-premiers-pas)
-- [IA : locale ou Gemini](#-ia--locale-ou-gemini)
-- [Confidentialité](#-confidentialité)
-- [Téléphones compatibles et astuces](#-téléphones-compatibles-et-astuces)
-- [FAQ / Dépannage](#-faq--dépannage)
-- [Notes de version](#-notes-de-version)
-- [Pour les développeurs](#-pour-les-développeurs)
-- [Identité visuelle](#-identité-visuelle)
+- [Ce que Daniel sait faire](#ce-que-daniel-sait-faire)
+- [Installation](#installation)
+- [Mises à jour](#mises-à-jour)
+- [Premiers pas](#premiers-pas)
+- [IA : locale ou Gemini](#ia--locale-ou-gemini)
+- [Confidentialité](#confidentialité)
+- [Téléphones compatibles et astuces](#téléphones-compatibles-et-astuces)
+- [FAQ / Dépannage](#faq--dépannage)
+- [Notes de version](#notes-de-version)
+- [Pour les développeurs](#pour-les-développeurs)
+- [Identité visuelle](#identité-visuelle)
 
 ---
 
-## ✨ Ce que Daniel sait faire
+## Ce que Daniel sait faire
 
 > Tout est aussi expliqué **dans l'appli**, sur l'écran « Tout ce que Daniel sait faire » : tu peux y chercher une fonction et toucher un exemple pour l'essayer.
 
-Légende des besoins : 🖐️ contrôle de l'écran (accessibilité) · 🧠 IA locale ou clé Gemini gratuite · 👁️ Gemma 4 (IA locale) ou clé Gemini gratuite · 📷 caméra
+Légende des besoins : **Accessibilité** = contrôle de l'écran (service d'accessibilité) · **IA** = IA locale ou clé Gemini gratuite · **IA visuelle** = Gemma 4 (IA locale) ou clé Gemini gratuite · **Caméra** = caméra du téléphone
 
-### 🎙️ Parler à Daniel
+### Parler à Daniel
 
 | Comment lui parler | Ce qu'il faut faire |
 |---|---|
@@ -56,36 +56,49 @@ Légende des besoins : 🖐️ contrôle de l'écran (accessibilité) · 🧠 IA
 | Gestes rapides | Appui long sur l'icône → « Parler », « Visage » ou « Décrire ». Ou la tuile Daniel dans les réglages rapides, ou Daniel comme assistant (appui long sur Accueil). |
 | Annuler | « stop » ou « annule » pendant qu'il travaille. |
 
-### 😊 Le visage
+### Le visage
 
 Un visage holographique vivant qui te regarde par la caméra avant. **Rien n'est enregistré ni envoyé.**
 
 - **L'ouvrir** : bouton « Voir le visage de Daniel », ou dis « montre-toi », « regarde-moi ».
-- **Il te suit du regard** 📷 : ses pupilles et sa tête suivent ton visage, « Je te vois » s'allume quand il te repère. Il cligne des yeux, sourit quand tu souris, s'étonne quand tu reviens et s'endort quand personne n'est là.
-- **Regarder pour parler** 📷 : regarde-le en face plus d'une seconde (« Je t'écoute » s'affiche) et dis ta demande, sans « Daniel ».
+- **Il te suit du regard** (caméra) : ses pupilles et sa tête suivent ton visage, « Je te vois » s'allume quand il te repère. Il cligne des yeux, sourit quand tu souris, s'étonne quand tu reviens et s'endort quand personne n'est là.
+- **Regarder pour parler** (caméra) : regarde-le en face plus d'une seconde (« Je t'écoute » s'affiche) et dis ta demande, sans « Daniel ».
 - **Il écrit ce qu'il fait** : pendant une tâche, une carte montre chaque étape (« J'ouvre WhatsApp », « Je touche Paul »…), le type de commande (directe, raccourci, IA, caméra) et le **temps restant estimé**.
 
-### 📷 Les yeux de Daniel (caméra arrière)
+### Commande par les yeux et la tête
+
+Pour tout faire **sans les mains**, avec la caméra avant. C'est une option : active-la dans **Réglages › « Commande par les yeux et la tête »** (désactivée par défaut). **Rien n'est enregistré ni envoyé** : les images de la caméra sont analysées sur le téléphone.
+
+| Quoi | Comment | Exemples | Besoin |
+|---|---|---|---|
+| **Clavier discret** | Sur l'écran du visage, **cligne 5 fois rapidement** : un clavier s'ouvre. Bouge légèrement la tête pour viser une touche, puis **reste 2 secondes dessus** ou **ferme les yeux longtemps** pour appuyer. Les lettres sont regroupées et des **mots sont proposés**. Des **phrases toutes faites** sont prêtes : Oui, Non, D'accord, Merci, J'arrive, Rappelle-moi, Je ne peux pas parler, J'ai besoin d'aide. **Valider** écrit le texte dans l'appli que tu utilisais, **Lire** le dit à voix haute, **Copier** se trouve sur la page Phrases. **Deux clignements longs** ferment le clavier. | « ouvre le clavier des yeux » | Caméra |
+| **Lecture mains libres** | Fais défiler n'importe quelle page, dans n'importe quelle appli (recette, livre, site) : **clin d'œil droit** pour descendre, **clin d'œil gauche** pour remonter, **deux clignements longs** pour arrêter. S'arrête tout seul après 3 minutes sans te voir, ou au bout de 30 minutes. Une notification avec **Arrêter** reste affichée pendant la lecture. | « lecture mains libres », « arrête la lecture mains libres » | Accessibilité, Caméra |
+| **Répondre oui ou non** | Quand Daniel te pose une question (écran du visage ouvert) : **un clignement long** pour oui, **deux** pour non. | | Caméra |
+| **Pause** | Sur l'écran du visage, un clignement long met Daniel en pause, un autre le relance. | | Caméra |
+
+> **Pourquoi la tête et pas le regard ?** La caméra d'un téléphone ne sait pas dire précisément où tu regardes sur l'écran : viser une touche avec les yeux seuls serait imprécis et fatigant. Les petits mouvements de tête, eux, sont suivis de façon fiable ; les yeux servent à appuyer (clignement long) et aux clins d'œil.
+
+### Les yeux de Daniel (caméra arrière)
 
 | Quoi | Exemples | Besoin |
 |---|---|---|
-| Décrire ce qu'il voit | « qu'est-ce que tu vois », « décris ce qu'il y a devant moi » | 👁️ |
-| Lire un texte à voix haute (courrier, panneau, menu) — **sans internet** | « lis ce texte », « lis ce panneau » | 📷 |
-| Trouver un objet (il cherche pendant une minute) | « où sont mes clés », « aide-moi à trouver mes lunettes » | 👁️ |
+| Décrire ce qu'il voit | « qu'est-ce que tu vois », « décris ce qu'il y a devant moi » | IA visuelle |
+| Lire un texte à voix haute (courrier, panneau, menu) — **sans internet** | « lis ce texte », « lis ce panneau » | Caméra |
+| Trouver un objet (il cherche pendant une minute) | « où sont mes clés », « aide-moi à trouver mes lunettes » | IA visuelle |
 
 Daniel ne cherche **jamais** à reconnaître qui sont les personnes qu'il voit.
 
-### ⚡ Raccourcis et vitesse
+### Raccourcis et vitesse
 
 | Quoi | Exemples |
 |---|---|
 | **Commandes directes** : ouvrir une appli, appeler, le son, la lampe… tout de suite, sans internet ni IA | « ouvre YouTube », « allume la lampe » |
-| **Tâches apprises** 🧠 : quand l'IA réussit une tâche, Daniel retient les gestes et les rejoue en quelques secondes la fois suivante | (la même phrase qu'avant) |
+| **Tâches apprises** (IA) : quand l'IA réussit une tâche, Daniel retient les gestes et les rejoue en quelques secondes la fois suivante | (la même phrase qu'avant) |
 | **Enchaîner** avec « puis » ou « ensuite » | « ouvre YouTube puis monte le son » |
 | **Tes raccourcis** | « quand je dis bonne nuit, fais mode silencieux puis éteins la lampe », « liste mes raccourcis », « supprime le raccourci bonne nuit » |
 | **Refaire** la dernière commande | « refais », « encore une fois » |
 
-### 📱 Contrôler l'écran 🖐️
+### Contrôler l'écran (accessibilité)
 
 | Quoi | Exemples |
 |---|---|
@@ -95,47 +108,48 @@ Daniel ne cherche **jamais** à reconnaître qui sont les personnes qu'il voit.
 | Numéros sur l'écran | « montre les numéros », « appuie sur 4 », « cache les numéros » |
 | Écrire (dans le champ sélectionné) | « écris bonjour à tous », « efface », « valide » |
 | Lire l'écran | « lis l'écran », « lis les notifications » |
+| Sans les mains (option à activer, voir [Commande par les yeux et la tête](#commande-par-les-yeux-et-la-tête)) | « ouvre le clavier des yeux », « lecture mains libres », « arrête la lecture mains libres » |
 | Écran et téléphone | « capture d'écran », « verrouille l'écran », « écran partagé » |
 
-### 📞 Appels et messages
+### Appels et messages
 
 Les contacts sont cherchés sur ton téléphone, rien n'est envoyé ailleurs.
 
-- « appelle Marie », « appelle le 06 12 34 56 78 »
+- « appelle Marie », « appelle le 06… » (en disant le numéro)
 - « envoie un SMS à Paul disant j'arrive » (sans le texte, Daniel te demande quoi écrire)
 - « décroche », « raccroche »
 
-### 🔊 Son, écran et connexions
+### Son, écran et connexions
 
 - **Son** : « monte le son », « baisse le son », « volume à 50 », « coupe le son », « remets le son »
 - **Modes** : « mode vibreur », « mode normal », « active ne pas déranger »
 - **Lampe et luminosité** : « allume la lampe », « éteins la lampe », « luminosité à 30 », « luminosité automatique »
 - **Connexions** (ouvre le bon réglage) : « wifi », « bluetooth », « mode avion », « données mobiles »
 
-### 🎵 Musique et vidéos
+### Musique et vidéos
 
 - « pause », « lecture », « chanson suivante », « chanson précédente »
 - « joue Daft Punk », « cherche chats drôles sur YouTube »
 
-### ⏰ Heure, réveil et infos
+### Heure, réveil et infos
 
 - « quelle heure est-il », « quel jour sommes-nous », « batterie »
 - « réveil à 7 heures 30 », « minuteur de 10 minutes », « montre les alarmes »
 
-### 🌍 Web, cartes et applis
+### Web, cartes et applis
 
 - « ouvre WhatsApp », « ouvre les paramètres », « ouvre l'appareil photo »
 - « recherche recette de crêpes », « qui est Victor Hugo »
 - « itinéraire vers la gare », « où est la tour Eiffel »
 
-### 🤖 Le mode IA 🧠
+### Le mode IA
 
 Pour tout le reste, l'IA regarde l'écran et enchaîne les gestes toute seule :
 « ouvre Gmail et lis-moi le dernier mail », « réponds à Paul sur WhatsApp que j'arrive », « active le mode sombre ».
 
 **Prudence** : avant un paiement, un achat ou une suppression définitive, Daniel s'arrête et te demande confirmation.
 
-### 🔄 Mises à jour et réglages
+### Mises à jour et réglages
 
 - La version, la recherche de mise à jour et l'installation sont réunies **en haut** de l'écran principal.
 - Après chaque mise à jour, Daniel revérifie ses autorisations et t'emmène au bon réglage s'il en manque une.
@@ -143,7 +157,7 @@ Pour tout le reste, l'IA regarde l'écran et enchaîne les gestes toute seule :
 
 ---
 
-## 📲 Installation
+## Installation
 
 Daniel n'est pas sur le Play Store : tu l'installes à partir de son fichier APK.
 
@@ -152,9 +166,9 @@ Daniel n'est pas sur le Play Store : tu l'installes à partir de son fichier APK
 3. Si Android bloque : autorise **« Installer des applis inconnues »** pour ton navigateur (ou l'appli Fichiers), puis reviens en arrière.
 4. Si **Play Protect** affiche un avertissement : touche **« Plus de détails » → « Installer quand même »**. C'est normal pour une appli qui ne vient pas du Play Store.
 5. **Ouvre Daniel** et suis la carte de configuration : elle te propose **une seule chose à la fois** et le bouton ouvre directement le bon réglage :
-   - 🎙️ **Micro** — pour t'entendre ;
-   - 🖐️ **Contrôle de l'écran** (service d'accessibilité) — pour toucher l'écran à ta place ;
-   - 🔔 **Notifications** — pour l'écoute en continu et les alertes.
+   - **Micro** — pour t'entendre ;
+   - **Contrôle de l'écran** (service d'accessibilité) — pour toucher l'écran à ta place ;
+   - **Notifications** — pour l'écoute en continu et les alertes.
 
 > **Android 13 et plus** : si le service d'accessibilité est grisé avec « **Paramètre restreint** », va dans
 > **Paramètres › Applications › Daniel (Infos sur l'appli) › ⋮ (en haut à droite) › Autoriser les paramètres restreints**, puis réessaie.
@@ -163,7 +177,7 @@ Téléphone **Xiaomi / Redmi / POCO** ? Lis aussi [les astuces Xiaomi](#xiaomi--
 
 ---
 
-## 🔄 Mises à jour
+## Mises à jour
 
 Pas besoin de revenir ici : **Daniel se met à jour tout seul**.
 
@@ -173,17 +187,17 @@ Pas besoin de revenir ici : **Daniel se met à jour tout seul**.
 
 ---
 
-## 🚀 Premiers pas
+## Premiers pas
 
 1. **Termine la carte de configuration** (micro, contrôle de l'écran, notifications). Elle disparaît quand tout est prêt.
 2. **Dis « Daniel, ouvre YouTube »** — ou touche la bulle flottante et dis « ouvre YouTube ».
 3. **Explore** : touche « Tout ce que Daniel sait faire » pour voir toutes les fonctions et essayer les exemples d'un toucher. Ouvre aussi le visage (« Daniel, montre-toi ») et regarde-le : il te suit du regard.
 
-Envie d'aller plus loin ? Active une [IA](#-ia--locale-ou-gemini) pour les demandes libres.
+Envie d'aller plus loin ? Active une [IA](#ia--locale-ou-gemini) pour les demandes libres.
 
 ---
 
-## 🧠 IA : locale ou Gemini
+## IA : locale ou Gemini
 
 Les **commandes fixes** (ouvrir une appli, appeler, le son, la lampe, faire défiler…) marchent **sans internet et sans IA**.
 Pour les demandes libres (« réponds à Paul sur WhatsApp que j'arrive »), Daniel a besoin d'une IA. Tu as le choix — **aucune clé payante n'est jamais nécessaire**.
@@ -197,18 +211,19 @@ Pour les demandes libres (« réponds à Paul sur WhatsApp que j'arrive »), Dan
 | Vitesse / intelligence | Correcte, dépend du téléphone | Plus rapide et plus intelligent |
 | Téléphones | **64 bits uniquement** (Gemma 4 : idéalement 8 Go de RAM) | Tous |
 
-> ⚠️ **À savoir sur Gemini gratuit** : avec l'offre gratuite, Google peut utiliser les données envoyées pour améliorer ses produits. Évite Gemini pour les données sensibles (banque, santé) — l'IA locale est là pour ça.
+> **À savoir sur Gemini gratuit** : avec l'offre gratuite, Google peut utiliser les données envoyées pour améliorer ses produits. Évite Gemini pour les données sensibles (banque, santé) — l'IA locale est là pour ça.
 
 Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voit : **Gemma 4** ou **Gemini**. La lecture de texte, elle, marche sans IA et sans internet.
 
 ---
 
-## 🔒 Confidentialité
+## Confidentialité
 
 - **Pas de compte, pas de publicité, pas de statistiques.** Daniel n'a pas de serveur.
 - **Le mot « Daniel » est écouté sur le téléphone**, sans internet (Vosk).
 - **Tes commandes** passent par la reconnaissance vocale d'Android, qui peut utiliser les services de Google selon ton téléphone.
 - **Le visage** analyse la caméra avant sur le téléphone, image par image : rien n'est enregistré ni envoyé. Daniel ne reconnaît pas l'identité des personnes.
+- **La commande par les yeux et la tête** (option désactivée par défaut) fonctionne de la même façon : les images de la caméra avant sont analysées sur le téléphone, rien n'est enregistré ni envoyé.
 - **Rien ne part sur internet sauf si tu actives Gemini** : dans ce cas, le contenu de l'écran (texte et captures) pour les demandes libres, et les photos de la caméra pour « décris » / « trouve », sont envoyés à Google.
 - **Les contacts** sont cherchés sur le téléphone pour appeler ou envoyer un SMS.
 
@@ -219,7 +234,8 @@ Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voi
 |---|---|
 | Micro, service au premier plan | Entendre « Daniel » et tes commandes |
 | Accessibilité | Lire l'écran, toucher, défiler, écrire, faire des captures |
-| Caméra | Le visage (caméra avant) et les yeux de Daniel (caméra arrière) |
+| Caméra | Le visage et la commande par les yeux et la tête (caméra avant), les yeux de Daniel (caméra arrière) |
+| Service caméra au premier plan | La lecture mains libres dans les autres applis, avec une notification « Arrêter » tant qu'elle tourne |
 | Notifications | Notification d'écoute, alertes après une mise à jour |
 | Superposition | La bulle flottante et la carte des étapes |
 | Appels, contacts, SMS | « appelle Marie », « envoie un SMS à Paul » |
@@ -232,7 +248,7 @@ Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voi
 
 ---
 
-## 📱 Téléphones compatibles et astuces
+## Téléphones compatibles et astuces
 
 - **Android 8.0 ou plus** (API 26).
 - IA locale : téléphones **64 bits** (presque tous les téléphones récents). Sur les anciens téléphones 32 bits, tout le reste fonctionne, avec Gemini pour l'IA.
@@ -258,7 +274,7 @@ MIUI est le plus strict avec les applis installées hors Play Store :
 
 ---
 
-## ❓ FAQ / Dépannage
+## FAQ / Dépannage
 
 <details>
 <summary><b>Daniel ne réagit pas quand je dis « Daniel »</b></summary>
@@ -310,21 +326,21 @@ Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton télépho
 
 ---
 
-## 📝 Notes de version
+## Notes de version
 
 Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 
-**Daniel 1.4** — le visage futuriste et la vitesse :
+**Daniel 1.6** — la commande par les yeux et la tête :
 
-- 🌐 Nouveau visage holographique (visière, orbites, sol en perspective) qui **te suit vraiment du regard**.
-- 📋 Carte des étapes avec **temps restant estimé**, aussi dans la bulle.
-- ⚡ Plus rapide : attente de l'écran au lieu de délais fixes, tâches apprises rejouées sans IA, enchaînements « puis / ensuite », raccourcis personnels, « refais ».
-- 📖 Guide « Tout ce que Daniel sait faire » avec recherche et exemples à essayer d'un toucher.
-- 🚀 Raccourcis sur l'icône (Parler, Visage, Décrire), mise à jour regroupée en haut, meilleure prise en charge des Xiaomi.
+- **Commande par les yeux et la tête** : option dans les réglages, désactivée par défaut.
+- **Clavier discret** ouvert par 5 clignements, piloté par la tête, avec mots proposés et phrases rapides.
+- **Lecture mains libres** par clins d'œil, dans toutes les applis.
+- **Oui / non et pause** par clignements longs.
+- Plus aucun émoji : de vraies icônes dans l'appli et sur GitHub.
 
 ---
 
-## 🛠️ Pour les développeurs
+## Pour les développeurs
 
 ### Technologies
 
@@ -386,7 +402,7 @@ Procédure détaillée et format de `latest.json` : **[docs/RELEASING.md](docs/R
 
 ---
 
-## 🎨 Identité visuelle
+## Identité visuelle
 
 <p align="center"><img src="brand/daniel-illustration.png" alt="Illustration Daniel" width="560"></p>
 

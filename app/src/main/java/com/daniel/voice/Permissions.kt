@@ -54,7 +54,7 @@ object Permissions {
                     "mic", "Le micro",
                     "Pour que Daniel vous entende.",
                     "Touchez le bouton puis « Autoriser ».",
-                    "🎤 Autoriser le micro"
+                    "Autoriser le micro"
                 )
             )
         }
@@ -68,7 +68,7 @@ object Permissions {
                         if (Build.VERSION.SDK_INT >= 33)
                             "\n\nSi l'interrupteur est grisé (« paramètre restreint ») : touchez « Infos sur l'appli » ci-dessous, puis ⋮ en haut à droite > « Autoriser les paramètres restreints », et réessayez."
                         else "",
-                    "♿ Activer le contrôle de l'écran"
+                    "Activer le contrôle de l'écran"
                 )
             )
             AccState.ON_BUT_STOPPED -> out.add(
@@ -79,7 +79,7 @@ object Permissions {
                         "(sinon, à la main : ${accessibilityPath()}).\n\n" +
                         "Pour que ça ne revienne pas, touchez ensuite « Empêcher qu'Android l'arrête »" +
                         (if (isXiaomi()) " et activez le démarrage automatique de Daniel." else " et choisissez « Sans restriction » ou « Ne pas optimiser »."),
-                    "♿ Relancer le contrôle de l'écran"
+                    "Relancer le contrôle de l'écran"
                 )
             )
             AccState.RUNNING -> {}
@@ -90,7 +90,7 @@ object Permissions {
                     "notif", "Les notifications",
                     "Daniel affiche une notification tant qu'il écoute (obligatoire sur Android) et vous prévient s'il manque un réglage.",
                     "Touchez le bouton puis « Autoriser ».",
-                    "🔔 Autoriser les notifications"
+                    "Autoriser les notifications"
                 )
             )
         }

@@ -1,5 +1,5 @@
 ---
-name: 🐞 Signaler un problème
+name: Signaler un problème
 about: Daniel ne fait pas ce qu'il devrait ? Raconte-nous.
 title: "[Bug] "
 labels: bug

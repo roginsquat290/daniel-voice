@@ -83,7 +83,10 @@ class GuideActivity : Activity() {
         content.addView(header())
 
         val search = EditText(this).apply {
-            hint = "🔍  Chercher une fonction (ex. : photo, appel, lampe)"
+            hint = "Chercher une fonction (ex. : photo, appel, lampe)"
+            setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_search, 0, 0, 0)
+            compoundDrawablePadding = dp(10)
+            compoundDrawableTintList = android.content.res.ColorStateList.valueOf(DIM)
             setHintTextColor(DIM)
             setTextColor(Color.WHITE)
             textSize = 15f
@@ -190,10 +193,10 @@ class GuideActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             isClickable = !searching
         }
-        head.addView(TextView(this).apply {
-            text = section.icon; textSize = 24f
-            setPadding(0, 0, dp(12), 0)
-        })
+        head.addView(ImageView(this).apply {
+            setImageResource(section.icon)
+            imageTintList = android.content.res.ColorStateList.valueOf(CYAN)
+        }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(12) })
         head.addView(TextView(this).apply {
             text = section.title
             setTextColor(Color.WHITE); textSize = 18f; setTypeface(typeface, Typeface.BOLD)

@@ -172,7 +172,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             val jpeg = if (wantImage) acc.captureJpeg() else null
 
             TaskStatus.step(if (step == 1) "Je regarde l'écran et je réfléchis" else "Je regarde le nouvel écran", -1)
-            cb.onProgress((if (local) "🤖 Réflexion (IA locale)… étape $step" else "🤖 Réflexion… étape $step") + (TaskStatus.remainingText()?.let { " · $it" } ?: ""))
+            cb.onProgress((if (local) "Réflexion (IA locale)… étape $step" else "Réflexion… étape $step") + (TaskStatus.remainingText()?.let { " · $it" } ?: ""))
             val reply: String
             if (local) {
                 val prompt = buildString {
@@ -226,7 +226,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             val remainingMs = if (remaining >= 0) remaining * stepMs else -1L
             if (thought.isNotBlank()) {
                 TaskStatus.step(thought.take(90), remainingMs)
-                cb.onProgress("🤖 $thought" + (TaskStatus.remainingText()?.let { " · $it" } ?: ""))
+                cb.onProgress(thought + (TaskStatus.remainingText()?.let { " · $it" } ?: ""))
             }
 
             val actions = obj.optJSONArray("actions") ?: JSONArray()

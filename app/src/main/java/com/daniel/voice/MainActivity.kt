@@ -33,6 +33,7 @@ class MainActivity : Activity() {
         const val ACTION_LISTEN = "com.daniel.voice.LISTEN"
         private const val REQ_MIC = 1
         private const val REQ_OPTIONAL = 2
+        private const val CYAN = 0xFF22D3EE.toInt()
     }
 
     private lateinit var prefs: Prefs
@@ -92,6 +93,14 @@ class MainActivity : Activity() {
         text = t; isAllCaps = false; setOnClickListener { onClick() }
     }.also { container.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) }
 
+    /** Icône vectorielle à gauche du texte, teintée (par défaut de la couleur du texte). 0 = aucune icône. */
+    private fun <T : TextView> T.icon(res: Int, tint: Int? = null): T {
+        setCompoundDrawablesRelativeWithIntrinsicBounds(if (res != 0) this@MainActivity.getDrawable(res) else null, null, null, null)
+        compoundDrawablePadding = dp(10)
+        compoundDrawableTintList = android.content.res.ColorStateList.valueOf(tint ?: currentTextColor)
+        return this
+    }
+
     @Suppress("DEPRECATION")
     private fun switch(t: String, initial: Boolean, onChange: (Boolean) -> Unit) = Switch(this).apply {
         text = t; isChecked = initial; textSize = 15f
@@ -104,7 +113,7 @@ class MainActivity : Activity() {
         if (password) inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
     }.also { container.addView(it) }
 
-    /** Ligne d'étape : ✅ / ❌ + texte + bouton. */
+    /** Ligne d'étape : état (fait / à faire / facultatif) + texte + bouton. */
     private fun step(label: String, required: Boolean, isOk: () -> Boolean, action: () -> Unit) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -117,7 +126,7 @@ class MainActivity : Activity() {
         container.addView(row)
         val refresh = {
             val ok = isOk()
-            tv.text = (if (ok) "✅ " else if (required) "❌ " else "➖ ") + label + if (required) "" else " (facultatif)"
+            tv.text = (if (ok) "• Fait : " else if (required) "• À faire : " else "• Facultatif : ") + label
             btn.visibility = if (ok) View.GONE else View.VISIBLE
         }
         refreshers.add(refresh); refresh()
@@ -195,8 +204,8 @@ class MainActivity : Activity() {
 
         buildUpdateCard()
         buildGuide()
-        button("😊 Voir le visage de Daniel") { startActivity(Intent(this, FaceActivity::class.java)) }
-        button("📖 Tout ce que Daniel sait faire") { startActivity(Intent(this, GuideActivity::class.java)) }
+        button("Voir le visage de Daniel") { startActivity(Intent(this, FaceActivity::class.java)) }.icon(R.drawable.ic_face)
+        button("Tout ce que Daniel sait faire") { startActivity(Intent(this, GuideActivity::class.java)) }.icon(R.drawable.ic_guide)
 
         // ---- marche / arrêt
         val startBtn = button("") {
@@ -211,7 +220,8 @@ class MainActivity : Activity() {
             container.postDelayed({ refreshers.forEach { it() } }, 600)
         }
         refreshers.add {
-            startBtn.text = if (VoiceService.isRunning) "⏹ Arrêter Daniel" else "▶️ Démarrer Daniel"
+            startBtn.text = if (VoiceService.isRunning) "Arrêter Daniel" else "Démarrer Daniel"
+            startBtn.icon(if (VoiceService.isRunning) R.drawable.ic_stop else R.drawable.ic_play)
             // Un seul bouton « Démarrer » à l'écran : si la carte du haut le propose déjà, on cache celui-ci
             startBtn.visibility = if (!VoiceService.isRunning && guideShowsStart) View.GONE else View.VISIBLE
         }
@@ -222,7 +232,7 @@ class MainActivity : Activity() {
         // ---- réglages avancés (repliés par défaut)
         val root = container
         val advanced = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
-        val toggle = button("⚙️ Réglages et autorisations détaillés") {}
+        val toggle = button("Réglages et autorisations détaillés") {}.icon(R.drawable.ic_settings)
         toggle.setOnClickListener {
             advanced.visibility = if (advanced.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
@@ -282,6 +292,10 @@ class MainActivity : Activity() {
         para("Avec le mot d'activation, Daniel écoute sans internet et sans bip. On peut aussi dire la commande d'une traite : « Daniel, retour ».\n" +
             "Sans mot d'activation, tout ce qui est dit est traité comme une commande, mais le micro fait un bip toutes les quelques secondes. " +
             "Vous pouvez aussi appuyer sur la bulle ou sur « Parler » dans la notification.", 13f)
+        switch("Commande par les yeux et la tête (clignements, clins d'œil, clavier discret)", prefs.eyeControl) { prefs.eyeControl = it }
+        para("Sur l'écran du visage : 5 clignements rapides ouvrent un clavier que tu pilotes avec la tête. " +
+            "Un clignement long répond « oui » à Daniel ou le met en pause, deux clignements longs répondent « non ». " +
+            "Dis « lecture mains libres » pour faire défiler n'importe quelle page avec des clins d'œil.", 13f)
         switch("Daniel répond à voix haute", prefs.speakReplies) { prefs.speakReplies = it }
         switch("Afficher la bulle flottante", prefs.showBubble) {
             prefs.showBubble = it
@@ -300,12 +314,12 @@ class MainActivity : Activity() {
                 "en regardant l'écran et en enchaînant les actions tout seul.\n\n" +
                 "La clé est gratuite, sans carte bancaire : connectez-vous avec un compte Google sur AI Studio, " +
                 "touchez « Create API key », copiez-la ici.\n" +
-                "⚠️ Avec l'offre gratuite, Google peut utiliser les échanges (dont des captures d'écran) pour améliorer ses produits : " +
+                "Attention : avec l'offre gratuite, Google peut utiliser les échanges (dont des captures d'écran) pour améliorer ses produits : " +
                 "évitez le mode IA pour des données sensibles (banque, santé, mots de passe).", 13f
         )
-        button("🔑 Obtenir une clé gratuite (Google AI Studio)") {
+        button("Obtenir une clé gratuite (Google AI Studio)") {
             open(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
-        }
+        }.icon(R.drawable.ic_key)
         switch("Activer l'IA (locale ou Gemini)", prefs.aiEnabled) { prefs.aiEnabled = it }
         switch("Utiliser Gemini plutôt que l'IA locale quand une clé est saisie", prefs.preferGemini) { prefs.preferGemini = it }
         val key = field("Clé API Gemini (AIza…)", prefs.apiKey, password = true)
@@ -315,7 +329,7 @@ class MainActivity : Activity() {
             prefs.aiUseScreenshots = it
         }
 
-        button("💾 Enregistrer les réglages") {
+        button("Enregistrer les réglages") {
             prefs.wakeWord = wake.text.toString()
             prefs.language = lang.text.toString().trim().ifEmpty { "fr-FR" }
             prefs.apiKey = key.text.toString()
@@ -323,7 +337,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Réglages enregistrés", Toast.LENGTH_SHORT).show()
             restartIfRunning()
             refreshers.forEach { it() }
-        }
+        }.icon(R.drawable.ic_save)
 
         container = root
 
@@ -364,10 +378,10 @@ class MainActivity : Activity() {
                 append("\n\nPour créer un raccourci, dis : « Quand je dis bonne nuit, fais mode silencieux puis éteins la lampe ».")
             }
         }
-        button("🗑 Oublier les tâches apprises") {
+        button("Oublier les tâches apprises") {
             Shortcuts(this).forgetLearned(); refreshers.forEach { it() }
-        }
-        button("📖 Tout ce que Daniel sait faire") { startActivity(Intent(this, GuideActivity::class.java)) }
+        }.icon(R.drawable.ic_delete)
+        button("Tout ce que Daniel sait faire") { startActivity(Intent(this, GuideActivity::class.java)) }.icon(R.drawable.ic_guide)
 
     }
 
@@ -385,7 +399,7 @@ class MainActivity : Activity() {
         val t = TextView(this).apply { textSize = 15f; setPadding(0, 0, 0, dp(8)) }
         val b = Button(this).apply { isAllCaps = false; textSize = 16f }
         val notes = Button(this).apply {
-            isAllCaps = false; text = "📝 Toutes les notes de version"
+            isAllCaps = false; text = "Toutes les notes de version"; icon(R.drawable.ic_notes)
             setOnClickListener { open(Intent(Intent.ACTION_VIEW, Uri.parse(Updater.CHANGELOG_URL))) }
         }
         c.addView(t); c.addView(b); c.addView(notes)
@@ -412,23 +426,23 @@ class MainActivity : Activity() {
         when {
             state == 100 -> {
                 c.visibility = View.VISIBLE
-                t.text = "✅ Mise à jour téléchargée."
-                b.text = "Installer la mise à jour"
+                t.text = "Mise à jour téléchargée."
+                b.text = "Installer la mise à jour"; b.icon(R.drawable.ic_check)
                 b.setOnClickListener { Updater.install(this) }
             }
             state != null && state >= 0 -> {
                 c.visibility = View.VISIBLE
                 t.text = "Téléchargement de la mise à jour… $state %"
-                b.text = "Patientez…"
+                b.text = "Patientez…"; b.icon(0)
                 b.setOnClickListener(null)
             }
             r != null -> {
                 c.visibility = View.VISIBLE
                 // Notes complètes (plus de coupure), et lien vers toutes les notes de version
-                t.text = "🆕 Nouvelle version ${r.version} disponible" +
+                t.text = "Nouvelle version ${r.version} disponible" +
                     (if (r.notes.isNotBlank()) " :\n${r.notes}" else ".")
                 notesBtn?.visibility = View.VISIBLE
-                b.text = "⬇️ Mettre à jour (${r.sizeMb} Mo)"
+                b.text = "Mettre à jour (${r.sizeMb} Mo)"; b.icon(R.drawable.ic_download)
                 b.setOnClickListener {
                     Updater.download(this, r)
                     refreshers.forEach { it() }
@@ -438,7 +452,7 @@ class MainActivity : Activity() {
                 // Toujours visible : la version et la recherche de mise à jour, au même endroit
                 c.visibility = View.VISIBLE
                 t.text = "Daniel ${Updater.currentVersion(this)}" + if (checking) " · recherche d'une mise à jour…" else ""
-                b.text = "🔄 Rechercher une mise à jour"
+                b.text = "Rechercher une mise à jour"; b.icon(R.drawable.ic_refresh)
                 b.setOnClickListener { checkUpdate(manual = true) }
             }
         }
@@ -460,7 +474,7 @@ class MainActivity : Activity() {
                 refreshUpdateCard()
                 result.onSuccess { r ->
                     pendingRelease = r
-                    if (manual && r == null) Toast.makeText(this, "Daniel est à jour ✅", Toast.LENGTH_LONG).show()
+                    if (manual && r == null) Toast.makeText(this, "Daniel est à jour.", Toast.LENGTH_LONG).show()
                     refreshUpdateCard()
                 }.onFailure { e ->
                     if (manual) Toast.makeText(this, "Impossible de vérifier : ${e.message}", Toast.LENGTH_LONG).show()
@@ -511,11 +525,13 @@ class MainActivity : Activity() {
                 val m = missing.first()
                 c.visibility = View.VISIBLE
                 skip.visibility = View.GONE
-                head.text = if (missing.size == 1) "⚠️ Un réglage à faire : ${m.title.lowercase()}"
-                else "⚠️ ${missing.size} réglages à faire — d'abord : ${m.title.lowercase()}"
+                head.text = if (missing.size == 1) "Un réglage à faire : ${m.title.lowercase()}"
+                else "${missing.size} réglages à faire — d'abord : ${m.title.lowercase()}"
                 why.text = m.why
                 how.text = m.how
+                head.icon(R.drawable.ic_warning, CYAN)
                 main.text = m.button
+                main.icon(when (m.id) { "mic" -> R.drawable.ic_mic; "acc" -> R.drawable.ic_accessibility; "notif" -> R.drawable.ic_notifications; else -> 0 })
                 when (m.id) {
                     "mic" -> main.setOnClickListener { requestMic() }
                     "notif" -> main.setOnClickListener {
@@ -527,11 +543,11 @@ class MainActivity : Activity() {
                         }
                         if (Permissions.accessibilityState(this) == Permissions.AccState.ON_BUT_STOPPED) {
                             extra.visibility = View.VISIBLE
-                            extra.text = "🔋 Empêcher qu'Android l'arrête"
+                            extra.text = "Empêcher qu'Android l'arrête"; extra.icon(R.drawable.ic_battery)
                             extra.setOnClickListener { open(Permissions.keepAliveIntent(this)) }
                         } else if (Build.VERSION.SDK_INT >= 33) {
                             extra.visibility = View.VISIBLE
-                            extra.text = "Infos sur l'appli (paramètre restreint)"
+                            extra.text = "Infos sur l'appli (paramètre restreint)"; extra.icon(R.drawable.ic_settings)
                             extra.setOnClickListener { open(Permissions.appInfoIntent(this)) }
                         }
                     }
@@ -551,10 +567,10 @@ class MainActivity : Activity() {
             if (next == null) {
                 prefs.onboardingDone = true
                 c.visibility = View.VISIBLE
-                head.text = "✅ Daniel est prêt et vous écoute"
+                head.text = "Daniel est prêt et vous écoute"; head.icon(R.drawable.ic_check, CYAN)
                 why.text = "Dites « Daniel », puis votre commande. Ou touchez la bulle flottante."
                 how.text = "Exemples : « Daniel, ouvre YouTube », « Daniel, fais défiler », « Daniel, appelle Marie »."
-                main.text = "🎤 Parler maintenant"
+                main.text = "Parler maintenant"; main.icon(R.drawable.ic_mic)
                 main.setOnClickListener { VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW) }
                 skip.visibility = View.GONE
                 return@refresh
@@ -566,27 +582,28 @@ class MainActivity : Activity() {
             when (next) {
                 "ai" -> {
                     val rec = LocalAi.recommended(this)
-                    head.text = "🧠 Installer l'IA intégrée (conseillé)"
+                    head.text = "Installer l'IA intégrée (conseillé)"; head.icon(R.drawable.ic_ai, CYAN)
                     why.text = "Pour que Daniel comprenne les demandes libres, sans internet ni compte."
                     how.text = "Recommandée pour votre téléphone : ${rec.name}. ${rec.description} Utilisez de préférence le Wi-Fi."
-                    main.text = "⬇️ Installer (${if (rec.sizeMb >= 1000) "%.1f Go".format(rec.sizeMb / 1000.0) else "${rec.sizeMb} Mo"})"
+                    main.icon(R.drawable.ic_download)
+                    main.text = "Installer (${if (rec.sizeMb >= 1000) "%.1f Go".format(rec.sizeMb / 1000.0) else "${rec.sizeMb} Mo"})"
                     main.setOnClickListener { LocalAi.download(this, rec); refreshers.forEach { it() } }
                 }
                 "battery" -> {
-                    head.text = "🔋 Éviter que Daniel soit coupé (conseillé)"
+                    head.text = "Éviter que Daniel soit coupé (conseillé)"; head.icon(R.drawable.ic_battery, CYAN)
                     why.text = "Sinon, l'économie de batterie peut arrêter Daniel au bout d'un moment."
                     how.text = "Touchez le bouton puis « Autoriser »."
-                    main.text = "🔋 Autoriser"
+                    main.text = "Autoriser"; main.icon(R.drawable.ic_battery)
                     main.setOnClickListener {
                         @Suppress("BatteryLife")
                         open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
                     }
                 }
                 "start" -> {
-                    head.text = "▶️ Tout est réglé !"
+                    head.text = "Tout est réglé !"; head.icon(R.drawable.ic_check, CYAN)
                     why.text = "Démarrez Daniel, puis dites par exemple « Daniel, ouvre YouTube »."
                     how.text = "Vous pouvez aussi toucher la bulle flottante pour parler."
-                    main.text = "▶️ Démarrer Daniel"
+                    main.text = "Démarrer Daniel"; main.icon(R.drawable.ic_play)
                     main.setOnClickListener {
                         // Démarre et écoute tout de suite : pas besoin de toucher la bulle ensuite
                         VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW)
@@ -624,13 +641,13 @@ class MainActivity : Activity() {
                 .setNegativeButton("Plus tard", null)
                 .show()
         } else if (updated && missing.isEmpty()) {
-            Toast.makeText(this, "Daniel est à jour ✅ Tous les réglages sont bons.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Daniel est à jour. Tous les réglages sont bons.", Toast.LENGTH_LONG).show()
         }
     }
 
     /** Bloc « IA intégrée » : état, téléchargement, mise à jour. */
     private fun buildLocalAi() {
-        title("🧠 IA intégrée (sans internet)")
+        title("IA intégrée (sans internet)").icon(R.drawable.ic_ai, CYAN)
         val status = para("", 14f)
         val action = button("") {}
         val other = button("") {}
@@ -661,7 +678,7 @@ class MainActivity : Activity() {
         when {
             p != null && !p.done && !p.failed -> {
                 status.text = p.text
-                action.text = "Annuler le téléchargement"
+                action.text = "Annuler le téléchargement"; action.icon(R.drawable.ic_close)
                 action.setOnClickListener {
                     (getSystemService(DOWNLOAD_SERVICE) as android.app.DownloadManager).remove(prefs.pendingDownloadId)
                     prefs.pendingDownloadId = -1
@@ -670,9 +687,10 @@ class MainActivity : Activity() {
             }
             inst != null -> {
                 val upd = LocalAi.updateAvailable(this)
-                status.text = "✅ ${inst.name} installée.\n" +
+                status.text = "${inst.name} installée.\n" +
                     if (upd != null) "Une nouvelle version est disponible : ${upd.name}." else "Daniel l'utilise pour les demandes libres."
-                action.text = if (upd != null) "⬇️ Mettre à jour l'IA" else "Supprimer l'IA (libère ${inst.sizeMb} Mo)"
+                action.text = if (upd != null) "Mettre à jour l'IA" else "Supprimer l'IA (libère ${inst.sizeMb} Mo)"
+                action.icon(if (upd != null) R.drawable.ic_download else R.drawable.ic_delete)
                 action.setOnClickListener {
                     if (upd != null) LocalAi.download(this, upd) else LocalAi.delete(this)
                     refreshers.forEach { it() }
@@ -687,7 +705,7 @@ class MainActivity : Activity() {
             else -> {
                 status.text = (p?.takeIf { it.failed }?.text?.plus("\n\n") ?: "") +
                     "Aucune IA installée. Votre téléphone a environ $ram Go de mémoire.\nRecommandée : ${rec.name}. ${rec.description}"
-                action.text = "⬇️ Installer ${rec.name}"
+                action.text = "Installer ${rec.name}"; action.icon(R.drawable.ic_download)
                 action.setOnClickListener { LocalAi.download(this, rec); refreshers.forEach { it() } }
                 val alt = LocalAi.CATALOG.firstOrNull { it.id != rec.id }
                 if (alt != null) {
@@ -705,7 +723,7 @@ class MainActivity : Activity() {
             .setTitle(m.name)
             .setMessage(
                 m.description + "\n\nTaille : ${m.sizeMb} Mo." +
-                    if (tooBig) "\n\n⚠️ Votre téléphone (≈ $ram Go) risque d'être trop juste : l'IA pourrait être très lente ou se fermer." else ""
+                    if (tooBig) "\n\nAttention : votre téléphone (≈ $ram Go) risque d'être trop juste : l'IA pourrait être très lente ou se fermer." else ""
             )
             .setPositiveButton("Télécharger") { _, _ -> LocalAi.download(this, m); refreshers.forEach { it() } }
             .setNegativeButton("Annuler", null)

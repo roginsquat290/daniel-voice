@@ -500,7 +500,7 @@ class FaceView(context: Context) : View(context) {
         text.textAlign = Paint.Align.RIGHT
         text.color = LILAC
         val eta = if (TaskStatus.active) TaskStatus.remainingText() ?: TaskStatus.seconds(TaskStatus.elapsedMs())
-        else "✓ ${TaskStatus.seconds(TaskStatus.elapsedMs())}"
+        else "TERMINÉ · ${TaskStatus.seconds(TaskStatus.elapsedMs())}"
         c.drawText(eta, right, y + 24f * dp, text)
         text.textAlign = Paint.Align.LEFT
         text.textSize = 16f * dp
@@ -510,7 +510,7 @@ class FaceView(context: Context) : View(context) {
         steps.forEachIndexed { i, st ->
             val yy = y + (74f + i * 24f) * dp
             text.color = if (st.done) Color.argb(150, 201, 205, 251) else Color.WHITE
-            c.drawText(ellipsize((if (st.done) "✓  " else "›  ") + st.text, right - left), left, yy, text)
+            c.drawText(ellipsize((if (st.done) "•  " else "›  ") + st.text, right - left), left, yy, text)
         }
         // barre de progression
         val by = y + ph - 14f * dp

@@ -29,7 +29,7 @@ Les notes de version complètes vivent dans [`CHANGELOG.md`](../CHANGELOG.md) ; 
 # → app/build/outputs/apk/release/app-release.apk
 ```
 
-⚠️ L'APK **doit être signé avec la clé de publication** `keystore/daniel.jks` (conservée hors du dépôt). Sans elle, Gradle signe avec la clé de debug et **la mise à jour échouera** chez tous les utilisateurs (« Application non installée »). Vérifie :
+**Attention :** L'APK **doit être signé avec la clé de publication** `keystore/daniel.jks` (conservée hors du dépôt). Sans elle, Gradle signe avec la clé de debug et **la mise à jour échouera** chez tous les utilisateurs (« Application non installée »). Vérifie :
 
 ```bash
 apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk

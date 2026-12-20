@@ -11,10 +11,10 @@ import kotlin.math.roundToInt
 object TaskStatus {
 
     enum class Mode(val label: String) {
-        DIRECT("⚡ Commande directe"),
-        SHORTCUT("⚡ Raccourci appris"),
-        AI("🤖 IA"),
-        CAMERA("👁 Caméra")
+        DIRECT("Commande directe"),
+        SHORTCUT("Raccourci appris"),
+        AI("IA"),
+        CAMERA("Caméra")
     }
 
     class Step(val text: String) {
@@ -87,7 +87,7 @@ object TaskStatus {
         active = false
         finishedAt = now()
         result = summary
-        notifyChange("✓ Terminé en ${seconds(finishedAt - startedAt)}")
+        notifyChange("Terminé en ${seconds(finishedAt - startedAt)}")
     }
 
     fun elapsedMs(): Long = (if (active) now() else finishedAt) - startedAt

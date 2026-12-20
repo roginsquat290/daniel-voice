@@ -3,7 +3,20 @@
 Toutes les évolutions de Daniel, de la plus récente à la plus ancienne.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque version renvoie au commit qui la publie.
 
-👉 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'écran principal).
+[Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'écran principal).
+
+## [1.6] - 2026-12-20
+
+### Ajouté
+- **Commande par les yeux et la tête** : option dans les réglages (« Commande par les yeux et la tête »), désactivée par défaut. Les images de la caméra avant sont analysées sur le téléphone, rien n'est enregistré ni envoyé.
+- **Clavier discret** : 5 clignements rapides sur l'écran du visage l'ouvrent ; on vise les touches en bougeant légèrement la tête (2 secondes ou un clignement long pour appuyer), avec mots proposés et phrases rapides (Oui, Non, J'arrive…).
+- **Lecture mains libres** dans toutes les applis : clin d'œil droit pour descendre, gauche pour remonter, deux clignements longs pour arrêter.
+- **Oui / non et pause** par clignements longs sur l'écran du visage.
+- Nouvelles commandes vocales : « ouvre le clavier des yeux », « lecture mains libres », « arrête la lecture mains libres ».
+
+### Amélioré
+- Plus aucun émoji : de vraies icônes dans l'appli et sur GitHub.
+- Exemple de numéro de téléphone raccourci (« appelle le 06… »).
 
 ## [1.5] - 2026-12-20
 
@@ -79,7 +92,8 @@ Première version.
 - Bulle flottante et tuile des réglages rapides.
 - IA locale et Gemini (facultatif) pour les demandes libres.
 
-[1.5]: https://github.com/roginsquat290/daniel-voice/commits/main
+[1.6]: https://github.com/roginsquat290/daniel-voice/commits/main
+[1.5]: https://github.com/roginsquat290/daniel-voice/commit/7d3c61d
 [1.4]: https://github.com/roginsquat290/daniel-voice/commit/1697919
 [1.3]: https://github.com/roginsquat290/daniel-voice/commit/3fbd8c1
 [1.2]: https://github.com/roginsquat290/daniel-voice/commit/32df921

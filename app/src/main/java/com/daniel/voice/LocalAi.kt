@@ -146,7 +146,7 @@ object LocalAi {
                     prefs.localModelId = m.id
                     prefs.pendingDownloadId = -1
                     release()
-                    Progress(100, true, false, "${m.name} installée ✅")
+                    Progress(100, true, false, "${m.name} installée.")
                 }
                 DownloadManager.STATUS_FAILED -> {
                     prefs.pendingDownloadId = -1

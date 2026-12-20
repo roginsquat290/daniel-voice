@@ -1,11 +1,11 @@
 ---
-name: 💡 Proposer une idée
+name: Proposer une idée
 about: Une commande, une fonction ou une amélioration que tu aimerais voir dans Daniel.
 title: "[Idée] "
 labels: idée
 ---
 
-Merci pour ton idée ! 🙌
+Merci pour ton idée !
 
 **Ton idée en une phrase** :
 

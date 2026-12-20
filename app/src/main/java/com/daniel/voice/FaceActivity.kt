@@ -54,6 +54,10 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         const val ACT_DESCRIBE = "describe"
         const val ACT_READ = "read"
         const val ACT_FIND = "find"
+        const val ACT_KEYBOARD = "keyboard"
+        private const val YAW_RANGE = 14f
+        private const val PITCH_RANGE = 10f
+        const val ACT_HANDSFREE = "handsfree"
 
         @Volatile
         var instance: FaceActivity? = null
@@ -112,6 +116,118 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
     }
     private val ocr by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
+    // ------------------------------------------------------------------ commande par les yeux et la tête
+    private val gestures = EyeGestures { g -> main.post { onGesture(g) } }
+    private lateinit var keyboard: EyeKeyboardView
+    private val keyboardOpen get() = ::keyboard.isInitialized && keyboard.visibility == View.VISIBLE
+
+    @Volatile
+    private var yaw0 = Float.NaN
+    private var pitch0 = 0f
+
+    private fun onGesture(g: EyeGestures.Gesture) {
+        if (!prefs.eyeControl) return
+        if (keyboardOpen) {
+            when (g) {
+                EyeGestures.Gesture.LONG_BLINK -> keyboard.select()
+                EyeGestures.Gesture.DOUBLE_LONG_BLINK -> closeKeyboard()
+                else -> {}
+            }
+            return
+        }
+        when (g) {
+            EyeGestures.Gesture.FIVE_BLINKS -> openKeyboard()
+            EyeGestures.Gesture.LONG_BLINK -> {
+                val vs = VoiceService.instance ?: return
+                if (!vs.eyeAnswer(true)) {
+                    val pausedNow = vs.togglePauseFromEyes()
+                    face.caption = if (pausedNow) "En pause. Ferme les yeux longtemps pour reprendre." else "Je t'écoute de nouveau."
+                } else face.caption = "Oui"
+                tick(40)
+            }
+            EyeGestures.Gesture.DOUBLE_LONG_BLINK -> {
+                if (VoiceService.instance?.eyeAnswer(false) == true) {
+                    face.caption = "Non"; tick(40)
+                }
+            }
+            else -> {}
+        }
+    }
+
+    private fun tick(ms: Long) {
+        try {
+            val v = if (android.os.Build.VERSION.SDK_INT >= 31)
+                (getSystemService(VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager).defaultVibrator
+            else @Suppress("DEPRECATION") (getSystemService(VIBRATOR_SERVICE) as android.os.Vibrator)
+            v.vibrate(android.os.VibrationEffect.createOneShot(ms, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+        } catch (_: Exception) {
+        }
+    }
+
+    /** Clavier discret : on vise avec la tête, on appuie en restant 2 s ou en fermant les yeux longtemps. */
+    private fun openKeyboard() {
+        if (!prefs.eyeControl) {
+            say("Active d'abord la commande par les yeux dans les réglages de Daniel."); return
+        }
+        yaw0 = Float.NaN // recalibre : la position de la tête à l'ouverture devient le centre
+        keyboard.clear()
+        keyboard.visibility = View.VISIBLE
+        VoiceService.gazeActive = false
+        tick(60)
+    }
+
+    private fun closeKeyboard() {
+        keyboard.visibility = View.GONE
+        keyboard.pointerLost()
+    }
+
+    /** Lecture mains libres : la caméra passe au service, et on revient à l'appli de lecture. */
+    private fun startHandsFree() {
+        if (!prefs.eyeControl) {
+            say("Active d'abord la commande par les yeux dans les réglages de Daniel."); return
+        }
+        if (ControlService.instance == null) {
+            say("Active d'abord le contrôle de l'écran."); return
+        }
+        provider?.unbindAll()
+        if (EyeService.start(this)) {
+            say("Lecture mains libres : clin d'œil droit pour descendre, gauche pour remonter, deux clignements longs pour arrêter.")
+            main.postDelayed({ moveTaskToBack(true) }, 1500)
+        }
+    }
+
+    private fun buildKeyboard(): EyeKeyboardView = EyeKeyboardView(this).apply {
+        visibility = View.GONE
+        listener = object : EyeKeyboardView.Listener {
+            override fun onCommit(text: String, action: EyeKeyboardView.Action) {
+                when (action) {
+                    EyeKeyboardView.Action.SPEAK -> say(text)
+                    EyeKeyboardView.Action.COPY -> {
+                        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("Daniel", text))
+                        android.widget.Toast.makeText(this@FaceActivity, "Texte copié", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    EyeKeyboardView.Action.TYPE_IN_APP -> {
+                        // On revient à l'appli précédente et on écrit dans son champ de texte
+                        closeKeyboard()
+                        moveTaskToBack(true)
+                        main.postDelayed({
+                            val ok = ControlService.instance?.typeText(text, true) == true
+                            if (!ok) {
+                                val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                cm.setPrimaryClip(android.content.ClipData.newPlainText("Daniel", text))
+                                VoiceService.instance?.say("Je n'ai pas trouvé de champ de texte. Le message est copié, tu peux le coller.")
+                            }
+                        }, 900)
+                    }
+                }
+            }
+
+            override fun onClose() = closeKeyboard()
+            override fun onKeyPressed() = tick(25)
+        }
+    }
+
     // ------------------------------------------------------------------ cycle de vie
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -136,6 +252,8 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         root.addView(buildButtons(), FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM
         ).apply { bottomMargin = dp(24) })
+        keyboard = buildKeyboard()
+        root.addView(keyboard, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setContentView(root)
 
         root.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
@@ -163,6 +281,11 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         ensureCamera()
     }
 
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (keyboardOpen) closeKeyboard() else @Suppress("DEPRECATION") super.onBackPressed()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra(EXTRA_ACTION)?.let { perform(it, intent.getStringExtra(EXTRA_QUERY)) }
@@ -171,6 +294,7 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
 
     override fun onResume() {
         super.onResume()
+        if (EyeService.isRunning) EyeService.stop(this)
         instance = this
         Bubble.mirror = this
         VoiceService.instance?.setBubbleVisible(false)
@@ -198,11 +322,19 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
 
     private fun buildButtons(): View {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        fun pill(label: String, onClick: () -> Unit) = TextView(this).apply {
+        fun pill(label: String, iconRes: Int, onClick: () -> Unit) = TextView(this).apply {
             text = label
+            contentDescription = label.ifEmpty { "Fermer" }
             setTextColor(Color.WHITE)
             textSize = 14f
+            gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(10), dp(14), dp(10))
+            getDrawable(iconRes)?.mutate()?.let { d ->
+                d.setBounds(0, 0, dp(18), dp(18))
+                d.setTint(Color.WHITE)
+                setCompoundDrawablesRelative(d, null, null, null)
+                compoundDrawablePadding = if (label.isEmpty()) 0 else dp(6)
+            }
             background = GradientDrawable().apply {
                 cornerRadius = dp(22).toFloat()
                 setColor(Color.argb(60, 255, 255, 255))
@@ -214,11 +346,11 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
                 leftMargin = dp(5); rightMargin = dp(5)
             })
         }
-        pill("👁 Décrire") { perform(ACT_DESCRIBE, null) }
-        pill("📄 Lire") { perform(ACT_READ, null) }
-        pill("🎤 Parler") { VoiceService.instance?.listenNow() ?: VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW) }
-        pill("?") { startActivity(Intent(this, GuideActivity::class.java)) }
-        pill("✕") { if (busy) cancelScan = true else finish() }
+        pill("Décrire", R.drawable.ic_eye) { perform(ACT_DESCRIBE, null) }
+        pill("Lire", R.drawable.ic_document) { perform(ACT_READ, null) }
+        pill("Parler", R.drawable.ic_mic) { VoiceService.instance?.listenNow() ?: VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW) }
+        pill("Guide", R.drawable.ic_guide) { startActivity(Intent(this, GuideActivity::class.java)) }
+        pill("", R.drawable.ic_close) { if (busy) cancelScan = true else finish() }
         return row
     }
 
@@ -329,6 +461,13 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         detector.process(InputImage.fromMediaImage(img, rot))
             .addOnSuccessListener { faces ->
                 val f = faces.maxByOrNull { it.boundingBox.width() * it.boundingBox.height() }
+                val now = System.currentTimeMillis()
+                if (prefs.eyeControl) {
+                    gestures.feed(f?.leftEyeOpenProbability, f?.rightEyeOpenProbability, now)
+                    if (keyboardOpen) {
+                        if (f == null) keyboard.pointerLost() else pointWithHead(f.headEulerAngleY, f.headEulerAngleX)
+                    }
+                }
                 if (f == null) onNoFace()
                 else {
                     val looking = kotlin.math.abs(f.headEulerAngleY) < 20f && kotlin.math.abs(f.headEulerAngleX) < 20f
@@ -371,6 +510,19 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         }
     }
 
+    /**
+     * Curseur du clavier piloté par la tête. Angle Y positif = visage tourné vers la gauche de la personne
+     * (convention ML Kit, côté caméra) : tourner la tête à droite déplace donc le curseur à droite.
+     */
+    private fun pointWithHead(yaw: Float, pitch: Float) {
+        if (yaw0.isNaN()) {
+            yaw0 = yaw; pitch0 = pitch
+        }
+        val nx = (0.5f - (yaw - yaw0) / (2 * YAW_RANGE)).coerceIn(0f, 1f)
+        val ny = (0.5f - (pitch - pitch0) / (2 * PITCH_RANGE)).coerceIn(0f, 1f)
+        keyboard.setPointer(nx, ny)
+    }
+
     private fun onFace(nx: Float, ny: Float, smiling: Boolean, looking: Boolean) {
         lastSeenAt = System.currentTimeMillis()
         // L'image de la caméra avant n'est pas en miroir : un visage à votre droite apparaît à gauche de l'image.
@@ -397,7 +549,7 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
             lookingSince = 0L; VoiceService.gazeActive = false; return
         }
         if (lookingSince == 0L) lookingSince = System.currentTimeMillis()
-        VoiceService.gazeActive = System.currentTimeMillis() - lookingSince > 1000
+        VoiceService.gazeActive = !keyboardOpen && System.currentTimeMillis() - lookingSince > 1000
     }
 
     /** Caméra arrière : aperçu dans la lentille + prise de photo. */
@@ -462,6 +614,12 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
     // ------------------------------------------------------------------ analyses
 
     fun perform(action: String, query: String?) {
+        if (action == ACT_KEYBOARD) {
+            openKeyboard(); return
+        }
+        if (action == ACT_HANDSFREE) {
+            startHandsFree(); return
+        }
         if (busy) return
         if (provider == null) {
             pending = action to query; ensureCamera(); return

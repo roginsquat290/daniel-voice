@@ -6,7 +6,8 @@ package com.daniel.voice
  */
 object Features {
 
-    data class Section(val icon: String, val title: String, val intro: String, val items: List<Item>)
+    /** [icon] : icône vectorielle (R.drawable.ic_…). */
+    data class Section(val icon: Int, val title: String, val intro: String, val items: List<Item>)
     data class Item(val title: String, val text: String, val examples: List<String> = emptyList(), val needs: String = "")
 
     const val NEEDS_ACC = "Contrôle de l'écran (accessibilité)"
@@ -16,7 +17,7 @@ object Features {
 
     val sections = listOf(
         Section(
-            "🎙️", "Parler à Daniel",
+            R.drawable.ic_mic, "Parler à Daniel",
             "Quatre façons de lui parler, choisis celle qui te va.",
             listOf(
                 Item(
@@ -35,7 +36,7 @@ object Features {
             )
         ),
         Section(
-            "😊", "Le visage",
+            R.drawable.ic_face, "Le visage",
             "Un visage vivant qui te regarde par la caméra avant. Rien n'est enregistré ni envoyé.",
             listOf(
                 Item("L'ouvrir", "Bouton « Voir le visage de Daniel », ou dis-le.", listOf("montre-toi", "regarde-moi")),
@@ -58,7 +59,29 @@ object Features {
             )
         ),
         Section(
-            "📷", "Les yeux de Daniel (caméra arrière)",
+            R.drawable.ic_eye, "Commande par les yeux et la tête",
+            "Pour tout faire sans les mains. À activer dans les réglages : « Commande par les yeux et la tête ». Tout se fait avec la caméra avant, rien n'est enregistré.",
+            listOf(
+                Item(
+                    "Clavier discret",
+                    "Sur l'écran du visage, cligne 5 fois rapidement : un clavier s'ouvre. Bouge légèrement la tête pour viser une touche, " +
+                        "reste 2 secondes dessus ou ferme les yeux longtemps pour appuyer. Les lettres sont regroupées, des mots sont proposés, " +
+                        "et des phrases toutes faites sont prêtes (Oui, Non, J'arrive…). « Valider » écrit le texte dans l'appli que tu utilisais, " +
+                        "« Lire » le dit à voix haute. Deux clignements longs ferment le clavier.",
+                    listOf("ouvre le clavier des yeux"), NEEDS_CAM
+                ),
+                Item(
+                    "Lecture mains libres",
+                    "Fais défiler n'importe quelle page (recette, livre, site) : clin d'œil droit pour descendre, gauche pour remonter, " +
+                        "deux clignements longs pour arrêter. S'arrête seul après 3 minutes sans te voir.",
+                    listOf("lecture mains libres", "arrête la lecture mains libres"), NEEDS_ACC
+                ),
+                Item("Répondre oui ou non", "Quand Daniel te pose une question : un clignement long pour oui, deux pour non (écran du visage ouvert).", needs = NEEDS_CAM),
+                Item("Pause", "Sur l'écran du visage, un clignement long met Daniel en pause, un autre le relance.", needs = NEEDS_CAM),
+            )
+        ),
+        Section(
+            R.drawable.ic_camera, "Les yeux de Daniel (caméra arrière)",
             "Daniel regarde autour de toi avec la caméra de derrière. Tiens le téléphone face à ce que tu veux lui montrer.",
             listOf(
                 Item("Décrire ce qu'il voit", "Il décrit la scène en quelques phrases, comme à un ami.", listOf("qu'est-ce que tu vois", "décris ce qu'il y a devant moi"), NEEDS_VISION),
@@ -72,7 +95,7 @@ object Features {
             )
         ),
         Section(
-            "⚡", "Raccourcis et vitesse",
+            R.drawable.ic_bolt, "Raccourcis et vitesse",
             "Daniel va au plus court : commandes directes instantanées, tâches apprises rejouées, enchaînements.",
             listOf(
                 Item(
@@ -95,7 +118,7 @@ object Features {
             )
         ),
         Section(
-            "📱", "Contrôler l'écran",
+            R.drawable.ic_smartphone, "Contrôler l'écran",
             "Daniel touche l'écran à ta place.",
             listOf(
                 Item("Naviguer", "", listOf("retour", "accueil", "applications récentes", "notifications", "réglages rapides"), NEEDS_ACC),
@@ -108,16 +131,16 @@ object Features {
             )
         ),
         Section(
-            "📞", "Appels et messages",
+            R.drawable.ic_phone, "Appels et messages",
             "Les contacts sont cherchés sur ton téléphone, rien n'est envoyé ailleurs.",
             listOf(
-                Item("Appeler", "", listOf("!appelle Marie", "!appelle le 06 12 34 56 78")),
+                Item("Appeler", "", listOf("!appelle Marie", "!appelle le 06…")),
                 Item("Envoyer un SMS", "Sans le texte, Daniel te demande quoi écrire.", listOf("!envoie un SMS à Paul disant j'arrive")),
                 Item("Répondre / raccrocher", "", listOf("!décroche", "!raccroche")),
             )
         ),
         Section(
-            "🔊", "Son, écran et connexions",
+            R.drawable.ic_volume, "Son, écran et connexions",
             "",
             listOf(
                 Item("Son", "", listOf("monte le son", "baisse le son", "volume à 50", "coupe le son", "remets le son")),
@@ -127,7 +150,7 @@ object Features {
             )
         ),
         Section(
-            "🎵", "Musique et vidéos",
+            R.drawable.ic_music, "Musique et vidéos",
             "",
             listOf(
                 Item("Contrôler la lecture", "", listOf("pause", "lecture", "chanson suivante", "chanson précédente")),
@@ -135,7 +158,7 @@ object Features {
             )
         ),
         Section(
-            "⏰", "Heure, réveil et infos",
+            R.drawable.ic_alarm, "Heure, réveil et infos",
             "",
             listOf(
                 Item("Infos", "", listOf("quelle heure est-il", "quel jour sommes-nous", "batterie")),
@@ -143,7 +166,7 @@ object Features {
             )
         ),
         Section(
-            "🌍", "Web, cartes et applis",
+            R.drawable.ic_web, "Web, cartes et applis",
             "",
             listOf(
                 Item("Ouvrir une appli", "", listOf("ouvre WhatsApp", "ouvre les paramètres", "ouvre l'appareil photo")),
@@ -152,7 +175,7 @@ object Features {
             )
         ),
         Section(
-            "🤖", "Le mode IA",
+            R.drawable.ic_ai, "Le mode IA",
             "Pour tout le reste, l'IA regarde l'écran et enchaîne les gestes toute seule.",
             listOf(
                 Item(
@@ -173,7 +196,7 @@ object Features {
             )
         ),
         Section(
-            "🔄", "Mises à jour et réglages",
+            R.drawable.ic_refresh, "Mises à jour et réglages",
             "",
             listOf(
                 Item("Mises à jour", "En haut de l'écran principal : la version de Daniel, le bouton pour chercher une mise à jour et celui pour l'installer."),
