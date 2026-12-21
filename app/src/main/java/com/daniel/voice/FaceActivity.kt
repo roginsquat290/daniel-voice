@@ -845,7 +845,7 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         TaskStatus.step("J'ouvre la caméra arrière")
         face.mood = FaceView.Mood.THINKING
         face.scanLabel = when (action) {
-            ACT_READ -> "Visez le texte…"
+            ACT_READ -> "Vise le texte…"
             ACT_FIND -> "Je cherche : ${query ?: "l'objet"}…"
             else -> "Je regarde autour de moi…"
         }
@@ -890,12 +890,12 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
             .addOnCompleteListener { synchronized(lock) { done = true; lock.notifyAll() } }
         synchronized(lock) { if (!done) lock.wait(10_000) }
         val t = result?.replace('\n', ' ')?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
-        if (!cancelScan) main.post { say(if (t.isEmpty()) "Je ne vois pas de texte. Rapprochez le téléphone et réessayez." else t.take(1500)) }
+        if (!cancelScan) main.post { say(if (t.isEmpty()) "Je ne vois pas de texte. Rapproche le téléphone et réessaie." else t.take(1500)) }
     }
 
     private fun doFind(what: String) {
         val until = System.currentTimeMillis() + 60_000
-        main.post { say("D'accord, montrez-moi les alentours, je cherche $what.") }
+        main.post { say("D'accord, montre-moi les alentours, je cherche $what.") }
         Thread.sleep(2500)
         var tries = 0
         while (!cancelScan && System.currentTimeMillis() < until) {

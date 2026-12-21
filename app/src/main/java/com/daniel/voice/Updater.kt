@@ -105,18 +105,54 @@ object Updater {
         }
     }
 
-    /** Lance l'installation. Android demande d'abord d'autoriser Daniel à installer des applis. */
-    fun install(ctx: Context): Boolean {
+    /** Une seule préparation d'installation à la fois, hors du fil principal. */
+    private val installExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+    @Volatile var installing = false
+        private set
+
+    /**
+     * Lance l'installation. Android demande d'abord d'autoriser Daniel à installer des applis.
+     * La copie de l'APK (environ 80 Mo) dans la session PackageInstaller et le fsync se font
+     * sur un fil de fond ; [onResult] est appelé sur le fil principal avec null si tout s'est bien
+     * passé (Android prend le relais), sinon un message clair en français.
+     * Retourne false si l'installation n'a pas été lancée (autorisation manquante ou déjà en cours).
+     */
+    fun install(ctx: Context, onResult: (String?) -> Unit): Boolean {
         if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
             Toast.makeText(ctx, "Autorisez Daniel à installer ses mises à jour, puis revenez.", Toast.LENGTH_LONG).show()
-            ctx.startActivity(
-                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
+            try {
+                ctx.startActivity(
+                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            } catch (_: Exception) { }
             return false
         }
+        if (installing) return false
+        installing = true
+        val app = ctx.applicationContext
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        installExecutor.execute {
+            val error = try {
+                installBlocking(app); null
+            } catch (t: Throwable) {
+                installErrorMessage(t)
+            }
+            main.post {
+                installing = false
+                onResult(error)
+            }
+        }
+        return true
+    }
+
+    /** Travail long (copie + fsync + commit) : jamais sur le fil principal. */
+    private fun installBlocking(ctx: Context) {
         val f = apkFile(ctx)
-        if (!f.exists()) return false
+        if (!f.exists() || f.length() == 0L) {
+            Prefs(ctx).updateDownloadId = -1
+            throw java.io.FileNotFoundException(f.path)
+        }
         val pi = ctx.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(ctx.packageName)
@@ -124,19 +160,42 @@ object Updater {
             params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
         val sessionId = pi.createSession(params)
-        pi.openSession(sessionId).use { session ->
-            session.openWrite("daniel.apk", 0, f.length()).use { out ->
-                f.inputStream().use { it.copyTo(out) }
-                session.fsync(out)
+        var committed = false
+        try {
+            pi.openSession(sessionId).use { session ->
+                session.openWrite("daniel.apk", 0, f.length()).use { out ->
+                    f.inputStream().use { it.copyTo(out) }
+                    session.fsync(out)
+                }
+                val intent = Intent(ctx, InstallReceiver::class.java)
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+                    if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+                val sender = PendingIntent.getBroadcast(ctx, sessionId, intent, flags).intentSender
+                session.commit(sender)
+                committed = true
             }
-            val intent = Intent(ctx, InstallReceiver::class.java)
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or
-                if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
-            val sender = PendingIntent.getBroadcast(ctx, sessionId, intent, flags).intentSender
-            session.commit(sender)
+        } finally {
+            // Session ratée : on la libère pour ne pas garder 80 Mo de fichiers temporaires
+            if (!committed) try { pi.abandonSession(sessionId) } catch (_: Exception) { }
         }
         Prefs(ctx).updateDownloadId = -1
-        return true
+    }
+
+    /** Message clair (en français) pour une erreur pendant la préparation de l'installation. */
+    fun installErrorMessage(t: Throwable): String {
+        val msg = generateSequence(t) { it.cause }.mapNotNull { it.message }.joinToString(" ").lowercase()
+        return when {
+            t is java.io.FileNotFoundException ->
+                "Le fichier de la mise à jour est introuvable. Télécharge-la de nouveau."
+            "enospc" in msg || "no space" in msg || "not enough space" in msg || "insufficient storage" in msg ->
+                "Pas assez de place pour installer la mise à jour. Libère de l'espace sur le téléphone, puis réessaie."
+            t is SecurityException ->
+                "Android a refusé l'installation. Vérifie que Daniel a le droit d'installer des applis, puis réessaie."
+            t is java.io.IOException ->
+                "Impossible de préparer la mise à jour (erreur de lecture ou d'écriture). Réessaie, ou télécharge-la de nouveau."
+            else ->
+                "La mise à jour n'a pas pu être préparée. Réessaie plus tard."
+        }
     }
 }
 

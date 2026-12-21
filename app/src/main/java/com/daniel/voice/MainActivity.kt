@@ -206,6 +206,8 @@ class MainActivity : DanielScreen() {
     private var updateBtn: Button? = null
     private var notesBtn: Button? = null
     private var pendingRelease: Updater.Release? = null
+    /** Dernière erreur d'installation, affichée sur la carte jusqu'au prochain essai. */
+    private var installError: String? = null
 
     private fun buildUpdateCard() {
         val c = card().apply { visibility = View.GONE }
@@ -240,11 +242,26 @@ class MainActivity : DanielScreen() {
         val r = pendingRelease
         c.visibility = View.VISIBLE
         when {
+            Updater.installing -> {
+                t.text = "Préparation de la mise à jour… Cela peut prendre quelques secondes."
+                b.text = "Patiente…"; b.icon(0)
+                styleButton(b, false)
+                b.setOnClickListener(null)
+            }
             state == 100 -> {
-                t.text = "Mise à jour téléchargée."
-                b.text = "Installer la mise à jour"; b.icon(R.drawable.ic_check)
+                t.text = installError?.let { "Mise à jour téléchargée.\n$it" } ?: "Mise à jour téléchargée."
+                b.text = if (installError != null) "Réessayer l'installation" else "Installer la mise à jour"
+                b.icon(R.drawable.ic_check)
                 styleButton(b, true)
-                b.setOnClickListener { Updater.install(this) }
+                b.setOnClickListener {
+                    installError = null
+                    val started = Updater.install(this) { error ->
+                        installError = error
+                        if (error != null) toast(error, true)
+                        if (!isFinishing && !isDestroyed) refreshUpdateCard()
+                    }
+                    if (started) refreshUpdateCard()
+                }
             }
             state != null && state >= 0 -> {
                 t.text = "Téléchargement de la mise à jour… $state %"

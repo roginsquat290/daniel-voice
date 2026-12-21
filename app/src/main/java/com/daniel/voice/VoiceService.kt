@@ -330,23 +330,44 @@ class VoiceService : Service(), CommandProcessor.Listener {
         lastPartial = ""
         main.removeCallbacks(stablePartial)
         val r = ensureRecognizer() ?: return
-        // Coupe le « bip » de démarrage (seulement si aucune musique ne joue)
-        val muted = prefs.muteBeeps && !audio.isMusicActive
-        if (muted) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0)
+        // Coupe le « bip » de démarrage (seulement si aucune musique ne joue).
+        // Le son n'est coupé, puis rétabli, que s'il n'était pas déjà coupé par l'utilisateur.
+        if (prefs.muteBeeps && !audio.isMusicActive) {
+            beepMute.mute()
+            main.removeCallbacks(restoreBeep)
+            if (beepMute.active) main.postDelayed(restoreBeep, 450)
+        }
         try {
             r.startListening(recognizerIntent())
             listening = true
         } catch (e: Exception) {
             listening = false
+            restoreBeepNow()
             restartLater(1000, recreate = true)
         }
-        if (muted) main.postDelayed({
-            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
-        }, 450)
         bubble.setState(if (commandMode) Bubble.State.LISTENING else Bubble.State.WAITING)
     }
 
+    private val beepMute by lazy {
+        BeepMute(
+            isMuted = { audio.isStreamMute(AudioManager.STREAM_MUSIC) },
+            setMuted = { m ->
+                audio.adjustStreamVolume(
+                    AudioManager.STREAM_MUSIC,
+                    if (m) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE, 0
+                )
+            }
+        )
+    }
+    private val restoreBeep = Runnable { beepMute.restore() }
+
+    private fun restoreBeepNow() {
+        main.removeCallbacks(restoreBeep)
+        beepMute.restore()
+    }
+
     private fun stopRecognizer() {
+        restoreBeepNow()
         listening = false
         wake.stop()
         try {
@@ -765,6 +786,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
 
     private fun shutdown() {
         stopping = true
+        restoreBeepNow()
         main.removeCallbacksAndMessages(null)
         processor.cancelAgent()
         stopRecognizer()
@@ -782,6 +804,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
     override fun onDestroy() {
         TaskStatus.onChange = null
         stopping = true
+        restoreBeepNow()
         main.removeCallbacksAndMessages(null)
         try {
             recognizer?.destroy()
@@ -793,5 +816,36 @@ class VoiceService : Service(), CommandProcessor.Listener {
         Thread { LocalAi.release() }.start()
         instance = null
         super.onDestroy()
+    }
+}
+
+/**
+ * Coupe le flux musique le temps du bip de la reconnaissance Google, sans jamais
+ * annuler un « coupe le son » de l'utilisateur : on ne coupe que si le son n'était
+ * pas déjà coupé, et on ne rétablit que ce que l'on a coupé soi-même.
+ */
+internal class BeepMute(
+    private val isMuted: () -> Boolean,
+    private val setMuted: (Boolean) -> Unit
+) {
+    /** Vrai tant que c'est Daniel qui tient le son coupé (session d'écoute en cours). */
+    var active = false
+        private set
+
+    fun mute() {
+        if (active) return
+        val already = try { isMuted() } catch (_: Exception) { true }
+        if (already) return
+        try {
+            setMuted(true)
+            active = true
+        } catch (_: Exception) {
+        }
+    }
+
+    fun restore() {
+        if (!active) return
+        active = false
+        try { setMuted(false) } catch (_: Exception) {}
     }
 }

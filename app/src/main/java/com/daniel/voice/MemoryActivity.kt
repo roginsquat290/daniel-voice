@@ -137,6 +137,10 @@ class MemoryActivity : DanielScreen() {
             gravity = Gravity.TOP or Gravity.START
         }
         para("Autres exemples : « garde seulement les tâches de messages », « oublie ce que je n'utilise jamais ».", 12.5f)
+        para(
+            "Traité par l'IA du téléphone si tes tâches contiennent des données sensibles, sinon par Gemini ou ton IA payante " +
+                "selon tes réglages (Paramètres > Intelligence artificielle, usage « Questions et réponses »). Sans IA, tri par mots-clés.", 12.5f
+        )
         val status = para("", 13f).apply { visibility = View.GONE }
         lateinit var go: Button
         go = button("Proposer un tri", primary = true) {

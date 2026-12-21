@@ -12,9 +12,9 @@ import android.speech.tts.Voice
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
@@ -51,7 +51,9 @@ object VoicePicker {
         }
         root.addView(info)
 
-        val group = RadioGroup(activity)
+        // Une ligne par voix : bouton de sélection + bouton « Écouter » pour comparer.
+        val group = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val radios = mutableListOf<RadioButton>()
         val scroll = ScrollView(activity).apply { addView(group) }
         root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(230)))
 
@@ -84,11 +86,58 @@ object VoicePicker {
             gravity = Gravity.CENTER
             setPadding(0, dp(8), 0, 0)
         }
-        val listen = Button(activity).apply { text = "Écouter"; isAllCaps = false }
         val install = Button(activity).apply { text = "Installer des voix"; isAllCaps = false }
-        buttons.addView(listen, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        buttons.addView(install, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        buttons.addView(install, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         root.addView(buttons)
+
+        /** Lit l'exemple avec la voix [name] ("" = automatique) à la vitesse choisie. */
+        fun play(name: String) {
+            val t = preview ?: return
+            try {
+                t.stop()
+                t.language = Locale.forLanguageTag(prefs.language)
+                val all = t.voices ?: emptySet()
+                val v = Speaker.chooseVoice(all, name, prefs.language, netOk = true)
+                if (v != null) t.voice = v
+                val male = v != null && Speaker.genderOf(v.name, v.features ?: emptySet()) == Speaker.MALE
+                t.setSpeechRate(rate)
+                t.setPitch(if (male) 0.94f else if (name.isEmpty()) 0.82f else 1f)
+                t.speak(SAMPLE, TextToSpeech.QUEUE_FLUSH, Bundle(), "preview")
+            } catch (_: Exception) {
+            }
+        }
+
+        fun select(rb: RadioButton) {
+            radios.forEach { if (it !== rb) it.isChecked = false }
+            rb.isChecked = true
+            selected = rb.tag as? String ?: ""
+        }
+
+        fun addRow(name: String, label: String) {
+            val rb = RadioButton(activity).apply {
+                id = View.generateViewId()
+                tag = name
+                text = label
+                isChecked = name == selected
+                setOnClickListener { select(this); play(name) }
+            }
+            radios.add(rb)
+            val ear = ImageButton(activity).apply {
+                setImageResource(R.drawable.ic_play)
+                setColorFilter(Color.rgb(60, 130, 230)) // visible sur fond clair comme sombre
+                setBackgroundColor(Color.TRANSPARENT)
+                contentDescription = "Écouter : $label"
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+                setOnClickListener { play(name) }
+            }
+            val row = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(rb, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(ear, LinearLayout.LayoutParams(dp(48), dp(48)))
+            }
+            group.addView(row)
+        }
 
         fun fill(tts: TextToSpeech) {
             val all = try {
@@ -98,35 +147,21 @@ object VoicePicker {
             }
             voices = Speaker.frenchVoices(all, prefs.language)
             group.removeAllViews()
+            radios.clear()
             val auto = Speaker.chooseVoice(all, "", prefs.language, netOk = true)
-            group.addView(RadioButton(activity).apply {
-                id = View.generateViewId()
-                tag = ""
-                text = "Automatique : meilleure voix masculine" + (auto?.let { " (${labelOf(it, voices)})" } ?: "")
-                isChecked = selected.isEmpty()
-            })
-            voices.forEach { v ->
-                group.addView(RadioButton(activity).apply {
-                    id = View.generateViewId()
-                    tag = v.name
-                    text = labelOf(v, voices)
-                    isChecked = v.name == selected
-                })
-            }
-            if (group.checkedRadioButtonId == View.NO_ID && group.childCount > 0) (group.getChildAt(0) as RadioButton).isChecked = true
+            addRow("", "Automatique : meilleure voix masculine" + (auto?.let { " (${labelOf(it, voices)})" } ?: ""))
+            voices.forEach { v -> addRow(v.name, labelOf(v, voices)) }
+            if (radios.none { it.isChecked } && radios.isNotEmpty()) select(radios[0])
             val hasMale = voices.any { Speaker.genderOf(it.name, it.features ?: emptySet()) == Speaker.MALE }
             info.text = when {
                 voices.isEmpty() -> "Aucune voix française n'est installée. Touche « Installer des voix », puis télécharge le français."
                 !hasMale -> "Aucune voix d'homme n'est installée : Daniel utilise une voix rendue plus grave. " +
-                    "Pour une vraie voix masculine, touche « Installer des voix », télécharge « Français (France) » " +
-                    "puis choisis une voix d'homme (souvent la voix 2 ou 4 dans Google)."
-                else -> "Choisis la voix de Daniel. Les voix hors ligne répondent le plus vite."
+                    "Pour une vraie voix masculine, touche « Installer des voix » et télécharge « Français (France) ». " +
+                    "De retour ici, touche le bouton lecture à droite de chaque voix pour les comparer."
+                else -> "Touche le bouton lecture à droite d'une voix pour l'écouter, puis sélectionne celle que tu préfères. " +
+                    "Les voix hors ligne répondent le plus vite."
             }
             info.setTextColor(if (!hasMale) Color.rgb(220, 120, 40) else info.currentTextColor)
-        }
-
-        group.setOnCheckedChangeListener { g, id ->
-            selected = (g.findViewById<View>(id)?.tag as? String) ?: ""
         }
 
         preview = TextToSpeech(activity.applicationContext) { status ->
@@ -137,20 +172,6 @@ object VoicePicker {
             }
         }
 
-        listen.setOnClickListener {
-            val t = preview ?: return@setOnClickListener
-            try {
-                t.language = Locale.forLanguageTag(prefs.language)
-                val all = t.voices ?: emptySet()
-                val v = Speaker.chooseVoice(all, selected, prefs.language, netOk = true)
-                if (v != null) t.voice = v
-                val male = v != null && Speaker.genderOf(v.name, v.features ?: emptySet()) == Speaker.MALE
-                t.setSpeechRate(rate)
-                t.setPitch(if (male) 0.94f else if (selected.isEmpty()) 0.82f else 1f)
-                t.speak(SAMPLE, TextToSpeech.QUEUE_FLUSH, Bundle(), "preview")
-            } catch (_: Exception) {
-            }
-        }
         install.setOnClickListener { openVoiceInstall(activity) }
 
         AlertDialog.Builder(activity)

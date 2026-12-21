@@ -11,7 +11,7 @@ object Features {
     data class Item(val title: String, val text: String, val examples: List<String> = emptyList(), val needs: String = "")
 
     const val NEEDS_ACC = "Contrôle de l'écran (accessibilité)"
-    const val NEEDS_AI = "IA locale ou clé Gemini gratuite"
+    const val NEEDS_AI = "IA intégrée, clé Gemini gratuite ou IA payante"
     const val NEEDS_VISION = "Gemma 4 (IA locale) ou clé Gemini gratuite"
     const val NEEDS_CAM = "Caméra"
 
@@ -55,6 +55,11 @@ object Features {
                     "Il écrit ce qu'il fait",
                     "Pendant une tâche, une carte en haut montre chaque étape (« J'ouvre WhatsApp », « Je touche Paul »…), " +
                         "le type de commande (directe, raccourci, IA, caméra) et le temps restant estimé."
+                ),
+                Item(
+                    "Les raccourcis du visage",
+                    "En bas de l'écran (à droite en paysage), dix boutons : Parler, Visionneuse, Scanner PDF, QR code, Décrire, Lire le texte, " +
+                        "Clavier des yeux, Santé, Paramètres et Guide. Touche-les, ou vise-les avec la tête si la commande par les yeux est activée."
                 ),
             )
         ),
@@ -198,7 +203,7 @@ object Features {
         ),
         Section(
             R.drawable.ic_ai, "Le mode IA",
-            "Pour tout le reste, l'IA regarde l'écran et enchaîne les gestes toute seule.",
+            "Pour tout le reste, l'IA regarde l'écran et enchaîne les gestes toute seule. Daniel mélange plusieurs IA et choisit la bonne pour chaque demande.",
             listOf(
                 Item(
                     "Demandes libres",
@@ -206,13 +211,39 @@ object Features {
                     needs = NEEDS_AI
                 ),
                 Item(
-                    "IA locale (gratuite, sans internet)",
-                    "Se télécharge dans l'appli (Qwen3 0,6 Go ou Gemma 4 2,6 Go selon ton téléphone). Gemma 4 voit aussi les images. Téléphones 64 bits."
+                    "Mode Automatique (conseillé)",
+                    "Ce qui est sensible reste sur le téléphone avec l'IA intégrée. Le reste part vers Gemini, gratuit et rapide. " +
+                        "Si Gemini est saturé, ton IA payante prend le relais, si tu en as ajouté une. Rien à faire de ton côté."
+                ),
+                Item(
+                    "Données sensibles détectées toutes seules",
+                    "Applis de banque, de santé ou de mots de passe, champs de mot de passe, IBAN, numéros de carte, mots comme « code » ou « virement » : " +
+                        "Daniel les repère et les traite uniquement avec l'IA intégrée, même si Gemini est choisi. " +
+                        "Tu peux ajouter tes propres applis ou sujets dans Paramètres > Intelligence artificielle."
+                ),
+                Item(
+                    "Les autres modes",
+                    "IA locale seulement : rien ne sort du téléphone, mais c'est plus lent. Gemini seulement : rapide et gratuit, le sensible reste quand même sur le téléphone. " +
+                        "IA payante d'abord : la plus précise, facturée à l'usage."
+                ),
+                Item(
+                    "IA intégrée (gratuite, sans internet)",
+                    "Se télécharge dans l'appli (Qwen3 0,6 Go ou Gemma 4 2,6 Go selon ton téléphone). Gemma 4 voit aussi les images. Téléphones 64 bits. " +
+                        "Indispensable pour garder le sensible sur le téléphone."
                 ),
                 Item(
                     "Gemini (gratuit, en ligne)",
-                    "Plus rapide et plus intelligent. Clé gratuite sur Google AI Studio, à coller dans les réglages. " +
-                        "Évite-le pour des données sensibles (banque, santé)."
+                    "Plus rapide et plus intelligent. Clé gratuite, sans carte bancaire, sur Google AI Studio, à coller dans les réglages."
+                ),
+                Item(
+                    "IA payante (facultative)",
+                    "Claude, ChatGPT ou Mistral, pour plus de précision ou en renfort. Il faut une clé API créée sur la console du fournisseur, payée à l'usage. " +
+                        "Un abonnement Claude Pro ou ChatGPT Plus ne marche pas ici."
+                ),
+                Item(
+                    "Réglages par usage",
+                    "Dans Paramètres > Intelligence artificielle > Réglages avancés par usage, choisis une IA différente pour les actions sur l'écran, " +
+                        "la caméra, le scan vers PDF et les questions. Par défaut, chaque usage suit le mode général."
                 ),
                 Item("Prudence", "Avant un paiement, un achat ou une suppression définitive, Daniel s'arrête et te demande confirmation."),
             )
@@ -253,10 +284,60 @@ object Features {
             )
         ),
         Section(
+            R.drawable.ic_memory, "La mémoire",
+            "Tout ce que Daniel a appris (tâches rejouées et tes raccourcis), et toi qui choisis ce qu'il garde. Tuile « Mémoire » sur l'accueil, ou Paramètres > Mémoire.",
+            listOf(
+                Item("Chercher", "Le champ de recherche en haut retrouve une tâche ou un raccourci par un mot (une appli, un contact, une phrase)."),
+                Item(
+                    "Garder ou oublier",
+                    "Le bouton épingle marque un élément « Gardé » : il n'est jamais oublié automatiquement. Coche des éléments puis « Oublier la sélection » pour t'en débarrasser. " +
+                        "Daniel demande toujours confirmation avant d'oublier."
+                ),
+                Item("Oubli automatique", "Tu peux laisser Daniel oublier tout seul ce que tu n'utilises plus depuis longtemps, sauf ce qui est gardé."),
+                Item(
+                    "Guidage par l'IA",
+                    "Dis en une phrase ce qu'il faut garder ou oublier (« oublie tout ce qui concerne WhatsApp ») : Daniel propose un tri, rien ne change avant ta confirmation. " +
+                        "Le tri se fait avec l'IA intégrée si ta mémoire contient des données sensibles, sinon avec Gemini ou ton IA payante selon tes réglages (usage « Questions et réponses »).",
+                    needs = NEEDS_AI
+                ),
+                Item("Apprentissage", "Dans « Réglages de la mémoire », tu peux mettre en pause l'apprentissage automatique des nouvelles tâches."),
+            )
+        ),
+        Section(
+            R.drawable.ic_volume, "La voix de Daniel",
+            "Choisis comment Daniel te parle. Paramètres > Écoute et voix > « Voix de Daniel ».",
+            listOf(
+                Item(
+                    "Choisir une voix",
+                    "La liste montre les voix françaises installées, avec des noms lisibles. Touche une voix pour l'entendre tout de suite, " +
+                        "ou le bouton lecture à côté. « Automatique » prend la meilleure voix d'homme disponible."
+                ),
+                Item("Vitesse de parole", "Le curseur règle la vitesse, de plus lent à plus rapide. Daniel lit un exemple pour que tu compares."),
+                Item("Plus de voix", "Un bouton ouvre l'installation de nouvelles voix (moteur de synthèse vocale de Google)."),
+                Item("Répondre à voix haute", "Tu peux couper les réponses parlées : Daniel affiche alors seulement le texte."),
+            )
+        ),
+        Section(
+            R.drawable.ic_settings, "L'accueil et les paramètres",
+            "",
+            listOf(
+                Item(
+                    "L'accueil",
+                    "Le bouton « Démarrer Daniel », la carte qui t'aide à finir les réglages, puis les tuiles des fonctionnalités : " +
+                        "Parler, Visage, Visionneuse, Scanner en PDF, QR codes, Santé du téléphone, Mémoire et ce guide."
+                ),
+                Item(
+                    "Les paramètres",
+                    "La roue dentée en haut de l'accueil, ou la tuile « Paramètres » en bas. Tu y trouves les autorisations, l'écoute et la voix, " +
+                        "l'IA (modes, données sensibles, clés), l'IA intégrée, la mémoire et un champ pour tester une commande au clavier."
+                ),
+            )
+        ),
+        Section(
             R.drawable.ic_refresh, "Mises à jour et réglages",
             "",
             listOf(
-                Item("Mises à jour", "En haut de l'écran principal : la version de Daniel, le bouton pour chercher une mise à jour et celui pour l'installer."),
+                Item("Mises à jour", "Sur l'accueil, une carte montre la version de Daniel, le bouton pour chercher une mise à jour, celui pour l'installer et les notes de version."),
                 Item(
                     "Autorisations",
                     "Après chaque mise à jour, Daniel revérifie ses autorisations et t'emmène directement au bon réglage s'il en manque une."

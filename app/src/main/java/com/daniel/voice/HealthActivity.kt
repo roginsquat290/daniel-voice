@@ -99,6 +99,8 @@ class HealthActivity : Activity() {
     private var planFromAi = false
     private var pendingRequest: String? = null
     private var pendingSteps: List<StorageAssistant.Step> = emptyList()
+    private var othersDeletion: java.util.concurrent.Future<Pair<Int, Int>>? = null
+    private var pendingMediaCount = 0
     private var assistantMessage: String? = null
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -162,6 +164,7 @@ class HealthActivity : Activity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        main.removeCallbacksAndMessages(null)
         worker.shutdown()
     }
 
@@ -171,7 +174,7 @@ class HealthActivity : Activity() {
     }
 
     private fun analyze(fresh: Boolean = true) {
-        if (analyzing) return
+        if (analyzing || worker.isShutdown) return
         analyzing = true
         render()
         worker.execute {
@@ -202,7 +205,8 @@ class HealthActivity : Activity() {
             r.proposals.forEach { content.addView(proposalCard(it), lp(top = dp(10))) }
         }
         (assistantCard.parent as? ViewGroup)?.removeView(assistantCard)
-        content.addView(sectionTitle("Ranger mon stockage", "Dis ou écris ce que tu veux. Je prépare un plan, tu le vérifies, et rien ne bouge sans ton accord."), lp(top = dp(22)))
+        content.addView(sectionTitle("Ranger mon stockage", "Dis ou écris ce que tu veux. Je prépare un plan, tu le vérifies, et rien ne bouge sans ton accord.\n" +
+            "Ta demande est comprise directement sur le téléphone, ou par l'IA du téléphone, ou par une IA en ligne (Gemini ou ton IA payante) qui reçoit seulement ta phrase et le nombre de fichiers par catégorie, jamais aucun nom de fichier."), lp(top = dp(22)))
         content.addView(assistantCard, lp(top = dp(8)))
         if (r != null) {
             content.addView(sectionTitle("Fiche détaillée", "Tout ce que Daniel lit de ton téléphone."), lp(top = dp(22)))
@@ -877,23 +881,31 @@ class HealthActivity : Activity() {
             if (!StorageAssistant.canDeleteDirect(this) && Build.VERSION.SDK_INT >= 30) {
                 val media = deletes.filter { it.item.isMedia }
                 val others = deletes.filter { !it.item.isMedia }
-                if (others.isNotEmpty()) worker.execute { StorageAssistant.deleteDirect(this, others.map { it.item }) }
-                if (media.isNotEmpty()) try {
+                if (media.isEmpty()) {
+                    assistantStatus("Suppression en cours…")
+                    worker.execute {
+                        val (ok, ko) = StorageAssistant.deleteDirect(this, others.map { it.item })
+                        main.post { done(deletedMessage(ok, ko)) }
+                    }
+                    return
+                }
+                pendingMediaCount = media.size
+                // Les non-médias sont supprimés pendant que la fenêtre système s'affiche ; leur résultat
+                // réel est ajouté au message une fois la suppression des médias confirmée.
+                othersDeletion = if (others.isNotEmpty()) worker.submit<Pair<Int, Int>> { StorageAssistant.deleteDirect(this, others.map { it.item }) } else null
+                try {
                     // Fenêtre de confirmation du système : deuxième vérification avant suppression
                     val pi = MediaStore.createDeleteRequest(contentResolver, media.map { it.item.uri })
                     @Suppress("DEPRECATION")
                     startIntentSenderForResult(pi.intentSender, REQ_DELETE, null, 0, 0, 0)
-                    return
                 } catch (_: Exception) {
                     assistantStatus("Android a refusé la suppression.", BAD)
-                    return
                 }
-                done("C'est fait : ${others.size} fichiers supprimés.")
             } else {
                 assistantStatus("Suppression en cours…")
                 worker.execute {
                     val (ok, ko) = StorageAssistant.deleteDirect(this, deletes.map { it.item })
-                    main.post { done("C'est fait : $ok fichier${if (ok > 1) "s" else ""} supprimé${if (ok > 1) "s" else ""}" + if (ko > 0) ", $ko impossible${if (ko > 1) "s" else ""} à supprimer." else ".") }
+                    main.post { done(deletedMessage(ok, ko)) }
                 }
             }
         }
@@ -910,11 +922,15 @@ class HealthActivity : Activity() {
         }
     }
 
+    private fun deletedMessage(ok: Int, ko: Int) =
+        "C'est fait : $ok fichier${if (ok > 1) "s" else ""} supprimé${if (ok > 1) "s" else ""}" +
+            if (ko > 0) ", $ko impossible${if (ko > 1) "s" else ""} à supprimer." else "."
+
     private fun done(msg: String) {
         plan = null
         pendingSteps = emptyList()
         assistantStatus(msg, GOOD)
-        main.postDelayed({ if (!isFinishing) analyze() }, 600)
+        main.postDelayed({ if (!isFinishing && !isDestroyed) analyze() }, 600)
     }
 
     @Deprecated("Deprecated in Java")
@@ -929,10 +945,26 @@ class HealthActivity : Activity() {
             }
             REQ_WRITE -> if (resultCode == RESULT_OK) runMoves(pendingSteps.filter { !it.delete })
             else assistantStatus("Rangement annulé. Rien n'a bougé.", WARN)
-            REQ_DELETE -> if (resultCode == RESULT_OK) {
-                val n = pendingSteps.size
-                done("C'est fait : $n fichier${if (n > 1) "s" else ""} supprimé${if (n > 1) "s" else ""}.")
-            } else assistantStatus("Suppression annulée. Rien n'a été supprimé.", WARN)
+            REQ_DELETE -> {
+                val others = othersDeletion
+                othersDeletion = null
+                val mediaCount = if (resultCode == RESULT_OK) (if (pendingMediaCount > 0) pendingMediaCount else pendingSteps.count { it.delete && it.item.isMedia }) else 0
+                if (others == null) {
+                    if (resultCode == RESULT_OK) done(deletedMessage(mediaCount, 0))
+                    else assistantStatus("Suppression annulée. Rien n'a été supprimé.", WARN)
+                } else if (!worker.isShutdown) {
+                    assistantStatus("Suppression en cours…")
+                    worker.execute {
+                        val (ok, ko) = try { others.get() } catch (_: Exception) { 0 to 0 }
+                        main.post {
+                            if (isDestroyed) return@post
+                            if (resultCode == RESULT_OK || ok + ko > 0) done(deletedMessage(mediaCount + ok, ko) +
+                                if (resultCode != RESULT_OK) " Suppression des photos et vidéos annulée." else "")
+                            else assistantStatus("Suppression annulée. Rien n'a été supprimé.", WARN)
+                        }
+                    }
+                }
+            }
         }
     }
 

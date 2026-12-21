@@ -35,6 +35,16 @@ Les notes de version complètes vivent dans [`CHANGELOG.md`](../CHANGELOG.md) ; 
 apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
 ```
 
+Les mots de passe de signature **ne sont pas dans `build.gradle.kts`**. Gradle les lit dans `local.properties` (non suivi par git) :
+
+```properties
+daniel.storePassword=…
+daniel.keyPassword=…
+daniel.keyAlias=daniel   # facultatif, « daniel » par défaut
+```
+
+ou, à défaut, dans les variables d'environnement `DANIEL_STORE_PASSWORD` et `DANIEL_KEY_PASSWORD`. **Ne les commite jamais** (ni dans `build.gradle.kts`, ni dans un autre fichier suivi).
+
 Teste l'APK sur un vrai téléphone, idéalement par-dessus la version précédente (mise à jour), pas seulement en installation neuve.
 
 ## 3. Publier sur la branche `updates`
@@ -73,7 +83,9 @@ Dès le push, l'appli des utilisateurs voit la nouvelle version (« Rechercher u
 
 > **Garde `notes` sous 300 caractères.** Les anciennes versions de l'appli coupent le texte à 400 caractères : un résumé court s'affiche entièrement partout. Le détail va dans `CHANGELOG.md`.
 
-## 4. Taguer la version (branche `main`)
+## 4. Taguer la version (branche `main`, facultatif)
+
+Si l'hébergeur le permet, crée et pousse un tag pour la version :
 
 ```bash
 git push origin main
@@ -88,4 +100,4 @@ git push origin v1.8
 - [ ] APK compilé et **signé avec la clé de publication**
 - [ ] Mise à jour testée sur un téléphone par-dessus la version précédente
 - [ ] `Daniel.apk` et `latest.json` (notes < 300 caractères) poussés sur `updates`
-- [ ] Tag `vX.Y` créé et poussé
+- [ ] Tag `vX.Y` créé et poussé (facultatif, si l'hébergeur le permet)

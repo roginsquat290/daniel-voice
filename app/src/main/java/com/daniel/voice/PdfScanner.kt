@@ -151,7 +151,7 @@ class PdfScanner(private val activity: ComponentActivity) {
         val engineLabel = when (firstEngine) {
             null -> "lecture du texte"
             "local" -> "mise en forme rapide sur le téléphone"
-            else -> "IA " + firstEngine.replaceFirstChar { it.titlecase(Locale.ROOT) }
+            else -> CloudAi.label(firstEngine)
         }
         report(if (n > 1) "Analyse de $n pages en parallèle ($engineLabel)..." else "Analyse de la page ($engineLabel)...")
         val done = AtomicInteger(0)
@@ -866,11 +866,11 @@ class PdfScanner(private val activity: ComponentActivity) {
     }
 
     private fun showDone(saved: Saved) {
+        val where = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) "Téléchargements > Daniel" else "les documents de l'application"
         if (!alive()) {
-            toast("PDF enregistré dans Téléchargements/Daniel : ${saved.name}")
+            toast("PDF enregistré dans $where : ${saved.name}")
             return
         }
-        val where = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) "Téléchargements > Daniel" else "les documents de l'application"
         AlertDialog.Builder(activity)
             .setTitle("PDF prêt")
             .setMessage("${saved.name}\n\nEnregistré dans $where.")

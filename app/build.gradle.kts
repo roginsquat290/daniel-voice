@@ -1,7 +1,26 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+val robolectric = (findProperty("robolectric") as String?)?.toBoolean() == true
+
+// Mots de passe de la clé de publication : jamais dans le dépôt.
+// Lus dans local.properties (daniel.storePassword, daniel.keyPassword, daniel.keyAlias),
+// sinon dans les variables d'environnement DANIEL_STORE_PASSWORD et DANIEL_KEY_PASSWORD.
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun signingValue(key: String, env: String? = null): String? =
+    localProps.getProperty(key)?.takeIf { it.isNotBlank() } ?: env?.let { System.getenv(it) }?.takeIf { it.isNotBlank() }
+val releaseStoreFile = rootProject.file("keystore/daniel.jks")
+val releaseStorePassword = signingValue("daniel.storePassword", "DANIEL_STORE_PASSWORD")
+val releaseKeyPassword = signingValue("daniel.keyPassword", "DANIEL_KEY_PASSWORD")
+val releaseKeyAlias = signingValue("daniel.keyAlias") ?: "daniel"
+val canSignRelease = releaseStoreFile.exists() && releaseStorePassword != null && releaseKeyPassword != null
 
 android {
     namespace = "com.daniel.voice"
@@ -11,8 +30,8 @@ android {
         applicationId = "com.daniel.voice"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.8"
+        versionCode = 10
+        versionName = "1.8.1"
         ndk {
             // 64 bits (IA locale) + 32 bits (anciens téléphones, sans IA locale)
             abiFilters += setOf("arm64-v8a", "armeabi-v7a")
@@ -22,18 +41,20 @@ android {
     signingConfigs {
         create("release") {
             // Keystore générée localement pour pouvoir installer et mettre à jour l'APK.
-            storeFile = file("../keystore/daniel.jks")
-            storePassword = "daniel-voice"
-            keyAlias = "daniel"
-            keyPassword = "daniel-voice"
+            if (canSignRelease) {
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // La clé n'est pas dans le dépôt public : sans elle, l'APK est signé avec la clé de debug.
-            signingConfig = if (file("../keystore/daniel.jks").exists()) signingConfigs.getByName("release")
+            // La clé et ses mots de passe ne sont pas dans le dépôt public : sans eux, l'APK est signé avec la clé de debug.
+            signingConfig = if (canSignRelease) signingConfigs.getByName("release")
             else signingConfigs.getByName("debug")
         }
     }
@@ -56,6 +77,19 @@ android {
                 "META-INF/io.netty.versions.properties"
             )
         }
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { it.maxHeapSize = "2g" }
+    }
+
+    // Tests d'écran Robolectric (src/testRobolectric) : ils téléchargent les images Android
+    // (android-all, plusieurs centaines de Mo) depuis Maven Central. Activés avec -Probolectric=true
+    // (ou robolectric=true dans gradle.properties) là où le réseau le permet.
+    if (robolectric) {
+        sourceSets.getByName("test").java.srcDir("src/testRobolectric/java")
+        sourceSets.getByName("test").resources.srcDir("src/testRobolectric/resources")
     }
 }
 
@@ -94,4 +128,12 @@ dependencies {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    // org.json réel pour les tests JVM (celui d'android.jar n'est qu'un squelette)
+    testImplementation("org.json:json:20250517")
+    if (robolectric) {
+        // Tests d'écran sans émulateur (Robolectric)
+        testImplementation("org.robolectric:robolectric:4.18.1")
+        testImplementation("androidx.test:core-ktx:1.7.0")
+        testImplementation("androidx.test.ext:junit-ktx:1.3.0")
+    }
 }

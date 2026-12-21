@@ -5,6 +5,30 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
 
+## [1.8.1] - 2026-12-21
+
+Version de fiabilité : corrections et améliorations issues des retours du panel de testeurs.
+
+### Corrigé
+- **Détection du sensible plus juste** : « diagnostic du téléphone » n'est plus classé santé, les numéros de carte sont vérifiés par la clé de Luhn, les ISBN et codes-barres sont ignorés.
+- **Santé du téléphone** : la suppression de fichiers annonce le vrai résultat.
+- Plantage possible à la fermeture du tableau de bord.
+- **Mises à jour** : installation sans figer l'écran, avec un message clair en cas d'erreur.
+- « Coupe le son » n'est plus annulé à l'écoute suivante.
+- **Scan PDF** : nom de l'IA et emplacement du PDF justes pendant le scan.
+- Mots de passe de signature retirés du dépôt.
+
+### Amélioré
+- **Guide à jour** : IA mixte, mémoire, voix, raccourcis du visage.
+- **Modes d'IA expliqués en une ligne**, avec « En savoir plus ».
+- **Bouton d'écoute pour chaque voix** dans le choix de la voix.
+- Tutoiement partout sur l'écran du visage.
+- L'IA utilisée est indiquée pour la mémoire et le rangement.
+
+### Projet
+- Équipe d'agents : chef de projet, ingénieur qualité et panel de 7 testeurs utilisateurs.
+- 86 tests automatiques, dont un téléphone simulé.
+
 ## [1.8] - 2026-12-21
 
 Daniel devient le copilote de ton téléphone : IA mixte, santé du téléphone, mémoire sélective et beaucoup plus de réactivité.
@@ -137,6 +161,7 @@ Première version.
 - Bulle flottante et tuile des réglages rapides.
 - IA locale et Gemini (facultatif) pour les demandes libres.
 
+[1.8.1]: https://github.com/roginsquat290/daniel-voice/commits/main
 [1.8]: https://github.com/roginsquat290/daniel-voice/commit/97cd8c7
 [1.7]: https://github.com/roginsquat290/daniel-voice/commits/main
 [1.6]: https://github.com/roginsquat290/daniel-voice/commit/90ce37c

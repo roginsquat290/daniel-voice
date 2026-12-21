@@ -206,11 +206,20 @@ class SettingsActivity : DanielScreen() {
         title("Quelle IA utiliser ?")
         radios(AiRouter.MODES.map { it to AiRouter.modeLabel(it) }, prefs.aiMode) { prefs.aiMode = it; refreshAll() }
         para(
-            "Automatique (mixte), conseillé : le sensible reste sur le téléphone avec l'IA intégrée, le reste part vers Gemini " +
-                "(gratuit et rapide). Si Gemini est saturé, l'IA payante prend le relais.\n" +
-                "IA locale seulement : rien ne sort du téléphone, mais c'est plus lent.\n" +
-                "IA payante d'abord : la plus précise, facturée à l'usage par le fournisseur.", 13f
+            "Automatique : le privé reste sur le téléphone, le reste va vers Gemini.\n" +
+                "IA locale seulement : rien ne sort du téléphone, plus lent.\n" +
+                "Gemini seulement : rapide et gratuit.\n" +
+                "IA payante d'abord : la plus précise, payante.", 13f
         )
+        collapsible("En savoir plus") {
+            para(
+                "Automatique (conseillé) : les demandes sensibles sont traitées par l'IA intégrée, sur le téléphone. Le reste part vers Gemini " +
+                    "(gratuit et rapide). Si Gemini est saturé, l'IA payante prend le relais, puis l'IA intégrée.\n" +
+                    "IA locale seulement : seule l'IA intégrée est utilisée, rien ne part sur internet.\n" +
+                    "Gemini seulement : Gemini, puis l'IA intégrée en secours. Le sensible reste sur le téléphone si l'option ci-dessous est activée.\n" +
+                    "IA payante d'abord : ta clé API payante (Anthropic, OpenAI ou Mistral, facturée à l'usage par le fournisseur), puis Gemini, puis l'IA intégrée.", 13f
+            )
+        }
 
         divider()
         title("Données sensibles")

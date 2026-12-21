@@ -85,12 +85,15 @@ object AiRouter {
         "iban", "bic", "rib", "carte bancaire", "numéro de carte", "numero de carte", "cvv", "cryptogramme",
         "code de vérification", "code de verification", "code de confirmation", "code de sécurité", "code reçu",
         "virement", "solde", "compte bancaire", "relevé de compte", "banque",
-        "sécurité sociale", "securite sociale", "ordonnance", "diagnostic", "dossier médical", "dossier medical",
+        "sécurité sociale", "securite sociale", "ordonnance", "diagnostic médical", "diagnostic medical", "mon diagnostic",
+        "compte rendu médical", "compte rendu medical", "compte-rendu médical", "dossier médical", "dossier medical",
         "résultats d'analyse", "resultats d'analyse", "traitement médical", "maladie"
     )
 
     private val IBAN = Regex("""\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}\b""")
-    private val CARD = Regex("""\b(?:\d{4}[ -]?){3}\d{1,4}\b""")
+    /** Suite de 13 à 19 chiffres, groupés ou non par espaces ou tirets ; validée ensuite par Luhn. */
+    private val CARD = Regex("""(?<![\d-])\d(?:[ -]?\d){12,18}(?![\d-])""")
+    private val CARD_EXCLUDED_PREFIX = Regex("""(?i)\b(?:isbn(?:-1[03])?|ean(?:-?13|-?8)?|gtin)\s*[:#n°.]*\s*$""")
 
     /** La demande ou l'écran touche-t-il des données sensibles ? */
     fun isSensitive(ctx: Context, goal: String, pkg: String = "", screenText: String = "", passwordField: Boolean = false): Boolean {
@@ -101,7 +104,24 @@ object AiRouter {
         val text = (goal + "\n" + screenText).lowercase()
         if (SENSITIVE_WORDS.any { containsWord(text, it) } || extra.any { containsWord(text, it) }) return true
         val raw = goal + "\n" + screenText
-        return IBAN.containsMatchIn(raw) || CARD.containsMatchIn(raw)
+        return IBAN.containsMatchIn(raw) || containsCardNumber(raw)
+    }
+
+    /** Un numéro de carte : 13 à 19 chiffres, somme de Luhn valide, pas précédé de « ISBN » ou « EAN ». */
+    private fun containsCardNumber(raw: String): Boolean = CARD.findAll(raw).any { m ->
+        val digits = m.value.filter { it.isDigit() }
+        digits.length in 13..19 && luhnValid(digits) &&
+            !CARD_EXCLUDED_PREFIX.containsMatchIn(raw.substring(maxOf(0, m.range.first - 20), m.range.first))
+    }
+
+    private fun luhnValid(digits: String): Boolean {
+        var sum = 0
+        for ((i, c) in digits.reversed().withIndex()) {
+            var d = c - '0'
+            if (i % 2 == 1) { d *= 2; if (d > 9) d -= 9 }
+            sum += d
+        }
+        return sum % 10 == 0
     }
 
     /** Le mot clé est-il un vrai segment du nom de paquet (évite « cic » dans « music ») ? */

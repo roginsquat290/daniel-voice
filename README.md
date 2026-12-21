@@ -9,11 +9,11 @@
 
 Daniel est le copilote de ton téléphone. À la voix, d'un regard ou d'un clin d'œil, il fait les choses à ta place dans toutes tes applications. Sa caméra lit, traduit en direct et transforme un tableau en PDF propre. Il analyse la santé de ton téléphone et propose de l'optimiser, sans rien toucher sans ton accord. Son IA mixte garde le sensible sur le téléphone et utilise le cloud pour le reste.
 
-![Version 1.8](https://img.shields.io/badge/version-1.8-5B5BF7)
+![Version 1.8.1](https://img.shields.io/badge/version-1.8.1-5B5BF7)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-22D3EE?logo=android&logoColor=white)
 ![Langue : français](https://img.shields.io/badge/langue-fran%C3%A7ais-0E1133)
 
-[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.8-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
+[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.8.1-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
 
 **[Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#installation) · [Ce que Daniel sait faire](#ce-que-daniel-sait-faire) · [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes) · [FAQ](#faq--dépannage) · [Notes de version](CHANGELOG.md)
 
@@ -44,6 +44,7 @@ Daniel est le copilote de ton téléphone. À la voix, d'un regard ou d'un clin 
 - [FAQ / Dépannage](#faq--dépannage)
 - [Notes de version](#notes-de-version)
 - [Pour les développeurs](#pour-les-développeurs)
+  - [Comment Daniel est construit](#comment-daniel-est-construit)
 - [Identité visuelle](#identité-visuelle)
 
 ---
@@ -109,7 +110,7 @@ Regarde à travers la caméra de Daniel : il **traduit**, **scanne en PDF** et *
 | Quoi | Comment | Exemples | Besoin |
 |---|---|---|---|
 | **Traduction en direct** | Vise un panneau, un menu ou une notice dans une autre langue : le texte apparaît **en français, à sa place**, sur l'image. La traduction **reste stable** quand tu tiens le téléphone immobile (elle ne clignote plus) et reste juste après une rotation de l'écran. Tout se fait **sur le téléphone, sans internet** : le traducteur de chaque langue se télécharge une seule fois (environ 30 Mo). **La première fois**, Daniel affiche clairement le **temps restant du téléchargement** et prévient quand la langue est prête : tu sais pourquoi la traduction n'apparaît pas tout de suite. Alphabets latin, chinois, japonais, coréen et devanagari. **Pause** fige l'image pour lire tranquillement, **Lire** la dit à voix haute (avec un bouton **Stop** pendant la lecture), **Copier** garde le texte traduit. | « traduis ce que je vois », « ouvre la visionneuse » | Caméra |
-| **Scanner en PDF organisé** | Photographie un tableau de cours (par exemple le cours de maths), des pages ou une feuille : Daniel **redresse et nettoie** chaque page (scanner de documents de Google), **lit le texte**, le **met en forme** (titre, parties, listes, tableaux, formules) et crée un PDF dans **Téléchargements › Daniel**, que tu peux ouvrir ou partager. **Rapide** : les pages sont analysées en parallèle. **Rien n'est oublié** : le titre est toujours repris, et le résultat est comparé au texte lu ; s'il manque trop de mots, Daniel reprend le texte lu. Les **mots mal lus** sont corrigés par ce qui paraît être le bon mot (accents, lettre de travers). La mise en forme est meilleure avec une IA (Gemma 4, Gemini ou IA payante) ; sans IA, une mise en forme simple et complète est appliquée. | « scanne ce tableau en PDF », « fais un PDF » | Caméra (IA conseillée) |
+| **Scanner en PDF organisé** | Photographie un tableau de cours (par exemple le cours de maths), des pages ou une feuille : Daniel **redresse et nettoie** chaque page (scanner de documents de Google), **lit le texte**, le **met en forme** (titre, parties, listes, tableaux, formules) et crée un PDF dans **Téléchargements > Daniel** (Android 10 et plus ; sur Android 8 et 9, dans le dossier des documents de l'application), que tu peux ouvrir ou partager. **Rapide** : les pages sont analysées en parallèle. **Rien n'est oublié** : le titre est toujours repris, et le résultat est comparé au texte lu ; s'il manque trop de mots, Daniel reprend le texte lu. Les **mots mal lus** sont corrigés par ce qui paraît être le bon mot (accents, lettre de travers). La mise en forme est meilleure avec une IA en ligne (Gemini ou IA payante). Le scan PDF n'utilise jamais l'IA du téléphone (trop lente pour un PDF) : avec seulement l'IA du téléphone, sans IA, ou pour une page sensible, Daniel structure lui-même le texte lu, de façon directe et complète. | « scanne ce tableau en PDF », « fais un PDF » | Caméra (IA en ligne conseillée) |
 | **QR codes et codes-barres** | Ouvre un lien, appelle un numéro ou récupère le mot de passe Wi-Fi d'un QR code. | « scanne le QR code » | Caméra |
 | **Lampe, zoom et mise au point** | Lampe pour lire dans le noir, pince pour zoomer, touche l'écran pour faire la mise au point. | | Caméra |
 
@@ -479,6 +480,8 @@ Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton télépho
 
 Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 
+**Daniel 1.8.1** — fiabilité : détection du sensible plus juste, suppression de fichiers et mises à jour plus sûres, guide à jour, modes d'IA expliqués en une ligne, écoute de chaque voix avant de la choisir.
+
 **Daniel 1.8** — le copilote :
 
 - **IA mixte** : le sensible est détecté tout seul et reste sur le téléphone (IA locale), le reste passe par Gemini gratuit, avec Claude, OpenAI ou Mistral en renfort (clé API facultative). Réglage par usage.
@@ -558,6 +561,28 @@ Code dans [`app/src/main/java/com/daniel/voice/`](app/src/main/java/com/daniel/v
 | `Speaker`, `VoicePicker` | Synthèse vocale (voix masculine automatique), choix de la voix et de la vitesse |
 | `DanielTileService` | Tuile des réglages rapides |
 | `BootReceiver`, `UpdateReceiver` | Redémarrage après démarrage du téléphone et après mise à jour |
+
+### Comment Daniel est construit
+
+Daniel est développé avec une équipe d'agents IA, chacun avec un rôle professionnel précis, définis dans [`.claude/agents/`](.claude/agents/) :
+
+| Agent | Rôle |
+|---|---|
+| Chef de projet (orchestrateur) | Pilote le projet, teste l'application, vérifie le dépôt et renvoie chaque erreur à l'agent responsable |
+| Ingénieur qualité | Écrit et lance les tests, relit le code à risque, tient [docs/QA.md](docs/QA.md) |
+| Ingénieur voix | Mot d'activation, écoute, synthèse vocale, commandes |
+| Ingénieur vision faciale | Visage, suivi du regard, clignements, clavier des yeux |
+| Ingénieur caméra et documents | Visionneuse, traduction en direct, QR codes, scan vers PDF |
+| Ingénieur IA | IA mixte (locale, Gemini, payantes), détection du sensible, agent sur l'écran |
+| Ingénieur système Android | Santé du téléphone, stockage, autorisations, compilation |
+| Développeur interface | Accueil, paramètres, mémoire, guide, mises à jour |
+| Rédacteur technique | README, CHANGELOG, documentation |
+| Panel de testeurs utilisateurs | Sept profils variés (senior, malvoyant, mobilité réduite, lycéen, cheffe d'entreprise, technicien, parent) qui donnent des retours courts sur l'utilité et l'ergonomie |
+
+Boucle de travail : modification, puis tests (JVM, téléphone simulé avec Robolectric, lint), puis relecture.
+Chaque problème trouvé retourne à l'agent responsable, puis un nouveau contrôle est fait.
+La publication n'a lieu que lorsque tout est vert.
+Suivi public : [docs/QA.md](docs/QA.md) (problèmes techniques) et [docs/RETOURS-UTILISATEURS.md](docs/RETOURS-UTILISATEURS.md) (retours du panel).
 
 ### Publier une version (résumé)
 
