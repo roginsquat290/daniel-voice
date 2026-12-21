@@ -86,6 +86,7 @@ class AutomationEngine(private val ctx: Context, private val fire: (Automations.
         if (started) return
         started = true
         instance = this
+        audioReady = false // le premier rappel liste de nouveau les appareils déjà branchés
         reload()
         val f = IntentFilter().apply {
             addAction(Intent.ACTION_BATTERY_CHANGED)

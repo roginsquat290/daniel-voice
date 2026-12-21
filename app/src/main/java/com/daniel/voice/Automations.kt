@@ -46,6 +46,18 @@ object Automations {
     }
 
     /**
+     * Le nom de l'expéditeur (ou de l'application) peut faire deux mots (« Marie Claire »), mais le second
+     * ne doit pas être le début de l'action : « un sms de Paul lis moi le message » -> « paul ».
+     */
+    private const val NOT_ACTION =
+        "(?!(?:lis|lire|dis|dire|previens|prevenir|annonce|annoncer|mets|met|mettre|ouvre|ouvrir|envoie|envoyer|" +
+            "appelle|appeler|alors|fais|faire|tu|daniel|lance|lancer|joue|jouer|coupe|active|desactive|rappelle|affiche|montre|" +
+            "donne|baisse|monte|augmente|allume|eteins|il|je|peux|est)\\b)"
+
+    /** Identifiant libre : l'heure actuelle, ou juste après le plus grand déjà pris (deux ajouts dans la même milliseconde). */
+    fun nextId(now: Long, existing: Collection<Long>): Long = maxOf(now, (existing.maxOrNull() ?: 0L) + 1)
+
+    /**
      * Phrase (normalisée, sans accents) -> règle, ou null si ce n'est pas une automatisation.
      * L'id vaut 0 : il est donné à l'enregistrement.
      */
@@ -76,8 +88,8 @@ object Automations {
                 on(Kind.BLUETOOTH, "je (?:monte|suis|rentre) (?:dans|en) (?:la |ma )?voiture|(?:la |ma )?voiture (?:est |se )?connecte(?:e)?|je me connecte (?:a|en) (?:la |ma )?voiture|je me connecte en bluetooth|(?:le )?bluetooth (?:est |se )?connecte") { "voiture" } ||
                 on(Kind.WIFI_OFF, "je (?:perds|quitte|coupe) (?:le )?wi ?fi|(?:le )?wi ?fi (?:est )?(?:coupe|deconnecte|perdu)") ||
                 on(Kind.WIFI_ON, "je (?:me connecte|suis connecte) (?:au|a un|a mon) wi ?fi|(?:le )?wi ?fi (?:est |se )?connecte|je (?:rentre|arrive) (?:a la maison|chez moi)") ||
-                on(Kind.APP_NOTIFICATION, "(?:je recois|j ai|il y a) une notification (?:de|d|sur) ([a-z0-9]+(?: [a-z0-9]+)?)") { it.groupValues[1] } ||
-                on(Kind.MESSAGE_FROM, "(?:je recois|j ai|il y a) un (?:message|sms|mail|texto) (?:de|d) ([a-z]+(?: [a-z]+)?)") { it.groupValues[1] } ||
+                on(Kind.APP_NOTIFICATION, "(?:je recois|j ai|il y a) une notification (?:de|d|sur) ([a-z0-9]+(?: $NOT_ACTION[a-z0-9]+)?)") { it.groupValues[1] } ||
+                on(Kind.MESSAGE_FROM, "(?:je recois|j ai|il y a) un (?:message|sms|mail|texto) (?:de|d) ([a-z]+(?: $NOT_ACTION[a-z]+)?)") { it.groupValues[1] } ||
                 on(Kind.MESSAGE_FROM, "([a-z]+(?: [a-z]+)?) m (?:ecrit|envoie (?:un )?(?:message|sms|mail|texto)|repond|a ecrit|envoie quelque chose)") { it.groupValues[1] }
         if (!ok) return null
         val k = kind ?: return null
@@ -182,8 +194,9 @@ object Automations {
     }
 
     fun add(ctx: Context, r: Rule): Rule {
-        val saved = r.copy(id = System.currentTimeMillis())
-        saveAll(ctx, all(ctx) + saved)
+        val existing = all(ctx)
+        val saved = r.copy(id = nextId(System.currentTimeMillis(), existing.map { it.id }))
+        saveAll(ctx, existing + saved)
         return saved
     }
 

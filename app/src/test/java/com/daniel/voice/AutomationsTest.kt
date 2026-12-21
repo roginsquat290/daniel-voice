@@ -48,4 +48,22 @@ class AutomationsTest {
         assertTrue(Automations.matchesSender("paul", "Paul Martin : tu viens ce soir ?"))
         assertTrue(!Automations.matchesSender("paul", "Pauline : coucou"))
     }
+
+    @Test
+    fun senderNameStopsBeforeTheAction() {
+        p("quand je reçois un sms de Paul lis moi le message")!!.let {
+            assertEquals(Automations.Kind.MESSAGE_FROM, it.kind); assertEquals("paul", it.param); assertEquals(Automations.Act.READ, it.act)
+        }
+        p("quand je reçois un message de Marie Claire préviens moi")!!.let { assertEquals("marie claire", it.param) }
+        p("quand j'ai un sms de maman dis moi qui écrit")!!.let { assertEquals("maman", it.param) }
+        p("quand je reçois une notification de whatsapp lis la moi")!!.let { assertEquals("whatsapp", it.param) }
+    }
+
+    @Test
+    fun idsNeverRepeat() {
+        assertEquals(1000L, Automations.nextId(1000L, emptyList()))
+        assertEquals(1001L, Automations.nextId(1000L, listOf(1000L)))
+        assertEquals(1006L, Automations.nextId(1000L, listOf(5L, 1005L)))
+        assertEquals(2000L, Automations.nextId(2000L, listOf(1005L)))
+    }
 }

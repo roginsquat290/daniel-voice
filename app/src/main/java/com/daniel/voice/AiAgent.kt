@@ -420,6 +420,16 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             "back" -> "Reviens en arrière, avec le geste ou le bouton retour."
             "home" -> "Va sur l'écran d'accueil."
             "open_app" -> "Ouvre l'application ${a.optString("name")}."
+            // En guidage, Daniel n'envoie rien et n'appelle personne à la place de l'utilisateur
+            "sms", "call" -> {
+                guideSay = null
+                val who = a.optString("contact").ifBlank { "la personne" }
+                cb.onSay(
+                    if (type == "sms") "C'est à toi d'envoyer le message à $who : ouvre tes messages, écris-le, puis touche Envoyer."
+                    else "C'est à toi d'appeler $who : ouvre le téléphone et touche son nom."
+                )
+                return "échec : en guidage, c'est l'utilisateur qui envoie ou appelle lui-même"
+            }
             else -> {
                 guideSay?.let { cb.onSay(it); guideSay = null }
                 return execute(acc, a) // écrire, appeler… : Daniel le fait

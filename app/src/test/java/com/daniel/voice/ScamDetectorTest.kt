@@ -36,4 +36,12 @@ class ScamDetectorTest {
         assertTrue(ScamDetector.isMessageApp("com.google.android.apps.messaging"))
         assertTrue(!ScamDetector.isMessageApp("com.google.android.apps.maps"))
     }
+
+    @Test
+    fun officialLinkDoesNotExcuseLookalike() {
+        assertEquals(2, level("Votre compte sera suspendu : https://ameli-login.com https://www.impots.gouv.fr"))
+        // Un domaine qui contient seulement le nom officiel n'est pas officiel
+        assertEquals(2, level("Votre compte sera suspendu : https://ameli.fr.ameli-securite.com"))
+        assertEquals(0, level("Votre avis est disponible sur https://www.impots.gouv.fr et sur https://www.ameli.fr"))
+    }
 }

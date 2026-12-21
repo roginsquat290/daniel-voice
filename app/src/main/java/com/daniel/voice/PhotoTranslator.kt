@@ -52,6 +52,36 @@ object PhotoTranslator {
             b == Character.UnicodeBlock.CJK_SYMBOLS_AND_PUNCTUATION
     }
 
+    /** Mots qui forment souvent le début d'un mot composé : « porte- » + « monnaie » garde son tiret. */
+    private val COMPOUND_HEADS = setOf(
+        "arc", "apres", "après", "avant", "arriere", "arrière", "aide", "anti", "auto", "bas", "basse", "beau", "belle", "bien",
+        "chef", "contre", "court", "demi", "deux", "extra", "garde", "grand", "grande", "haut", "haute", "hors", "mi", "mini",
+        "multi", "non", "nord", "ouest", "est", "sud", "petit", "petite", "porte", "post", "pre", "pré", "pro", "quasi", "rendez",
+        "semi", "sans", "sous", "super", "sur", "tire", "vice", "chou", "pomme", "lave", "abat", "coupe", "passe", "pique",
+        "self", "well", "long", "short", "high", "low", "full", "half", "over", "under", "cross", "free", "all", "co", "ex", "e"
+    )
+
+    /** Fins courantes de mots composés : « est- » + « ce », « celui- » + « ci », « gluten- » + « free ». */
+    private val COMPOUND_TAILS = setOf(
+        "ci", "là", "la", "t", "il", "ils", "elle", "elles", "on", "je", "tu", "nous", "vous", "ce", "moi", "toi", "lui",
+        "même", "meme", "mêmes", "memes", "dessus", "dessous", "dedans", "dehors", "free", "based", "made", "up", "in", "out", "off"
+    )
+
+    /**
+     * Tiret en fin de ligne : faut-il le garder (vrai mot composé) ou l'enlever (mot coupé) ?
+     * Règle simple : on le garde si la suite commence par une majuscule ou un chiffre (« Jean- » « Pierre »),
+     * si le morceau avant le tiret est un début de composé courant (« porte- » « monnaie »)
+     * ou si la suite est une fin de composé courante (« est- » « ce »). Sinon le mot a été coupé : on recolle.
+     */
+    fun keepHyphen(before: String, after: String): Boolean {
+        val next = after.firstOrNull() ?: return true
+        if (next.isUpperCase() || next.isDigit()) return true
+        if (!next.isLetter()) return true
+        val head = before.takeLastWhile { it.isLetter() }.lowercase()
+        val tail = after.takeWhile { it.isLetter() }.lowercase()
+        return head in COMPOUND_HEADS || tail in COMPOUND_TAILS
+    }
+
     /** Lignes d'un bloc en une phrase : « exem- » + « ple » = « exemple », pas d'espace entre idéogrammes. */
     fun joinLines(lines: List<String>): String {
         val sb = StringBuilder()
@@ -61,7 +91,8 @@ object PhotoTranslator {
             if (sb.isEmpty()) { sb.append(l); continue }
             val last = sb.last()
             when {
-                last == '-' && sb.length >= 2 && sb[sb.length - 2].isLetter() && l.first().isLowerCase() -> sb.setLength(sb.length - 1)
+                last == '-' && sb.length >= 2 && sb[sb.length - 2].isLetter() ->
+                    if (!keepHyphen(sb.substring(0, sb.length - 1), l)) sb.setLength(sb.length - 1)
                 isCjk(last) || isCjk(l.first()) -> {}
                 else -> sb.append(' ')
             }
@@ -70,12 +101,64 @@ object PhotoTranslator {
         return sb.toString()
     }
 
-    /** Ordre de lecture : de haut en bas, puis de gauche à droite pour les blocs sur la même ligne. */
+    /**
+     * Ordre de lecture : les blocs sont regroupés en lignes selon leur position verticale réelle
+     * (un bloc rejoint la ligne si son haut est à moins de la tolérance du haut de la ligne),
+     * puis lus de gauche à droite dans chaque ligne.
+     */
     fun paragraphs(blocks: List<Block>): String {
         if (blocks.isEmpty()) return ""
         val tol = (blocks.map { it.height }.sorted()[blocks.size / 2] / 2).coerceAtLeast(8)
-        val sorted = blocks.sortedWith(compareBy<Block> { it.top / tol }.thenBy { it.left })
-        return sorted.map { joinLines(it.lines) }.filter { it.isNotBlank() }.joinToString("\n\n")
+        val rows = ArrayList<MutableList<Block>>()
+        for (b in blocks.sortedBy { it.top }) {
+            val row = rows.lastOrNull()
+            if (row != null && kotlin.math.abs(b.top - row.first().top) < tol) row += b else rows += mutableListOf(b)
+        }
+        return rows.flatMap { r -> r.sortedBy { it.left } }
+            .map { joinLines(it.lines) }.filter { it.isNotBlank() }.joinToString("\n\n")
+    }
+
+    /**
+     * Découpe [text] en morceaux d'au plus [max] caractères, coupés entre les paragraphes ;
+     * un paragraphe trop long est coupé à la fin d'une phrase, sinon à un espace.
+     */
+    fun chunks(text: String, max: Int = 3500): List<String> {
+        val pieces = ArrayList<String>()
+        for (p in text.split(Regex("\n{2,}")).map { it.trim() }.filter { it.isNotEmpty() }) {
+            var rest = p
+            while (rest.length > max) {
+                val window = rest.substring(0, max)
+                var cut = maxOf(window.lastIndexOf(". "), window.lastIndexOf("! "), window.lastIndexOf("? ")).let { if (it > 0) it + 1 else -1 }
+                if (cut <= 0) cut = window.lastIndexOf(' ')
+                if (cut <= 0) cut = max
+                pieces += rest.substring(0, cut).trim()
+                rest = rest.substring(cut).trim()
+            }
+            if (rest.isNotEmpty()) pieces += rest
+        }
+        val out = ArrayList<String>()
+        val cur = StringBuilder()
+        for (piece in pieces) {
+            if (cur.isNotEmpty() && cur.length + 2 + piece.length > max) { out += cur.toString(); cur.setLength(0) }
+            if (cur.isNotEmpty()) cur.append("\n\n")
+            cur.append(piece)
+        }
+        if (cur.isNotEmpty()) out += cur.toString()
+        return out
+    }
+
+    /**
+     * Passes successives (lecture OCR par écriture) : on garde la meilleure, et on s'arrête
+     * dès qu'une passe donne assez de lettres ([enough]) au lieu de toutes les faire.
+     */
+    fun <T> bestPass(passes: List<() -> T?>, score: (T?) -> Int, enough: Int): T? {
+        var best: T? = null
+        for (pass in passes) {
+            val r = pass()
+            if (best == null || score(r) > score(best) + 3) best = r
+            if (score(best) >= enough) break
+        }
+        return best
     }
 
     private fun recognize(b: Bitmap, opts: TextRecognizerOptionsInterface): Text? = try {
@@ -93,16 +176,16 @@ object PhotoTranslator {
 
     /** Lit le texte de la photo (latin d'abord, puis chinois, japonais, coréen, devanagari si besoin). Bloquant. */
     fun read(b: Bitmap): String {
-        var best = recognize(b, TextRecognizerOptions.DEFAULT_OPTIONS)
-        if (letters(best) < 12) {
-            for (o in listOf(
-                ChineseTextRecognizerOptions.Builder().build(), JapaneseTextRecognizerOptions.Builder().build(),
-                KoreanTextRecognizerOptions.Builder().build(), DevanagariTextRecognizerOptions.Builder().build()
-            )) {
-                val alt = recognize(b, o)
-                if (letters(alt) > letters(best) + 3) best = alt
-            }
-        }
+        val best = bestPass(
+            listOf<() -> Text?>(
+                { recognize(b, TextRecognizerOptions.DEFAULT_OPTIONS) },
+                { recognize(b, ChineseTextRecognizerOptions.Builder().build()) },
+                { recognize(b, JapaneseTextRecognizerOptions.Builder().build()) },
+                { recognize(b, KoreanTextRecognizerOptions.Builder().build()) },
+                { recognize(b, DevanagariTextRecognizerOptions.Builder().build()) }
+            ),
+            ::letters, enough = 12
+        )
         val t = best ?: return ""
         return paragraphs(t.textBlocks.map { bl ->
             val r = bl.boundingBox
@@ -136,7 +219,12 @@ object PhotoTranslator {
         if (lang == "fr") return Result(text, text, lang, false)
         if (AiText.ready(ctx, "chat")) {
             try {
-                val fr = AiText.ask(ctx, AI_SYSTEM, text.take(4000)).trim()
+                // Tout le texte, morceau par morceau (un long document ne doit pas perdre sa fin)
+                val parts = chunks(text)
+                val fr = parts.mapIndexed { i, part ->
+                    if (parts.size > 1) status("Je traduis (partie ${i + 1} sur ${parts.size})…")
+                    AiText.ask(ctx, AI_SYSTEM, part).trim().also { if (it.isBlank()) throw IllegalStateException("réponse vide") }
+                }.joinToString("\n\n")
                 if (fr.isNotBlank()) return Result(text, fr, lang, true)
             } catch (_: Exception) {
             }

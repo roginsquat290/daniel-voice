@@ -114,6 +114,8 @@ class MainActivity : DanielScreen() {
             startBtn.visibility = if (!VoiceService.isRunning && guideShowsStart) View.GONE else View.VISIBLE
         }
 
+        buildTypeBox()
+
         buildUpdateCard()
 
         // ---- fonctionnalités
@@ -122,14 +124,16 @@ class MainActivity : DanielScreen() {
             setPadding(dp(4), dp(22), 0, dp(2))
         })
         val tiles = listOf(
-            Tile(R.drawable.ic_mic, "Parler à Daniel", "Une demande à la voix") {
+            Tile(R.drawable.ic_mic, "Parler à Daniel", "Une demande à la voix", "accueil_parler") {
                 if (hasMic()) VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW) else requestMic()
             },
-            Tile(R.drawable.ic_eye, "Décrire", "Ce que voit la caméra") { EyesActivity.open(this) },
-            Tile(R.drawable.ic_translate, "Traduire", "Photo d'un texte, en français") { EyesActivity.open(this, EyesActivity.ACT_TRANSLATE) },
-            Tile(R.drawable.ic_pdf, "Scanner en PDF", "Tableau, page, document") { ViewerActivity.open(this, "pdf") },
-            Tile(R.drawable.ic_smartphone, "Entretien", "Santé, fichiers, réseau") { MaintenanceActivity.open(this) },
-            Tile(R.drawable.ic_guide, "Guide", "Tout ce que Daniel sait faire") {
+            Tile(R.drawable.ic_eye, "Voir et lire", "Décrire, lire, traduire avec la caméra", "accueil_voir") { EyesActivity.open(this) },
+            Tile(R.drawable.ic_history, "Confier une tâche", "Missions, montre-moi comment, automatisations", "accueil_taches") {
+                TasksHubActivity.open(this)
+            },
+            Tile(R.drawable.ic_pdf, "Scanner en PDF", "Tableau, page, document, QR code", "accueil_scanner") { ViewerActivity.open(this, "pdf") },
+            Tile(R.drawable.ic_smartphone, "Entretien", "Santé, dépannage, anti-arnaque", "accueil_entretien") { MaintenanceActivity.open(this) },
+            Tile(R.drawable.ic_guide, "Guide", "Tout ce que Daniel sait faire", "accueil_guide") {
                 startActivity(Intent(this, GuideActivity::class.java))
             },
         )
@@ -144,7 +148,21 @@ class MainActivity : DanielScreen() {
             page.addView(row, lpFull(dp(10)))
         }
         // Paramètres : tuile pleine largeur, bien visible
-        page.addView(tileView(Tile(R.drawable.ic_settings, "Paramètres", "Autorisations, voix, IA, mémoire, mises à jour") { openSettings() }, wide = true), lpFull(dp(10)))
+        page.addView(tileView(Tile(R.drawable.ic_settings, "Paramètres", "Autorisations, voix, IA, mémoire, mises à jour", "accueil_parametres") { openSettings() }, wide = true), lpFull(dp(10)))
+    }
+
+    // ---------------------------------------------------------------- écrire à Daniel
+
+    /**
+     * Champ discret « Écrire à Daniel » : tout ce qui se dit peut aussi s'écrire (et répondre à une question de Daniel).
+     * Tags : « accueil_ecrire », « accueil_ecrire:champ », « accueil_ecrire:envoyer ».
+     */
+    private fun buildTypeBox() {
+        page.addView(TextView(this).apply {
+            text = "Écrire à Daniel"; textSize = 13f; setTextColor(DIM)
+            setPadding(dp(4), dp(14), 0, 0)
+        }.icon(R.drawable.ic_notes, DIM))
+        sendRow("Ex. : mets un réveil à 7 heures", "Envoyer à Daniel", "accueil_ecrire", parent = page)
     }
 
     // ---------------------------------------------------------------- mises à jour

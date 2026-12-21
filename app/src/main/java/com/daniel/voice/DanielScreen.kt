@@ -78,7 +78,83 @@ abstract class DanielScreen : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_MIC) {
+            val cmd = pendingTyped
+            pendingTyped = null
+            if (cmd != null && hasMic()) sendToDaniel(cmd)
+        }
         refreshAll()
+    }
+
+    // ---------------------------------------------------------------- commandes écrites
+
+    /** Commande en attente de l'autorisation du micro (le service de Daniel en a besoin pour démarrer). */
+    private var pendingTyped: String? = null
+
+    /**
+     * Envoie à Daniel une phrase écrite ou touchée, exactement comme si elle avait été dite après « Daniel ».
+     * Tout ce qui se dit peut ainsi se faire au doigt. Retourne false si la phrase est vide.
+     */
+    protected fun sendToDaniel(command: String, feedback: String? = "Envoyé à Daniel"): Boolean {
+        val cmd = ScreenAccess.typed(command) ?: return false
+        if (!hasMic()) {
+            // Le service de Daniel est déclaré « micro » : Android refuse de le démarrer sans cette autorisation
+            pendingTyped = cmd
+            toast("Daniel a besoin du micro pour fonctionner, même à l'écrit. Autorise-le, puis la demande partira.", true)
+            requestMic()
+            return true
+        }
+        try {
+            VoiceService.sendTyped(this, cmd)
+            if (feedback != null) toast(feedback)
+        } catch (_: Exception) {
+            toast("Daniel n'a pas pu recevoir la demande. Réessaie dans un instant.", true)
+        }
+        return true
+    }
+
+    /**
+     * Champ + bouton « envoyer » sur une ligne. [build] transforme le texte saisi en phrase pour Daniel
+     * (null = rien à envoyer). [tag] identifie la ligne (le champ porte « tag:champ », le bouton « tag:envoyer »)
+     * pour que les bulles d'aide puissent s'y ancrer.
+     */
+    protected fun sendRow(
+        hint: String, sendLabel: String, tag: String,
+        parent: LinearLayout = container, build: (String) -> String? = { it }
+    ): EditText {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            this.tag = tag
+        }
+        val f = newField(hint, "").apply {
+            this.tag = "$tag:champ"
+            contentDescription = hint
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
+        }
+        val send = {
+            val phrase = build(f.text.toString())
+            if (phrase == null) toast("Écris d'abord ta demande.")
+            else if (sendToDaniel(phrase)) f.setText("")
+        }
+        f.setOnEditorActionListener { _, _, _ -> send(); true }
+        row.addView(f, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val b = ImageView(this).apply {
+            setImageResource(R.drawable.ic_send)
+            imageTintList = ColorStateList.valueOf(Color.WHITE)
+            scaleType = ImageView.ScaleType.CENTER
+            contentDescription = sendLabel
+            this.tag = "$tag:envoyer"
+            background = RippleDrawable(
+                ColorStateList.valueOf(0x40FFFFFF),
+                GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(INDIGO, 0xFF3B82F6.toInt())).apply { cornerRadius = dp(14).toFloat() },
+                null
+            )
+            isClickable = true; isFocusable = true
+            setOnClickListener { send() }
+        }
+        row.addView(b, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(8) })
+        parent.addView(row, lpFull(dp(6)))
+        return f
     }
 
     // ---------------------------------------------------------------- structure
@@ -344,7 +420,7 @@ abstract class DanielScreen : Activity() {
         }
     }
 
-    protected class Tile(val icon: Int, val title: String, val subtitle: String, val onClick: () -> Unit)
+    protected class Tile(val icon: Int, val title: String, val subtitle: String, val tag: String? = null, val onClick: () -> Unit)
 
     protected fun tileView(t: Tile, wide: Boolean = false): View {
         val box = LinearLayout(this).apply {
@@ -356,7 +432,8 @@ abstract class DanielScreen : Activity() {
                 android.content.res.ColorStateList.valueOf(0x3322D3EE), round(NAVY, dp(18), STROKE), null
             )
             isClickable = true; isFocusable = true
-            contentDescription = t.title
+            contentDescription = if (t.subtitle.isBlank()) t.title else "${t.title}. ${t.subtitle}"
+            tag = t.tag
             setOnClickListener {
                 try {
                     t.onClick()

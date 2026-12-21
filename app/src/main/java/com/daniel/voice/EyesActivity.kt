@@ -604,10 +604,19 @@ class EyesActivity : ComponentActivity() {
     private fun doTranslate() {
         val b = snap() ?: throw RuntimeException("photo impossible")
         main.post { frozen.setImageBitmap(b); frozen.visibility = View.VISIBLE }
+        try {
+            translateFrozen(b)
+        } catch (e: Throwable) {
+            hideFrozen() // erreur de lecture ou de traduction : on rend la caméra
+            throw e
+        }
+    }
+
+    private fun translateFrozen(b: Bitmap) {
         setStatus("Je lis le texte…")
         TaskStatus.step("Photo prise, je lis le texte (sans internet)")
         val text = PhotoTranslator.read(b)
-        if (cancelScan) return
+        if (cancelScan) { hideFrozen(); return }
         if (text.isBlank()) {
             main.post {
                 frozen.visibility = View.GONE
@@ -618,10 +627,15 @@ class EyesActivity : ComponentActivity() {
         setStatus("Je traduis…")
         TaskStatus.step("Je traduis en français")
         val r = PhotoTranslator.translate(this, text) { m -> setStatus(m); TaskStatus.step(m) }
-        if (cancelScan) return
+        if (cancelScan) { hideFrozen(); return }
         main.post { showTranslation(r) }
         // Voir puis agir : une date, un contact ou une échéance dans le texte traduit
         if (r.french.trim().length >= 15) proposeFrom(r.french, sayIfNone = false)
+    }
+
+    /** Retire la photo figée (annulation pendant la lecture ou la traduction). */
+    private fun hideFrozen() {
+        main.post { frozen.visibility = View.GONE; frozen.setImageDrawable(null) }
     }
 
     private fun shownTranslationText(r: PhotoTranslator.Result) = if (showingOriginal) r.original else r.french

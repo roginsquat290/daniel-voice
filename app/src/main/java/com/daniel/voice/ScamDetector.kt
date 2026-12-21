@@ -18,7 +18,30 @@ object ScamDetector {
 
     private fun r(w: Int, reason: String, p: String) = Rule(w, reason, Regex(p))
 
-    private val OFFICIAL = Regex("\\.gouv\\.fr\\b|\\bameli\\.fr\\b|\\blaposte\\.fr\\b|\\bimpots\\.gouv\\.fr\\b")
+    /** Nom de domaine complet d'un vrai site officiel (le domaine doit finir ainsi, pas seulement le contenir). */
+    private val OFFICIAL_HOST = Regex("(?:^|\\.)(?:[a-z0-9-]+\\.gouv\\.fr|ameli\\.fr|laposte\\.fr)$")
+
+    private const val LOOKALIKE = "l'adresse du lien imite un organisme officiel"
+
+    /** Le nom de domaine qui entoure la position [start]..[end] (lettres, chiffres, points, tirets). */
+    private fun hostAround(s: String, start: Int, end: Int): String {
+        fun hostChar(c: Char) = c.isLetterOrDigit() || c == '.' || c == '-'
+        var a = start
+        while (a > 0 && hostChar(s[a - 1])) a--
+        var b = end
+        while (b < s.length && hostChar(s[b])) b++
+        return s.substring(a, b).trim('.', '-')
+    }
+
+    /**
+     * Vrai si une adresse imite un organisme : chaque adresse est jugée seule, un vrai lien officiel
+     * ailleurs dans le message n'excuse pas un lien sosie.
+     */
+    private fun hasLookalike(pattern: Regex, s: String): Boolean = pattern.findAll(s).any { m ->
+        val v = m.value
+        v.contains("-gouv.") || v.contains("gouv-") ||
+            !OFFICIAL_HOST.containsMatchIn(hostAround(s, m.range.first, m.range.last + 1))
+    }
 
     private val RULES = listOf(
         r(3, "il demande des codes, un mot de passe ou des informations bancaires",
@@ -40,7 +63,7 @@ object ScamDetector {
             "\\b(bit\\.ly|tinyurl\\.com|t\\.co|cutt\\.ly|is\\.gd|rb\\.gy|shorturl\\.at|tiny\\.cc|ow\\.ly|s\\.id)/"),
         r(2, "le lien a une adresse inhabituelle",
             "https?://\\d{1,3}(\\.\\d{1,3}){3}|\\.(xyz|top|icu|live|shop|click|online|site|buzz|cfd|sbs|rest|monster|support|info)(/|\\b)"),
-        r(3, "l'adresse du lien imite un organisme officiel",
+        r(3, LOOKALIKE,
             "\\b(ameli|laposte|colissimo|chronopost|impots|antai|caf|franceconnect|ants|vitale|netflix|paypal|amazon|banque|credit|societe ?generale|bnp|lcl)[-.][a-z0-9-]+\\.(com|net|org|info|online|site|xyz|top|fr)\\b|-gouv\\.|gouv-"),
         r(1, "il parle d'un colis", "\\b(colis|livraison|chronopost|colissimo|dhl|ups|mondial relay|fedex)\\b"),
         r(1, "il contient un lien", "https?://|www\\.|\\b[a-z0-9-]+\\.(com|net|fr|org|info|xyz|top|ly)/\\S"),
@@ -56,9 +79,9 @@ object ScamDetector {
         var score = 0
         val reasons = ArrayList<String>()
         for (rule in RULES) {
-            if (rule.pattern.containsMatchIn(n) || rule.pattern.containsMatchIn(raw)) {
-                // Un lien vers un vrai site officiel ne compte pas comme une imitation
-                if (rule.reason.startsWith("l'adresse du lien imite") && OFFICIAL.containsMatchIn(raw) && !Regex("-gouv\\.|gouv-").containsMatchIn(raw)) continue
+            val hit = if (rule.reason == LOOKALIKE) hasLookalike(rule.pattern, n) || hasLookalike(rule.pattern, raw)
+            else rule.pattern.containsMatchIn(n) || rule.pattern.containsMatchIn(raw)
+            if (hit) {
                 score += rule.weight
                 if (rule.weight >= 2) reasons += rule.reason
             }

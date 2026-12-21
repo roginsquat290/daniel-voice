@@ -51,7 +51,7 @@ object Features {
         ),
         Section(
             R.drawable.ic_translate, "La visionneuse",
-            "Traduire un texte en photo, scanner en PDF et lire les codes. Tuiles « Traduire » et « Scanner en PDF » de l'écran principal.",
+            "Traduire un texte en photo, scanner en PDF et lire les codes. Tuile « Voir et lire » (bouton Traduire) et tuile « Scanner en PDF » de l'écran principal.",
             listOf(
                 Item(
                     "Traduire en photo",
@@ -150,12 +150,12 @@ object Features {
                 Item(
                     "Regarde-moi faire",
                     "Dis « regarde-moi faire », fais la tâche une fois normalement, puis « c'est fini ». Daniel retient les gestes, te demande un nom, " +
-                        "et refait la tâche quand tu dis ce nom, sans IA. Les mots de passe ne sont jamais retenus.",
+                        "et refait la tâche quand tu dis ce nom, sans IA. Les mots de passe ne sont jamais retenus. Au doigt : Accueil > Confier une tâche > Commencer à me regarder.",
                     listOf("regarde-moi faire", "c'est fini"), NEEDS_ACC
                 ),
                 Item(
                     "Montre-moi comment",
-                    "Daniel trouve chaque étape, entoure l'endroit à toucher et explique ; c'est toi qui fais le geste. Idéal pour apprendre, ou pour aider un proche.",
+                    "Daniel trouve chaque étape, entoure l'endroit à toucher et explique ; c'est toi qui fais le geste. Idéal pour apprendre, ou pour aider un proche. Au doigt : Accueil > Confier une tâche.",
                     listOf("montre-moi comment envoyer une photo sur WhatsApp", "apprends-moi à bloquer un numéro"), NEEDS_AI
                 ),
             )
@@ -172,7 +172,7 @@ object Features {
                 Item("Suivre et annuler", "Daniel répond à « où en es-tu ». « Stop » arrête la mission à tout moment.", listOf("où en es-tu ?", "stop")),
                 Item(
                     "Journal des missions",
-                    "Chaque tâche confiée à l'IA y est inscrite : plan, étapes, informations notées, relecture et compte rendu à copier ou partager. Paramètres > Mémoire > Journal des missions.",
+                    "Chaque tâche confiée à l'IA y est inscrite : plan, étapes, informations notées, relecture et compte rendu à copier ou partager. Accueil > Confier une tâche > Nouvelle mission et journal.",
                     listOf("journal des missions", "qu'est-ce que tu as fait ?")
                 ),
             )
@@ -187,7 +187,7 @@ object Features {
                         "Wi-Fi connecté ou perdu, message d'un contact, notification d'une appli, tous les jours à une heure fixe.",
                     listOf("quand la batterie est pleine, préviens-moi", "quand Paul m'écrit, lis-moi son message", "quand je branche mon casque, mets de la musique", "tous les jours à 8 heures, dis-moi la date")
                 ),
-                Item("Les gérer", "Paramètres > Mémoire > Mes automatisations : mettre en pause ou supprimer.", listOf("mes automatisations")),
+                Item("Les gérer", "Accueil > Confier une tâche > Mes automatisations (ou Paramètres > Mémoire) : mettre en pause ou supprimer. Tu peux aussi y écrire une nouvelle règle.", listOf("mes automatisations")),
             )
         ),
         Section(
@@ -198,20 +198,20 @@ object Features {
                     "Alerte anti-arnaque",
                     "Quand un SMS, un mail ou un message ressemble fort à une arnaque (faux colis, fausse amende, faux conseiller bancaire, « maman, j'ai changé de numéro », lien piégé), " +
                         "Daniel te prévient à voix haute. L'analyse se fait sur le téléphone. Tu peux aussi demander à tout moment, le message affiché à l'écran. " +
-                        "Réglage dans Paramètres > Écoute et voix.",
+                        "Au doigt : Accueil > Entretien > Est-ce une arnaque ?, colle le message et touche Vérifier. Réglage dans Paramètres > Écoute et voix.",
                     listOf("est-ce que c'est une arnaque ?", "ce lien est fiable ?", "vérifie ce message")
                 ),
                 Item(
                     "Courrier expliqué",
                     "Montre une lettre papier (impôts, banque, assurance, facture) : Daniel dit qui écrit, ce que ça dit, ce qu'il faut faire et avant quand, puis propose un rappel trois jours avant l'échéance. " +
-                        "Le bouton Agir de l'écran caméra le fait aussi pour un long texte.",
+                        "Au doigt : Accueil > Entretien > Expliquer un courrier papier. Le bouton Agir de l'écran caméra le fait aussi pour un long texte.",
                     listOf("explique-moi ce courrier", "c'est quoi cette lettre ?"), NEEDS_AI
                 ),
             )
         ),
         Section(
             R.drawable.ic_health, "Dépannage et réglages à la voix",
-            "Dis ce qui ne va pas comme tu le dirais à un proche. Daniel mesure les réglages en cause, te dit ce qu'il a trouvé et ne corrige qu'après ton « oui ».",
+            "Dis ce qui ne va pas comme tu le dirais à un proche, ou touche-le dans Accueil > Entretien > Dépannage. Daniel mesure les réglages en cause, te dit ce qu'il a trouvé et ne corrige qu'après ton « oui ».",
             listOf(
                 Item(
                     "Le son et les appels",
@@ -417,7 +417,13 @@ object Features {
                 Item(
                     "L'accueil",
                     "Le bouton « Démarrer Daniel », la carte qui t'aide à finir les réglages, puis les tuiles des fonctionnalités : " +
-                        "Parler, Décrire, Traduire, Scanner en PDF, Entretien (bilan de santé, accélérer, fichiers, internet) et ce guide."
+                        "Parler, Voir et lire (décrire, lire, traduire), Confier une tâche (missions, montre-moi comment, regarde-moi faire, automatisations), " +
+                        "Scanner en PDF, Entretien (bilan de santé, accélérer, fichiers, internet, dépannage, anti-arnaque, courrier) et ce guide."
+                ),
+                Item(
+                    "Écrire à Daniel",
+                    "Sous le bouton « Démarrer Daniel », un champ permet d'écrire une demande au lieu de la dire : tout ce qui se dit peut aussi s'écrire. " +
+                        "Quand Daniel te pose une question, tu peux aussi y répondre par écrit."
                 ),
                 Item(
                     "Les paramètres",
@@ -439,4 +445,42 @@ object Features {
             )
         ),
     )
+}
+
+/**
+ * Accès au doigt aux fonctions vocales : chaque phrase ci-dessous est envoyée à Daniel par
+ * [VoiceService.sendTyped], comme si elle avait été dite après « Daniel ».
+ */
+object ScreenAccess {
+
+    /** Un problème courant, tel qu'on le toucherait dans une liste, et la phrase dite à Daniel. */
+    data class Trouble(val icon: Int, val title: String, val phrase: String, val tag: String)
+
+    val TROUBLES = listOf(
+        Trouble(R.drawable.ic_volume, "Il n'y a plus de son", "il n'y a plus de son", "depannage_son"),
+        Trouble(R.drawable.ic_phone, "Je n'entends pas mes appels", "je n'entends pas mes appels", "depannage_appels"),
+        Trouble(R.drawable.ic_battery, "Ma batterie se vide trop vite", "ma batterie se vide trop vite", "depannage_batterie"),
+        Trouble(R.drawable.ic_bolt, "Mon téléphone est lent", "pourquoi mon téléphone rame", "depannage_lent"),
+        Trouble(R.drawable.ic_network, "Internet ne marche plus", "internet ne marche plus", "depannage_internet"),
+        Trouble(R.drawable.ic_notifications, "Je ne reçois plus les notifications", "je ne reçois plus les notifications", "depannage_notifications"),
+    )
+
+    /** Phrase écrite → commande pour Daniel : sans espaces superflus ni « Daniel » en tête. Null si vide. */
+    fun typed(input: String): String? {
+        var t = input.trim().replace(Regex("\\s+"), " ")
+        t = t.replace(Regex("^(?:ok |dis |hé |he )?daniel\\b[\\s,:.!]*", RegexOption.IGNORE_CASE), "")
+        return t.trim().takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * Ce que l'utilisateur veut apprendre → « montre-moi comment … ». Accepte « envoyer une photo »,
+     * « comment envoyer une photo » ou la phrase complète. Null si vide.
+     */
+    fun howTo(input: String): String? {
+        var t = typed(input) ?: return null
+        t = t.replace(Regex("^(?:montre[- ]moi comment|apprends[- ]moi (?:à|a|comment)|comment(?: on fait pour| je fais pour)?)(?:\\s+|$)", RegexOption.IGNORE_CASE), "")
+        t = t.trim().trimEnd('?', '.', '!').trim()
+        return if (t.isEmpty()) null else "montre-moi comment $t"
+    }
+
 }

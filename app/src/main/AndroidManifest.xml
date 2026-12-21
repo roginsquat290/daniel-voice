@@ -165,6 +165,15 @@
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
+        <!-- Confier une tâche : missions, montre-moi comment, regarde-moi faire, automatisations -->
+        <activity
+            android:name=".TasksHubActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <!-- Entretien : point d'entrée unique vers la santé, les fichiers et le réseau -->
         <activity
             android:name=".MaintenanceActivity"
