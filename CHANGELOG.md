@@ -161,13 +161,13 @@ Première version.
 - Bulle flottante et tuile des réglages rapides.
 - IA locale et Gemini (facultatif) pour les demandes libres.
 
-[1.8.1]: https://github.com/roginsquat290/daniel-voice/commits/main
+[1.8.1]: https://github.com/roginsquat290/daniel-voice/commit/ebe6459
 [1.8]: https://github.com/roginsquat290/daniel-voice/commit/97cd8c7
-[1.7]: https://github.com/roginsquat290/daniel-voice/commits/main
+[1.7]: https://github.com/roginsquat290/daniel-voice/commit/ebe6459
 [1.6]: https://github.com/roginsquat290/daniel-voice/commit/90ce37c
 [1.5]: https://github.com/roginsquat290/daniel-voice/commit/7d3c61d
 [1.4]: https://github.com/roginsquat290/daniel-voice/commit/1697919
 [1.3]: https://github.com/roginsquat290/daniel-voice/commit/3fbd8c1
 [1.2]: https://github.com/roginsquat290/daniel-voice/commit/32df921
 [1.1]: https://github.com/roginsquat290/daniel-voice/commit/52887ba
-[1.0]: https://github.com/roginsquat290/daniel-voice/commits/main
+[1.0]: https://github.com/roginsquat290/daniel-voice/commit/ebe6459
