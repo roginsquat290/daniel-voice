@@ -40,7 +40,7 @@ class CommandProcessor(
 
     fun cancelAgent() = agent.cancel()
 
-    private fun aiReady() = prefs.aiProvider(LocalAi.installed(context) != null) != null
+    private fun aiReady() = AiRouter.anyReady(context)
 
     /** Exécute une commande. [raw] est la phrase telle que reconnue. */
     fun handle(raw: String, onNotUnderstood: (() -> Unit)? = null) {

@@ -100,13 +100,51 @@ class Prefs(context: Context) {
 
     val geminiReady: Boolean get() = apiKey.isNotBlank()
 
-    /** Quel moteur d'IA utiliser : "gemini", "local" ou null (aucun). */
-    fun aiProvider(localInstalled: Boolean): String? = when {
-        !aiEnabled -> null
-        geminiReady && (preferGemini || !localInstalled) -> "gemini"
-        localInstalled -> "local"
-        else -> null
-    }
+    /**
+     * Mode d'IA : "auto" (mixte : local pour le sensible, Gemini pour le reste, payant en renfort),
+     * "local", "gemini" ou "paid" (IA payante d'abord). Les anciennes installations qui préféraient
+     * Gemini gardent un comportement équivalent en mode automatique.
+     */
+    var aiMode: String
+        get() = sp.getString("ai_mode", "auto") ?: "auto"
+        set(v) = sp.edit().putString("ai_mode", v).apply()
+
+    /**
+     * Mode d'IA pour un usage précis : "tasks" (actions sur l'écran), "vision" (caméra, décrire, lire),
+     * "pdf" (scan vers PDF), "chat" (questions et réponses). "default" = suivre le mode général.
+     */
+    fun aiModeFor(usage: String): String =
+        (sp.getString("ai_mode_$usage", "default") ?: "default").let { if (it == "default") aiMode else it }
+    fun aiModeRaw(usage: String): String = sp.getString("ai_mode_$usage", "default") ?: "default"
+    fun setAiModeFor(usage: String, v: String) = sp.edit().putString("ai_mode_$usage", v).apply()
+
+    /** Garder sur le téléphone (IA locale) tout ce qui touche à la banque, la santé, les mots de passe… */
+    var protectSensitive: Boolean
+        get() = sp.getBoolean("protect_sensitive", true)
+        set(v) = sp.edit().putBoolean("protect_sensitive", v).apply()
+
+    /** Mots ajoutés par l'utilisateur : applications ou sujets à traiter comme sensibles (séparés par des virgules). */
+    var sensitiveExtra: String
+        get() = sp.getString("sensitive_extra", "") ?: ""
+        set(v) = sp.edit().putString("sensitive_extra", v.trim()).apply()
+
+    /** IA payante choisie : "claude", "openai" ou "mistral". */
+    var paidProvider: String
+        get() = sp.getString("paid_provider", "claude") ?: "claude"
+        set(v) = sp.edit().putString("paid_provider", v).apply()
+
+    fun paidKey(provider: String = paidProvider): String = sp.getString("paid_key_$provider", "") ?: ""
+    fun setPaidKey(provider: String, v: String) = sp.edit().putString("paid_key_$provider", v.trim()).apply()
+
+    fun paidModel(provider: String = paidProvider): String =
+        (sp.getString("paid_model_$provider", "") ?: "").ifBlank { CloudAi.defaultModel(provider) }
+    fun setPaidModel(provider: String, v: String) = sp.edit().putString("paid_model_$provider", v.trim()).apply()
+
+    val paidReady: Boolean get() = paidKey().isNotBlank()
+
+    /** Ancien choix simple, gardé pour la compatibilité : true si au moins une IA est utilisable. */
+    fun aiProvider(localInstalled: Boolean): String? =
+        if (!aiEnabled) null else if (geminiReady || paidReady || localInstalled) "mixte" else null
 
     companion object {
         const val DEFAULT_MODEL = "gemini-3.5-flash-lite"

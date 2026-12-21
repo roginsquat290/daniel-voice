@@ -48,7 +48,8 @@ class ControlService : AccessibilityService() {
         val scrollable: Boolean,
         val checked: Boolean?,
         val className: String,
-        val pkg: String
+        val pkg: String,
+        val password: Boolean = false
     )
 
     private val main = Handler(Looper.getMainLooper())
@@ -228,7 +229,8 @@ class ControlService : AccessibilityService() {
                     clickable = clickable, editable = editable, scrollable = scrollable,
                     checked = if (n.isCheckable) n.isChecked else null,
                     className = n.className?.toString()?.substringAfterLast('.') ?: "",
-                    pkg = n.packageName?.toString() ?: ""
+                    pkg = n.packageName?.toString() ?: "",
+                    password = n.isPassword
                 )
             )
         }

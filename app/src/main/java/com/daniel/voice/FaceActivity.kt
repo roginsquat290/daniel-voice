@@ -632,7 +632,7 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         }
         busy = true
         cancelScan = false
-        val gemini = AiVision.provider(this) == "gemini"
+        val gemini = AiVision.provider(this).let { it != null && it != "local" }
         TaskStatus.start(
             when (action) {
                 ACT_READ -> "Lire le texte devant moi"

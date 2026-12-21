@@ -157,7 +157,7 @@ class PdfScanner(private val activity: ComponentActivity) {
         }
 
         // Mise en forme des notes
-        val aiAvailable = try { AiVision.provider(ctx) != null } catch (e: Exception) { false }
+        val aiAvailable = try { AiVision.provider(ctx, "pdf") != null } catch (e: Exception) { false }
         val notes = StringBuilder()
         for ((i, p) in pages.withIndex()) {
             val ocr = ocrText(p.text)
@@ -166,7 +166,7 @@ class PdfScanner(private val activity: ComponentActivity) {
             if (aiAvailable && (ocr.isNotBlank() || i == 0)) {
                 md = try {
                     val jpeg = jpegBytes(p.bitmap, AI_IMAGE_PX, 85)
-                    cleanAi(AiVision.ask(ctx, jpeg, aiPrompt(ocr, i, n)))
+                    cleanAi(AiVision.ask(ctx, jpeg, aiPrompt(ocr, i, n), usage = "pdf", sensitiveHint = ocr))
                 } catch (e: Exception) {
                     null
                 }

@@ -143,19 +143,26 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
     }
 
     private fun loop(goal: String, cb: Callback) {
-        val provider = prefs.aiProvider(LocalAi.installed(context) != null) ?: run {
-            cb.onDone("Aucune IA n'est configurée."); return
+        // Mode mixte : la demande est-elle sensible dès le départ ?
+        var sensitive = AiRouter.isSensitive(context, goal)
+        val failed = mutableSetOf<String>()
+        fun pick(): AiRouter.Engine? = AiRouter.order(context, sensitive, needVision = false).firstOrNull { it.id !in failed }
+        var engine = pick() ?: run {
+            cb.onDone(
+                if (sensitive && AiRouter.order(context, false, false).isNotEmpty()) AiRouter.sensitiveBlockedMessage(context)
+                else "Aucune IA n'est configurée."
+            ); return
         }
-        val local = provider == "local"
         val localVision = LocalAi.installed(context)?.vision == true
-        val maxSteps = if (local) MAX_STEPS_LOCAL else MAX_STEPS
-        val stepMs = shortcuts.avgAiStepMs(provider)
+        val maxSteps = if (engine.local) MAX_STEPS_LOCAL else MAX_STEPS
+        var stepMs = shortcuts.avgAiStepMs(engine.statKey)
         if (!TaskStatus.active || TaskStatus.mode != TaskStatus.Mode.SHORTCUT) TaskStatus.start(goal, TaskStatus.Mode.AI, stepMs * 3)
+        if (sensitive && engine.local) cb.onProgress("Données sensibles : tout reste sur le téléphone (IA locale)")
         val recorded = JSONArray()   // gestes faits, pour créer un raccourci si la tâche réussit
         var replayable = true
         var lastFailed = false
         val contents = JSONArray()            // historique complet (Gemini)
-        val history = mutableListOf<String>() // historique résumé (IA locale, petite mémoire)
+        val history = mutableListOf<String>() // historique résumé (IA locale et IA payantes)
         var lastResults = "Aucune action encore."
         for (step in 1..maxSteps) {
             if (cancelled) {
@@ -166,49 +173,86 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             }
             val stepStart = android.os.SystemClock.uptimeMillis()
             val screen = acc.describeForAi()
+
+            // L'écran devient sensible (banque, mot de passe…) : on bascule sur l'IA locale, ou on s'arrête.
+            if (!sensitive && AiRouter.isSensitive(context, "", acc.currentPackage, screen, acc.lastElements.any { it.password })) {
+                sensitive = true
+                val next = pick()
+                if (next == null) {
+                    TaskStatus.finish()
+                    cb.onDone("L'écran affiche des données sensibles : je m'arrête ici pour ne rien envoyer sur internet. Tu peux finir à la main, ou installer l'IA intégrée.")
+                    return
+                }
+                if (next != engine) {
+                    engine = next
+                    contents.put(JSONObject()) // marqueur : on ne renvoie plus rien en ligne
+                    while (contents.length() > 0) contents.remove(contents.length() - 1)
+                    stepMs = shortcuts.avgAiStepMs(engine.statKey)
+                    TaskStatus.step("Données sensibles : je continue avec l'IA locale", -1)
+                    cb.onProgress("Données sensibles détectées : je continue avec l'IA locale, rien ne sort du téléphone")
+                }
+            }
+
             // La capture d'écran ralentit : on ne l'envoie qu'au début, si l'écran a peu de textes lisibles, ou après un échec.
             val labeled = acc.lastElements.count { it.label.isNotBlank() }
-            val wantImage = prefs.aiUseScreenshots && (!local || localVision) && (step == 1 || labeled < 8 || lastFailed)
+            val wantImage = prefs.aiUseScreenshots && (!engine.local || localVision) && (step == 1 || labeled < 8 || lastFailed)
             val jpeg = if (wantImage) acc.captureJpeg() else null
 
             TaskStatus.step(if (step == 1) "Je regarde l'écran et je réfléchis" else "Je regarde le nouvel écran", -1)
-            cb.onProgress((if (local) "Réflexion (IA locale)… étape $step" else "Réflexion… étape $step") + (TaskStatus.remainingText()?.let { " · $it" } ?: ""))
+            cb.onProgress("Réflexion (${engine.label})… étape $step" + (TaskStatus.remainingText()?.let { " · $it" } ?: ""))
             val reply: String
-            if (local) {
-                val prompt = buildString {
-                    append("Demande de l'utilisateur : « ").append(goal).append(" »\n")
-                    if (history.isNotEmpty()) {
-                        append("Étapes déjà faites :\n")
-                        history.takeLast(5).forEach { append("- ").append(it).append('\n') }
+            try {
+                reply = when {
+                    engine.local -> {
+                        val prompt = summaryPrompt(goal, history, lastResults, screen.take(LOCAL_SCREEN_CHARS))
+                        LocalAi.generate(context, LOCAL_SYSTEM_PROMPT, prompt, jpeg)
                     }
-                    append("Résultat des dernières actions : ").append(lastResults).append("\n\n")
-                    append(screen.take(LOCAL_SCREEN_CHARS))
-                    append("\n\nRéponds uniquement avec le JSON.")
-                }
-                reply = LocalAi.generate(context, LOCAL_SYSTEM_PROMPT, prompt, jpeg)
-            } else {
-                // On retire l'image des tours précédents pour économiser le quota.
-                stripOldImages(contents)
-                val parts = JSONArray()
-                val header = if (step == 1) "Demande de l'utilisateur : « $goal »\n\n" else ""
-                parts.put(
-                    JSONObject().put(
-                        "text",
-                        header + "Étape $step/$maxSteps.\nRésultat des actions précédentes : $lastResults\n\n$screen"
-                    )
-                )
-                if (jpeg != null) {
-                    parts.put(
-                        JSONObject().put(
-                            "inline_data", JSONObject()
-                                .put("mime_type", "image/jpeg")
-                                .put("data", Base64.encodeToString(jpeg, Base64.NO_WRAP))
+                    engine.paid -> {
+                        val prompt = "Étape $step/$maxSteps.\n" + summaryPrompt(goal, history, lastResults, screen)
+                        CloudAi.ask(prefs, engine.id, SYSTEM_PROMPT, prompt, jpeg, json = true)
+                    }
+                    else -> {
+                        // On retire l'image des tours précédents pour économiser le quota.
+                        stripOldImages(contents)
+                        val parts = JSONArray()
+                        val header = if (contents.length() == 0) "Demande de l'utilisateur : « $goal »\n\n" else ""
+                        parts.put(
+                            JSONObject().put(
+                                "text",
+                                header + "Étape $step/$maxSteps.\nRésultat des actions précédentes : $lastResults\n\n$screen"
+                            )
                         )
-                    )
+                        if (jpeg != null) {
+                            parts.put(
+                                JSONObject().put(
+                                    "inline_data", JSONObject()
+                                        .put("mime_type", "image/jpeg")
+                                        .put("data", Base64.encodeToString(jpeg, Base64.NO_WRAP))
+                                )
+                            )
+                        }
+                        contents.put(JSONObject().put("role", "user").put("parts", parts))
+                        val r = try {
+                            callGemini(contents)
+                        } catch (e: Exception) {
+                            contents.remove(contents.length() - 1); throw e
+                        }
+                        contents.put(JSONObject().put("role", "model").put("parts", JSONArray().put(JSONObject().put("text", r))))
+                        r
+                    }
                 }
-                contents.put(JSONObject().put("role", "user").put("parts", parts))
-                reply = callGemini(contents)
-                contents.put(JSONObject().put("role", "model").put("parts", JSONArray().put(JSONObject().put("text", reply))))
+            } catch (e: Exception) {
+                if (cancelled) {
+                    TaskStatus.finish(); cb.onDone("Tâche annulée."); return
+                }
+                // Mixité : si une IA échoue (quota, réseau, crédit…), on passe à la suivante.
+                failed += engine.id
+                val next = pick() ?: throw e
+                cb.onProgress("${engine.label} indisponible (${e.message}) : je passe à ${next.label}")
+                TaskStatus.step("Je passe à ${next.label}", -1)
+                engine = next
+                stepMs = shortcuts.avgAiStepMs(engine.statKey)
+                continue
             }
             if (cancelled) {
                 TaskStatus.finish(); cb.onDone("Tâche annulée."); return
@@ -258,7 +302,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             }
             lastResults = if (results.isEmpty()) "Aucune action." else results.joinToString("; ")
             history.add("étape $step : ${thought.take(120)} → $lastResults".take(400))
-            shortcuts.recordAiStep(provider, android.os.SystemClock.uptimeMillis() - stepStart)
+            shortcuts.recordAiStep(engine.statKey, android.os.SystemClock.uptimeMillis() - stepStart)
 
             if (obj.optBoolean("done", false)) {
                 if (replayable && !lastFailed && recorded.length() > 0) shortcuts.saveLearned(goal, recorded)
@@ -270,6 +314,18 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         }
         TaskStatus.finish()
         cb.onDone("J'ai atteint la limite de $maxSteps étapes sans terminer.")
+    }
+
+    /** Demande + étapes déjà faites + écran, en un seul message (IA locale et IA payantes). */
+    private fun summaryPrompt(goal: String, history: List<String>, lastResults: String, screen: String) = buildString {
+        append("Demande de l'utilisateur : « ").append(goal).append(" »\n")
+        if (history.isNotEmpty()) {
+            append("Étapes déjà faites :\n")
+            history.takeLast(6).forEach { append("- ").append(it).append('\n') }
+        }
+        append("Résultat des dernières actions : ").append(lastResults).append("\n\n")
+        append(screen)
+        append("\n\nRéponds uniquement avec le JSON.")
     }
 
     private fun stripOldImages(contents: JSONArray) {
