@@ -107,11 +107,24 @@ object Missions {
         }
     }
 
+    const val VERIFY_FIRST = 5
+    const val VERIFY_LAST = 25
+
+    /** Identifiant de notification et requestCode dérivés de l'identifiant de mission (sans collision en pratique). */
+    fun notificationId(id: Long): Int = (id xor (id ushr 32)).toInt()
+
     fun verifyPrompt(goal: String, plan: List<String>, history: List<String>, notes: List<String>, summary: String) = buildString {
         append("Mission demandée : « ").append(goal).append(" »\n")
         if (plan.isNotEmpty()) append("Plan prévu :\n").append(plan.joinToString("\n") { "- $it" }).append('\n')
         append("Étapes faites :\n")
-        history.takeLast(25).forEach { append("- ").append(it.take(300)).append('\n') }
+        // Les premières étapes (le début du travail) et les dernières ; le milieu est signalé, jamais caché en silence
+        if (history.size <= VERIFY_FIRST + VERIFY_LAST) history.forEach { append("- ").append(it.take(300)).append('\n') }
+        else {
+            history.take(VERIFY_FIRST).forEach { append("- ").append(it.take(300)).append('\n') }
+            val omitted = history.size - VERIFY_FIRST - VERIFY_LAST
+            append("- (").append(omitted).append(" étape").append(if (omitted > 1) "s" else "").append(" omise").append(if (omitted > 1) "s" else "").append(" ici)\n")
+            history.takeLast(VERIFY_LAST).forEach { append("- ").append(it.take(300)).append('\n') }
+        }
         if (notes.isNotEmpty()) append("Informations notées :\n").append(notes.joinToString("\n") { "- $it" }).append('\n')
         append("Résumé de l'agent : ").append(summary)
     }
@@ -233,7 +246,7 @@ Réponds UNIQUEMENT en JSON : {"ok": true, "missing": "", "report": ""}
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "Missions de Daniel", NotificationManager.IMPORTANCE_DEFAULT))
         }
         val open = PendingIntent.getActivity(
-            ctx, m.id.toInt(), MissionsActivity.intent(ctx, m.id),
+            ctx, notificationId(m.id), MissionsActivity.intent(ctx, m.id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val text = m.report.ifBlank { m.goal }
@@ -247,7 +260,7 @@ Réponds UNIQUEMENT en JSON : {"ok": true, "missing": "", "report": ""}
             .setAutoCancel(true)
             .build()
         try {
-            nm.notify(CHANNEL.hashCode() + (m.id % 1000).toInt(), n)
+            nm.notify(notificationId(m.id), n)
         } catch (_: SecurityException) {
             // notifications refusées : le compte rendu reste dans le journal
         }

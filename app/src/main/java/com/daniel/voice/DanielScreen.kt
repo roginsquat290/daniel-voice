@@ -105,38 +105,50 @@ abstract class DanielScreen : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_MIC) {
-            val cmd = pendingTyped
-            pendingTyped = null
-            if (cmd != null && hasMic()) sendToDaniel(cmd)
+            val p = pendingTyped.take()
+            if (p != null) {
+                if (hasMic()) sendToDaniel(p.command, p.feedback, p.onSent)
+                // Jamais perdue en silence : la phrase reste dans le champ (il n'est vidé qu'à l'envoi réel)
+                else toast("Sans le micro, Daniel ne peut pas recevoir ta demande : elle n'est pas partie. Autorise le micro pour l'envoyer.", true)
+            }
         }
         refreshAll()
     }
 
     // ---------------------------------------------------------------- commandes écrites
 
-    /** Commande en attente de l'autorisation du micro (le service de Daniel en a besoin pour démarrer). */
-    private var pendingTyped: String? = null
+    private class Pending(val command: String, val feedback: String?, val onSent: (() -> Unit)?)
+
+    /** Commande en attente de l'autorisation du micro (le service de Daniel en a besoin pour démarrer). Une seule. */
+    private val pendingTyped = PendingSlot<Pending>()
 
     /**
      * Envoie à Daniel une phrase écrite ou touchée, exactement comme si elle avait été dite après « Daniel ».
-     * Tout ce qui se dit peut ainsi se faire au doigt. Retourne false si la phrase est vide.
+     * Tout ce qui se dit peut ainsi se faire au doigt. Retourne true seulement si la phrase est vraiment partie
+     * (alors [onSent] est appelé, par exemple pour vider le champ). Si le micro manque, la phrase attend la réponse
+     * d'Android et [onSent] sera appelé à l'envoi ; une seconde phrase est refusée tant que la première attend.
      */
-    protected fun sendToDaniel(command: String, feedback: String? = "Envoyé à Daniel"): Boolean {
+    protected fun sendToDaniel(command: String, feedback: String? = "Envoyé à Daniel", onSent: (() -> Unit)? = null): Boolean {
         val cmd = ScreenAccess.typed(command) ?: return false
         if (!hasMic()) {
             // Le service de Daniel est déclaré « micro » : Android refuse de le démarrer sans cette autorisation
-            pendingTyped = cmd
+            if (!pendingTyped.offer(Pending(cmd, feedback, onSent))) {
+                toast("Une demande attend déjà l'autorisation du micro. Réponds d'abord à Android, puis réessaie.", true)
+                return false
+            }
             toast("Daniel a besoin du micro pour fonctionner, même à l'écrit. Autorise-le, puis la demande partira.", true)
             requestMic()
-            return true
+            return false
         }
-        try {
+        return try {
             VoiceService.sendTyped(this, cmd)
             if (feedback != null) toast(feedback)
+            onSent?.invoke()
+            true
         } catch (_: Exception) {
             toast("Daniel n'a pas pu recevoir la demande. Réessaie dans un instant.", true)
+            false
         }
-        return true
     }
 
     /**
@@ -160,7 +172,7 @@ abstract class DanielScreen : Activity() {
         val send = {
             val phrase = build(f.text.toString())
             if (phrase == null) toast("Écris d'abord ta demande.")
-            else if (sendToDaniel(phrase)) f.setText("")
+            else sendToDaniel(phrase, onSent = { f.setText("") })
         }
         f.setOnEditorActionListener { _, _, _ -> send(); true }
         row.addView(f, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -492,4 +504,20 @@ abstract class DanielScreen : Activity() {
         return box
     }
 
+}
+
+/** Une place pour une seule valeur en attente : une seconde offre est refusée tant que la première n'est pas reprise. */
+internal class PendingSlot<T : Any> {
+    var value: T? = null
+        private set
+
+    /** false si une valeur attend déjà (elle n'est pas écrasée). */
+    fun offer(v: T): Boolean {
+        if (value != null) return false
+        value = v
+        return true
+    }
+
+    /** Reprend la valeur en attente et libère la place. */
+    fun take(): T? = value.also { value = null }
 }

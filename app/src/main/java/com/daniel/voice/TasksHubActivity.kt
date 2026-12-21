@@ -61,7 +61,7 @@ class TasksHubActivity : DanielScreen() {
                     openAccessibility()
                     return@button
                 }
-                if (sendToDaniel("regarde-moi faire", feedback = null)) moveTaskToBack(true)
+                sendToDaniel("regarde-moi faire", feedback = null, onSent = { moveTaskToBack(true) })
             }.icon(R.drawable.ic_play).apply {
                 tag = "taches_regarde:commencer"
                 contentDescription = "Commencer : Daniel te regarde faire une tâche pour l'apprendre"

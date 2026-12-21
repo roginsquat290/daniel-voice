@@ -9,11 +9,11 @@
 
 Daniel est le copilote de ton téléphone. À la voix ou au doigt, il fait les choses à ta place dans toutes tes applications, et peut mener seul une mission longue jusqu'au compte rendu. Sa caméra lit, traduit en direct et transforme un tableau en PDF propre. Il analyse la santé de ton téléphone, range tes fichiers, vérifie ton internet et propose de l'optimiser, sans rien toucher sans ton accord. Son IA mixte garde le sensible sur le téléphone et utilise le cloud pour le reste.
 
-![Version 1.13](https://img.shields.io/badge/version-1.13-5B5BF7)
+![Version 1.13.1](https://img.shields.io/badge/version-1.13.1-5B5BF7)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-22D3EE?logo=android&logoColor=white)
 ![Langue : français](https://img.shields.io/badge/langue-fran%C3%A7ais-0E1133)
 
-[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.13-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
+[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.13.1-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
 
 **[Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#installation) · [Ce que Daniel sait faire](#ce-que-daniel-sait-faire) · [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes) · [Clé Gemini gratuite](#obtenir-une-clé-gemini-gratuite) · [FAQ](#faq--dépannage) · [Notes de version](CHANGELOG.md)
 
@@ -611,7 +611,7 @@ Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton télépho
 
 Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 
-**Daniel 1.13** — missions longues (Daniel fait un plan, travaille seul, demande ton accord avant tout envoi, paiement ou suppression, puis fait un compte rendu) et journal des missions. Tout se fait aussi au doigt (Écrire à Daniel, Confier une tâche, Dépannage, Est-ce une arnaque ?), avec des bulles d'aide sur chaque écran et un accueil à 6 tuiles.
+**Daniel 1.13.1** — missions longues (Daniel fait un plan, travaille seul, demande ton accord avant tout envoi, paiement ou suppression, puis fait un compte rendu) et journal des missions. Tout se fait aussi au doigt (Écrire à Daniel, Confier une tâche, Dépannage, Est-ce une arnaque ?), avec des bulles d'aide sur chaque écran et un accueil à 6 tuiles.
 
 **Daniel 1.12** — « Regarde-moi faire » (Daniel apprend une tâche en te regardant) et « Montre-moi comment » (il entoure l'endroit à toucher, tu fais le geste).
 

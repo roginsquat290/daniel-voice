@@ -112,11 +112,14 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                 TaskStatus.finish()
                 cbx.onDone("Le mode IA a rencontré une erreur : ${e.message ?: e.javaClass.simpleName}")
             } finally {
-                running = false
+                // Drapeaux d'abord, « running = false » en dernier : une nouvelle demande ne peut démarrer
+                // (et poser ses propres drapeaux) qu'une fois celle-ci entièrement refermée. Le journal se ferme
+                // aussi avant, comme dans le chemin normal où onDone est appelé pendant que running vaut true.
                 if (guide) ControlService.instance?.hideHighlight()
                 guide = false
                 missionMode = false
                 if (current === record && record != null) cbx.onDone("Tâche interrompue.")
+                running = false
             }
         }
     }
@@ -327,6 +330,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             val actions = obj.optJSONArray("actions") ?: JSONArray()
             val results = mutableListOf<String>()
             lastFailed = false
+            var asked = false
             for (i in 0 until actions.length()) {
                 if (cancelled) break
                 val a = actions.optJSONObject(i) ?: continue
@@ -360,13 +364,21 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                     recorded.put(rec)
                 }
                 results.add("$type → ${r.take(300)}")
+                // Après une question, on s'arrête là quelle que soit la réponse : l'IA décide à l'étape suivante,
+                // avec la réponse sous les yeux (sinon un « sms » prévu après la question partirait sans accord).
+                if (type == "ask_user") {
+                    asked = true
+                    val skipped = actions.length() - i - 1
+                    if (skipped > 0) results.add("$skipped action${if (skipped > 1) "s" else ""} suivante${if (skipped > 1) "s" else ""} non faite${if (skipped > 1) "s" else ""} : décide à nouveau avec la réponse")
+                    break
+                }
                 acc.waitIdle(150, 900)
             }
             lastResults = if (results.isEmpty()) "Aucune action." else results.joinToString("; ")
             history.add("étape $step : ${thought.take(120)} → $lastResults".take(if (missionMode) 600 else 400))
             shortcuts.recordAiStep(engine.statKey, android.os.SystemClock.uptimeMillis() - stepStart)
 
-            if (obj.optBoolean("done", false)) {
+            if (obj.optBoolean("done", false) && !asked) {
                 val summary = obj.optString("summary").ifBlank { "C'est fait." }
                 if (missionMode) {
                     // Relecture : la mission est-elle vraiment finie ? Une seule reprise si quelque chose manque.
@@ -407,13 +419,23 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
 
     /**
      * Mode guidage : Daniel entoure l'élément et attend que l'utilisateur le touche lui-même (ou que l'écran change).
-     * Il écrit le texte à sa place (plus simple que de dicter lettre par lettre). 90 s au plus par geste.
+     * Gestes montrés (voir [guideShows]) : tap, tap_xy (zone entourée autour du point), appui long, défilement,
+     * glissement, retour, accueil, ouverture d'appli, et « enter » (valider au clavier).
+     * Gestes faits par Daniel : écrire et vider un champ (plus simple que de dicter lettre par lettre),
+     * attendre (sans danger). Jamais d'envoi de SMS ni d'appel à la place de l'utilisateur. 90 s au plus par geste.
      */
     private fun guideStep(acc: ControlService, a: JSONObject, el: ControlService.UiElement?, cb: Callback): String {
         val type = a.optString("type")
         val label = el?.label?.takeIf { it.isNotBlank() }
+        if (!guideShows(type) && type != "sms" && type != "call") {
+            // type, clear, wait, liens et recherches : Daniel le fait (voir guideShows)
+            guideSay?.let { cb.onSay(it); guideSay = null }
+            return execute(acc, a)
+        }
         val instruction = when (type) {
             "tap" -> if (label != null) "Touche « $label »." else "Touche l'endroit entouré."
+            "tap_xy" -> "Touche l'endroit entouré."
+            "enter" -> "Valide avec la touche Entrée ou Envoyer de ton clavier."
             "long_press" -> if (label != null) "Appuie longtemps sur « $label »." else "Appuie longtemps sur l'endroit entouré."
             "scroll" -> if (a.optString("direction") == "up") "Fais défiler vers le haut." else "Fais défiler vers le bas."
             "swipe" -> "Fais glisser l'écran."
@@ -430,12 +452,15 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                 )
                 return "échec : en guidage, c'est l'utilisateur qui envoie ou appelle lui-même"
             }
-            else -> {
-                guideSay?.let { cb.onSay(it); guideSay = null }
-                return execute(acc, a) // écrire, appeler… : Daniel le fait
-            }
+            else -> "Fais le geste montré."
         }
-        el?.bounds?.let { acc.showHighlight(it) }
+        val zone = if (type == "tap_xy") {
+            val r = (32 * context.resources.displayMetrics.density).toInt()
+            val x = a.optDouble("x").toInt()
+            val y = a.optDouble("y").toInt()
+            android.graphics.Rect(x - r, y - r, x + r, y + r)
+        } else el?.bounds
+        zone?.let { acc.showHighlight(it) }
         cb.onSay(guideSay?.also { guideSay = null } ?: instruction)
         val clicked = java.util.concurrent.CountDownLatch(1)
         ControlService.onUserClick = { _, _ -> clicked.countDown() }
@@ -446,7 +471,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             while (!cancelled && android.os.SystemClock.uptimeMillis() < until) {
                 if (clicked.await(300, java.util.concurrent.TimeUnit.MILLISECONDS)) { done = true; break }
                 // Défilement, retour, nouvelle appli : l'écran a changé
-                if (type != "tap" && type != "long_press" && (acc.currentPackage != before || android.os.SystemClock.uptimeMillis() - acc.lastEventTime < 300)) {
+                if (type != "tap" && type != "tap_xy" && type != "long_press" && (acc.currentPackage != before || android.os.SystemClock.uptimeMillis() - acc.lastEventTime < 300)) {
                     Thread.sleep(600); done = true; break
                 }
             }
@@ -505,9 +530,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         while (!cancelled && android.os.SystemClock.uptimeMillis() < until) {
             if (latch.await(300, java.util.concurrent.TimeUnit.MILLISECONDS)) break
         }
-        val a = answer?.trim()
-        return if (a.isNullOrEmpty()) "pas de réponse : ne fais pas cette action, continue sans ou termine en l'expliquant"
-        else "réponse de l'utilisateur : « $a »"
+        return askResult(answer)
     }
 
     /** Relecture finale par l'IA (locale si des données sensibles ont été vues). null si personne ne peut relire. */
@@ -683,6 +706,49 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
     }
 
     companion object {
+        /** Réponse à une question de l'IA (ask_user) : oui clair, non, ou autre chose. */
+        enum class Answer { YES, NO, OTHER }
+
+        private val YES_START = Regex("^(oui|ouais|ok|okay|d accord|vas y|bien sur|volontiers|fais le|envoie|envoie le|c est bon|parfait|yes|absolument|tout a fait|exactement|go)\\b")
+        private val NO_START = Regex("^(non|nan|pas|jamais|surtout pas|annule|stop|arrete|no)\\b")
+        private val RESERVE = Regex("\\b(non|nan|pas|ne|n|jamais|attends|attend|stop|arrete|annule|plus tard|mais|sauf|pourquoi|quoi)\\b")
+
+        /**
+         * Classe la réponse de l'utilisateur. N'est un oui clair qu'une réponse qui commence par un mot d'accord
+         * et ne contient ni négation ni réserve (« oui mais attends », « ok non » ne sont pas des oui).
+         */
+        fun classifyAnswer(answer: String?): Answer {
+            val t = TextUtil.norm(answer).replace("'", " ").replace(Regex("\\s+"), " ").trim()
+            if (t.isEmpty()) return Answer.OTHER
+            val yesStart = YES_START.containsMatchIn(t)
+            return when {
+                NO_START.containsMatchIn(t) -> Answer.NO
+                yesStart && !RESERVE.containsMatchIn(t) -> Answer.YES
+                !yesStart && RESERVE.containsMatchIn(t) -> Answer.NO
+                else -> Answer.OTHER
+            }
+        }
+
+        /** Résultat d'ask_user transmis à l'IA : sans oui clair, il dit explicitement de ne pas faire l'action. */
+        fun askResult(answer: String?): String {
+            val a = answer?.trim()
+            if (a.isNullOrEmpty()) return "pas de réponse : refus, ne fais pas cette action ; continue sans ou termine en l'expliquant"
+            return when (classifyAnswer(a)) {
+                Answer.YES -> "réponse de l'utilisateur : « $a » (accord)"
+                Answer.NO -> "réponse de l'utilisateur : « $a » (refus : ne fais pas cette action)"
+                Answer.OTHER -> "réponse de l'utilisateur : « $a » (pas un oui clair, donc refus : ne fais pas cette action ; " +
+                    "si la question ne demandait pas d'accord, sers-toi de la réponse)"
+            }
+        }
+
+        /**
+         * En guidage, gestes montrés à l'utilisateur (Daniel entoure et attend qu'il les fasse lui-même).
+         * Les autres sont faits par Daniel : écrire (« type ») et vider un champ (« clear ») pour éviter de dicter
+         * lettre par lettre, attendre (« wait ») qui est sans danger, et les ouvertures directes (lien, recherche…).
+         * « sms » et « call » ne sont jamais faits à la place de l'utilisateur.
+         */
+        fun guideShows(type: String) = type in setOf("tap", "tap_xy", "long_press", "scroll", "swipe", "back", "home", "open_app", "enter")
+
         /** Phrase courte et claire pour l'écran : ce que Daniel fait. */
         fun describeStep(a: JSONObject, label: String? = null): String {
             val lb = label ?: a.optString("label")
@@ -732,6 +798,7 @@ MODE MISSION : c'est une tâche longue que l'utilisateur te confie pendant qu'il
 - Avant d'envoyer, publier, payer, acheter, supprimer ou modifier quelque chose d'important, demande d'abord l'accord :
   {"type":"ask_user","question":"J'ai préparé le mail pour Paul. Je l'envoie ?"} puis agis selon la réponse reçue à l'étape suivante.
   Sans « oui » clair, ne le fais pas.
+  ask_user est toujours la dernière action de l'étape : les actions placées après ne seraient pas faites.
 - Ne demande rien d'autre à l'utilisateur sauf si c'est indispensable : avance seul.
 - Quand tout est fait : "done": true et dans "summary" le résultat utile en quelques phrases (le récapitulatif demandé, les chiffres).
   Ton travail sera relu ensuite.
@@ -739,7 +806,7 @@ MODE MISSION : c'est une tâche longue que l'utilisateur te confie pendant qu'il
 
         val LOCAL_MISSION_ADDON = """
 MISSION longue : dans ta première réponse ajoute "plan":["...","..."]. Note ce que tu trouves avec {"type":"note","text":"..."}.
-Avant d'envoyer, payer ou supprimer : {"type":"ask_user","question":"..."} et attends un oui.
+Avant d'envoyer, payer ou supprimer : {"type":"ask_user","question":"..."} en dernière action, et attends un oui.
 """.trimIndent()
 
         val SYSTEM_PROMPT = """

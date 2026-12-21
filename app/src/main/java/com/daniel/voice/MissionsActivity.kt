@@ -33,7 +33,6 @@ class MissionsActivity : DanielScreen() {
 
     private lateinit var list: LinearLayout
     private var missionId = 0L
-    private var draft = ""
     private val main = Handler(Looper.getMainLooper())
 
     /** Une mission en cours se met à jour toute seule à l'écran. */
@@ -59,6 +58,8 @@ class MissionsActivity : DanielScreen() {
                     "Pendant la mission, demande-lui « où en es-tu ».", 14f
             )
         }
+        // Le champ « Nouvelle mission » est hors de la zone reconstruite toutes les 2 s : il garde le focus et le texte
+        if (missionId <= 0) newMissionSection()
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         container.addView(list, lpFull())
         render()
@@ -98,30 +99,30 @@ class MissionsActivity : DanielScreen() {
         }
     }
 
-    private fun renderList() {
-        // Aussi au doigt : écrire la mission au lieu de la dire
+    /** Aussi au doigt : écrire la mission au lieu de la dire. Construit une seule fois (jamais par render()). */
+    private fun newMissionSection() {
         section("Nouvelle mission", R.drawable.ic_bolt) {
             container.tag = "missions_nouvelle"
-            val f = field("Ex. : retrouve mes factures du mois et fais-m'en un récapitulatif", draft).apply {
+            val f = field("Ex. : retrouve mes factures du mois et fais-m'en un récapitulatif", "").apply {
                 tag = "missions_nouvelle:champ"
                 contentDescription = "Tâche à confier à Daniel"
                 isSingleLine = false; maxLines = 4
             }
-            f.addTextChangedListener(object : android.text.TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun afterTextChanged(s: android.text.Editable?) { draft = s?.toString().orEmpty() }
-            })
             button("Lancer la mission", primary = true) {
                 val goal = f.text.toString().trim()
                 if (goal.split(Regex("\\s+")).size < 2) { toast("Décris la tâche en quelques mots."); return@button }
                 if (!AiRouter.anyReady(this)) { toast("Il faut une IA : Gemini gratuit ou l'IA intégrée (Paramètres)."); return@button }
-                VoiceService.sendTyped(this, "mission : $goal")
-                draft = ""
-                toast("Mission confiée à Daniel")
-                main.postDelayed({ render() }, 800)
+                sendToDaniel("mission : $goal", feedback = "Mission confiée à Daniel") {
+                    f.setText("")
+                    main.postDelayed({ render() }, 800)
+                    main.removeCallbacks(ticker)
+                    main.postDelayed(ticker, 2000)
+                }
             }.icon(R.drawable.ic_play).apply { tag = "missions_nouvelle:lancer" }
         }
+    }
+
+    private fun renderList() {
         val all = Missions.all(this)
         if (all.isEmpty()) {
             para("Le journal est vide pour l'instant. Tes missions apparaîtront ici.", 14f).tag = "missions_journal"; return

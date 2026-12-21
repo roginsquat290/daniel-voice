@@ -5,6 +5,17 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
 
+## [1.13.1] - 2026-12-21
+
+### Corrigé
+- Missions : après une question de Daniel, plus aucune action ne part dans la même étape ; sans « oui » clair, l'action est refusée.
+- Commande écrite : elle n'est plus perdue si le micro est refusé (le texte reste dans le champ), et une deuxième commande n'écrase plus la première en attente.
+- Bulles d'aide : une visite n'est plus marquée vue sans avoir été montrée ; la flèche pointe toujours vers le bon élément.
+- Journal des missions : le champ « Nouvelle mission » garde le focus pendant qu'une mission tourne.
+- Notifications de fin de mission qui ne se remplacent plus entre elles ; relecture des longues missions avec leurs premières étapes.
+- Guidage : un toucher à une position précise et la validation au clavier sont montrés, pas faits à ta place.
+- 208 tests.
+
 ## [1.13] - 2026-12-21
 
 Daniel travaille seul sur une mission longue, et tout se fait aussi au doigt.

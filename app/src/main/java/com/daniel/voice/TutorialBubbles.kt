@@ -48,11 +48,43 @@ object Tutorial {
 
     const val MAX_CHARS = 140
 
+    /** Côté de la flèche : vers le haut (bulle sous l'élément), vers le bas (bulle au-dessus), ou aucune. */
+    enum class Arrow { NONE, UP, DOWN }
+
+    data class Placement(val y: Int, val arrow: Arrow)
+
+    /**
+     * Position verticale de la bulle autour de l'élément [holeTop]..[holeBottom] : dessous si elle tient, sinon
+     * dessus, sinon au milieu ; puis bornée à la zone sûre. La flèche est choisie d'après la position FINALE :
+     * aucune si la bulle recouvre l'élément.
+     */
+    fun placeBubble(holeTop: Float, holeBottom: Float, bh: Int, topSafe: Int, bottomSafe: Int, gap: Int): Placement {
+        val below = holeBottom + gap
+        val above = holeTop - gap - bh
+        val wanted = when {
+            below + bh <= bottomSafe -> below.toInt()
+            above >= topSafe -> above.toInt()
+            else -> (topSafe + bottomSafe - bh) / 2
+        }
+        val y = clampY(wanted, bh, topSafe, bottomSafe)
+        val arrow = when {
+            y >= holeBottom -> Arrow.UP
+            y + bh <= holeTop -> Arrow.DOWN
+            else -> Arrow.NONE
+        }
+        return Placement(y, arrow)
+    }
+
+    fun clampY(y: Int, bh: Int, topSafe: Int, bottomSafe: Int): Int =
+        y.coerceIn(topSafe.coerceAtMost(bottomSafe - bh).coerceAtLeast(0), (bottomSafe - bh).coerceAtLeast(0))
+
     fun shouldAutoStart(tour: Tour, store: SeenStore) = tour.steps.isNotEmpty() && !store.isTourSeen(tour.key)
 
     /**
      * Une visite en cours. Seules les étapes dont l'ancre est présente sont gardées.
      * Toute fin (dernière étape, « Passer », toucher à côté, retour) la marque comme vue.
+     * Si rien n'est encore visible, la visite est finie d'emblée mais n'est PAS marquée vue : elle n'a pas été
+     * montrée, elle pourra l'être à la prochaine ouverture de l'écran.
      */
     class Run(val tour: Tour, private val store: SeenStore, present: (String) -> Boolean) {
         val steps: List<Step> = tour.steps.filter { it.anchor == null || present(it.anchor) }
@@ -67,7 +99,7 @@ object Tutorial {
         fun counter() = "${index + 1} sur $total"
 
         init {
-            if (steps.isEmpty()) finish()
+            if (steps.isEmpty()) finished = true
         }
 
         /** Étape suivante, ou null (et visite terminée) après la dernière. */
@@ -368,31 +400,30 @@ class TutorialBubbles private constructor(
         bubble.measure(MeasureSpec.makeMeasureSpec(bw, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST))
         val bh = bubble.measuredHeight
         var x = (width - bw) / 2
-        var y: Int
+        val y: Int
         hasArrow = false
         if (a != null) {
             x = (hole.centerX() - bw / 2f).toInt().coerceIn(side, width - side - bw)
-            val below = hole.bottom + gap
-            val above = hole.top - gap - bh
-            y = when {
-                below + bh <= bottomSafe -> below.toInt()
-                above >= topSafe -> above.toInt()
-                else -> ((topSafe + bottomSafe - bh) / 2)
-            }
+            // y d'abord borné, puis flèche selon la position finale (aucune si la bulle recouvre l'élément)
+            val p = Tutorial.placeBubble(hole.top, hole.bottom, bh, topSafe, bottomSafe, gap)
+            y = p.y
             val ax = hole.centerX().coerceIn(x + dpf(24f), x + bw - dpf(24f))
             val half = dpf(11f)
             arrow.reset()
-            if (y >= hole.bottom) {
-                arrow.moveTo(ax - half, y + 1f); arrow.lineTo(ax, hole.bottom + dpf(3f)); arrow.lineTo(ax + half, y + 1f); arrow.close()
-                hasArrow = true
-            } else if (y + bh <= hole.top) {
-                arrow.moveTo(ax - half, y + bh - 1f); arrow.lineTo(ax, hole.top - dpf(3f)); arrow.lineTo(ax + half, y + bh - 1f); arrow.close()
-                hasArrow = true
+            when (p.arrow) {
+                Tutorial.Arrow.UP -> {
+                    arrow.moveTo(ax - half, y + 1f); arrow.lineTo(ax, hole.bottom + dpf(3f)); arrow.lineTo(ax + half, y + 1f); arrow.close()
+                    hasArrow = true
+                }
+                Tutorial.Arrow.DOWN -> {
+                    arrow.moveTo(ax - half, y + bh - 1f); arrow.lineTo(ax, hole.top - dpf(3f)); arrow.lineTo(ax + half, y + bh - 1f); arrow.close()
+                    hasArrow = true
+                }
+                Tutorial.Arrow.NONE -> {}
             }
         } else {
-            y = (topSafe + bottomSafe - bh) / 2
+            y = Tutorial.clampY((topSafe + bottomSafe - bh) / 2, bh, topSafe, bottomSafe)
         }
-        y = y.coerceIn(topSafe.coerceAtMost(bottomSafe - bh).coerceAtLeast(0), (bottomSafe - bh).coerceAtLeast(0))
         bubbleRect.set(x, y, x + bw, y + bh)
         val lp = bubble.layoutParams as LayoutParams
         if (lp.leftMargin != x || lp.topMargin != y || lp.width != bw) {

@@ -77,4 +77,33 @@ class MissionsTest {
         assertTrue(AiAgent.MISSION_ADDON.contains("\"plan\""))
         assertTrue(Missions.VERIFY_SYSTEM.contains("\"ok\""))
     }
+
+    @Test
+    fun notificationIdsDoNotCollideForCloseOrDistantMissions() {
+        val t = 1_766_300_000_000L
+        // Ancien calcul : id % 1000 identique pour deux missions lancées à 1 s d'écart
+        assertTrue(Missions.notificationId(t) != Missions.notificationId(t + 1000))
+        // Ancien requestCode : id.toInt() identique pour deux missions à 2^32 ms (environ 49 jours) d'écart
+        assertTrue(Missions.notificationId(t) != Missions.notificationId(t + (1L shl 32)))
+        assertEquals(Missions.notificationId(t), Missions.notificationId(t))
+        val ids = (0 until 2000).map { Missions.notificationId(t + it * 997L) }.toSet()
+        assertEquals(2000, ids.size)
+    }
+
+    @Test
+    fun verifyPromptKeepsTheStartOfLongMissionsAndAllNotes() {
+        val history = (1..40).map { "étape $it : action $it" }
+        val notes = (1..30).map { "Facture numéro $it, ${it * 3} euros" }
+        val p = Missions.verifyPrompt("Retrouver mes factures", emptyList(), history, notes, "Fini")
+        // Les 5 premières étapes, les 25 dernières, et le nombre d'étapes omises
+        for (i in 1..5) assertTrue("étape $i absente", p.contains("étape $i : action $i\n"))
+        for (i in 16..40) assertTrue("étape $i absente", p.contains("étape $i : action $i\n"))
+        for (i in 6..15) assertFalse("étape $i aurait dû être omise", p.contains("étape $i : action $i\n"))
+        assertTrue(p.contains("10 étapes omises"))
+        notes.forEach { assertTrue(p.contains(it)) }
+        // Mission courte : tout est envoyé, rien d'omis
+        val short = Missions.verifyPrompt("But", emptyList(), history.take(30), emptyList(), "Fini")
+        assertTrue(short.contains("étape 1 : action 1\n") && short.contains("étape 30 : action 30\n"))
+        assertFalse(short.contains("omise"))
+    }
 }
