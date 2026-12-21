@@ -23,26 +23,28 @@ class TasksHubActivity : DanielScreen() {
         }
     }
 
+    override val tour get() = Tours.TASKS
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setupScreen()
         topBar("Confier une tâche", "Daniel fait à ta place, ou te montre")
 
         // ---- missions longues
-        section("Une mission en plusieurs étapes", R.drawable.ic_history) {
+        section("Confier une longue tâche", R.drawable.ic_history) {
             container.tag = "taches_missions"
-            para("Daniel fait un plan, avance seul pendant que tu fais autre chose, et te demande ton accord avant tout envoi ou suppression.")
-            button("Nouvelle mission et journal", primary = true) { MissionsActivity.open(this) }
+            para("Daniel fait un plan et avance seul pendant que tu fais autre chose. Il te demande ton accord avant d'envoyer ou de supprimer.")
+            button("Confier une tâche à Daniel", primary = true) { MissionsActivity.open(this) }
                 .icon(R.drawable.ic_history).apply {
                     tag = "taches_missions:ouvrir"
-                    contentDescription = "Ouvrir les missions : en lancer une nouvelle, voir le journal"
+                    contentDescription = "Confier une tâche à Daniel et voir le journal des missions"
                 }
         }
 
         // ---- montre-moi comment
         section("Montre-moi comment", R.drawable.ic_guide) {
             container.tag = "taches_montre"
-            para("Écris ce que tu veux apprendre. Daniel entoure l'endroit à toucher et explique chaque étape ; c'est toi qui fais le geste.")
+            para("Écris ce que tu veux apprendre. Daniel entoure l'endroit à toucher et explique chaque étape. C'est toi qui fais le geste.")
             sendRow("Ex. : envoyer une photo sur WhatsApp", "Me montrer comment faire", "taches_montre") { ScreenAccess.howTo(it) }
         }
 
@@ -50,10 +52,10 @@ class TasksHubActivity : DanielScreen() {
         section("Regarde-moi faire", R.drawable.ic_eye) {
             container.tag = "taches_regarde"
             para(
-                "Daniel apprend une tâche en te regardant. Touche « Commencer », fais la tâche une fois normalement, " +
-                    "puis dis « c'est fini ». Il te demande un nom et la refera quand tu le diras. Les mots de passe ne sont jamais retenus."
+                "Daniel apprend une tâche en te regardant. Touche « Commencer », fais la tâche une fois, puis dis « c'est fini ». " +
+                    "Il la refera quand tu le lui demanderas. Il ne retient jamais les mots de passe."
             )
-            button("Commencer à me regarder", primary = true) {
+            button("Commencer à me regarder") {
                 if (!accessibilityEnabled()) {
                     toast("Pour te regarder faire, Daniel a besoin du contrôle de l'écran (accessibilité).", true)
                     openAccessibility()
@@ -67,9 +69,9 @@ class TasksHubActivity : DanielScreen() {
         }
 
         // ---- automatisations
-        section("Quand… alors…", R.drawable.ic_bolt) {
+        section("Automatiser : quand… alors…", R.drawable.ic_bolt) {
             container.tag = "taches_automatisations"
-            para("Des règles qui tournent toutes seules, par exemple « quand la batterie est pleine, préviens-moi ». Daniel te redit la règle : réponds « oui » à la voix, ou écris « oui » ici.")
+            para("Des règles qui marchent toutes seules, par exemple « quand la batterie est pleine, préviens-moi ». Daniel te relit la règle : réponds « oui » à la voix, ou écris « oui » ici.")
             sendRow("Ex. : quand je branche mon casque, mets de la musique", "Créer la règle", "taches_automatisations")
             button("Mes automatisations") { AutomationsActivity.open(this) }.icon(R.drawable.ic_bolt).apply {
                 tag = "taches_automatisations:liste"

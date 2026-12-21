@@ -31,13 +31,32 @@ class SettingsActivity : DanielScreen() {
         super.onCreate(savedInstanceState)
         setupScreen()
         topBar("Paramètres", "Daniel ${try { Updater.currentVersion(this) } catch (_: Exception) { "" }}".trim())
-        buildPermissions()
+        buildPermissions().tag = "param_autorisations"
         buildListening()
-        buildAi()
+        buildAi().tag = "param_ia"
         buildLocalAi()
         buildMemory()
         buildTest()
+        buildHelp()
         if (intent?.getBooleanExtra(EXTRA_GEMINI_GUIDE, false) == true) showGeminiGuide(true, scroll = true)
+    }
+
+    override val tour get() = Tours.SETTINGS
+
+    /** Ouvert directement sur le guide de la clé Gemini : pas de visite par-dessus. */
+    override fun autoTour() = intent?.getBooleanExtra(EXTRA_GEMINI_GUIDE, false) != true
+
+    /** Bulles d'aide : revoir celle de cet écran, ou les remettre toutes à zéro. */
+    private fun buildHelp() = section("Bulles d'aide", R.drawable.ic_help) {
+        para("La première fois que tu ouvres un écran, des bulles t'expliquent à quoi il sert. Tu peux les revoir quand tu veux.", 14f)
+        button("Revoir l'aide de cet écran") { showTour() }.icon(R.drawable.ic_help)
+        button("Revoir toutes les aides") {
+            prefs.resetTours()
+            toast("C'est fait : les bulles d'aide reviendront sur chaque écran.", true)
+        }.icon(R.drawable.ic_refresh).apply {
+            tag = "param_aide"
+            contentDescription = "Revoir toutes les aides : les bulles reviendront sur chaque écran"
+        }
     }
 
     companion object {
@@ -160,6 +179,7 @@ class SettingsActivity : DanielScreen() {
     private fun buildListening() {
         startWake = prefs.wakeWord; startLang = prefs.language; startWakeOn = prefs.wakeWordEnabled
         section("Écoute et voix", R.drawable.ic_volume) {
+            container.tag = "param_voix"
             switch("Mot d'activation (dire « Daniel », attendre la vibration, puis la demande)", prefs.wakeWordEnabled) {
                 prefs.wakeWordEnabled = it
             }

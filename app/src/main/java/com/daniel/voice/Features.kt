@@ -421,6 +421,11 @@ object Features {
                         "Scanner en PDF, Entretien (bilan de santé, accélérer, fichiers, internet, dépannage, anti-arnaque, courrier) et ce guide."
                 ),
                 Item(
+                    "Les bulles d'aide",
+                    "La première fois que tu ouvres un écran, des bulles montrent à quoi sert chaque bouton. Touche « Suivant », ou « Passer » pour les fermer. " +
+                        "Pour les revoir : le point d'interrogation en haut de l'écran, ou Paramètres > Bulles d'aide > « Revoir toutes les aides »."
+                ),
+                Item(
                     "Écrire à Daniel",
                     "Sous le bouton « Démarrer Daniel », un champ permet d'écrire une demande au lieu de la dire : tout ce qui se dit peut aussi s'écrire. " +
                         "Quand Daniel te pose une question, tu peux aussi y répondre par écrit."

@@ -74,6 +74,32 @@ abstract class DanielScreen : Activity() {
         refreshAll()
     }
 
+    // ---------------------------------------------------------------- bulles d'aide
+
+    /** Visite guidée de l'écran (null = aucune). Elle s'affiche une seule fois, puis sur « Revoir l'aide ». */
+    protected open val tour: Tutorial.Tour? get() = null
+
+    /** false = ne pas lancer la visite toute seule à cette ouverture (écran ouvert pour une tâche précise). */
+    protected open fun autoTour() = true
+
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        val t = tour ?: return
+        if (intent?.getBooleanExtra(TutorialBubbles.EXTRA_SHOW_TOUR, false) == true) TutorialBubbles.start(this, t, delayMs = 500)
+        else if (savedInstanceState == null && autoTour()) TutorialBubbles.autoStart(this, t)
+    }
+
+    /** Relance la visite de l'écran (bouton « Revoir l'aide »). */
+    protected fun showTour() {
+        val t = tour ?: return
+        if (!TutorialBubbles.start(this, t)) toast("Pas d'aide à montrer ici pour le moment.")
+    }
+
+    /** Bouton discret « Revoir l'aide » (point d'interrogation), tag « aide ». */
+    protected fun helpButton(): View = iconButton(R.drawable.ic_help, "Revoir l'aide de cet écran", LILAC) { showTour() }.apply {
+        tag = "aide"
+    }
+
     protected fun refreshAll() = refreshers.forEach { it() }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -196,13 +222,14 @@ abstract class DanielScreen : Activity() {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(4), 0, dp(8))
         }
-        row.addView(iconButton(R.drawable.ic_arrow_back, "Retour") { finish() }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        row.addView(iconButton(R.drawable.ic_arrow_back, "Retour") { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), 0, 0, 0) }
         col.addView(TextView(this).apply {
             text = t; textSize = 24f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
         })
-        if (subtitle != null) col.addView(TextView(this).apply { text = subtitle; textSize = 13f; setTextColor(DIM) })
+        if (subtitle != null) col.addView(TextView(this).apply { text = subtitle; textSize = 14f; setTextColor(LILAC) })
         row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (tour != null) row.addView(helpButton(), LinearLayout.LayoutParams(dp(48), dp(48)))
         page.addView(row)
     }
 
@@ -454,9 +481,9 @@ abstract class DanielScreen : Activity() {
             setPadding(if (wide) dp(14) else 0, if (wide) 0 else dp(10), 0, 0)
         }
         texts.addView(TextView(this).apply {
-            text = t.title; textSize = 15f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
+            text = t.title; textSize = 16f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
         })
-        texts.addView(TextView(this).apply { text = t.subtitle; textSize = 12.5f; setTextColor(DIM); setPadding(0, dp(2), 0, 0) })
+        texts.addView(TextView(this).apply { text = t.subtitle; textSize = 13.5f; setTextColor(LILAC); setPadding(0, dp(3), 0, 0) })
         box.addView(texts, if (wide) LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) else lpFull())
         if (wide) box.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_chevron_right)

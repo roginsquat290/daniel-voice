@@ -253,6 +253,8 @@ class EyesActivity : ComponentActivity() {
 
         pending = (intent?.getStringExtra(EXTRA_ACTION) ?: ACT_DESCRIBE) to intent?.getStringExtra(EXTRA_QUERY)
         ensureCamera()
+        // Bulles d'aide (une seule fois) : après l'ouverture de la caméra et la première réponse
+        if (savedInstanceState == null) TutorialBubbles.autoStart(this, Tours.EYES, delayMs = 2500)
     }
 
     override fun onNewIntent(intent: Intent) {

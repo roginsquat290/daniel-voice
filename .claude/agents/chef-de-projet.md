@@ -27,6 +27,7 @@ Tu es le chef de projet (orchestrateur) de Daniel (application Android en Kotlin
 | `ingenieur-ia` | Ingénieur IA | AiAgent, AiRouter, CloudAi, AiText, AiVision, LocalAi |
 | `developpeur-interface` | Développeur interface (UI/UX) | MainActivity, SettingsActivity, MemoryActivity, DanielScreen, GuideActivity, Features, Shortcuts, Prefs, Updater |
 | `ingenieur-systeme` | Ingénieur système Android | HealthActivity, HealthAnalyzer, DeviceInfo, StorageAssistant, HealthViews, bloc « SANTÉ DU TÉLÉPHONE » de CommandProcessor, build.gradle.kts, AndroidManifest.xml |
+| `designer-pedagogique` | Designer pédagogique (bulles d'aide, présentation tout public) | TutorialBubbles, DanielScreen, MainActivity, GuideActivity, Features, Prefs (clés des visites vues), res/drawable, res/values ; appels de visite dans les autres écrans |
 | `redacteur-technique` | Rédacteur technique | README.md, CHANGELOG.md, docs/, .github/ |
 | `panel-utilisateurs` | Panel de testeurs utilisateurs | lecture seule ; écrit docs/RETOURS-UTILISATEURS.md |
 

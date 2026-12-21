@@ -45,6 +45,8 @@ class MissionsActivity : DanielScreen() {
         }
     }
 
+    override val tour get() = if (missionId > 0) null else Tours.MISSIONS
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         missionId = intent.getLongExtra(EXTRA_ID, 0)
@@ -53,9 +55,8 @@ class MissionsActivity : DanielScreen() {
         else {
             topBar("Journal des missions", "Ce que Daniel a fait à ta place")
             para(
-                "Confie une tâche longue à Daniel, par exemple : « occupe-toi de retrouver mes factures du mois et fais-m'en un récapitulatif ». " +
-                    "Il fait un plan, avance seul, te demande ton accord avant tout envoi ou suppression, puis se relit. " +
-                    "Dis « où en es-tu » pendant la mission.", 13.5f
+                "Confie une longue tâche à Daniel. Il fait un plan, avance seul, te demande ton accord avant d'envoyer ou de supprimer, puis se relit. " +
+                    "Pendant la mission, demande-lui « où en es-tu ».", 14f
             )
         }
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -100,7 +101,12 @@ class MissionsActivity : DanielScreen() {
     private fun renderList() {
         // Aussi au doigt : écrire la mission au lieu de la dire
         section("Nouvelle mission", R.drawable.ic_bolt) {
-            val f = field("Ex. : retrouve mes factures du mois et fais-m'en un récapitulatif", draft)
+            container.tag = "missions_nouvelle"
+            val f = field("Ex. : retrouve mes factures du mois et fais-m'en un récapitulatif", draft).apply {
+                tag = "missions_nouvelle:champ"
+                contentDescription = "Tâche à confier à Daniel"
+                isSingleLine = false; maxLines = 4
+            }
             f.addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -114,20 +120,20 @@ class MissionsActivity : DanielScreen() {
                 draft = ""
                 toast("Mission confiée à Daniel")
                 main.postDelayed({ render() }, 800)
-            }.icon(R.drawable.ic_play)
+            }.icon(R.drawable.ic_play).apply { tag = "missions_nouvelle:lancer" }
         }
         val all = Missions.all(this)
         if (all.isEmpty()) {
-            para("Le journal est vide pour l'instant.", 14f); return
+            para("Le journal est vide pour l'instant. Tes missions apparaîtront ici.", 14f).tag = "missions_journal"; return
         }
-        all.forEach { m ->
+        all.forEachIndexed { i, m ->
             val kind = if (m.mission) "Mission" else "Tâche"
             section(m.goal.take(90), if (m.mission) R.drawable.ic_bolt else R.drawable.ic_history) {
                 para("$kind ${m.status.label.lowercase()} · ${date(m.started)} · ${Missions.duration(m)}", 12.5f)
                 Missions.checkText(m).takeIf { it.isNotBlank() }?.let { para(it, 12.5f) }
                 if (m.report.isNotBlank()) para(m.report.take(220) + if (m.report.length > 220) "…" else "", 14f)
                 button("Voir le détail") { open(this, m.id) }.icon(R.drawable.ic_chevron_right)
-            }
+            }.also { if (i == 0) it.tag = "missions_journal" }
         }
         section("Journal", R.drawable.ic_settings) {
             button("Effacer le journal") {

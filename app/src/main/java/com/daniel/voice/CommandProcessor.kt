@@ -231,6 +231,18 @@ class CommandProcessor(
             startWatching(); return true
         }
 
+        // ---------------- bulles d'aide : revoir les visites guidées
+        if (has("^(re)?(voir|montre|affiche|lance)( moi)? (encore )?(l aide|les bulles( d aide)?|le tutoriel|la visite( guidee)?)$|^(tutoriel|visite guidee)$")) {
+            prefs.resetTours()
+            PhoneActions(context).start(
+                android.content.Intent(context, MainActivity::class.java)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    .putExtra(TutorialBubbles.EXTRA_SHOW_TOUR, true)
+            )
+            listener.say("Je te remontre l'aide. Les bulles reviendront aussi sur chaque écran.")
+            return true
+        }
+
         // ---------------- missions longues : journal et avancement
         if (Missions.isStatusRequest(n)) {
             listener.say(Missions.statusSpeech(agent.current?.takeIf { it.mission } ?: agent.current)); return true

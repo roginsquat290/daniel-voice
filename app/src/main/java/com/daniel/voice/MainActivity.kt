@@ -26,6 +26,8 @@ class MainActivity : DanielScreen() {
         const val ACTION_LISTEN = "com.daniel.voice.LISTEN"
     }
 
+    override val tour get() = Tours.HOME
+
     private var fixRequested = false
     private var guideShowsStart = false
 
@@ -88,6 +90,7 @@ class MainActivity : DanielScreen() {
             text = "Daniel"; textSize = 30f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
             setPadding(dp(12), 0, 0, 0)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        head.addView(helpButton(), LinearLayout.LayoutParams(dp(48), dp(48)))
         head.addView(iconButton(R.drawable.ic_settings, "Paramètres", CYAN) { openSettings() }, LinearLayout.LayoutParams(dp(48), dp(48)))
         page.addView(head)
         para(getString(R.string.app_tagline))
@@ -115,25 +118,24 @@ class MainActivity : DanielScreen() {
         }
 
         buildTypeBox()
+        updateSlot = page.getChildAt(page.childCount - 1)
 
-        buildUpdateCard()
-
-        // ---- fonctionnalités
+        // ---- fonctionnalités : une tuile par besoin, dite avec des mots de tous les jours
         page.addView(TextView(this).apply {
-            text = "Fonctionnalités"; textSize = 17f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
+            text = "Que veux-tu faire ?"; textSize = 18f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
             setPadding(dp(4), dp(22), 0, dp(2))
         })
         val tiles = listOf(
-            Tile(R.drawable.ic_mic, "Parler à Daniel", "Une demande à la voix", "accueil_parler") {
+            Tile(R.drawable.ic_mic, "Parler à Daniel", "Demande-lui ce que tu veux, à voix haute", "accueil_parler") {
                 if (hasMic()) VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW) else requestMic()
             },
-            Tile(R.drawable.ic_eye, "Voir et lire", "Décrire, lire, traduire avec la caméra", "accueil_voir") { EyesActivity.open(this) },
-            Tile(R.drawable.ic_history, "Confier une tâche", "Missions, montre-moi comment, automatisations", "accueil_taches") {
+            Tile(R.drawable.ic_eye, "Voir et lire", "La caméra décrit, lit ou traduit pour toi", "accueil_voir") { EyesActivity.open(this) },
+            Tile(R.drawable.ic_history, "Confier une tâche", "Daniel le fait à ta place, ou te montre comment", "accueil_taches") {
                 TasksHubActivity.open(this)
             },
-            Tile(R.drawable.ic_pdf, "Scanner en PDF", "Tableau, page, document, QR code", "accueil_scanner") { ViewerActivity.open(this, "pdf") },
-            Tile(R.drawable.ic_smartphone, "Entretien", "Santé, dépannage, anti-arnaque", "accueil_entretien") { MaintenanceActivity.open(this) },
-            Tile(R.drawable.ic_guide, "Guide", "Tout ce que Daniel sait faire", "accueil_guide") {
+            Tile(R.drawable.ic_pdf, "Scanner en PDF", "Une feuille devient un PDF. Lit aussi les QR codes", "accueil_scanner") { ViewerActivity.open(this, "pdf") },
+            Tile(R.drawable.ic_smartphone, "Entretien", "Téléphone en forme, dépannage, arnaques", "accueil_entretien") { MaintenanceActivity.open(this) },
+            Tile(R.drawable.ic_guide, "Guide", "Tout ce que Daniel sait faire, avec des exemples", "accueil_guide") {
                 startActivity(Intent(this, GuideActivity::class.java))
             },
         )
@@ -148,7 +150,10 @@ class MainActivity : DanielScreen() {
             page.addView(row, lpFull(dp(10)))
         }
         // Paramètres : tuile pleine largeur, bien visible
-        page.addView(tileView(Tile(R.drawable.ic_settings, "Paramètres", "Autorisations, voix, IA, mémoire, mises à jour", "accueil_parametres") { openSettings() }, wide = true), lpFull(dp(10)))
+        page.addView(tileView(Tile(R.drawable.ic_settings, "Paramètres", "Autorisations, voix, mémoire, aide", "accueil_parametres") { openSettings() }, wide = true), lpFull(dp(10)))
+
+        // Version et mises à jour : en bas ; remontée sous « Écrire à Daniel » quand une mise à jour attend
+        buildUpdateCard()
     }
 
     // ---------------------------------------------------------------- écrire à Daniel
@@ -159,15 +164,17 @@ class MainActivity : DanielScreen() {
      */
     private fun buildTypeBox() {
         page.addView(TextView(this).apply {
-            text = "Écrire à Daniel"; textSize = 13f; setTextColor(DIM)
-            setPadding(dp(4), dp(14), 0, 0)
-        }.icon(R.drawable.ic_notes, DIM))
+            text = "Ou écris ta demande à Daniel"; textSize = 15f; setTextColor(LILAC)
+            setPadding(dp(4), dp(16), 0, 0)
+        }.icon(R.drawable.ic_notes, CYAN))
         sendRow("Ex. : mets un réveil à 7 heures", "Envoyer à Daniel", "accueil_ecrire", parent = page)
     }
 
     // ---------------------------------------------------------------- mises à jour
 
     private var updateCard: LinearLayout? = null
+    /** Vue après laquelle la carte de mise à jour remonte quand une mise à jour attend. */
+    private var updateSlot: View? = null
     private var updateText: TextView? = null
     private var updateBtn: Button? = null
     private var notesBtn: Button? = null
@@ -207,6 +214,7 @@ class MainActivity : DanielScreen() {
         val state = Updater.downloadState(this)
         val r = pendingRelease
         c.visibility = View.VISIBLE
+        placeUpdateCard(c, important = Updater.installing || (state != null && state >= 0) || r != null)
         when {
             Updater.installing -> {
                 t.text = "Préparation de la mise à jour… Cela peut prendre quelques secondes."
@@ -255,6 +263,16 @@ class MainActivity : DanielScreen() {
         }
     }
 
+    /** Carte en haut si une mise à jour attend, sinon tout en bas (la version reste consultable). */
+    private fun placeUpdateCard(c: View, important: Boolean) {
+        val slot = updateSlot ?: return
+        val target = if (important) page.indexOfChild(slot) + 1 else page.childCount - 1
+        val now = page.indexOfChild(c)
+        if (now < 0 || now == target) return
+        page.removeView(c)
+        page.addView(c, if (important) page.indexOfChild(slot) + 1 else page.childCount)
+    }
+
     private var checking = false
 
     private fun checkUpdate(manual: Boolean) {
@@ -288,7 +306,7 @@ class MainActivity : DanielScreen() {
      * (et donc après chaque mise à jour).
      */
     private fun buildGuide() {
-        val c = card()
+        val c = card().apply { tag = "accueil_etape" }
         page.addView(c)
         val head = TextView(this).apply { textSize = 18f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE) }
         val why = TextView(this).apply { textSize = 15f; setTextColor(LILAC); setPadding(0, dp(6), 0, dp(4)) }

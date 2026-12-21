@@ -5,6 +5,32 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
 
+## [1.13] - 2026-12-21
+
+Daniel travaille seul sur une mission longue, et tout se fait aussi au doigt.
+
+### Ajouté
+- **Missions longues** (inspirées des boîtiers IA qui travaillent seuls) : « occupe-toi de… », « mission : … », « prends ton temps pour… », ou une demande en plusieurs temps (récapitulatif, tableau, liste). Daniel fait un plan, avance seul jusqu'à 60 étapes et note ce qu'il trouve. Avant tout envoi, paiement ou suppression, il demande ton accord à voix haute. À la fin, il relit son travail (une reprise si quelque chose manque) et fait un compte rendu, aussi en notification. « Où en es-tu ? » donne l'avancement, « stop » annule.
+- **Journal des missions** : chaque tâche confiée à l'IA, avec son plan, les étapes horodatées, les notes, la relecture et le compte rendu à copier ou partager. Le champ « Nouvelle mission » la lance au doigt. À la voix : « journal des missions », « qu'est-ce que tu as fait ? ».
+- **Écrire à Daniel** : un champ sur l'accueil. Toute commande vocale peut s'écrire, y compris la réponse à une question de Daniel.
+- **Confier une tâche** : nouvel écran qui réunit les missions, « Montre-moi comment », « Regarde-moi faire » et les automatisations.
+- **Entretien** : « Dépannage » (les problèmes courants, au doigt), « Est-ce une arnaque ? » (colle un message, l'analyse se fait sur le téléphone) et « Expliquer un courrier papier ».
+- **Bulles d'aide** : une courte visite guidée sur l'accueil, Confier une tâche, Entretien, le Journal des missions, la caméra et les Paramètres, une seule fois chacune. Le point d'interrogation « Revoir l'aide » la relance ; Paramètres > Revoir toutes les aides les remet toutes ; à la voix, « revoir l'aide ».
+
+### Modifié
+- **Accueil à 6 tuiles** : Parler, Voir et lire (Traduire y est fusionné), Confier une tâche, Scanner, Entretien, Guide.
+- **Présentation pour tout public** : titres en mots simples, textes plus grands et plus contrastés, boutons d'au moins 48 dp.
+
+### Corrigé
+- **Traduction photo** : les longs textes ne sont plus coupés à 4000 caractères ; les blocs sont lus dans le bon ordre ; les tirets des mots composés sont gardés ; lecture du texte plus rapide ; la photo figée disparaît après une annulation.
+- **Automatisations** : le nom de l'expéditeur est bien reconnu, chaque règle a un identifiant unique, et les règles casque ou Bluetooth ne se redéclenchent plus au redémarrage.
+- **Anti-arnaque** : un lien sosie est détecté même placé à côté d'un lien officiel.
+- **Montre-moi comment** : Daniel n'envoie jamais de SMS et n'appelle jamais à ta place pendant le guidage.
+
+### Projet
+- Nouvel agent de l'équipe : designer pédagogique (bulles d'aide et présentation tout public).
+- 199 tests automatiques.
+
 ## [1.12] - 2026-12-21
 
 ### Ajouté

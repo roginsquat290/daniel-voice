@@ -22,11 +22,13 @@ class MaintenanceActivity : DanielScreen() {
         }
     }
 
+    override val tour get() = Tours.MAINTENANCE
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setupScreen()
         topBar("Entretien", "Garder ton téléphone en forme, dépanner, se protéger")
-        para("Un souci ? Touche-le dans la liste « Dépannage », ou dis-le simplement à Daniel : « je n'entends pas mes appels », « ma batterie se vide trop vite ».")
+        para("Un souci ? Touche-le plus bas dans « Dépannage », ou dis-le à Daniel avec tes mots, par exemple « ma batterie se vide trop vite ».")
 
         entry(R.drawable.ic_smartphone, "Bilan de santé", "Une note sur 100 : batterie, mémoire, stockage, température", "entretien_sante") {
             HealthActivity.open(this)

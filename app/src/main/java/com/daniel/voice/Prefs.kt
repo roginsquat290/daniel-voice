@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 
 /** Réglages de l'application, stockés en privé sur le téléphone. */
-class Prefs(context: Context) {
+class Prefs(context: Context) : Tutorial.SeenStore {
     private val sp: SharedPreferences =
         context.applicationContext.getSharedPreferences("daniel", Context.MODE_PRIVATE)
 
@@ -166,7 +166,17 @@ class Prefs(context: Context) {
         get() = sp.getFloat("speech_rate", 1.12f)
         set(v) = sp.edit().putFloat("speech_rate", v.coerceIn(0.6f, 2f)).apply()
 
+    // ---- bulles d'aide : une clé par visite guidée déjà vue
+    override fun isTourSeen(key: String) = sp.getBoolean(TOUR_PREFIX + key, false)
+    override fun setTourSeen(key: String, seen: Boolean) = sp.edit().putBoolean(TOUR_PREFIX + key, seen).apply()
+    override fun resetTours() {
+        val e = sp.edit()
+        sp.all.keys.filter { it.startsWith(TOUR_PREFIX) }.forEach { e.remove(it) }
+        e.apply()
+    }
+
     companion object {
+        private const val TOUR_PREFIX = "tour_seen_"
         const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
     }
 }
