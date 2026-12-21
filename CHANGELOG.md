@@ -5,6 +5,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
 
+## [1.8.6] - 2026-12-21
+
+### Corrigé
+- **« Supprime les dossiers vides »** montrait les plus gros fichiers. Daniel cherche maintenant les vrais **dossiers vides** (aucun fichier dedans, même dans les sous-dossiers), les liste, puis les supprime après confirmation. Les dossiers d'Android (Android, DCIM, Download, Pictures…) et les dossiers cachés ne sont jamais touchés, et un dossier où un fichier est apparu entre-temps est gardé.
+- Quand une demande de rangement porte sur quelque chose que Daniel ne sait pas faire, l'IA le dit au lieu de montrer une liste sans rapport.
+
 ## [1.8.5] - 2026-12-21
 
 Daniel voit puis agit, et son visage passe dans la bulle.

@@ -180,4 +180,29 @@ class StorageAssistantTest {
         assertEquals(2, merged.specs.size)
         assertEquals("supprimer les documents", StorageAssistant.describe(merged.spec))
     }
+
+    @Test
+    fun emptyFoldersAreFoundSafely() {
+        val root = java.nio.file.Files.createTempDirectory("stockage").toFile()
+        fun dir(p: String) = java.io.File(root, p).apply { mkdirs() }
+        dir("Vide")
+        dir("Vide2/sous/encore")
+        dir("Plein/vide-dedans")
+        java.io.File(dir("Plein"), "photo.jpg").writeText("x")
+        dir("Download")                 // dossier standard d'Android : jamais proposé
+        dir("Download/Ancien")          // mais son sous-dossier vide l'est
+        dir("Android/data/com.x")       // jamais touché
+        dir(".cache")                   // caché : jamais touché
+        val found = StorageAssistant.emptyFolders(root).map { it.relativeTo(root).path }
+        assertEquals(listOf("Download/Ancien", "Plein/vide-dedans", "Vide", "Vide2"), found)
+        // Rangement ou suppression : la règle locale reconnaît bien des dossiers, pas des fichiers
+        assertEquals("empty_folders", StorageAssistant.parseRules("suppression de tous les dossiers vides")!!.target)
+        // Suppression : uniquement si le dossier est toujours vide
+        java.io.File(java.io.File(root, "Vide2/sous"), "nouveau.txt").writeText("x")
+        assertEquals(false, StorageAssistant.deleteEmptyFolder(java.io.File(root, "Vide2")))
+        assertTrue(java.io.File(root, "Vide2/sous/nouveau.txt").exists())
+        assertTrue(StorageAssistant.deleteEmptyFolder(java.io.File(root, "Vide")))
+        assertTrue(!java.io.File(root, "Vide").exists())
+        root.deleteRecursively()
+    }
 }

@@ -157,7 +157,7 @@ object StorageAssistant {
     private val targetLabels = mapOf(
         "screenshots" to "captures d'écran", "images" to "photos", "videos" to "vidéos", "audio" to "fichiers audio",
         "downloads" to "téléchargements", "documents" to "documents", "apk" to "fichiers d'installation APK",
-        "large" to "gros fichiers", "duplicates" to "doublons", "messaging" to "médias de messageries", "all" to "fichiers"
+        "large" to "gros fichiers", "duplicates" to "doublons", "messaging" to "médias de messageries", "empty_folders" to "dossiers vides", "all" to "fichiers"
     )
 
     fun label(target: String) = targetLabels[target] ?: "fichiers"
@@ -171,6 +171,7 @@ object StorageAssistant {
         val n = TextUtil.norm(request).replace("'", " ")
         fun has(p: String) = Regex(p).containsMatchIn(n)
         val target = when {
+            has("dossiers? vides?|repertoires? vides?") -> "empty_folders"
             has("doublon|en double|identique|copies") -> "duplicates"
             has("capture") -> "screenshots"
             has("\\bapk\\b|installeur|fichiers? d installation") -> "apk"
@@ -227,7 +228,7 @@ object StorageAssistant {
 Tu aides Daniel, l'assistant d'un téléphone Android, à ranger le stockage. Analyse la demande de l'utilisateur, même longue ou complexe
 (plusieurs actions, exceptions, conditions de date, de taille, d'extension ou de dossier), et réponds uniquement en JSON :
 {"summary":"reformulation courte de ce que tu as compris, au tutoiement","question":null,"actions":[ACTION, ...]}
-ACTION = {"op":"move|delete|list","target":"screenshots|images|videos|audio|downloads|documents|apk|large|duplicates|messaging|all",
+ACTION = {"op":"move|delete|list","target":"screenshots|images|videos|audio|downloads|documents|apk|large|duplicates|messaging|empty_folders|all",
 "olderThanDays":nombre|null,"newerThanDays":nombre|null,"minSizeMb":nombre|null,"maxSizeMb":nombre|null,"year":nombre|null,
 "groupBy":"month|year|type|none","destination":"nom de dossier"|null,"nameContains":"texte"|null,"folderContains":"texte"|null,
 "extensions":["pdf","zip"]|[],"exclude":["mot à exclure du nom ou du dossier"]|[]}
@@ -238,6 +239,9 @@ Règles :
 - « de 2023 », « de l'an dernier » : year (calcule-la avec la date du jour). « de plus de 6 mois » : olderThanDays 180. « récents », « de cette semaine » : newerThanDays.
 - « les PDF et les Word » : target documents avec extensions ["pdf","doc","docx"].
 - « dans un dossier Vacances » : destination "Vacances".
+- « dossiers vides » : target empty_folders (ce sont des dossiers, pas des fichiers). Avec « supprimer », op delete.
+- target all ne sert qu'à une demande sur tous les fichiers. Si la demande porte sur autre chose que ces cibles, n'invente pas :
+  mets actions à [] et, dans question, dis en une phrase ce que tu ne peux pas faire et propose ce qui s'en approche.
 - Ne choisis jamais delete si l'utilisateur ne demande pas clairement de supprimer.
 - Si la demande est vraiment ambiguë, mets actions à [] et pose une seule question courte dans question.
 """.trim()
@@ -299,6 +303,52 @@ Règles :
         val deletes = specs.filter { it.op == "delete" }
         val lists = specs.filter { it.op == "list" }
         return listOf(moves, deletes).filter { it.isNotEmpty() }.ifEmpty { listOf(lists).filter { it.isNotEmpty() } }
+    }
+
+    // ------------------------------------------------------------------ dossiers vides
+
+    /** Dossiers d'Android à ne jamais supprimer, même vides (leurs sous-dossiers vides peuvent l'être). */
+    private val PROTECTED_ROOTS = setOf(
+        "android", "dcim", "pictures", "download", "documents", "music", "movies", "alarms", "ringtones",
+        "notifications", "podcasts", "audiobooks", "recordings"
+    )
+
+    /**
+     * Dossiers vides du stockage (aucun fichier dedans, même dans les sous-dossiers). On ne garde que les plus hauts :
+     * supprimer « A » supprime aussi ses sous-dossiers vides. Jamais : Android/, dossiers cachés, dossiers standard d'Android.
+     */
+    fun emptyFolders(root: File, maxDirs: Int = 30_000): List<File> {
+        val out = ArrayList<File>()
+        var visited = 0
+        fun isEmpty(dir: File, depth: Int): Boolean {
+            if (++visited > maxDirs) return false
+            val kids = dir.listFiles() ?: return false
+            var empty = true
+            val emptyKids = ArrayList<File>()
+            for (k in kids) {
+                if (k.isDirectory) {
+                    val skip = k.name.startsWith(".") || (depth == 0 && k.name.equals("Android", ignoreCase = true))
+                    if (skip) { empty = false; continue }
+                    if (isEmpty(k, depth + 1)) emptyKids.add(k) else empty = false
+                } else empty = false
+            }
+            // Ce dossier n'est pas entièrement vide (ou c'est la racine, ou un dossier standard) : ses sous-dossiers vides sont retenus
+            val protectedHere = depth == 0 || (depth == 1 && dir.name.lowercase() in PROTECTED_ROOTS)
+            if (!empty || protectedHere) {
+                emptyKids.filterNot { depth == 0 && it.name.lowercase() in PROTECTED_ROOTS }.let { out.addAll(it) }
+                return false
+            }
+            return true
+        }
+        isEmpty(root, 0)
+        return out.sortedBy { it.path.lowercase() }
+    }
+
+    /** Supprime un dossier vide après avoir vérifié qu'il ne contient toujours aucun fichier. */
+    fun deleteEmptyFolder(dir: File): Boolean {
+        if (!dir.isDirectory) return false
+        if (dir.walkTopDown().any { it.isFile }) return false
+        return dir.walkBottomUp().all { it.delete() }
     }
 
     /** Un plan pour plusieurs actions du même type : chaque fichier n'apparaît qu'une fois (la première action gagne). */

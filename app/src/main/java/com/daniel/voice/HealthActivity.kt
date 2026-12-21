@@ -1078,7 +1078,11 @@ class HealthActivity : Activity() {
                 if (isFinishing || isDestroyed) return@post
                 val q = question
                 when {
-                    q != null -> assistantStatus("Une précision avant de préparer le plan : $q", WARN)
+                    q != null -> assistantStatus(q, WARN)
+                    all?.firstOrNull()?.any { it.target == "empty_folders" } == true -> {
+                        understood = summary
+                        emptyFolders(request, all.first().first().op == "delete")
+                    }
                     p == null -> assistantStatus(
                         "Je n'ai pas compris ce qu'il faut ranger. Essaie par exemple : « range mes photos par mois », " +
                             "« supprime les captures de plus de 6 mois » ou « trouve les gros fichiers »." +
@@ -1092,6 +1096,90 @@ class HealthActivity : Activity() {
                 }
             }
         }
+    }
+
+    // ---------------------------------------------------------------- dossiers vides
+
+    /** Dossiers vides : ce sont des dossiers, pas des fichiers ; il faut l'accès à tous les fichiers pour les voir. */
+    private fun emptyFolders(request: String, delete: Boolean) {
+        val canWrite = if (Build.VERSION.SDK_INT >= 30) StorageAssistant.hasAllFiles(this)
+        else checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+        if (!canWrite) {
+            assistantStatus("Pour trouver les dossiers vides, j'ai besoin de l'accès à tous les fichiers. Je ne regarde que les dossiers, rien n'est envoyé.")
+            planBox.addView(button("Autoriser l'accès", true) {
+                pendingRequest = request
+                if (Build.VERSION.SDK_INT >= 30) onAction(Action.GRANT_ALL_FILES)
+                else requestPermissions(arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE), REQ_LEGACY_WRITE)
+            }, lp(top = dp(6)))
+            return
+        }
+        assistantStatus("Je cherche les dossiers vides…")
+        worker.execute {
+            @Suppress("DEPRECATION")
+            val root = android.os.Environment.getExternalStorageDirectory()
+            val found = try { StorageAssistant.emptyFolders(root) } catch (_: Exception) { emptyList() }
+            main.post {
+                if (isFinishing || isDestroyed) return@post
+                showEmptyFolders(root, found, delete)
+            }
+        }
+    }
+
+    private fun showEmptyFolders(root: java.io.File, found: List<java.io.File>, delete: Boolean) {
+        planBox.removeAllViews()
+        val rel = { f: java.io.File -> f.path.removePrefix(root.path).trimStart('/') }
+        planBox.addView(TextView(this).apply {
+            text = "Dossiers vides"
+            setTextColor(Color.WHITE); textSize = 16f; setTypeface(typeface, Typeface.BOLD); setPadding(0, dp(12), 0, 0)
+        })
+        if (understood.isNotEmpty()) planBox.addView(TextView(this).apply {
+            text = "J'ai compris : $understood"; setTextColor(Color.WHITE); textSize = 13.5f; setPadding(0, dp(6), 0, 0)
+        })
+        planBox.addView(TextView(this).apply {
+            text = if (found.isEmpty()) "Aucun dossier vide : ton stockage est propre."
+            else "${found.size} dossier${pl(found.size)} vide${pl(found.size)} (aucun fichier dedans, même dans les sous-dossiers). " +
+                "Les dossiers d'Android (Android, DCIM, Download, Pictures…) et les dossiers cachés ne sont jamais touchés. " +
+                "Aucun fichier n'est supprimé."
+            setTextColor(LILAC); textSize = 13.5f; setPadding(0, dp(6), 0, dp(6))
+        })
+        if (found.isEmpty()) return
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        found.take(200).forEach { f ->
+            list.addView(TextView(this).apply {
+                text = rel(f); setTextColor(Color.WHITE); textSize = 13f; maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE
+                setPadding(dp(8), dp(4), dp(8), dp(4))
+            })
+        }
+        if (found.size > 200) list.addView(TextView(this).apply {
+            text = "… et ${found.size - 200} autres."; setTextColor(DIM); textSize = 12.5f; setPadding(dp(8), dp(4), 0, dp(4))
+        })
+        val frame = FrameLayout(this).apply { background = round(CARD2, dp(12), STROKE); setPadding(dp(4), dp(4), dp(4), dp(4)) }
+        frame.addView(ScrollView(this).apply { addView(list); isNestedScrollingEnabled = true },
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, if (found.size > 8) dp(260) else ViewGroup.LayoutParams.WRAP_CONTENT))
+        planBox.addView(frame, lp(top = dp(4)))
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(button("Annuler", false) { planBox.removeAllViews() },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(8) })
+        actions.addView(button("Supprimer (${found.size})", true) {
+            dialog().setTitle("Supprimer les dossiers vides")
+                .setMessage("Ces ${found.size} dossiers vides seront supprimés. Ils ne contiennent aucun fichier.\n\n" +
+                    found.take(60).joinToString("\n") { "• " + rel(it) } + if (found.size > 60) "\n…" else "")
+                .setPositiveButton("Supprimer") { _, _ ->
+                    assistantStatus("Suppression des dossiers vides…")
+                    worker.execute {
+                        val ok = found.count { StorageAssistant.deleteEmptyFolder(it) }
+                        main.post {
+                            if (isFinishing || isDestroyed) return@post
+                            val ko = found.size - ok
+                            assistantStatus("C'est fait : $ok dossier${pl(ok)} vide${pl(ok)} supprimé${pl(ok)}" +
+                                (if (ko > 0) ", $ko non supprimé${pl(ko)} (un fichier y est apparu, ou Android le protège)." else "."), GOOD)
+                        }
+                    }
+                }
+                .setNegativeButton("Annuler", null).show()
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f))
+        if (delete) planBox.addView(actions, lp(top = dp(8)))
+        else planBox.addView(button("Les supprimer", true) { showEmptyFolders(root, found, true) }, lp(top = dp(8)))
     }
 
     private fun planFor(spec: StorageAssistant.Spec) {
@@ -1395,7 +1483,7 @@ class HealthActivity : Activity() {
         val granted = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
         when (requestCode) {
             REQ_MEDIA -> if (granted) analyze() else toast("Sans cet accès, je ne peux pas analyser tes fichiers.")
-            REQ_LEGACY_WRITE -> if (granted) execute(pendingSteps) else assistantStatus("Sans autorisation d'écriture, je ne peux rien modifier.", WARN)
+            REQ_LEGACY_WRITE -> if (granted && pendingSteps.isEmpty() && pendingRequest != null) pendingRequest?.let { pendingRequest = null; propose(it) } else if (granted) execute(pendingSteps) else assistantStatus("Sans autorisation d'écriture, je ne peux rien modifier.", WARN)
         }
     }
 

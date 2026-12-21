@@ -9,11 +9,11 @@
 
 Daniel est le copilote de ton téléphone. À la voix, il fait les choses à ta place dans toutes tes applications. Sa caméra lit, traduit en direct et transforme un tableau en PDF propre. Il analyse la santé de ton téléphone, range tes fichiers, vérifie ton internet et propose de l'optimiser, sans rien toucher sans ton accord. Son IA mixte garde le sensible sur le téléphone et utilise le cloud pour le reste.
 
-![Version 1.8.2](https://img.shields.io/badge/version-1.8.5-5B5BF7)
+![Version 1.8.2](https://img.shields.io/badge/version-1.8.6-5B5BF7)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-22D3EE?logo=android&logoColor=white)
 ![Langue : français](https://img.shields.io/badge/langue-fran%C3%A7ais-0E1133)
 
-[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.8.5-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
+[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.8.6-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
 
 **[Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#installation) · [Ce que Daniel sait faire](#ce-que-daniel-sait-faire) · [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes) · [Clé Gemini gratuite](#obtenir-une-clé-gemini-gratuite) · [FAQ](#faq--dépannage) · [Notes de version](CHANGELOG.md)
 
@@ -133,7 +133,7 @@ Un **tableau de bord** qui fait le point sur tout ton téléphone et propose **m
 |---|---|
 | Le bilan complet | « santé du téléphone », « analyse mon téléphone », « état du téléphone » |
 | Réponses rapides, sans internet | « combien de stockage libre », « combien de RAM », « quel processeur », « quelle version d'Android » |
-| Ranger (plan à vérifier, puis confirmation) | « range mes captures d'écran par mois », « trouve les gros fichiers », « supprime les doublons de photos », « range mes photos de 2024 par mois sauf WhatsApp, puis supprime les PDF de plus d'un an » |
+| Ranger (plan à vérifier, puis confirmation) | « range mes captures d'écran par mois », « trouve les gros fichiers », « supprime les doublons de photos », « supprime les dossiers vides », « range mes photos de 2024 par mois sauf WhatsApp, puis supprime les PDF de plus d'un an » |
 
 Accès demandés **seulement quand tu touches le bouton qui en a besoin** : photos et fichiers (doublons, gros fichiers, captures), accès à tous les fichiers (APK et documents, facultatif) et données d'utilisation (applis inutilisées et leur taille).
 
@@ -541,6 +541,8 @@ Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton télépho
 ## Notes de version
 
 Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
+
+**Daniel 1.8.6** — « supprime les dossiers vides » trouve vraiment les dossiers vides (jamais ceux d'Android), et l'IA dit ce qu'elle ne sait pas faire au lieu de proposer une liste sans rapport.
 
 **Daniel 1.8.5** — voir puis agir :
 
