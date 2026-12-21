@@ -6,7 +6,12 @@ package com.daniel.voice
  *  - FIVE_BLINKS : 5 clignements rapprochés (ouvre le clavier discret) ;
  *  - LONG_BLINK : yeux fermés environ 0,75 à 3 s (« oui », pause, valider une touche) ;
  *  - DOUBLE_LONG_BLINK : deux clignements longs de suite (« non », fermer) ;
- *  - WINK_LEFT / WINK_RIGHT : clin d'œil (un seul œil fermé), gauche et droite de la personne.
+ *  - WINK_LEFT / WINK_RIGHT : clin d'œil (un seul œil fermé), gauche et droite de la personne ;
+ *  - FIRM_BLINK : clignement appuyé (environ 0,4 à 0,75 s), plus long qu'un clignement naturel
+ *    (valide une touche du clavier des yeux sans attendre) ;
+ *  - THREE_RIGHT_WINKS : 3 clins d'œil droit en moins de 3,5 s, l'œil gauche restant ouvert
+ *    (active l'écoute sur l'écran du visage). Un clignement des deux yeux ou un clin d'œil gauche
+ *    remet le compte à zéro : ni les clignements naturels ni la lecture mains libres ne le déclenchent.
  *
  * Les seuils s'adaptent à la personne : certains visages (lunettes, petits yeux, faible lumière)
  * ne dépassent jamais 0,6 « œil ouvert ». On prend donc comme référence la valeur habituelle des
@@ -19,7 +24,7 @@ package com.daniel.voice
  */
 class EyeGestures(private val onGesture: (Gesture) -> Unit) {
 
-    enum class Gesture { BLINK, FIVE_BLINKS, LONG_BLINK, DOUBLE_LONG_BLINK, WINK_LEFT, WINK_RIGHT }
+    enum class Gesture { BLINK, FIRM_BLINK, FIVE_BLINKS, LONG_BLINK, DOUBLE_LONG_BLINK, WINK_LEFT, WINK_RIGHT, THREE_RIGHT_WINKS }
 
     private enum class State { OPEN, BOTH_CLOSED, LEFT_WINK, RIGHT_WINK }
 
@@ -27,6 +32,7 @@ class EyeGestures(private val onGesture: (Gesture) -> Unit) {
     private var since = 0L
     private var cooldownUntil = 0L
     private val blinkTimes = ArrayDeque<Long>()
+    private val rightWinkTimes = ArrayDeque<Long>()
     private var pendingLongAt = -1L
     private var lostSince = -1L
 
@@ -36,6 +42,11 @@ class EyeGestures(private val onGesture: (Gesture) -> Unit) {
     /** Nombre de clignements rapprochés comptés au dernier clignement (pour l'afficher : « 3/5 »). */
     @Volatile
     var blinkCount = 0
+        private set
+
+    /** Clins d'œil droit comptés vers les 3 (pour l'afficher : « 2/3 »). */
+    @Volatile
+    var rightWinkCount = 0
         private set
 
     /** Référence actuelle « yeux ouverts » (0..1). */
@@ -81,8 +92,11 @@ class EyeGestures(private val onGesture: (Gesture) -> Unit) {
         // Fin d'un état « fermé » : on regarde combien de temps il a duré
         when (state) {
             State.BOTH_CLOSED -> if (next == State.OPEN) onBothClosedEnded(dur, now)
-            State.LEFT_WINK -> if (next == State.OPEN && dur >= WINK_MIN && now >= cooldownUntil) emit(Gesture.WINK_LEFT, now)
-            State.RIGHT_WINK -> if (next == State.OPEN && dur >= WINK_MIN && now >= cooldownUntil) emit(Gesture.WINK_RIGHT, now)
+            State.LEFT_WINK -> if (next == State.OPEN && dur >= WINK_MIN && now >= cooldownUntil) {
+                clearRightWinks()
+                emit(Gesture.WINK_LEFT, now)
+            }
+            State.RIGHT_WINK -> if (next == State.OPEN && dur in WINK_MIN..WINK_MAX && now >= cooldownUntil) onRightWink(now)
             State.OPEN -> {}
         }
         state = next
@@ -100,6 +114,21 @@ class EyeGestures(private val onGesture: (Gesture) -> Unit) {
         baseline = p80.coerceIn(0.3f, 1f)
     }
 
+    private fun onRightWink(now: Long) {
+        rightWinkTimes.addLast(now)
+        while (rightWinkTimes.isNotEmpty() && now - rightWinkTimes.first() > THREE_WINK_WINDOW) rightWinkTimes.removeFirst()
+        rightWinkCount = rightWinkTimes.size
+        emit(Gesture.WINK_RIGHT, now)
+        if (rightWinkTimes.size >= 3) {
+            clearRightWinks()
+            onGesture(Gesture.THREE_RIGHT_WINKS)
+        }
+    }
+
+    private fun clearRightWinks() {
+        rightWinkTimes.clear(); rightWinkCount = 0
+    }
+
     /** Émet les gestes en attente (un clignement long seul est confirmé après un court délai). */
     fun tick(now: Long) {
         if (pendingLongAt >= 0 && now - pendingLongAt > DOUBLE_LONG_GAP) {
@@ -108,14 +137,19 @@ class EyeGestures(private val onGesture: (Gesture) -> Unit) {
         }
         while (blinkTimes.isNotEmpty() && now - blinkTimes.first() > FIVE_WINDOW) blinkTimes.removeFirst()
         if (blinkTimes.isEmpty()) blinkCount = 0
+        while (rightWinkTimes.isNotEmpty() && now - rightWinkTimes.first() > THREE_WINK_WINDOW) rightWinkTimes.removeFirst()
+        if (rightWinkTimes.isEmpty()) rightWinkCount = 0
     }
 
     fun reset() {
-        state = State.OPEN; blinkTimes.clear(); pendingLongAt = -1; blinkCount = 0; lostSince = -1
+        state = State.OPEN; blinkTimes.clear(); pendingLongAt = -1; blinkCount = 0; lostSince = -1; clearRightWinks()
     }
 
     private fun onBothClosedEnded(dur: Long, now: Long) {
         if (now < cooldownUntil) return
+        // Les deux yeux fermés : ce n'est pas un clin d'œil, la série de clins d'œil droit repart à zéro
+        if (dur >= BLINK_MIN) clearRightWinks()
+        if (dur in FIRM_MIN until LONG_MIN) onGesture(Gesture.FIRM_BLINK)
         when {
             dur in BLINK_MIN..BLINK_MAX -> {
                 blinkTimes.addLast(now)
@@ -158,8 +192,49 @@ class EyeGestures(private val onGesture: (Gesture) -> Unit) {
         const val LONG_MIN = 750L
         const val LONG_MAX = 3000L
         const val WINK_MIN = 250L
+        const val WINK_MAX = 1500L
+        const val FIRM_MIN = 400L
+        const val THREE_WINK_WINDOW = 3500L
         const val FIVE_WINDOW = 5000L
         const val DOUBLE_LONG_GAP = 1800L
         const val COOLDOWN = 350L
+    }
+}
+
+/**
+ * Filtre « One Euro » (Casiez et al., 2012) : lisse fortement quand le pointeur bouge peu
+ * (supprime le tremblement de la tête) et suit vite quand il bouge franchement (pas de retard).
+ * Pure logique : testé dans EyeGesturesTest.
+ */
+class OneEuroFilter(
+    private val minCutoff: Float = 1.0f,
+    private val beta: Float = 0.6f,
+    private val dCutoff: Float = 1.0f,
+) {
+    private var x = Float.NaN
+    private var dx = 0f
+    private var lastMs = 0L
+
+    fun reset() {
+        x = Float.NaN; dx = 0f; lastMs = 0L
+    }
+
+    fun filter(value: Float, nowMs: Long): Float {
+        if (x.isNaN()) {
+            x = value; dx = 0f; lastMs = nowMs
+            return value
+        }
+        val dt = ((nowMs - lastMs).coerceIn(1L, 500L)) / 1000f
+        lastMs = nowMs
+        val rawDx = (value - x) / dt
+        dx += alpha(dCutoff, dt) * (rawDx - dx)
+        val cutoff = minCutoff + beta * kotlin.math.abs(dx)
+        x += alpha(cutoff, dt) * (value - x)
+        return x
+    }
+
+    private fun alpha(cutoff: Float, dt: Float): Float {
+        val tau = 1f / (2f * Math.PI.toFloat() * cutoff)
+        return 1f / (1f + tau / dt)
     }
 }

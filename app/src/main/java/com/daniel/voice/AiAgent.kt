@@ -18,6 +18,8 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         fun onProgress(text: String)
         fun onSay(text: String)
         fun onDone(summary: String)
+        /** Tâche réussie retenue « à valider » (appelé juste avant [onDone]) : on peut demander oui ou non. */
+        fun onLearnCandidate(goal: String) {}
     }
 
     private val executor = Executors.newSingleThreadExecutor()
@@ -110,37 +112,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         return true
     }
 
-    /** Phrase courte et claire pour l'écran : ce que Daniel fait. */
-    fun describe(a: JSONObject, label: String? = null): String {
-        val lb = label ?: a.optString("label")
-        return when (a.optString("type")) {
-            "tap" -> if (lb.isNotBlank()) "Je touche « ${lb.take(40)} »" else "Je touche l'écran"
-            "long_press" -> "Appui long sur « ${lb.take(40)} »"
-            "tap_xy" -> "Je touche l'écran"
-            "type" -> "J'écris « ${a.optString("text").take(40)} »"
-            "clear" -> "J'efface le texte"
-            "enter" -> "Je valide"
-            "scroll" -> "Je fais défiler"
-            "swipe" -> "Je glisse le doigt"
-            "back" -> "Retour"
-            "home" -> "Écran d'accueil"
-            "recents" -> "Applications récentes"
-            "notifications" -> "J'ouvre les notifications"
-            "quick_settings" -> "J'ouvre les réglages rapides"
-            "open_app" -> "J'ouvre ${a.optString("name")}"
-            "list_apps" -> "Je regarde les applications installées"
-            "open_url" -> "J'ouvre le site"
-            "web_search" -> "Je cherche « ${a.optString("query").take(40)} »"
-            "call" -> "J'appelle ${a.optString("contact")}"
-            "sms" -> "J'envoie un SMS à ${a.optString("contact")}"
-            "set_alarm" -> "Je règle le réveil"
-            "set_timer" -> "Je lance le minuteur"
-            "navigate" -> "Itinéraire vers ${a.optString("place")}"
-            "wait" -> "J'attends le chargement"
-            "read_screen" -> "Je lis l'écran"
-            else -> "Action"
-        }
-    }
+    fun describe(a: JSONObject, label: String? = null): String = describeStep(a, label)
 
     private fun loop(goal: String, cb: Callback) {
         // Mode mixte : la demande est-elle sensible dès le départ ?
@@ -161,6 +133,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         val recorded = JSONArray()   // gestes faits, pour créer un raccourci si la tâche réussit
         var replayable = true
         var lastFailed = false
+        var anyFailed = false // une étape a échoué : la tâche n'est pas assez sûre pour être apprise
         val contents = JSONArray()            // historique complet (Gemini)
         val history = mutableListOf<String>() // historique résumé (IA locale et IA payantes)
         var lastResults = "Aucune action encore."
@@ -287,7 +260,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                 } catch (e: Exception) {
                     "erreur: ${e.message}"
                 }
-                if (r.startsWith("échec") || r.startsWith("erreur") || r.contains("introuvable")) lastFailed = true
+                if (r.startsWith("échec") || r.startsWith("erreur") || r.contains("introuvable")) { lastFailed = true; anyFailed = true }
                 // mémorise le geste sous une forme rejouable (par libellé, pas par numéro)
                 if (type !in listOf("read_screen", "list_apps")) {
                     val rec = JSONObject(a.toString())
@@ -305,7 +278,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             shortcuts.recordAiStep(engine.statKey, android.os.SystemClock.uptimeMillis() - stepStart)
 
             if (obj.optBoolean("done", false)) {
-                if (replayable && !lastFailed && recorded.length() > 0) shortcuts.saveLearned(goal, recorded)
+                if (replayable && !anyFailed && !cancelled && recorded.length() > 0 && shortcuts.saveLearned(goal, recorded)) cb.onLearnCandidate(goal)
                 TaskStatus.finish()
                 cb.onDone(obj.optString("summary").ifBlank { "C'est fait." })
                 return
@@ -479,6 +452,38 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
     }
 
     companion object {
+        /** Phrase courte et claire pour l'écran : ce que Daniel fait. */
+        fun describeStep(a: JSONObject, label: String? = null): String {
+            val lb = label ?: a.optString("label")
+            return when (a.optString("type")) {
+                "tap" -> if (lb.isNotBlank()) "Je touche « ${lb.take(40)} »" else "Je touche l'écran"
+                "long_press" -> "Appui long sur « ${lb.take(40)} »"
+                "tap_xy" -> "Je touche l'écran"
+                "type" -> "J'écris « ${a.optString("text").take(40)} »"
+                "clear" -> "J'efface le texte"
+                "enter" -> "Je valide"
+                "scroll" -> "Je fais défiler"
+                "swipe" -> "Je glisse le doigt"
+                "back" -> "Retour"
+                "home" -> "Écran d'accueil"
+                "recents" -> "Applications récentes"
+                "notifications" -> "J'ouvre les notifications"
+                "quick_settings" -> "J'ouvre les réglages rapides"
+                "open_app" -> "J'ouvre ${a.optString("name")}"
+                "list_apps" -> "Je regarde les applications installées"
+                "open_url" -> "J'ouvre le site"
+                "web_search" -> "Je cherche « ${a.optString("query").take(40)} »"
+                "call" -> "J'appelle ${a.optString("contact")}"
+                "sms" -> "J'envoie un SMS à ${a.optString("contact")}"
+                "set_alarm" -> "Je règle le réveil"
+                "set_timer" -> "Je lance le minuteur"
+                "navigate" -> "Itinéraire vers ${a.optString("place")}"
+                "wait" -> "J'attends le chargement"
+                "read_screen" -> "Je lis l'écran"
+                else -> "Action"
+            }
+        }
+
         const val MAX_STEPS = 25
         const val MAX_STEPS_LOCAL = 15
         const val LOCAL_SCREEN_CHARS = 3500

@@ -15,7 +15,7 @@ object HealthAnalyzer {
 
     enum class Action {
         PLAN_APK, PLAN_LARGE, PLAN_DUPLICATES, PLAN_SCREENSHOTS, PLAN_MESSAGING, PLAN_DOWNLOADS,
-        UNUSED_APPS, APP_CACHE, BATTERY_EXEMPT, BG_LOCATION, SECURITY_UPDATE, STORAGE_SETTINGS,
+        UNUSED_APPS, APP_CACHE, BATTERY_EXEMPT, BG_LOCATION, SECURITY_UPDATE, SECURITY_PROTECT, STORAGE_SETTINGS,
         RESTART, ANIMATIONS, BATTERY_SETTINGS, GRANT_USAGE, GRANT_MEDIA, GRANT_ALL_FILES, MEMORY_TIPS
     }
 
@@ -80,14 +80,8 @@ object HealthAnalyzer {
             if (b.tempC >= 42) sBattery -= 20 else if (b.tempC >= 38) sBattery -= 8
         }
         sBattery = sBattery.coerceIn(5, 100)
-        var sSystem = when {
-            os.patchAgeMonths < 0 -> 70
-            os.patchAgeMonths <= 3 -> 100
-            os.patchAgeMonths <= 6 -> 85
-            os.patchAgeMonths <= 12 -> 62
-            os.patchAgeMonths <= 24 -> 40
-            else -> 22
-        }
+        val security = try { SecurityAdvisor.state(app, os) } catch (_: Exception) { null }
+        var sSystem = SecurityAdvisor.systemScore(os.patchAgeMonths, security?.unsupported == true, security?.doneCount ?: 0, security?.steps?.size ?: 0)
         if (os.sdk < 29) sSystem -= 15
         if (os.uptimeMs > 14L * 86_400_000) sSystem -= 8
         sSystem = sSystem.coerceIn(5, 100)
@@ -105,20 +99,25 @@ object HealthAnalyzer {
             Sub("storage", "Stockage", R.drawable.ic_storage, sStorage, "${storage.usedPct} % utilisé"),
             Sub("ram", "Mémoire", R.drawable.ic_memory, sRam, "${ram.availPct} % libre"),
             Sub("battery", "Batterie", R.drawable.ic_battery, sBattery, battery?.healthText ?: "Inconnue"),
-            Sub("system", "Sécurité", R.drawable.ic_shield, sSystem, if (os.patchAgeMonths >= 0) "Correctif : ${os.patchAgeMonths} mois" else "Correctif inconnu"),
+            Sub("system", "Sécurité", R.drawable.ic_shield, sSystem, when {
+                security?.unsupported == true && security.allDone -> "Protégé autant que possible"
+                security?.unsupported == true -> "Plus mis à jour"
+                os.patchAgeMonths >= 0 -> "Correctif : ${os.patchAgeMonths} mois"
+                else -> "Correctif inconnu"
+            }),
             Sub("apps", "Applis", R.drawable.ic_apps, sApps, if (apps.usageAccess) "${apps.unused.size} inutilisée${if (apps.unused.size > 1) "s" else ""}" else "Analyse partielle", !apps.usageAccess),
             Sub("temp", "Température", R.drawable.ic_thermo, sTemp, temp?.let { String.format(java.util.Locale.FRANCE, "%.0f °C", battery?.tempC ?: it) } ?: "Inconnue"),
         )
         val weights = mapOf("storage" to 22, "ram" to 14, "battery" to 18, "system" to 18, "apps" to 14, "temp" to 14)
         val score = (subs.sumOf { it.score * (weights[it.key] ?: 10) } / weights.values.sum()).coerceIn(0, 100)
 
-        val proposals = proposals(app, storage, os, ram, cpu, battery, apps, files)
+        val proposals = proposals(app, storage, os, ram, cpu, battery, apps, files, security)
         return Report(storage, split, os, ram, cpu, gpu, battery, screen, network, apps, files, score, subs, proposals).also { cache = it }
     }
 
     private fun proposals(
         ctx: Context, storage: DeviceInfo.Storage, os: DeviceInfo.Os, ram: DeviceInfo.Ram, cpu: DeviceInfo.Cpu,
-        battery: DeviceInfo.Battery?, apps: DeviceInfo.Apps, files: StorageAssistant.FileIndex?
+        battery: DeviceInfo.Battery?, apps: DeviceInfo.Apps, files: StorageAssistant.FileIndex?, security: SecurityAdvisor.State?
     ): List<Proposal> {
         val out = ArrayList<Proposal>()
         val sz = DeviceInfo::size
@@ -242,11 +241,29 @@ object HealthAnalyzer {
         )
 
         // ---------------- système et sécurité
-        if (os.patchAgeMonths > 6) out.add(
+        if (security?.unsupported == true) {
+            val n = security.steps.size
+            val d = security.doneCount
+            out.add(
+                if (security.allDone) Proposal(
+                    Action.SECURITY_PROTECT, R.drawable.ic_shield, 0, "Protégé autant que possible",
+                    "${os.manufacturer} ne met plus à jour ce modèle, mais toutes les protections possibles sont en place. " +
+                        "Refais les vérifications une fois par mois.", "Revoir"
+                ) else Proposal(
+                    Action.SECURITY_PROTECT, R.drawable.ic_shield, if (d * 2 < n) 2 else 1,
+                    "Ton téléphone ne reçoit plus de mises à jour",
+                    "${os.manufacturer} ne publie plus de correctif pour ce modèle (le dernier a ${os.patchAgeMonths} mois). " +
+                        "Tu ne peux pas l'installer toi-même, mais ces gestes ferment la plupart des failles : $d sur $n faits.",
+                    "Me protéger"
+                )
+            )
+        } else if (os.patchAgeMonths > 6) out.add(
             Proposal(
                 Action.SECURITY_UPDATE, R.drawable.ic_shield, if (os.patchAgeMonths > 12) 2 else 1,
                 "Correctif de sécurité vieux de ${os.patchAgeMonths} mois",
-                "Les failles corrigées depuis restent ouvertes sur ton téléphone. Cherche une mise à jour du système.",
+                "Les failles corrigées depuis restent ouvertes. Cherche une mise à jour du système" +
+                    (if (os.patchAgeMonths > 24) " : à cet âge, le fabricant ne suit souvent plus le modèle." else ".") +
+                    " S'il n'y en a pas, je te montre comment te protéger quand même.",
                 "Chercher"
             )
         )

@@ -67,10 +67,13 @@ class CommandProcessorTest {
     @Test fun forgetShortcuts() {
         val sc = Shortcuts(app)
         sc.saveLearned("ouvre la météo", org.json.JSONArray().put(org.json.JSONObject().put("type", "open_app").put("app", "Météo")))
+        // Depuis 1.8.2, une tâche apprise reste « à valider » tant que l'utilisateur ne l'a pas confirmée.
+        assertTrue(sc.learned().isEmpty())
+        assertTrue(sc.validateLearned("ouvre la météo"))
         sc.setLearnedPinned("ouvre la météo", true)
         sc.saveLearned("ouvre la radio", org.json.JSONArray().put(org.json.JSONObject().put("type", "open_app").put("app", "Radio")))
         cp.handle("oublie les raccourcis")
-        assertEquals(listOf("ouvre la météo"), sc.learned().map { it.phrase })
+        assertEquals(listOf("ouvre la météo"), sc.learned().map { it.phrase.lowercase() })
         assertTrue(said.last().contains("oublié"))
     }
 

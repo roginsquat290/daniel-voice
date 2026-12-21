@@ -70,7 +70,7 @@ class StorageAssistantTest {
         )
         val plan = StorageAssistant.build(StorageAssistant.Spec("move", "documents", groupBy = "type"), idx)
         assertEquals(listOf("b.pdf"), plan.steps.map { it.item.name })
-        assertEquals("Download/PDF/", plan.steps.single().destRelPath)
+        assertEquals("Documents/Rangé par Daniel/PDF/", plan.steps.single().destRelPath)
     }
 
     @Test
@@ -93,5 +93,38 @@ class StorageAssistantTest {
         assertEquals(listOf("Screenshot_1.png"), plan.steps.map { it.item.name })
         assertNotNull(plan.title)
         assertTrue(plan.title.contains("3 mois"))
+    }
+
+    @Test
+    fun destinationsAreGroupedUnderDanielFolder() {
+        val shot = file("Screenshot_1.png", "DCIM/Screenshots/", 1000, 1, ageDays = 1)
+        val plan = StorageAssistant.build(StorageAssistant.Spec("move", "screenshots", groupBy = "month"), StorageAssistant.FileIndex(listOf(shot), true))
+        val month = java.text.SimpleDateFormat("yyyy-MM", java.util.Locale.FRANCE).format(java.util.Date(shot.modified))
+        assertEquals("Pictures/Rangé par Daniel/Captures $month/", plan.steps.single().destRelPath)
+        assertTrue(plan.explanation.contains("Rangé par Daniel"))
+
+        assertEquals("Movies/Rangé par Daniel/Vidéos 2025/", StorageAssistant.destinationFor("Movies", "Vidéos", "year", "2025", null))
+        assertEquals("Pictures/Rangé par Daniel/Vacances 2023-07/", StorageAssistant.destinationFor("Pictures", "Photos", "month", "2023-07", "Vacances"))
+        assertEquals("Documents/Rangé par Daniel/APK/", StorageAssistant.destinationFor("Documents", "Documents", "type", "APK", null))
+
+        // déjà rangé : rien à refaire
+        val again = file("Screenshot_1.png", "Pictures/Rangé par Daniel/Captures $month/", 1000, 1, ageDays = 1)
+        assertTrue(StorageAssistant.build(StorageAssistant.Spec("move", "screenshots", groupBy = "month"), StorageAssistant.FileIndex(listOf(again), true)).steps.isEmpty())
+    }
+
+    @Test
+    fun sortedByDanielIncludesLegacyFolders() {
+        assertTrue(StorageAssistant.isSortedByDaniel("Pictures/Rangé par Daniel/Captures 2026-12/"))
+        assertTrue(StorageAssistant.isSortedByDaniel("DCIM/Screenshots/2026-12/"))
+        assertTrue(StorageAssistant.isSortedByDaniel("Download/PDF/"))
+        assertTrue(!StorageAssistant.isSortedByDaniel("DCIM/Camera/"))
+        assertTrue(!StorageAssistant.isSortedByDaniel("Download/"))
+    }
+
+    @Test
+    fun whereTextNamesFoldersAndAlbums() {
+        val t = StorageAssistant.whereText(listOf("Pictures/Rangé par Daniel/Captures 2026-12/", null))
+        assertTrue(t.contains("Stockage interne > Pictures > Rangé par Daniel > Captures 2026-12"))
+        assertTrue(t.contains("« Captures 2026-12 »"))
     }
 }

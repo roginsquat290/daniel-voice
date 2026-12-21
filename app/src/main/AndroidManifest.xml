@@ -31,12 +31,25 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Santé du téléphone : lire (jamais changer) l'état de la synchronisation automatique des comptes -->
+    <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" />
+    <!-- Gestionnaire de réseau : état de la connexion, Wi-Fi (le nom du réseau et les réseaux voisins exigent la localisation, demandée seulement sur appui) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
 
     <queries>
         <package android:name="com.miui.securitycenter" />
+        <package android:name="com.android.updater" />
+        <package android:name="com.android.vending" />
+        <package android:name="com.google.android.gms" />
         <package android:name="com.huawei.systemmanager" />
         <package android:name="com.coloros.safecenter" />
         <package android:name="com.oplus.safecenter" />
@@ -127,12 +140,29 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
 
+        <!-- Explorateur de fichiers et historique des rangements (annulation, restauration depuis la corbeille) -->
+        <activity
+            android:name=".FileManagerActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <!-- Santé du téléphone : tableau de bord, optimisations et rangement du stockage -->
         <activity
             android:name=".HealthActivity"
             android:exported="false"
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
+        <!-- Gestionnaire de réseau : connexion, tests, consommation, réseaux voisins, raccourcis vers les réglages -->
+        <activity
+            android:name=".NetworkActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTop"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
         <service

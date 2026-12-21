@@ -39,6 +39,8 @@ class MemoryActivity : DanielScreen() {
     private lateinit var bulkBar: LinearLayout
     private lateinit var bulkBtn: Button
     private lateinit var proposalBox: LinearLayout
+    private lateinit var pendingWrap: LinearLayout
+    private lateinit var pendingCard: LinearLayout
     private var query = ""
     private val selected = LinkedHashSet<String>()
     private var items = listOf<Item>()
@@ -48,6 +50,7 @@ class MemoryActivity : DanielScreen() {
         shortcuts = Shortcuts(this)
         setupScreen()
         topBar("Mémoire", "Ce que Daniel a appris, et ce qu'il garde")
+        buildPending()
         buildOptions()
         buildGuidance()
         buildList()
@@ -76,6 +79,7 @@ class MemoryActivity : DanielScreen() {
     }
 
     private fun reload() {
+        renderPending()
         items = loadItems()
         selected.retainAll(items.map { it.id }.toSet())
         render()
@@ -104,6 +108,98 @@ class MemoryActivity : DanielScreen() {
         }
     }
 
+    // ---------------------------------------------------------------- tâches à valider
+
+    /**
+     * Section « À valider » : une tâche réussie n'est rejouée qu'une fois validée ici (ou par un « oui » à Daniel).
+     * Sans réponse, elle est oubliée au bout de [Shortcuts.PENDING_DAYS] jours.
+     */
+    private fun buildPending() {
+        val parent = container
+        pendingWrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        parent.addView(pendingWrap, lpFull())
+        container = pendingWrap
+        try {
+            pendingCard = section("À valider", R.drawable.ic_check) {}
+        } finally {
+            container = parent
+        }
+        renderPending()
+    }
+
+    private fun renderPending() {
+        if (!::pendingCard.isInitialized) return
+        val pending = shortcuts.pendingLearned()
+        pendingWrap.visibility = if (pending.isEmpty()) View.GONE else View.VISIBLE
+        pendingCard.removeAllViews()
+        if (pending.isEmpty()) return
+        val parent = container
+        container = pendingCard
+        try {
+            para(
+                "Daniel a réussi ces tâches. Valide celles qu'il doit refaire tout seul, sans IA. Tant qu'elles ne sont pas validées, " +
+                    "il ne les rejoue jamais. Sans réponse, elles sont oubliées au bout de ${Shortcuts.PENDING_DAYS} jours.", 13f
+            )
+            pending.forEach { l -> pendingCard.addView(pendingView(l), lpFull(dp(10))) }
+            if (pending.size > 1) button("Tout refuser") {
+                AlertDialog.Builder(this)
+                    .setTitle("Refuser ${pending.size} tâches ?")
+                    .setMessage("Daniel ne les retiendra pas. Les tâches déjà validées ne sont pas touchées.")
+                    .setPositiveButton("Tout refuser") { _, _ ->
+                        val n = shortcuts.rejectPending()
+                        toast("$n tâche${if (n > 1) "s" else ""} refusée${if (n > 1) "s" else ""}")
+                        reload()
+                    }
+                    .setNegativeButton("Annuler", null)
+                    .show()
+            }.icon(R.drawable.ic_close, RED)
+        } finally {
+            container = parent
+        }
+    }
+
+    private fun pendingView(l: Shortcuts.Learned): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = round(FIELD, dp(14), STROKE)
+        }
+        box.addView(TextView(this).apply {
+            text = l.phrase; textSize = 15f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD)
+        })
+        val steps = (0 until l.actions.length()).mapNotNull { l.actions.optJSONObject(it) }.map { AiAgent.describeStep(it) }
+        box.addView(TextView(this).apply {
+            text = steps.take(8).mapIndexed { i, t -> "${i + 1}. $t" }.joinToString("\n") + (if (steps.size > 8) "\n…" else "")
+            textSize = 13f; setTextColor(LILAC); setPadding(0, dp(4), 0, dp(4))
+        })
+        val left = if (l.created > 0) Shortcuts.PENDING_DAYS - ((System.currentTimeMillis() - l.created) / 86_400_000L).toInt() else Shortcuts.PENDING_DAYS
+        box.addView(TextView(this).apply {
+            text = if (left <= 1) "Oubliée demain sans réponse" else "Oubliée dans $left jours sans réponse"
+            textSize = 12f; setTextColor(DIM)
+        })
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val ok = newButton("Valider", primary = true).apply {
+            icon(R.drawable.ic_check)
+            setOnClickListener {
+                shortcuts.validateLearned(l.phrase)
+                toast("Validée : Daniel la refera tout seul")
+                reload()
+            }
+        }
+        val no = newButton("Refuser").apply {
+            icon(R.drawable.ic_close, RED)
+            setOnClickListener {
+                shortcuts.rejectPending(l.phrase)
+                toast("Refusée : Daniel ne la retiendra pas")
+                reload()
+            }
+        }
+        row.addView(ok, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
+        row.addView(no, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(6) })
+        box.addView(row, lpFull(dp(6)))
+        return box
+    }
+
     // ---------------------------------------------------------------- réglages de la mémoire
 
     private fun buildOptions() = section("Réglages de la mémoire", R.drawable.ic_settings) {
@@ -111,8 +207,8 @@ class MemoryActivity : DanielScreen() {
             prefs.learnTasks = it
         }
         para(
-            "Quand l'IA réussit une tâche, Daniel retient les gestes pour la refaire en quelques secondes, sans IA. " +
-                "Coupe ceci pour qu'il n'apprenne plus rien de nouveau : ce qui est déjà en mémoire est conservé.", 13f
+            "Quand l'IA réussit une tâche claire, Daniel te demande s'il doit la retenir pour la refaire en quelques secondes, sans IA. " +
+                "Seules les tâches validées sont rejouées. Coupe ceci pour qu'il n'apprenne plus rien de nouveau : ce qui est déjà en mémoire est conservé.", 13f
         )
         title("Oublier automatiquement ce qui ne sert plus")
         val choices = listOf(0 to "Jamais", 30 to "Après 30 jours sans utilisation", 90 to "Après 90 jours sans utilisation", 180 to "Après 180 jours sans utilisation")

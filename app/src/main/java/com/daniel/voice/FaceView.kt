@@ -52,9 +52,32 @@ class FaceView(context: Context) : View(context) {
     /** Petite ligne d'état de la commande par les yeux (« Clignements : 3/5 », détection indisponible…). */
     var eyeStatus = ""
 
-    /** Texte affiché en bas (ce que Daniel entend / dit). */
-    var caption = ""
+    /** Texte de Daniel (ce qu'il entend / dit) : toute la réponse, qui défile au rythme de la voix (voir [FaceCaption]). */
+    var caption: String
+        get() = captionLine.text
+        set(v) {
+            captionLine.set(v, SystemClock.uptimeMillis(), speechRate)
+            captionOffset = 0f
+            captionLayout = null
+            contentDescription = v
+        }
     var hint = ""
+
+    /** Vitesse de la voix (réglages), pour suivre le texte pendant qu'il est dit. */
+    var speechRate = 1f
+
+    /** La voix commence / finit de dire le texte affiché. */
+    fun speechStarted() = captionLine.onSpeechStart(SystemClock.uptimeMillis())
+    fun speechEnded() = captionLine.onSpeechEnd(SystemClock.uptimeMillis())
+
+    private val captionLine = FaceCaption.Timeline()
+    private var captionLayout: android.text.StaticLayout? = null
+    private var captionLayoutW = 0
+    private var captionOffset = 0f
+    private var captionShow = 0f
+    private var captionBox: FaceCaption.Box? = null
+    private var lay: FaceCaption.Layout? = null
+    private var captionNeedsRoom = false
 
     /** Mode « analyse » : une lentille ronde s'ouvre (caméra arrière visible dessous). */
     var scanMode = false
@@ -194,7 +217,12 @@ class FaceView(context: Context) : View(context) {
 
         update(t, dt)
         val showPanel = TaskStatus.active || (TaskStatus.finishedAt > 0 && SystemClock.uptimeMillis() - TaskStatus.finishedAt < 6000)
-        panelShow = ease(panelShow, if (showPanel && !scanMode) 1f else 0f, 7f, dt)
+        // Une longue réponse prend la place de la carte de tâche (elle est déjà finie quand Daniel répond)
+        panelShow = ease(panelShow, if (showPanel && !scanMode && !captionNeedsRoom) 1f else 0f, 7f, dt)
+        val nowMs = SystemClock.uptimeMillis()
+        val capAlpha = captionLine.alpha(nowMs)
+        captionShow = ease(captionShow, if (capAlpha > 0f) 1f else 0f, 6f, dt)
+        val placed = computeLayout(w, h, capAlpha > 0f || captionShow > 0.02f)
 
         // ---------------- fond : nuit bleue, aurores, sol en perspective
         if (bgShader == null || bgH != height) {
@@ -228,30 +256,26 @@ class FaceView(context: Context) : View(context) {
 
         if (scanMode) {
             drawLensHud(c, t)
-            val s = min(w, h) * 0.11f
-            drawHead(c, t, w / 2f, lensRect.top - s * 1.25f, s, small = true)
+            drawHead(c, t, placed.headCx, placed.headCy, placed.headS, small = true)
         } else {
-            val s = min(w * 0.34f, h * 0.22f)
-            val baseY = h * (0.40f + 0.08f * panelShow)
-            drawHead(c, t, w / 2f, baseY, s, small = false)
-            if (mood == Mood.LISTENING) drawBars(c, w / 2f, baseY + s * 1.5f, s * 0.8f)
-            if (panelShow < 0.5f) drawChip(c, w / 2f, baseY - s * 1.72f)
+            val s = placed.headS
+            val baseY = placed.headCy
+            drawHead(c, t, placed.headCx, baseY, s, small = false)
+            if (mood == Mood.LISTENING) drawBars(c, placed.headCx, baseY + s * 1.5f, s * 0.8f)
+            if (panelShow < 0.5f) drawChip(c, placed.headCx, baseY - s * 1.72f)
         }
         if (panelShow > 0.02f) drawTaskPanel(c, w)
 
-        // ---------------- textes
-        text.textSize = 19f * dp
-        text.color = Color.WHITE
-        val capY = if (scanMode) lensRect.bottom + 46f * dp else h * (0.79f + 0.02f * panelShow)
-        drawWrapped(c, caption, w / 2f, capY, w * 0.86f, 2)
+        // ---------------- textes : zone de réponse, ligne d'état, consigne (jamais l'un sur l'autre)
+        placed.box?.let { if (capAlpha > 0f) drawCaption(c, it, capAlpha * min(1f, captionShow * 1.4f), nowMs, dt) }
+        captionBox = if (capAlpha > 0f) placed.box else null
         text.textSize = 13.5f * dp
         text.color = Color.argb(170, 201, 205, 251)
-        drawWrapped(c, if (scanMode) scanLabel else hint, w / 2f, capY + 34f * dp, w * 0.86f, 2)
+        drawWrapped(c, if (scanMode) scanLabel else hint, w / 2f, placed.hintTop + 13.5f * dp, w * 0.86f, 2)
         if (eyeStatus.isNotEmpty()) {
             text.textSize = 12.5f * dp
             text.color = CYAN
-            val ey = if (scanMode) lensRect.bottom + 18f * dp else capY - 30f * dp
-            drawWrapped(c, eyeStatus, w / 2f, ey, w * 0.9f, 1)
+            drawWrapped(c, eyeStatus, w / 2f, placed.statusTop + 13f * dp, w * 0.9f, 1)
         }
 
         postInvalidateOnAnimation()
@@ -474,7 +498,6 @@ class FaceView(context: Context) : View(context) {
         val seen = seesSomeone
         val label = when {
             !cameraOk -> "○  CAMÉRA INDISPONIBLE"
-            seen && userLooking -> "●  JE TE VOIS · JE T'ÉCOUTE"
             seen -> "●  JE TE VOIS"
             else -> "○  JE TE CHERCHE"
         }
@@ -673,6 +696,155 @@ class FaceView(context: Context) : View(context) {
             c.drawLine(x0, y0, x0 - sx * l, y0, stroke)
             c.drawLine(x0, y0, x0, y0 - sy2 * l, stroke)
         }
+    }
+
+    private val captionPaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
+    private val captionTextSize get() = 18f * dp
+    private val captionLineH get() = captionTextSize * 1.3f
+    private val captionPad get() = 14f * dp
+
+    private fun lineCount(s: String, size: Float, maxW: Float, maxLines: Int): Int {
+        if (s.isBlank()) return 0
+        text.textSize = size
+        var n = 1
+        var cur = ""
+        for (wd in s.split(' ')) {
+            val next = if (cur.isEmpty()) wd else "$cur $wd"
+            if (text.measureText(next) > maxW && cur.isNotEmpty()) {
+                n++; cur = wd
+            } else cur = next
+        }
+        return min(n, maxLines)
+    }
+
+    /** Placement de la tête, du texte et de la consigne ; la tête glisse doucement entre deux placements. */
+    private fun computeLayout(w: Float, h: Float, withText: Boolean): FaceCaption.Layout {
+        val hintLines = lineCount(if (scanMode) scanLabel else hint, 13.5f * dp, w * 0.86f, 2)
+        val hintH = hintLines * 13.5f * dp * 1.3f
+        val statusH = if (eyeStatus.isNotEmpty()) 20f * dp else 0f
+        val panelBottom = if (panelShow > 0.02f) 52f * dp + (66f + TaskStatus.steps.size.coerceAtMost(4) * 24f + 14f) * dp + 8f * dp else 0f
+        val topPad = 44f * dp + (max(44f * dp, panelBottom) - 44f * dp) * panelShow
+        val lens = if (scanMode) FaceCaption.Box(lensRect.left, lensRect.top, lensRect.right, lensRect.bottom) else null
+        var target = FaceCaption.layout(w, h, dp, topPad, hintH, statusH, withText, captionLineH, lens)
+        var shortFit = false
+        if (withText && lens == null && w <= h) {
+            // Texte court : s'il tient sous la tête sans la déplacer, on garde la tête à sa place
+            val still = FaceCaption.layout(w, h, dp, topPad, hintH, statusH, false, captionLineH, null)
+            val needed = captionLayoutFor((w - 24f * dp - 2 * captionPad).toInt().coerceAtLeast(1)).height + 2 * captionPad
+            val bottom = still.statusTop - 6f * dp
+            if (still.head.b + 6f * dp <= bottom - needed) {
+                target = still.copy(box = FaceCaption.Box(12f * dp, bottom - needed, w - 12f * dp, bottom)); shortFit = true
+            }
+        }
+        captionNeedsRoom = withText && lens == null && !shortFit
+        val prev = lay
+        val k = 0.18f
+        val out = if (prev == null || scanMode) target
+        else FaceCaption.Layout(
+            prev.headCx + (target.headCx - prev.headCx) * k,
+            prev.headCy + (target.headCy - prev.headCy) * k,
+            prev.headS + (target.headS - prev.headS) * k,
+            target.box, target.statusTop, target.hintTop
+        )
+        lay = out
+        return out
+    }
+
+    /** Zone de réponse : tout le texte, qui défile au rythme de la voix ; on peut aussi la faire défiler du doigt. */
+    private fun drawCaption(c: Canvas, box: FaceCaption.Box, alpha: Float, nowMs: Long, dt: Float) {
+        val innerW = (box.w - 2 * captionPad).toInt().coerceAtLeast(1)
+        val layout = captionLayoutFor(innerW)
+        val contentH = layout.height.toFloat()
+        // Zone ajustée au texte s'il est court (calée en bas, au-dessus de la consigne)
+        val boxH = min(box.h, contentH + 2 * captionPad)
+        val top = box.b - boxH
+        val viewH = boxH - 2 * captionPad
+        if (!captionLine.autoPaused(nowMs)) {
+            val idx = (captionLine.progress(nowMs) * captionLine.text.length).toInt().coerceIn(0, max(0, captionLine.text.length - 1))
+            val line = layout.getLineForOffset(idx)
+            val target = if (captionLine.progress(nowMs) >= 1f) FaceCaption.clampOffset(Float.MAX_VALUE, contentH, viewH)
+            else FaceCaption.autoOffset(layout.getLineTop(line).toFloat(), contentH, viewH)
+            captionOffset = ease(captionOffset, target, 5f, dt)
+        }
+        captionOffset = FaceCaption.clampOffset(captionOffset, contentH, viewH)
+        captionViewH = viewH; captionContentH = contentH
+
+        val a = (alpha * 255).toInt()
+        c.saveLayerAlpha(box.l, top, box.r, box.b, a)
+        rect.set(box.l, top, box.r, box.b)
+        fill.color = Color.argb(175, 16, 20, 62)
+        c.drawRoundRect(rect, 18f * dp, 18f * dp, fill)
+        stroke.color = Color.argb(90, 34, 211, 238)
+        stroke.strokeWidth = 1f * dp
+        c.drawRoundRect(rect, 18f * dp, 18f * dp, stroke)
+        c.save()
+        c.clipRect(box.l + captionPad, top + captionPad, box.r - captionPad, box.b - captionPad)
+        c.translate(box.l + captionPad, top + captionPad - captionOffset)
+        layout.draw(c)
+        c.restore()
+        // Indicateur de défilement : il reste du texte au-dessus / en dessous
+        if (contentH > viewH + 1f) {
+            val trackTop = top + captionPad
+            val trackH = viewH
+            val thumbH = max(18f * dp, trackH * viewH / contentH)
+            val thumbY = trackTop + (trackH - thumbH) * (captionOffset / (contentH - viewH))
+            rect.set(box.r - 6f * dp, thumbY, box.r - 3f * dp, thumbY + thumbH)
+            fill.color = Color.argb(150, 34, 211, 238)
+            c.drawRoundRect(rect, 1.5f * dp, 1.5f * dp, fill)
+        }
+        c.restore()
+    }
+
+    private fun captionLayoutFor(innerW: Int): android.text.StaticLayout {
+        captionLayout?.let { if (captionLayoutW == innerW) return it }
+        captionPaint.textSize = captionTextSize
+        val t = captionLine.text
+        val l = android.text.StaticLayout.Builder.obtain(t, 0, t.length, captionPaint, innerW)
+            .setAlignment(android.text.Layout.Alignment.ALIGN_NORMAL)
+            .setLineSpacing(0f, 1.15f)
+            .setIncludePad(false)
+            .build()
+        captionLayout = l; captionLayoutW = innerW
+        return l
+    }
+
+    private var captionViewH = 0f
+    private var captionContentH = 0f
+    private var dragY = 0f
+    private var dragStartY = 0f
+    private var dragging = false
+    private var dragMoved = false
+
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+        val box = captionBox
+        when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                if (box != null && e.x in box.l..box.r && e.y in box.t..box.b && captionContentH > captionViewH + 1f) {
+                    dragging = true; dragMoved = false
+                    dragY = e.y; dragStartY = e.y
+                    captionLine.onUserTouch(SystemClock.uptimeMillis())
+                    return true
+                }
+            }
+            android.view.MotionEvent.ACTION_MOVE -> if (dragging) {
+                if (kotlin.math.abs(e.y - dragStartY) > 8f * dp) dragMoved = true
+                captionOffset = FaceCaption.clampOffset(captionOffset - (e.y - dragY), captionContentH, captionViewH)
+                dragY = e.y
+                captionLine.onUserTouch(SystemClock.uptimeMillis())
+                return true
+            }
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> if (dragging) {
+                dragging = false
+                captionLine.onUserTouch(SystemClock.uptimeMillis())
+                if (!dragMoved && e.actionMasked == android.view.MotionEvent.ACTION_UP) performClick()
+                return true
+            }
+        }
+        return super.onTouchEvent(e)
     }
 
     private fun drawWrapped(c: Canvas, s: String, cx: Float, y: Float, maxW: Float, maxLines: Int) {

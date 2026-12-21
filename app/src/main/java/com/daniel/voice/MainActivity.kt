@@ -127,6 +127,8 @@ class MainActivity : DanielScreen() {
             Tile(R.drawable.ic_pdf, "Scanner en PDF", "Tableau, page, document") { ViewerActivity.open(this, "pdf") },
             Tile(R.drawable.ic_qr, "QR codes", "Lire et ouvrir") { ViewerActivity.open(this, "qr") },
             Tile(R.drawable.ic_smartphone, "Santé du téléphone", "Analyse et optimisation") { openHealth() },
+            Tile(R.drawable.ic_network, "Réseau", "Connexion, tests, données") { NetworkActivity.open(this) },
+            Tile(R.drawable.ic_folder, "Mes fichiers", "Explorer et historique") { FileManagerActivity.open(this) },
             Tile(R.drawable.ic_memory, "Mémoire", "Tâches apprises") { startActivity(Intent(this, MemoryActivity::class.java)) },
             Tile(R.drawable.ic_guide, "Tout ce que Daniel sait faire", "Le guide et ses exemples") {
                 startActivity(Intent(this, GuideActivity::class.java))

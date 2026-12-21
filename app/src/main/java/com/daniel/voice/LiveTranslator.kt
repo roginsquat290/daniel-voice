@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Matrix
-import android.graphics.Point
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.SystemClock
@@ -34,8 +33,7 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
-import kotlin.math.atan2
-import kotlin.math.hypot
+import kotlin.math.abs
 
 /**
  * Traduction en direct de ce que filme la caméra, entièrement sur le téléphone :
@@ -79,8 +77,6 @@ class LiveTranslator(context: Context) {
 
     private enum class Script { LATIN, CHINESE, JAPANESE, KOREAN, DEVANAGARI }
     private enum class ModelState { READY, DOWNLOADING, FAILED }
-
-    private class Unit(val text: String, val corners: Array<Point>?, val box: android.graphics.Rect)
 
     companion object {
         private const val MIN_INTERVAL_MS = 250L // ~4 analyses par seconde
@@ -141,7 +137,7 @@ class LiveTranslator(context: Context) {
                 val dl = downloadStatus()
                 return Frame(uw, uh, emptyList(), dl ?: NO_TEXT, null, "", rot, dl != null)
             }
-            return buildFrame(text, uw, uh, small, rot)
+            return buildFrame(text, media.width, media.height, uw, uh, small, rot)
         } catch (_: Throwable) {
             return null
         } finally {
@@ -351,10 +347,10 @@ class LiveTranslator(context: Context) {
     }
 
     /** Recolle les lignes d'un paragraphe (les phrases coupées en fin de ligne se traduisent mieux entières). */
-    private fun joinLines(lines: List<Text.Line>): String {
+    private fun joinLines(lines: List<String>): String {
         val sb = StringBuilder()
         for (l in lines) {
-            val t = l.text.trim()
+            val t = l.trim()
             if (t.isEmpty()) continue
             if (sb.isNotEmpty()) {
                 val last = sb.last()
@@ -418,49 +414,116 @@ class LiveTranslator(context: Context) {
         while (recent.size > 80) recent.removeLast()
     }
 
-    private fun buildFrame(text: Text, uw: Int, uh: Int, small: Bitmap?, rot: Int): Frame {
-        val units = ArrayList<Unit>()
-        for (b in text.textBlocks) {
-            val box = b.boundingBox ?: continue
-            val huge = b.lines.size > 6 && box.height() > uh * 0.3f
-            if (huge) {
-                for (l in b.lines) l.boundingBox?.let { units.add(Unit(l.text, l.cornerPoints, it)) }
-            } else {
-                units.add(Unit(joinLines(b.lines), b.cornerPoints, box))
+    /** Une ligne lue, avec son cadre dans l'image redressée et sa langue. */
+    private class LineU(val norm: String, val geo: OverlayGeometry.Geo, val block: Int) {
+        var lang = "und"
+    }
+
+    /** Lignes voisines de même langue, traduites ensemble (jamais deux langues dans une même carte). */
+    private class Group(val lang: String, val lines: MutableList<LineU>)
+
+    private fun lineGeo(l: Text.Line, rawW: Int, rawH: Int, rot: Int, forceRaw: Boolean): OverlayGeometry.Geo? {
+        var box = l.boundingBox?.let { OverlayGeometry.Box(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat()) }
+        val pts = l.cornerPoints?.takeIf { it.size == 4 }?.let { c ->
+            FloatArray(8).also { a -> for (i in 0 until 4) { a[2 * i] = c[i].x.toFloat(); a[2 * i + 1] = c[i].y.toFloat() } }
+        }
+        if (forceRaw) {
+            // Tout le résultat est dans le tampon brut de la caméra : on redresse coins et cadre
+            fun turn(p: FloatArray) = FloatArray(p.size).also { o ->
+                var i = 0
+                while (i + 1 < p.size) {
+                    val (x, y) = OverlayGeometry.rawToUpright(p[i], p[i + 1], rawW, rawH, rot); o[i] = x; o[i + 1] = y; i += 2
+                }
+            }
+            box = box?.let { b -> OverlayGeometry.bounds(turn(floatArrayOf(b.left, b.top, b.right, b.bottom))) }
+            return OverlayGeometry.geometry(pts?.let { turn(it) }, box)
+        }
+        val up = pts?.let { OverlayGeometry.uprightCorners(it, box, rawW, rawH, rot) }
+        return OverlayGeometry.geometry(up, box)
+    }
+
+    private fun collectLines(text: Text, rawW: Int, rawH: Int, rot: Int, forceRaw: Boolean): List<LineU> {
+        val out = ArrayList<LineU>()
+        text.textBlocks.forEachIndexed { bi, b ->
+            for (l in b.lines) {
+                val norm = normalise(l.text)
+                if (norm.count { Character.isLetter(it) } < 2) continue
+                val g = lineGeo(l, rawW, rawH, rot, forceRaw) ?: continue
+                out.add(LineU(norm, g, bi))
             }
         }
-        units.removeAll { u -> u.text.count { Character.isLetter(it) } < 2 }
-        if (units.isEmpty()) {
+        return out
+    }
+
+    private fun lineLang(norm: String): String {
+        langCache.get(norm)?.let { return it }
+        val letters = norm.count { Character.isLetter(it) }
+        val l = if (letters >= 10) identify(norm) else "und"
+        if (l != "und") langCache.put(norm, l)
+        return l
+    }
+
+    private fun buildFrame(text: Text, rawW: Int, rawH: Int, uw: Int, uh: Int, small: Bitmap?, rot: Int): Frame {
+        var lines = collectLines(text, rawW, rawH, rot, false)
+        // Garde-fou : presque toutes les lignes « verticales » alors que l'image a été tournée de 90/270 degrés,
+        // c'est que les coordonnées rendues sont encore celles du tampon brut
+        if (OverlayGeometry.frameLooksRaw(lines.map { it.geo.angle }, rot)) {
+            lines = collectLines(text, rawW, rawH, rot, true)
+        }
+        if (lines.isEmpty()) {
             undHint = false
             small?.recycle()
             val dl = downloadStatus()
             return Frame(uw, uh, emptyList(), dl ?: NO_TEXT, null, "", rot, dl != null)
         }
 
-        // Langue de toute l'image (plus stable), puis par bloc quand le bloc est assez long
+        // 1) Langue de chaque ligne assez longue (étiquettes multilingues : une langue par paragraphe)
+        for (l in lines) l.lang = lineLang(l.norm)
+        // 2) Lignes trop courtes : même langue que la ligne voisine du même bloc
+        val byBlock = lines.groupBy { it.block }
+        for ((_, bl) in byBlock) {
+            var prev = "und"
+            for (l in bl) if (l.lang == "und") l.lang = prev else prev = l.lang
+            var next = "und"
+            for (l in bl.asReversed()) if (l.lang == "und") l.lang = next else next = l.lang
+        }
+        // 3) Une seule langue dans l'image : les lignes restantes la prennent ; plusieurs : on ne devine pas
         val now = SystemClock.elapsedRealtime()
-        var frameLang = identify(units.joinToString("\n") { it.text })
-        undHint = frameLang == "und"
+        val known = lines.filter { it.lang != "und" }.groupingBy { it.lang }.eachCount()
+        var frameLang = known.maxByOrNull { it.value }?.key ?: "und"
+        if (known.isEmpty()) {
+            frameLang = identify(lines.joinToString("\n") { it.norm })
+            if (frameLang == "und" && stickyLang != null && now - stickyAt < 5000) frameLang = stickyLang!!
+        }
+        val single = known.size <= 1
+        if (single && frameLang != "und") for (l in lines) if (l.lang == "und") l.lang = frameLang
+        undHint = known.isEmpty() && frameLang == "und"
         if (frameLang != "und") {
             stickyLang = frameLang; stickyAt = now
-        } else if (stickyLang != null && now - stickyAt < 5000) {
-            frameLang = stickyLang!!
         }
+
+        // 4) Paragraphes : lignes consécutives d'un même bloc et d'une même langue
+        val groups = ArrayList<Group>()
+        for ((_, bl) in byBlock) {
+            var cur: Group? = null
+            for (l in bl) {
+                if (cur != null && cur.lang == l.lang) cur.lines.add(l)
+                else cur = Group(l.lang, mutableListOf(l)).also { groups.add(it) }
+            }
+        }
+        // 5) Moins de cartes, plus grandes : paragraphes voisins de même langue réunis
+        val merged = mergeNeighbours(groups)
 
         val items = ArrayList<Item>()
         val start = SystemClock.elapsedRealtime()
         var status: String? = null
-        for (u in units) {
-            val norm = normalise(u.text)
-            var lang = langCache.get(norm) ?: run {
-                val l = if (u.text.length >= 25) identify(u.text) else "und"
-                if (l != "und") langCache.put(norm, l)
-                l
-            }
-            if (lang == "und") lang = frameLang
+        for (g in merged) {
+            val lang = g.lang
             if (lang == "und" || lang == "fr") continue
             val tl = TranslateLanguage.fromLanguageTag(lang) ?: continue
             if (tl == TranslateLanguage.FRENCH) continue
+            val geo = OverlayGeometry.union(g.lines.map { it.geo }) ?: continue
+            val norm = normalise(joinLines(g.lines.map { it.norm }))
             val st = modelState(tl)
             if (st == ModelState.DOWNLOADING) {
                 status = status ?: downloadStatus()
@@ -499,17 +562,19 @@ class LiveTranslator(context: Context) {
                 }
             }
             remember(tl, key.substringAfter('|'), fr!!)
-            items.add(makeItem(key, norm, fr, u, small))
+            items.add(makeItem(key, norm, fr, geo, small))
         }
 
         val dl = downloadStatus()
         if (status == null && dl != null) status = dl
         val important = status != null
         if (status == null) {
+            val foreign = known.keys.filter { it != "fr" && TranslateLanguage.fromLanguageTag(it) != null }
             status = when {
+                foreign.size > 1 -> "Plusieurs langues détectées (${foreign.size}) → français. Le texte déjà en français est laissé tel quel."
                 items.isNotEmpty() || (frameLang != "und" && frameLang != "fr" &&
                     TranslateLanguage.fromLanguageTag(frameLang) != null) ->
-                    "Langue détectée : ${languageName(frameLang)} → français"
+                    "Langue détectée : ${languageName(foreign.firstOrNull() ?: frameLang)} → français"
                 frameLang == "fr" -> "Ce texte est déjà en français"
                 frameLang == "und" -> "Langue pas encore reconnue, approche-toi du texte"
                 else -> "Je ne sais pas encore traduire le ${languageName(frameLang)}"
@@ -520,31 +585,33 @@ class LiveTranslator(context: Context) {
         return Frame(uw, uh, items, status, frameLang.takeIf { it != "und" }, reading, rot, important)
     }
 
+    /** Réunit deux paragraphes de même langue l'un sous l'autre (écart vertical faible, colonnes qui se recouvrent). */
+    private fun mergeNeighbours(groups: List<Group>): List<Group> {
+        val out = ArrayList<Group>()
+        for (g in groups.sortedBy { it.lines.first().geo.cy }) {
+            val gb = OverlayGeometry.union(g.lines.map { it.geo }) ?: continue
+            val target = out.lastOrNull { o ->
+                if (o.lang != g.lang) return@lastOrNull false
+                val ob = OverlayGeometry.union(o.lines.map { it.geo }) ?: return@lastOrNull false
+                val lineH = o.lines.map { it.geo.h }.average().toFloat()
+                val gap = (gb.cy - gb.h / 2) - (ob.cy + ob.h / 2)
+                val hov = minOf(gb.cx + gb.w / 2, ob.cx + ob.w / 2) - maxOf(gb.cx - gb.w / 2, ob.cx - ob.w / 2)
+                gap < lineH * 1.2f && gap > -lineH && hov > minOf(gb.w, ob.w) * 0.5f &&
+                    abs(gb.angle - ob.angle) < 8f
+            }
+            // Pas de fusion par-dessus un paragraphe d'une autre langue placé entre les deux
+            if (target != null && out.last() === target) target.lines.addAll(g.lines) else out.add(Group(g.lang, g.lines.toMutableList()))
+        }
+        return out
+    }
+
     // ------------------------------------------------------------------ géométrie + couleurs
 
-    private fun makeItem(key: String, source: String, fr: String, u: Unit, small: Bitmap?): Item {
-        val c = u.corners
-        val cx: Float
-        val cy: Float
-        val w: Float
-        val h: Float
-        var angle: Float
-        if (c != null && c.size == 4) {
-            cx = (c[0].x + c[1].x + c[2].x + c[3].x) / 4f
-            cy = (c[0].y + c[1].y + c[2].y + c[3].y) / 4f
-            w = hypot((c[1].x - c[0].x).toFloat(), (c[1].y - c[0].y).toFloat())
-            h = hypot((c[2].x - c[1].x).toFloat(), (c[2].y - c[1].y).toFloat())
-            angle = Math.toDegrees(atan2((c[1].y - c[0].y).toDouble(), (c[1].x - c[0].x).toDouble())).toFloat()
-            if (kotlin.math.abs(angle) < 3f) angle = 0f
-        } else {
-            cx = u.box.exactCenterX(); cy = u.box.exactCenterY()
-            w = u.box.width().toFloat(); h = u.box.height().toFloat()
-            angle = 0f
-        }
-        val bg = small?.let { sampleBackground(it, cx, cy, w, h, angle) } ?: Color.rgb(245, 245, 245)
+    private fun makeItem(key: String, source: String, fr: String, g: OverlayGeometry.Geo, small: Bitmap?): Item {
+        val bg = small?.let { sampleBackground(it, g.cx, g.cy, g.w, g.h, g.angle) } ?: Color.rgb(245, 245, 245)
         val lum = 0.299 * Color.red(bg) + 0.587 * Color.green(bg) + 0.114 * Color.blue(bg)
         val fg = if (lum > 140) Color.rgb(20, 20, 24) else Color.WHITE
-        return Item(key, source, fr, cx, cy, w, h, angle, bg, fg)
+        return Item(key, source, fr, g.cx, g.cy, g.w, g.h, g.angle, bg, fg)
     }
 
     /** Couleur médiane des pixels juste autour du texte : c'est en général le fond (papier, tableau, panneau). */
@@ -580,6 +647,39 @@ class LiveTranslator(context: Context) {
         return Color.rgb(rs[m], gs[m], bs[m])
     }
 
+    // ------------------------------------------------------------------ outil Copier (texte d'origine)
+
+    /**
+     * Lit le texte d'origine d'une image figée (outil Copier), avec la position de chaque bloc
+     * en pixels de [bitmap]. Bloquant : à appeler sur le thread d'analyse (caméra en pause).
+     * Essaie l'écriture habituelle, puis les autres si on trouve peu de lettres.
+     */
+    fun readOriginal(bitmap: Bitmap): List<CopyText.Block> {
+        val input = InputImage.fromBitmap(bitmap, 0)
+        if (!available(preferred)) preferred = Script.LATIN
+        var best = run(preferred, input)
+        var bestScore = letters(best)
+        if (bestScore < 6) {
+            for (s in Script.values()) {
+                if (s == preferred || !available(s)) continue
+                val alt = run(s, input)
+                val sc = letters(alt)
+                if (sc > bestScore + 3) {
+                    best = alt; bestScore = sc
+                }
+            }
+        }
+        val t = best ?: return emptyList()
+        val out = ArrayList<CopyText.Block>()
+        for (b in t.textBlocks) {
+            val r = b.boundingBox ?: continue
+            val txt = b.lines.joinToString("\n") { it.text.trim() }.trim()
+            if (txt.isEmpty()) continue
+            out.add(CopyText.Block(txt, r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat()))
+        }
+        return CopyText.readingOrder(out)
+    }
+
     /** À appeler sur le thread d'analyse, quand la caméra est arrêtée. */
     fun close() {
         recognizers.values.forEach { runCatching { it.close() } }
@@ -587,5 +687,48 @@ class LiveTranslator(context: Context) {
         runCatching { langId.close() }
         translators.values.forEach { runCatching { it.close() } }
         translators.clear()
+    }
+}
+
+/** Logique pure de l'outil Copier : ordre de lecture des blocs et texte à copier. */
+object CopyText {
+    /** Un bloc de texte d'origine et son cadre (pixels de l'image figée). */
+    data class Block(val text: String, val left: Float, val top: Float, val right: Float, val bottom: Float) {
+        val height get() = bottom - top
+        fun contains(x: Float, y: Float, slop: Float = 0f) =
+            x >= left - slop && x <= right + slop && y >= top - slop && y <= bottom + slop
+    }
+
+    /** De haut en bas, puis de gauche à droite pour des blocs sur la même ligne (chevauchement vertical). */
+    fun readingOrder(blocks: List<Block>): List<Block> {
+        val byTop = blocks.sortedBy { it.top }
+        val rows = ArrayList<MutableList<Block>>()
+        for (b in byTop) {
+            val row = rows.lastOrNull()
+            val ref = row?.minByOrNull { it.top }
+            if (ref != null && b.top < ref.top + minOf(ref.height, b.height) * 0.5f) row.add(b)
+            else rows.add(mutableListOf(b))
+        }
+        return rows.flatMap { r -> r.sortedBy { it.left } }
+    }
+
+    /** Texte complet (tous les blocs) ou seulement les blocs choisis, dans l'ordre de lecture. */
+    fun join(blocks: List<Block>, selected: Set<Int>? = null): String =
+        blocks.withIndex()
+            .filter { selected == null || it.index in selected }
+            .joinToString("\n\n") { it.value.text }
+
+    /** Index du bloc touché (le plus petit qui contient le point, avec une marge pour le doigt), ou -1. */
+    fun hit(blocks: List<Block>, x: Float, y: Float, slop: Float): Int {
+        var best = -1
+        var bestArea = Float.MAX_VALUE
+        for ((i, b) in blocks.withIndex()) {
+            if (!b.contains(x, y, slop)) continue
+            val a = (b.right - b.left) * (b.bottom - b.top)
+            if (a < bestArea) {
+                bestArea = a; best = i
+            }
+        }
+        return best
     }
 }

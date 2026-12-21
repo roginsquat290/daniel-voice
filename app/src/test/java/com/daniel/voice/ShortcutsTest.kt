@@ -31,11 +31,87 @@ class ShortcutsTest {
         assertEquals(Shortcuts.key("ouvre la météo"), Shortcuts.key("Daniel, ouvre la meteo s'il te plaît !"))
     }
 
+    /** Apprend une tâche puis la valide (comme un « oui » de l'utilisateur). */
+    private fun learnValidated(phrase: String, a: JSONArray) {
+        sc.saveLearned(phrase, a)
+        sc.validateLearned(phrase)
+    }
+
     @Test
     fun learnAndFind() {
-        sc.saveLearned("Ouvre la météo", actions("Météo"))
+        learnValidated("Ouvre la météo", actions("Météo"))
         assertNotNull(sc.findLearned("ouvre la meteo stp"))
         assertEquals("Météo", sc.summary(sc.learned().single()))
+    }
+
+    @Test
+    fun learnedTaskIsPendingAndNeverReplayedUntilValidated() {
+        assertTrue(sc.saveLearned("Ouvre la météo", actions("Météo")))
+        assertNull(sc.findLearned("ouvre la météo"))
+        assertTrue(sc.learned().isEmpty())
+        assertEquals(1, sc.pendingLearned().size)
+        assertTrue(sc.validateLearned("ouvre la meteo"))
+        assertNotNull(sc.findLearned("ouvre la météo"))
+        assertTrue(sc.pendingLearned().isEmpty())
+    }
+
+    @Test
+    fun rejectPendingOnlyTouchesPending() {
+        learnValidated("ouvre la météo", actions("Météo"))
+        sc.saveLearned("ouvre les messages", actions("Messages"))
+        sc.saveLearned("ouvre la calculatrice", actions("Calculatrice"))
+        assertEquals(1, sc.rejectPending("ouvre les messages"))
+        assertEquals(listOf("ouvre la calculatrice"), sc.pendingLearned().map { Shortcuts.key(it.phrase) })
+        assertEquals(1, sc.rejectPending())
+        assertTrue(sc.pendingLearned().isEmpty())
+        assertEquals(1, sc.learned().size)
+    }
+
+    @Test
+    fun pendingExpiresAfterSevenDays() {
+        sc.saveLearned("ouvre la météo", actions("Météo"))
+        assertEquals(0, sc.expirePending(System.currentTimeMillis() + 6 * 86_400_000L))
+        assertEquals(1, sc.expirePending(System.currentTimeMillis() + 8 * 86_400_000L))
+        assertTrue(sc.pendingLearned().isEmpty())
+    }
+
+    @Test
+    fun unclearGoalsAreNotLearned() {
+        for (g in listOf(
+            "météo", "quelle heure est-il ?", "qu'est-ce que tu vois", "bonjour Daniel ça va", "euh bon",
+            "fais ça", "envoie-le", "refais la même chose", "ouvre le", "comment ouvrir WhatsApp", "fais pareil"
+        )) {
+            assertFalse(g, Shortcuts.isClearGoal(g))
+            assertFalse(g, sc.saveLearned(g, actions("X")))
+        }
+        assertTrue(sc.pendingLearned().isEmpty())
+        assertTrue(Shortcuts.isClearGoal("Euh, envoie un message à Paul disant j'arrive"))
+        assertEquals("Envoie un message à Paul", Shortcuts.cleanPhrase("euh, envoie un message à Paul."))
+    }
+
+    @Test
+    fun nonReplayableActionsAreNotLearned() {
+        val byId = JSONArray().put(JSONObject().put("type", "tap").put("id", 4))
+        val byXy = JSONArray().put(JSONObject().put("type", "tap_xy").put("x", 10).put("y", 10))
+        val noLabel = JSONArray().put(JSONObject().put("type", "tap"))
+        for (a in listOf(byId, byXy, noLabel)) assertFalse(sc.saveLearned("ouvre les réglages wifi", a))
+        assertTrue(sc.saveLearned("ouvre les réglages wifi", JSONArray().put(JSONObject().put("type", "tap").put("label", "Wi-Fi"))))
+    }
+
+    @Test
+    fun migrationMakesOldTasksPendingExceptPinned() {
+        val fresh = FakeContext()
+        val arr = JSONArray()
+            .put(JSONObject().put("phrase", "ouvre la météo").put("actions", actions("A")).put("last", 5L))
+            .put(JSONObject().put("phrase", "appelle maman").put("actions", actions("B")).put("pinned", true))
+        fresh.getSharedPreferences("shortcuts", 0).edit().putString("learned", arr.toString()).apply()
+        val s = Shortcuts(fresh)
+        assertEquals(listOf("appelle maman"), s.learned().map { it.phrase })
+        assertEquals(listOf("ouvre la météo"), s.pendingLearned().map { it.phrase })
+        assertNull(s.findLearned("ouvre la météo"))
+        // La migration n'a lieu qu'une fois : une tâche validée ensuite le reste
+        s.validateLearned("ouvre la météo")
+        assertNotNull(Shortcuts(fresh).findLearned("ouvre la météo"))
     }
 
     @Test
@@ -47,32 +123,33 @@ class ShortcutsTest {
 
     @Test
     fun relearningKeepsPin() {
-        sc.saveLearned("ouvre la météo", actions("Météo"))
+        learnValidated("ouvre la météo", actions("Météo"))
         sc.setLearnedPinned("ouvre la météo", true)
         sc.saveLearned("ouvre la meteo", actions("Météo", "Paris"))
         val l = sc.learned().single()
         assertTrue(l.pinned)
+        assertFalse(l.pending)
         assertEquals(2, l.actions.length())
     }
 
     @Test
     fun capAt60KeepsPinned() {
-        sc.saveLearned("tache epinglee", actions("A"))
+        learnValidated("tache epinglee", actions("A"))
         sc.setLearnedPinned("tache epinglee", true)
-        for (i in 1..70) sc.saveLearned("tache numero $i", actions("X$i"))
+        for (i in 1..70) learnValidated("tache numero $i", actions("X$i"))
         val l = sc.learned()
         assertEquals(60, l.size)
-        assertTrue(l.any { it.phrase == "tache epinglee" })
-        assertTrue(l.any { it.phrase == "tache numero 70" })
+        assertTrue(l.any { Shortcuts.key(it.phrase) == "tache epinglee" })
+        assertTrue(l.any { Shortcuts.key(it.phrase) == "tache numero 70" })
     }
 
     @Test
     fun forgetAllKeepsPinned() {
-        sc.saveLearned("a garder", actions("A"))
-        sc.saveLearned("a oublier", actions("B"))
-        sc.setLearnedPinned("a garder", true)
+        learnValidated("ouvre a garder", actions("A"))
+        learnValidated("ouvre a oublier", actions("B"))
+        sc.setLearnedPinned("ouvre a garder", true)
         sc.forgetLearned()
-        assertEquals(listOf("a garder"), sc.learned().map { it.phrase })
+        assertEquals(listOf("ouvre a garder"), sc.learned().map { Shortcuts.key(it.phrase) })
         sc.forgetLearned(keepPinned = false)
         assertTrue(sc.learned().isEmpty())
     }
@@ -126,7 +203,7 @@ class ShortcutsTest {
 
     @Test
     fun recordUseAveragesDuration() {
-        sc.saveLearned("ouvre la météo", actions("Météo"))
+        learnValidated("ouvre la météo", actions("Météo"))
         sc.recordUse("ouvre la météo", 3000)
         sc.recordUse("ouvre la météo", 6000)
         val l = sc.learned().single()
@@ -139,7 +216,7 @@ class ShortcutsTest {
         ctx.getSharedPreferences("shortcuts", 0).edit().putString("learned", "{pas du json").putString("aliases", "[").apply()
         assertTrue(sc.learned().isEmpty())
         assertTrue(sc.aliases().isEmpty())
-        sc.saveLearned("ouvre la météo", actions("Météo"))
+        learnValidated("ouvre la météo", actions("Météo"))
         assertEquals(1, sc.learned().size)
     }
 }

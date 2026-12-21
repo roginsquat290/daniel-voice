@@ -44,6 +44,9 @@ class ScreensSmokeTest {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val sc = Shortcuts(ctx)
         sc.saveLearned("ouvre la météo", org.json.JSONArray().put(org.json.JSONObject().put("type", "open_app").put("app", "Météo")))
+        // Une tâche « à valider » et une tâche validée : les deux sections de l'écran mémoire.
+        sc.saveLearned("ouvre la radio", org.json.JSONArray().put(org.json.JSONObject().put("type", "open_app").put("app", "Radio")))
+        sc.validateLearned("ouvre la radio")
         sc.setAlias("bonne nuit", "mode silencieux")
         cycle(MemoryActivity::class.java)
     }

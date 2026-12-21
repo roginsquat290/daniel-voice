@@ -264,15 +264,38 @@ op : move = ranger/organiser, delete = supprimer/nettoyer, list = trouver/montre
         else -> "Autres"
     }
 
-    /** Dossier racine autorisé par Android pour ce type de fichier. */
-    private fun rootFor(f: FileItem): String {
-        val top = f.relPath.substringBefore('/')
-        return when {
-            f.isImage -> if (top == "DCIM" || top == "Pictures") top else "Pictures"
-            f.isVideo -> if (top == "DCIM" || top == "Movies" || top == "Pictures") top else "Movies"
-            f.isAudio -> if (top in setOf("Music", "Recordings", "Podcasts", "Ringtones", "Alarms", "Notifications", "Audiobooks")) top else "Music"
-            else -> if (top == "Download" || top == "Documents") top else "Documents"
-        }
+    /** Dossier racine autorisé par Android pour ce type de fichier (MediaStore refuse les autres). */
+    fun rootFor(f: FileItem): String = when {
+        f.isImage -> "Pictures"
+        f.isVideo -> "Movies"
+        f.isAudio -> "Music"
+        else -> "Documents"
+    }
+
+    /** Nom lisible de la famille du fichier, utilisé comme nom d'album dans la Galerie. */
+    fun kindLabel(f: FileItem): String = when {
+        f.isScreenshot -> "Captures"
+        f.isImage -> "Photos"
+        f.isVideo -> "Vidéos"
+        f.isAudio -> "Audio"
+        else -> "Documents"
+    }
+
+    /**
+     * Destination d'un rangement, toujours au même endroit et lisible dans la Galerie et le Gestionnaire de fichiers :
+     * « Pictures/Rangé par Daniel/Captures 2026-12/ », « Movies/Rangé par Daniel/Vidéos 2026/ »,
+     * « Documents/Rangé par Daniel/PDF/ », « Pictures/Rangé par Daniel/Vacances 2023-07/ ».
+     * Un seul niveau sous « Rangé par Daniel » : la Galerie affiche le dernier dossier comme nom d'album.
+     */
+    fun destinationFor(root: String, kind: String, groupBy: String, group: String?, destination: String?): String {
+        val leaf = when {
+            destination != null && group != null -> "${destination.trim()} $group"
+            destination != null -> destination.trim()
+            groupBy == "type" && group != null -> group
+            group != null -> "$kind $group"
+            else -> kind
+        }.replace('/', '-')
+        return "$root/$DANIEL_FOLDER/$leaf/"
     }
 
     private fun destFor(f: FileItem, spec: Spec): String? {
@@ -282,17 +305,24 @@ op : move = ranger/organiser, delete = supprimer/nettoyer, list = trouver/montre
             "type" -> typeFolder(f)
             else -> null
         }
-        val cur = f.relPath.trimEnd('/')
-        val base = if (spec.destination != null) rootFor(f) + "/" + spec.destination.trim()
-        else {
-            // déjà rangé dans un sous-dossier de ce type : on repart du dossier parent
-            val last = cur.substringAfterLast('/')
-            if (group != null && (Regex("^\\d{4}(-\\d{2})?$").matches(last) || last == typeFolder(f))) cur.substringBeforeLast('/', cur) else cur
-        }
-        if (base.isBlank()) return null
-        val top = base.substringBefore('/')
-        val dest = (if (top == rootFor(f) || f.relPath.isEmpty()) base else rootFor(f) + "/" + base) + (group?.let { "/$it" } ?: "") + "/"
-        return if (dest.trimEnd('/').equals(cur, ignoreCase = true)) null else dest
+        val dest = destinationFor(rootFor(f), kindLabel(f), spec.groupBy, group, spec.destination)
+        return if (dest.trimEnd('/').equals(f.relPath.trimEnd('/'), ignoreCase = true)) null else dest
+    }
+
+    /** Dossier commun où Daniel range tout. */
+    const val DANIEL_FOLDER = "Rangé par Daniel"
+
+    private val legacyTypeFolders = setOf("PDF", "APK", "Textes", "Tableurs", "Présentations", "Archives", "Images", "Vidéos", "Audio", "Autres")
+
+    /**
+     * Fichier rangé par Daniel : dans un dossier « Rangé par Daniel », ou par une version précédente
+     * (« DCIM/Screenshots/2026-12/ », « Download/PDF/ »).
+     */
+    fun isSortedByDaniel(relPath: String): Boolean {
+        val parts = relPath.trimEnd('/').split('/')
+        if (parts.any { it.equals(DANIEL_FOLDER, ignoreCase = true) }) return true
+        if (parts.size >= 2 && Regex("^\\d{4}(-\\d{2})?$").matches(parts.last())) return true
+        return parts.size == 2 && parts[0] == "Download" && parts[1] in legacyTypeFolders
     }
 
     fun build(request: Spec, index: FileIndex): Plan {
@@ -308,8 +338,9 @@ op : move = ranger/organiser, delete = supprimer/nettoyer, list = trouver/montre
             return Plan(
                 spec, "Ranger mon stockage",
                 if (steps.isEmpty()) "Ton stockage est déjà bien rangé : captures classées et téléchargements triés."
-                else "${shots.size} capture${s(shots.size)} rangée${s(shots.size)} par mois et ${dls.size} téléchargement${s(dls.size)} trié${s(dls.size)} par type " +
-                    "(PDF, APK, Archives…). Les photos de l'appareil photo ne bougent pas. Rien n'est supprimé.",
+                else "${shots.size} capture${s(shots.size)} rangée${s(shots.size)} par mois (${shots.firstOrNull()?.destRelPath?.trimEnd('/') ?: "Pictures/$DANIEL_FOLDER"}…) et " +
+                    "${dls.size} téléchargement${s(dls.size)} trié${s(dls.size)} par type (Documents/$DANIEL_FOLDER/PDF, APK, Archives…). " +
+                    "Les photos de l'appareil photo ne bougent pas. Rien n'est supprimé.",
                 steps
             )
         }
@@ -360,7 +391,8 @@ op : move = ranger/organiser, delete = supprimer/nettoyer, list = trouver/montre
                     spec, "Ranger les $what$filters",
                     if (steps.isEmpty()) "Rien à ranger : ces fichiers sont déjà à leur place, ou je n'en trouve aucun."
                     else "${steps.size} fichier${s(steps.size)} (${DeviceInfo.size(steps.sumOf { it.item.size })}) rangé${s(steps.size)} $how, " +
-                        "dans ${folders.size} dossier${s(folders.size)}. Rien n'est supprimé.",
+                        "dans ${folders.size} dossier${s(folders.size)} réunis sous « $DANIEL_FOLDER » : " +
+                        folders(folders).take(3).joinToString(", ") { it } + (if (folders.size > 3) "…" else "") + ". Rien n'est supprimé.",
                     steps, note
                 )
             }
@@ -402,54 +434,85 @@ op : move = ranger/organiser, delete = supprimer/nettoyer, list = trouver/montre
     /** Déplacements possibles sans demander d'autorisation système supplémentaire. */
     fun needsWriteRequest(ctx: Context): Boolean = Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager()
 
-    /** Déplace les fichiers. Renvoie (réussis, échoués). Hors du fil principal. */
+    /** Résultat d'un déplacement, fichier par fichier, pour le journal. */
+    data class MoveResult(val step: Step, val ok: Boolean, val newRelPath: String?, val newName: String, val newUri: Uri?)
+
+    /** Déplace les fichiers et renvoie le résultat de chacun. Hors du fil principal. */
+    fun move(ctx: Context, steps: List<Step>): List<MoveResult> =
+        steps.mapNotNull { st -> st.destRelPath?.let { relocate(ctx, st.item.uri, st.item.path, st.item.name, it) }?.let { (ok, name, uri) -> MoveResult(st, ok, if (ok) st.destRelPath else null, name, uri) } }
+
+    /**
+     * Change le dossier d'un fichier : MediaStore (RELATIVE_PATH), sinon renommage direct avec l'accès à tous les fichiers.
+     * Renvoie (réussi, nom final, nouvel URI si le fichier a changé d'identifiant). Sert aussi à annuler un rangement.
+     */
     @Suppress("DEPRECATION")
-    fun move(ctx: Context, steps: List<Step>): Pair<Int, Int> {
-        var ok = 0
-        var ko = 0
-        val root = Environment.getExternalStorageDirectory()
-        val scan = ArrayList<String>()
-        for (st in steps) {
-            val dest = st.destRelPath ?: continue
-            var done = false
-            if (Build.VERSION.SDK_INT >= 30 || (Build.VERSION.SDK_INT == 29 && st.item.path == null)) {
-                try {
-                    val v = ContentValues().apply { put(MediaStore.MediaColumns.RELATIVE_PATH, dest) }
-                    done = ctx.contentResolver.update(st.item.uri, v, null, null) > 0
-                } catch (_: Exception) {
-                }
-            }
-            if (!done && st.item.path != null && (Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager())) {
-                try {
-                    val src = File(st.item.path)
-                    val dir = File(root, dest).apply { mkdirs() }
-                    var target = File(dir, src.name)
-                    var k = 1
-                    while (target.exists()) target = File(dir, src.nameWithoutExtension + " ($k)." + src.extension).also { k++ }
-                    if (src.renameTo(target)) {
-                        done = true
-                        scan.add(src.absolutePath); scan.add(target.absolutePath)
+    fun relocate(ctx: Context, uri: Uri?, path: String?, name: String, dest: String): Triple<Boolean, String, Uri?> {
+        if (uri != null && (Build.VERSION.SDK_INT >= 30 || (Build.VERSION.SDK_INT == 29 && path == null))) {
+            try {
+                val v = ContentValues().apply { put(MediaStore.MediaColumns.RELATIVE_PATH, dest) }
+                if (ctx.contentResolver.update(uri, v, null, null) > 0) {
+                    // MediaStore peut renommer en cas de doublon : on relit le nom final
+                    var finalName = name
+                    try {
+                        ctx.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                            if (c.moveToFirst()) c.getString(0)?.let { finalName = it }
+                        }
+                    } catch (_: Exception) {
                     }
-                } catch (_: Exception) {
+                    return Triple(true, finalName, null)
                 }
+            } catch (_: Exception) {
             }
-            if (done) ok++ else ko++
         }
-        if (scan.isNotEmpty()) try {
-            MediaScannerConnection.scanFile(ctx, scan.toTypedArray(), null, null)
-        } catch (_: Exception) {
+        if (path != null && (Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager())) {
+            try {
+                val root = Environment.getExternalStorageDirectory()
+                val src = File(path)
+                if (!src.exists()) return Triple(false, name, null)
+                val dir = File(root, dest).apply { mkdirs() }
+                var target = File(dir, src.name)
+                var k = 1
+                while (target.exists()) target = File(dir, src.nameWithoutExtension + " ($k)." + src.extension).also { k++ }
+                if (src.renameTo(target)) {
+                    try {
+                        MediaScannerConnection.scanFile(ctx, arrayOf(src.absolutePath, target.absolutePath), null, null)
+                    } catch (_: Exception) {
+                    }
+                    return Triple(true, target.name, null)
+                }
+            } catch (_: Exception) {
+            }
         }
-        return ok to ko
+        return Triple(false, name, null)
+    }
+
+    /** Dossiers d'arrivée d'un rangement, lisibles (« Pictures/Rangé par Daniel/Captures 2026-12 »). */
+    fun folders(dests: List<String?>): List<String> = dests.filterNotNull().map { it.trimEnd('/') }.distinct().sorted()
+
+    /** Phrase qui dit où retrouver les fichiers rangés. */
+    fun whereText(dests: List<String?>): String {
+        val f = folders(dests)
+        if (f.isEmpty()) return ""
+        val albums = f.map { it.substringAfterLast('/') }
+        val roots = f.map { it.substringBefore('/') }.distinct()
+        return "Où les retrouver :\n" + f.take(8).joinToString("\n") { "• Stockage interne > " + it.replace("/", " > ") } +
+            (if (f.size > 8) "\n• … et ${f.size - 8} autres dossiers" else "") +
+            (if (roots.any { it == "Pictures" || it == "Movies" }) "\nDans la Galerie : album" + (if (albums.size > 1) "s " else " ") +
+                albums.take(4).joinToString(", ") { "« $it »" } + (if (albums.size > 4) "…" else "") + "." else "") +
+            "\nOu dans Daniel : « Explorer mes fichiers » > « Rangés par Daniel »."
     }
 
     /**
      * Suppression directe (accès à tous les fichiers, ou Android 10 et moins). Sur Android 11+ sans cet accès,
      * l'écran passe par MediaStore.createDeleteRequest (fenêtre de confirmation du système).
      */
+    fun deleteDirect(ctx: Context, items: List<FileItem>): Pair<Int, Int> =
+        deleteEach(ctx, items).let { r -> r.count { it.second } to r.count { !it.second } }
+
+    /** Suppression définitive, fichier par fichier (pour le journal). */
     @Suppress("DEPRECATION")
-    fun deleteDirect(ctx: Context, items: List<FileItem>): Pair<Int, Int> {
-        var ok = 0
-        var ko = 0
+    fun deleteEach(ctx: Context, items: List<FileItem>): List<Pair<FileItem, Boolean>> {
+        val out = ArrayList<Pair<FileItem, Boolean>>()
         val scan = ArrayList<String>()
         for (f in items) {
             var done = false
@@ -464,13 +527,13 @@ op : move = ranger/organiser, delete = supprimer/nettoyer, list = trouver/montre
                 }
             } catch (_: Exception) {
             }
-            if (done) ok++ else ko++
+            out.add(f to done)
         }
         if (scan.isNotEmpty()) try {
             MediaScannerConnection.scanFile(ctx, scan.toTypedArray(), null, null)
         } catch (_: Exception) {
         }
-        return ok to ko
+        return out
     }
 
     fun canDeleteDirect(ctx: Context): Boolean = Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()

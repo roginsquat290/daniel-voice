@@ -207,6 +207,27 @@ class CommandProcessor(
         }
 
         // ================= SANTÉ DU TÉLÉPHONE (HealthActivity, DeviceInfo, StorageAssistant) — début
+        // Historique des rangements : l'annulation est toujours confirmée à l'écran, jamais faite en silence.
+        if (has("^(annule|annuler|defais|defaire)\\b.*\\b(rangement|tri)\\b|^remets? (mes fichiers|tout|les fichiers) (en place|comme avant)$")) {
+            FileManagerActivity.openHistory(context, undoLast = true)
+            listener.say("Voici ton dernier rangement. Confirme à l'écran pour remettre les fichiers à leur place."); return true
+        }
+        if (has("historique (des |de mes |du |de |de mon )?(rangements?|stockage)|^qu est ce que tu as range|^qu as tu range")) {
+            FileManagerActivity.openHistory(context)
+            listener.say("Voici l'historique de tes rangements."); return true
+        }
+        if (has("^((ouvre|affiche|montre|lance)( moi)? )?(mes fichiers|le gestionnaire de fichiers|gestionnaire de fichiers|l explorateur de fichiers|explorateur de fichiers)$|^ou sont (mes fichiers|mes fichiers ranges|les fichiers ranges)$")) {
+            FileManagerActivity.open(context)
+            listener.say("Voici tes fichiers."); return true
+        }
+        // Optimisation du système et du matériel : ouvre la liste à l'écran, Daniel ne change jamais un réglage seul.
+        if (has("^(optimise|optimiser|accelere|accelerer|booste|booster|ameliore|ameliorer)( moi)? (mon |le |ton |l |la )?(telephone|smartphone|portable|appareil|mobile|systeme|materiel|performances?|autonomie)$") ||
+            has("^((ouvre|affiche|montre|lance|fais)( moi)? )?(l )?optimisation( (du|de mon|de l|de la|des))? ?(telephone|smartphone|portable|systeme|materiel|batterie|appareil)?$") ||
+            has("^optimiser? (le )?systeme et (le )?materiel$")
+        ) {
+            HealthActivity.open(context, section = HealthActivity.SECTION_OPTIMIZE)
+            listener.say("Voici les optimisations du système et du matériel. Chaque point est mesuré ; touche un bouton pour ouvrir le bon réglage, je ne change rien à ta place."); return true
+        }
         // Rangement du stockage : ouvre l'assistant avec la demande. Rien n'est fait sans confirmation à l'écran.
         val storageWords = "stockage|fichiers?|photos?|images?|captures?|telechargements?|documents?|videos?|doublons?|apk|musiques?|audios?|espace|place|memoire|pdf"
         if (has("^(range|ranger|organise|organiser|trie|trier|classe|classer|nettoie|nettoyer|fais (le|du) menage|libere|liberer|deplace|regroupe)( moi)?\\b.*\\b($storageWords)\\b") ||
@@ -251,6 +272,50 @@ class CommandProcessor(
             listener.say(DeviceInfo.androidSentence()); return true
         }
         // ================= SANTÉ DU TÉLÉPHONE — fin
+
+        // ================= RÉSEAU (NetworkActivity, NetworkInfo, NetworkTools) — début
+        NetworkTools.voiceIntent(n)?.let { v ->
+            when (v) {
+                NetworkTools.Voice.OPEN -> { NetworkActivity.open(context); listener.say("Voici le gestionnaire de réseau.") }
+                NetworkTools.Voice.STATUS -> { NetworkActivity.open(context); listener.say(NetworkInfo.sentence(context)) }
+                NetworkTools.Voice.WIFI -> {
+                    val c = NetworkInfo.read(context)
+                    NetworkActivity.open(context)
+                    listener.say(when {
+                        c.kind != NetworkTools.Kind.WIFI -> "Tu n'es pas connecté en Wi-Fi. " + NetworkInfo.sentence(context, c)
+                        c.ssid == null -> "Tu es en Wi-Fi, mais Android cache son nom sans l'autorisation de localisation. Touche « Afficher le nom du Wi-Fi » à l'écran."
+                        else -> NetworkInfo.sentence(context, c)
+                    })
+                }
+                NetworkTools.Voice.TEST -> {
+                    NetworkActivity.open(context, "test")
+                    listener.status("Je teste ta connexion…")
+                    Thread {
+                        val lat = listOfNotNull(NetworkInfo.tcpLatency("1.1.1.1"), NetworkInfo.tcpLatency("8.8.8.8")).minOrNull()
+                        val dns = NetworkInfo.dnsTime(context, "example.com")
+                        val msg = if (lat == null) "Les serveurs de test ne répondent pas : ta connexion semble coupée."
+                        else "Latence $lat millisecondes" + (dns?.let { ", résolution DNS $it millisecondes" } ?: "") +
+                            (if (lat > NetworkTools.SLOW_LATENCY_MS) ". C'est lent, regarde les conseils à l'écran." else ". La connexion répond bien.")
+                        main.post { listener.say(msg) }
+                    }.start()
+                }
+                NetworkTools.Voice.SPEED -> {
+                    NetworkActivity.open(context, "speed")
+                    listener.say("Je lance le test de débit à l'écran. Sur données mobiles, je te demande d'abord confirmation.")
+                }
+                NetworkTools.Voice.DATA -> {
+                    NetworkActivity.open(context, "data")
+                    Thread {
+                        val u = try { NetworkInfo.monthUsage(context) } catch (_: Exception) { null }
+                        val msg = u?.let { NetworkInfo.usageSentence(it) }
+                            ?: "Pour compter les données, autorise l'accès aux données d'utilisation : touche « Autoriser l'accès » à l'écran."
+                        main.post { listener.say(msg) }
+                    }.start()
+                }
+            }
+            return true
+        }
+        // ================= RÉSEAU — fin
 
         // ---------------- arrêt de l'écoute
         if (m("(arrete|stop|cesse|desactive toi|tais toi)( d| de)? ecouter|(arrete|desactive|ferme) daniel|au revoir|bonne nuit") != null) {
@@ -597,6 +662,22 @@ class CommandProcessor(
         return false
     }
 
+    /** Mémoire : une tâche réussie n'est rejouée qu'après un « oui » clair (sinon elle reste à valider dans Mémoire). */
+    private fun askToLearn(summary: String, goal: String) {
+        listener.expectFollowUp("$summary Je retiens cette tâche pour la refaire plus vite ? Dis oui ou non.") { ans ->
+            val a = TextUtil.norm(ans)
+            when {
+                Regex("^(oui|ouais|ok|d accord|vas y|retiens|garde|bien sur|volontiers)\\b").containsMatchIn(a) -> {
+                    shortcuts.validateLearned(goal); listener.say("C'est retenu.")
+                }
+                Regex("^(non|pas la peine|oublie|laisse|surtout pas)\\b").containsMatchIn(a) -> {
+                    shortcuts.rejectPending(goal); listener.say("D'accord, je ne la retiens pas.")
+                }
+                else -> listener.say("Je la laisse à valider dans Mémoire.")
+            }
+        }
+    }
+
     private fun fallback(raw: String, onNotUnderstood: (() -> Unit)?) {
         // 1) Mode IA : il voit l'écran et enchaîne les actions tout seul.
         if (aiReady()) {
@@ -604,10 +685,18 @@ class CommandProcessor(
                 listener.needAccessibility(); return
             }
             agent.run(raw, object : AiAgent.Callback {
+                @Volatile
+                var candidate: String? = null
                 // l'avancement s'affiche via TaskStatus (bulle + visage)
                 override fun onProgress(text: String) {}
                 override fun onSay(text: String) = main.post { listener.say(text) }.let { }
-                override fun onDone(summary: String) = main.post { listener.say(summary) }.let { }
+                override fun onLearnCandidate(goal: String) {
+                    candidate = goal
+                }
+                override fun onDone(summary: String) = main.post {
+                    val goal = candidate
+                    if (goal == null) listener.say(summary) else askToLearn(summary, goal)
+                }.let { }
             })
             return
         }

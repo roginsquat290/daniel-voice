@@ -1,5 +1,34 @@
 # Retours du panel utilisateurs
 
+## 2026-12-21 · version 1.8.2
+
+Fonctions évaluées : gestionnaire de fichiers et historique des rangements, conseils de sécurité pour téléphone plus mis à jour, optimisations système et matériel, gestionnaire de réseau, outil Copier de la visionneuse, clavier au regard avec contacts et 3 clins d'œil droits, mémoire « À valider », description approfondie avec références. Lecture des textes affichés uniquement (aucun test technique).
+
+| Profil | Écran | Constat | Proposition | Utilité |
+|---|---|---|---|---|
+| Jeanne, 74 ans | Réseau (NetworkActivity.kt) | « Latence et DNS », « Débit descendant », « Nom d'hôte du fournisseur », « 1.1.1.1 et 8.8.8.8 » : incompréhensible. | Un bouton principal « Est-ce que mon internet marche ? » avec une réponse en une phrase ; le reste dans « Détails techniques » replié. | Forte |
+| Jeanne, 74 ans | Sécurité (SecurityAdvisor.kt) | Le paragraphe sur les « ROM personnalisées » (LineageOS, déverrouillage, perte des données) fait peur et n'est pas pour elle. | Le cacher derrière « Pour les experts », replié par défaut. | Moyenne |
+| Jeanne, 74 ans | Historique des rangements (FileManagerActivity.kt) | « Remettre en place » et « Restaurable 30 jours » sont clairs et rassurants. | Garder ; afficher la date limite réelle (« jusqu'au 20 janvier ») plutôt que « 30 jours ». | Moyenne |
+| Karim, 38 ans | Description approfondie (AiVision.kt) | Le résumé lu commence par la référence exacte : bien. Mais rien n'indique à l'oreille si la référence a été vérifiée ou devinée. | Dire « référence vérifiée » ou « probablement » au début, selon le champ EXACT, et proposer « Lire le détail » après le résumé. | Forte |
+| Karim, 38 ans | Visionneuse › Copier (ViewerActivity.kt) | « Texte copié », « Traduction copiée » s'affichent seulement en bulle. | Les dire aussi à voix haute quand la lecture vocale est active. | Moyenne |
+| Léa, 29 ans | Clavier au regard › Contacts (FaceActivity.kt) | Le choix d'un contact lance l'appel aussitôt (« J'appelle $name. ») : un mauvais regard appelle la mauvaise personne. | Compte à rebours de 3 s affiché et dit (« J'appelle Maman dans 3 s, cligne pour annuler »). | Forte |
+| Léa, 29 ans | Clavier au regard (FaceActivity.kt) | « Aucun champ de texte n'est ouvert. Le message est copié » : avec « appelle maman », elle attendait un appel, pas un texte copié. | Reconnaître « appelle / appeler + nom » avant d'écrire et ouvrir directement la liste de contacts filtrée. | Forte |
+| Léa, 29 ans | Lecture mains libres (FaceActivity.kt) | Le compteur « Clin d'œil droit : n/3 · je t'écoute » rassure ; la consigne droit/gauche/deux longs est longue à retenir. | Afficher un pictogramme permanent des trois gestes en bas de l'écran pendant la lecture. | Moyenne |
+| Hugo, 17 ans | Visionneuse › Copier (ViewerActivity.kt) | « Copier la sélection (n) » et « Tout copier (texte d'origine) » répondent au besoin des cours. | Ajouter « Copier en PDF/Notes » ou partager directement la sélection. | Moyenne |
+| Sophie, 45 ans | Description approfondie (AiVision.kt) | « Si tu peux chercher sur internet » : on ne sait pas si l'image (documents clients) part en ligne. | Une ligne avant l'analyse : « Image envoyée à Gemini, avec recherche web » ou « Analyse sur le téléphone ». | Forte |
+| Sophie, 45 ans | Mémoire « À valider » (MemoryActivity.kt) | Le principe « seules les tâches validées sont rejouées » est clair et sûr. | Bouton « Tout valider » à côté de « Tout refuser », avec confirmation. | Moyenne |
+| Marc, 52 ans | Optimisations (SystemOptimizer.kt) | Liste complète et prudente (« rien n'est changé sans toi »), mais longue sans ordre de priorité. | Trier par gain estimé et marquer chaque conseil « Sans risque » ou « Avancé » (options développeurs, processus en arrière-plan). | Forte |
+| Marc, 52 ans | Réseau (NetworkActivity.kt) | « Débit estimé par Android » et test réel côte à côte : bien. « Le test télécharge environ 10 Mo » : bonne transparence. | Proposer un test de 3 Mo par défaut sur données mobiles. | Faible |
+| Inès, 34 ans | Fichiers › Supprimer (FileManagerActivity.kt) | Deux sorts différents : corbeille 30 jours ou « supprimé définitivement, sans retour possible ». Sur un téléphone partagé, le risque est réel. | Toujours passer par la corbeille par défaut ; la suppression définitive seulement depuis la corbeille. | Forte |
+| Inès, 34 ans | Réseau (NetworkActivity.kt) | « Daniel ne s'en sert pas pour te localiser et rien ne quitte le téléphone » rassure, mais le test de débit contacte des serveurs. | Dire lesquels (« serveurs de test publics, aucune donnée personnelle envoyée »). | Moyenne |
+
+### Les 5 retours prioritaires
+1. Clavier au regard : comprendre « appelle maman » et demander une annulation de 3 s avant l'appel (FaceActivity.kt).
+2. Dire si l'image part en ligne pour la description approfondie, et si la référence est vérifiée (AiVision.kt).
+3. Réseau : un bouton simple « Mon internet marche ? », détails techniques repliés (NetworkActivity.kt).
+4. Suppression : corbeille par défaut, définitif seulement depuis la corbeille (FileManagerActivity.kt).
+5. Optimisations triées par gain, étiquetées « Sans risque » / « Avancé » (SystemOptimizer.kt).
+
 ## 2026-12-21 · version 1.8
 
 Fonctions évaluées : IA mixte et réglages par usage, accueil séparé des Paramètres, mémoire sélective, santé du téléphone, raccourcis de l'écran du visage, choix de la voix, visionneuse. Lecture des textes affichés uniquement (aucun test technique).

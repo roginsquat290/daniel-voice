@@ -46,6 +46,8 @@ class TranslationOverlayView(context: Context) : View(context) {
         var pendingCount = 0
         /** Fin de vie avancée (bloc remplacé par un autre au même endroit). */
         var expireAt = Long.MAX_VALUE
+        /** Mesures à l'écran de la dernière image dessinée. */
+        var sx = 0f; var sy = 0f; var bw = 0f; var pad = 0f; var drawH = 0f; var halfW = 0f; var halfH = 0f
     }
 
     /** Tant que c'est vrai (image figée), rien ne disparaît. */
@@ -253,9 +255,8 @@ class TranslationOverlayView(context: Context) : View(context) {
         var waitExpiry = false
 
         if (srcW > 0 && srcH > 0 && tracked.isNotEmpty()) {
-            val scale = maxOf(width / srcW.toFloat(), height / srcH.toFloat())
-            val ox = (width - srcW * scale) / 2f
-            val oy = (height - srcH * scale) / 2f
+            val map = OverlayGeometry.fillCenter(srcW, srcH, width, height)
+            val visible = ArrayList<Tracked>()
             val it = tracked.iterator()
             while (it.hasNext()) {
                 val t = it.next()
@@ -275,7 +276,16 @@ class TranslationOverlayView(context: Context) : View(context) {
                     it.remove(); continue
                 }
                 if (alive && !frozen) waitExpiry = true
-                drawItem(canvas, t, ox, oy, scale)
+                if (measure(t, map)) visible.add(t)
+            }
+            // Cartes lisibles : jamais l'une sur l'autre, toujours dans l'écran
+            val boxes = visible.map { OverlayGeometry.Box(it.sx - it.halfW, it.sy - it.halfH, it.sx + it.halfW, it.sy + it.halfH) }
+            val shifts = OverlayGeometry.avoidOverlaps(boxes, height.toFloat(), 2f * density)
+            for ((i, t) in visible.withIndex()) {
+                var x = t.sx
+                if (x - t.halfW < 0f) x = t.halfW
+                if (x + t.halfW > width) x = maxOf(t.halfW, width - t.halfW)
+                drawItem(canvas, t, x, t.sy + shifts[i])
             }
         }
 
@@ -299,16 +309,32 @@ class TranslationOverlayView(context: Context) : View(context) {
         else if (waitExpiry) postInvalidateDelayed(100)
     }
 
-    private fun drawItem(canvas: Canvas, t: Tracked, ox: Float, oy: Float, scale: Float) {
-        val bw = t.w * scale
-        val bh = t.h * scale
-        if (bw < 6f || bh < 4f) return
-        val layout = fit(t, bw, bh) ?: return
-        val pad = maxOf(3f * density, bh * 0.12f)
+    /** Taille et place à l'écran d'une carte ; faux si elle est trop petite pour être lue. */
+    private fun measure(t: Tracked, map: OverlayGeometry.Mapping): Boolean {
+        val bw = minOf(t.w * map.scale, width.toFloat() - 8f * density)
+        val bh = t.h * map.scale
+        if (bw < 6f || bh < 4f) return false
+        val layout = fit(t, bw, bh) ?: return false
+        val pad = maxOf(3f * density, minOf(bh, layout.height.toFloat()) * 0.12f)
         val drawH = maxOf(bh, layout.height.toFloat())
+        t.bw = bw; t.pad = pad; t.drawH = drawH
+        t.sx = map.x(t.cx); t.sy = map.y(t.cy)
+        // Carte inclinée : on réserve son encombrement à l'écran
+        val rad = Math.toRadians(t.angle.toDouble())
+        val c = abs(kotlin.math.cos(rad)).toFloat(); val s = abs(kotlin.math.sin(rad)).toFloat()
+        val hw = bw / 2 + pad; val hh = drawH / 2 + pad
+        t.halfW = hw * c + hh * s; t.halfH = hw * s + hh * c
+        return true
+    }
+
+    private fun drawItem(canvas: Canvas, t: Tracked, x: Float, y: Float) {
+        val layout = t.layout ?: return
+        val bw = t.bw
+        val pad = t.pad
+        val drawH = t.drawH
         val a = (t.alpha * 255).toInt().coerceIn(0, 255)
         canvas.save()
-        canvas.translate(ox + t.cx * scale, oy + t.cy * scale)
+        canvas.translate(x, y)
         if (t.angle != 0f) canvas.rotate(t.angle)
         val radius = minOf(8f * density, pad * 1.6f)
         tmp.set(-bw / 2 - pad, -drawH / 2 - pad, bw / 2 + pad, drawH / 2 + pad)
@@ -324,13 +350,13 @@ class TranslationOverlayView(context: Context) : View(context) {
         canvas.restore()
     }
 
-    /** Plus grande taille de texte qui tient dans le cadre (au moins 9 sp ; au-delà, le cadre s'agrandit). */
+    /** Plus grande taille de texte qui tient dans le cadre (au moins 11 sp ; au-delà, le cadre s'agrandit). */
     private fun fit(t: Tracked, bw: Float, bh: Float): StaticLayout? {
         val wi = bw.toInt().coerceAtLeast(1)
         val key = "${t.text}|${(bw / 6).toInt()}|${(bh / 6).toInt()}"
         if (key == t.layoutKey) t.layout?.let { if (it.width == wi || abs(it.width - wi) < 8) return it }
         t.paint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        val minPx = 9f * scaledDensity
+        val minPx = 11f * scaledDensity
         val maxPx = minOf(bh * 0.92f, 64f * scaledDensity).coerceAtLeast(minPx)
         var lo = minPx
         var hi = maxPx

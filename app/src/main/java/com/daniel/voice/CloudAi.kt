@@ -49,49 +49,188 @@ object CloudAi {
         else -> "Clé API Gemini (AIza…)"
     }
 
-    /** Appel bloquant. [json] = on attend une réponse JSON. */
-    fun ask(prefs: Prefs, provider: String, system: String, prompt: String, jpeg: ByteArray?, json: Boolean): String =
+    /** Source web citée par une IA (titre lisible + adresse). */
+    data class Source(val title: String, val url: String)
+
+    /** Réponse avec ses sources web (vide quand l'IA n'a pas cherché sur internet). */
+    data class Grounded(val text: String, val sources: List<Source>, val searched: Boolean)
+
+    /**
+     * Appel bloquant. [json] = on attend une réponse JSON.
+     * [fast] = réponse éclair (réflexion minimale chez Gemini, effort bas chez Claude).
+     */
+    fun ask(
+        prefs: Prefs, provider: String, system: String, prompt: String, jpeg: ByteArray?, json: Boolean,
+        fast: Boolean = false
+    ): String =
         when (provider) {
-            "gemini" -> gemini(prefs.apiKey, prefs.aiModel, system, prompt, jpeg, json)
-            "claude" -> claude(prefs.paidKey("claude"), prefs.paidModel("claude"), system, prompt, jpeg)
+            "gemini" -> gemini(prefs.apiKey, prefs.aiModel, system, prompt, jpeg, json, search = false, fast = fast).text
+            "claude" -> claude(prefs.paidKey("claude"), prefs.paidModel("claude"), system, prompt, jpeg, search = false).text
             "openai" -> openAiCompatible("https://api.openai.com/v1/chat/completions", prefs.paidKey("openai"), prefs.paidModel("openai"), system, prompt, jpeg, json)
             "mistral" -> openAiCompatible("https://api.mistral.ai/v1/chat/completions", prefs.paidKey("mistral"), prefs.paidModel("mistral"), system, prompt, jpeg, json)
             else -> throw CloudException("IA inconnue : $provider")
         }
 
+    /** Ce moteur sait-il chercher sur internet pendant sa réponse ? */
+    fun canSearch(provider: String) = provider == "gemini" || provider == "claude"
+
+    /**
+     * Appel bloquant avec recherche web quand le moteur la propose (Gemini : outil Google Search,
+     * Claude : outil serveur web_search). OpenAI et Mistral : réponse sans recherche.
+     * Si l'outil est refusé (400, quota 429), on refait une fois la demande sans lui.
+     */
+    fun askGrounded(prefs: Prefs, provider: String, system: String, prompt: String, jpeg: ByteArray?): Grounded =
+        when (provider) {
+            "gemini" -> try {
+                gemini(prefs.apiKey, prefs.aiModel, system, prompt, jpeg, json = false, search = true, fast = false)
+            } catch (e: HttpFail) {
+                if (e.code != 400 && e.code != 429) throw e.cloud
+                gemini(prefs.apiKey, prefs.aiModel, system, prompt, jpeg, json = false, search = false, fast = false)
+            }
+            "claude" -> try {
+                claude(prefs.paidKey("claude"), prefs.paidModel("claude"), system, prompt, jpeg, search = true)
+            } catch (e: HttpFail) {
+                if (e.code != 400) throw e.cloud
+                claude(prefs.paidKey("claude"), prefs.paidModel("claude"), system, prompt, jpeg, search = false)
+            }
+            else -> Grounded(ask(prefs, provider, system, prompt, jpeg, json = false), emptyList(), false)
+        }
+
+    /** Échec HTTP qui garde le code, pour décider d'un nouvel essai sans outil. */
+    private class HttpFail(val code: Int, val cloud: CloudException) : RuntimeException(cloud.message)
+
     // ---------------------------------------------------------------- Gemini
 
-    private fun gemini(key: String, model: String, system: String, prompt: String, jpeg: ByteArray?, json: Boolean): String {
+    private fun gemini(
+        key: String, model: String, system: String, prompt: String, jpeg: ByteArray?, json: Boolean,
+        search: Boolean, fast: Boolean
+    ): Grounded {
+        val img = jpeg?.let { b64(it) }
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
+        val headers = mapOf("x-goog-api-key" to key)
+        var (code, text) = post(url, headers, geminiBody(system, prompt, img, json, search, if (fast) model else null))
+        // Réglage de réflexion refusé par ce modèle : on refait la demande sans lui.
+        if (code == 400 && fast) {
+            val r = post(url, headers, geminiBody(system, prompt, img, json, search, null))
+            code = r.first; text = r.second
+        }
+        if (code !in 200..299) {
+            val err = httpError("Gemini", code, text)
+            if (search) throw HttpFail(code, err) else throw err
+        }
+        return parseGemini(text, searched = search)
+    }
+
+    /**
+     * Corps generateContent. [search] ajoute l'outil Google Search ; [fastModel] (nom du modèle)
+     * demande une réflexion minimale : thinkingLevel pour Gemini 3 et plus, thinkingBudget 0 pour Gemini 2.x.
+     */
+    internal fun geminiBody(
+        system: String, prompt: String, imageB64: String?, json: Boolean, search: Boolean, fastModel: String?
+    ): JSONObject {
         val parts = JSONArray()
-        if (jpeg != null) parts.put(JSONObject().put("inline_data", JSONObject().put("mime_type", "image/jpeg").put("data", b64(jpeg))))
+        if (imageB64 != null) parts.put(JSONObject().put("inline_data", JSONObject().put("mime_type", "image/jpeg").put("data", imageB64)))
         parts.put(JSONObject().put("text", prompt))
         val body = JSONObject()
             .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
             .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
-        if (json) body.put("generationConfig", JSONObject().put("responseMimeType", "application/json"))
-        val (code, text) = post(
-            "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent",
-            mapOf("x-goog-api-key" to key), body
-        )
-        if (code !in 200..299) throw httpError("Gemini", code, text)
-        val p = JSONObject(text).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+        if (search) body.put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))
+        val gen = JSONObject()
+        // Le format JSON imposé n'est pas compatible avec l'outil de recherche.
+        if (json && !search) gen.put("responseMimeType", "application/json")
+        if (fastModel != null) {
+            gen.put(
+                "thinkingConfig",
+                if (fastModel.contains("gemini-2")) JSONObject().put("thinkingBudget", 0)
+                else JSONObject().put("thinkingLevel", "minimal")
+            )
+        }
+        if (gen.length() > 0) body.put("generationConfig", gen)
+        return body
+    }
+
+    /** Texte (sans les pensées) et sources de groundingMetadata.groundingChunks[].web. */
+    internal fun parseGemini(text: String, searched: Boolean = false): Grounded {
+        val cand = JSONObject(text).optJSONArray("candidates")?.optJSONObject(0)
             ?: throw CloudException("réponse vide de Gemini")
+        val p = cand.optJSONObject("content")?.optJSONArray("parts")
+        if (p == null) {
+            if (cand.optString("finishReason") == "SAFETY") throw CloudException("Gemini a refusé cette demande")
+            throw CloudException("réponse vide de Gemini")
+        }
         val sb = StringBuilder()
         for (i in 0 until p.length()) {
             val o = p.getJSONObject(i)
             if (!o.optBoolean("thought")) sb.append(o.optString("text"))
         }
-        return sb.toString()
+        val sources = ArrayList<Source>()
+        val chunks = cand.optJSONObject("groundingMetadata")?.optJSONArray("groundingChunks")
+        if (chunks != null) for (i in 0 until chunks.length()) {
+            val web = chunks.optJSONObject(i)?.optJSONObject("web") ?: continue
+            addSource(sources, web.optString("title"), web.optString("uri"))
+        }
+        return Grounded(sb.toString(), sources.take(MAX_SOURCES), searched)
+    }
+
+    const val MAX_SOURCES = 3
+
+    private fun addSource(list: MutableList<Source>, title: String, url: String) {
+        if (url.isBlank() && title.isBlank()) return
+        if (list.any { (url.isNotBlank() && it.url == url) || (title.isNotBlank() && it.title == title) }) return
+        list.add(Source(title.ifBlank { url }, url))
     }
 
     // ---------------------------------------------------------------- Claude (API Messages d'Anthropic)
 
-    private fun claude(key: String, model: String, system: String, prompt: String, jpeg: ByteArray?): String {
+    /** Outil serveur de recherche web (filtrage dynamique), au plus 3 recherches pour rester rapide. */
+    internal const val CLAUDE_WEB_SEARCH = "web_search_20260318"
+
+    private fun claude(key: String, model: String, system: String, prompt: String, jpeg: ByteArray?, search: Boolean): Grounded {
+        val body = claudeBody(model, system, prompt, jpeg?.let { b64(it) }, search)
+        val headers = HashMap<String, String>().apply {
+            put("x-api-key", key)
+            put("anthropic-version", "2023-06-01")
+            if (!search) put("anthropic-beta", "server-side-fallback-2026-07-01")
+        }
+        val messages = body.getJSONArray("messages")
+        val text = StringBuilder()
+        val sources = ArrayList<Source>()
+        // pause_turn : la boucle de recherche côté serveur a atteint sa limite, on renvoie la réponse telle quelle.
+        for (round in 0 until 4) {
+            val (code, raw) = post("https://api.anthropic.com/v1/messages", headers, body)
+            if (code !in 200..299) {
+                val err = httpError("Claude", code, raw)
+                if (search && round == 0) throw HttpFail(code, err) else throw err
+            }
+            val json = JSONObject(raw)
+            val r = parseClaude(json)
+            text.append(r.text)
+            r.sources.forEach { addSource(sources, it.title, it.url) }
+            when (r.stopReason) {
+                "refusal" -> throw CloudException("Claude a refusé cette demande")
+                "max_tokens" -> if (text.isBlank()) throw CloudException("réponse de Claude trop longue")
+                "pause_turn" -> {
+                    resumeAfterPause(body, messages, json)
+                    continue
+                }
+            }
+            break
+        }
+        return Grounded(text.toString(), sources.take(MAX_SOURCES), search)
+    }
+
+    /** Ajoute la réponse en pause comme message assistant, sans message utilisateur, et garde le conteneur. */
+    internal fun resumeAfterPause(body: JSONObject, messages: JSONArray, response: JSONObject) {
+        messages.put(JSONObject().put("role", "assistant").put("content", response.optJSONArray("content") ?: JSONArray()))
+        response.optJSONObject("container")?.optString("id")?.takeIf { it.isNotBlank() }?.let { body.put("container", it) }
+    }
+
+    internal fun claudeBody(model: String, system: String, prompt: String, imageB64: String?, search: Boolean): JSONObject {
         val content = JSONArray()
-        if (jpeg != null) {
+        if (imageB64 != null) {
             content.put(
                 JSONObject().put("type", "image").put(
-                    "source", JSONObject().put("type", "base64").put("media_type", "image/jpeg").put("data", b64(jpeg))
+                    "source", JSONObject().put("type", "base64").put("media_type", "image/jpeg").put("data", imageB64)
                 )
             )
         }
@@ -103,36 +242,34 @@ object CloudAi {
             // Réflexion adaptative, effort bas : des gestes simples à enchaîner vite sur le téléphone.
             .put("thinking", JSONObject().put("type", "adaptive"))
             .put("output_config", JSONObject().put("effort", "low"))
-            // Si un filtre de sécurité refuse, l'API repasse automatiquement la demande à un autre modèle.
-            .put("fallbacks", "default")
             .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
-        val (code, text) = post(
-            "https://api.anthropic.com/v1/messages",
-            mapOf(
-                "x-api-key" to key,
-                "anthropic-version" to "2023-06-01",
-                "anthropic-beta" to "server-side-fallback-2026-07-01"
-            ),
-            body
-        )
-        if (code !in 200..299) throw httpError("Claude", code, text)
-        val json = JSONObject(text)
-        // Toujours vérifier la raison d'arrêt avant de lire le contenu.
-        when (json.optString("stop_reason")) {
-            "refusal" -> throw CloudException("Claude a refusé cette demande")
-            "max_tokens" -> if (extractClaudeText(json).isBlank()) throw CloudException("réponse de Claude trop longue")
+        if (search) {
+            body.put("tools", JSONArray().put(JSONObject().put("type", CLAUDE_WEB_SEARCH).put("name", "web_search").put("max_uses", 3)))
+        } else {
+            // Si un filtre de sécurité refuse, l'API repasse automatiquement la demande à un autre modèle.
+            body.put("fallbacks", "default")
         }
-        return extractClaudeText(json)
+        return body
     }
 
-    private fun extractClaudeText(json: JSONObject): String {
-        val blocks = json.optJSONArray("content") ?: return ""
+    internal data class ClaudeParsed(val text: String, val sources: List<Source>, val stopReason: String)
+
+    /** Texte des blocs « text » et sources de leurs citations (web_search_result_location). */
+    internal fun parseClaude(json: JSONObject): ClaudeParsed {
+        val blocks = json.optJSONArray("content") ?: JSONArray()
         val sb = StringBuilder()
+        val sources = ArrayList<Source>()
         for (i in 0 until blocks.length()) {
             val b = blocks.optJSONObject(i) ?: continue
-            if (b.optString("type") == "text") sb.append(b.optString("text"))
+            if (b.optString("type") != "text") continue
+            sb.append(b.optString("text"))
+            val cits = b.optJSONArray("citations") ?: continue
+            for (j in 0 until cits.length()) {
+                val c = cits.optJSONObject(j) ?: continue
+                addSource(sources, c.optString("title"), c.optString("url"))
+            }
         }
-        return sb.toString()
+        return ClaudeParsed(sb.toString(), sources, json.optString("stop_reason"))
     }
 
     // ---------------------------------------------------------------- OpenAI et Mistral (même format)

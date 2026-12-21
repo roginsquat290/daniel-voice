@@ -26,7 +26,7 @@ object Features {
                         "L'écoute du mot « Daniel » se fait sans internet et sans bip."
                 ),
                 Item("Toucher la bulle", "La bulle flottante reste sur le bord de l'écran. Touche-la pour parler, appui long pour ouvrir l'appli, glisse-la pour la déplacer."),
-                Item("Regarder le visage", "Ouvre le visage de Daniel et regarde-le : il t'écoute sans que tu dises son nom (voir « Le visage »)."),
+                Item("Clins d'œil au visage", "Ouvre le visage de Daniel et fais 3 clins d'œil de l'œil droit : il t'écoute sans que tu dises son nom (voir « Le visage »)."),
                 Item(
                     "Gestes rapides",
                     "Appui long sur l'icône de Daniel → « Parler », « Visage » ou « Décrire ». Tu peux aussi ajouter la tuile Daniel dans les réglages rapides, " +
@@ -48,7 +48,7 @@ object Features {
                 ),
                 Item(
                     "Regarder pour parler",
-                    "Regarde-le en face plus d'une seconde (« Je t'écoute » s'affiche) : dis simplement ta demande, sans « Daniel ».",
+                    "Fais 3 clins d'œil de l'œil droit en moins de 3 secondes, l'œil gauche ouvert : le téléphone vibre et Daniel t'écoute.",
                     needs = NEEDS_CAM
                 ),
                 Item(
@@ -71,7 +71,7 @@ object Features {
                     "Traduction en direct",
                     "Vise un panneau, un menu ou une notice dans une autre langue : le texte apparaît en français à sa place, sur l'image. " +
                         "La traduction se fait sur le téléphone, sans internet (le traducteur de chaque langue se télécharge une seule fois, environ 30 Mo). " +
-                        "« Pause » fige l'image pour lire tranquillement, « Lire » la dit à voix haute, « Copier » la garde.",
+                        "« Pause » fige l'image pour lire tranquillement, « Lire » la dit à voix haute.",
                     listOf("traduis ce que je vois", "ouvre la visionneuse"), NEEDS_CAM
                 ),
                 Item(
@@ -80,6 +80,12 @@ object Features {
                         "le met en forme (titre, parties, listes, formules) et crée un PDF dans Téléchargements > Daniel. " +
                         "La mise en forme est meilleure avec Gemma 4 ou Gemini.",
                     listOf("scanne ce tableau en PDF", "fais un PDF"), NEEDS_CAM
+                ),
+                Item(
+                    "Outil Copier",
+                    "Touche « Copier » : la visionneuse fige l'image et montre tout le texte devant la caméra. Choisis le texte à copier, " +
+                        "puis colle-le où tu veux.",
+                    needs = NEEDS_CAM
                 ),
                 Item("QR codes et codes-barres", "Ouvre un lien, appelle un numéro ou récupère le mot de passe Wi-Fi d'un QR code.", listOf("scanne le QR code"), NEEDS_CAM),
                 Item("Lampe, zoom et mise au point", "Lampe pour lire dans le noir, pince pour zoomer, touche l'écran pour faire la mise au point."),
@@ -91,11 +97,16 @@ object Features {
             listOf(
                 Item(
                     "Clavier discret",
-                    "Sur l'écran du visage, cligne 5 fois rapidement : un clavier s'ouvre. Bouge légèrement la tête pour viser une touche, " +
-                        "reste 2 secondes dessus ou ferme les yeux longtemps pour appuyer. Les lettres sont regroupées, des mots sont proposés, " +
-                        "et des phrases toutes faites sont prêtes (Oui, Non, J'arrive…). « Valider » écrit le texte dans l'appli que tu utilisais, " +
-                        "« Lire » le dit à voix haute. Deux clignements longs ferment le clavier.",
+                    "Sur l'écran du visage, cligne 5 fois rapidement : un clavier s'ouvre. Bouge légèrement la tête pour viser une touche. " +
+                        "Le pointeur s'aimante à la touche la plus proche : reste 1,2 s ou cligne franchement pour appuyer. " +
+                        "« Envoyer à Daniel » exécute ta phrase comme une commande. Outils : Copier, Écrire dans l'appli, Annuler, Recentrer, durée du maintien. " +
+                        "Des mots et des phrases toutes faites sont proposés (Oui, Non, J'arrive…). Deux clignements longs ferment le clavier.",
                     listOf("ouvre le clavier des yeux"), NEEDS_CAM
+                ),
+                Item(
+                    "Contacts",
+                    "Tape les premières lettres d'un nom, choisis Contacts, regarde la personne puis « Oui, appeler » ou « Message ».",
+                    needs = NEEDS_CAM
                 ),
                 Item(
                     "Lecture mains libres",
@@ -272,6 +283,18 @@ object Features {
                     listOf("range mes captures d'écran par mois", "trouve les gros fichiers", "supprime les doublons de photos")
                 ),
                 Item(
+                    "Historique des rangements",
+                    "Chaque rangement est noté : quand, quels fichiers, d'où vers où. Tu retrouves ainsi tout ce qui a été déplacé, " +
+                        "et tu peux annuler un rangement (toujours avec confirmation).",
+                    listOf("historique des rangements", "annule le dernier rangement")
+                ),
+                Item(
+                    "Explorer mes fichiers",
+                    "Tuile « Mes fichiers » sur l'accueil : un explorateur clair pour parcourir tes dossiers, voir les tailles et ouvrir tes fichiers, " +
+                        "y compris le dossier « Rangé par Daniel ».",
+                    listOf("ouvre mes fichiers")
+                ),
+                Item(
                     "Réponses rapides",
                     "Demande ce que tu veux savoir sur ton téléphone, Daniel répond tout de suite, sans internet.",
                     listOf("combien de stockage libre", "combien de RAM", "quel processeur", "quelle version d'Android")
@@ -300,6 +323,12 @@ object Features {
                         "Le tri se fait avec l'IA intégrée si ta mémoire contient des données sensibles, sinon avec Gemini ou ton IA payante selon tes réglages (usage « Questions et réponses »).",
                     needs = NEEDS_AI
                 ),
+                Item(
+                    "Tâches à valider",
+                    "Daniel ne retient que les tâches claires et réussies, et seulement si tu les valides. Après une tâche réussie, il te demande " +
+                        "« Je retiens cette tâche pour la refaire plus vite ? » : dis oui ou non. Sinon, la section « À valider » en haut de l'écran Mémoire " +
+                        "montre chaque tâche et ses étapes, avec Valider, Refuser ou Tout refuser. Une tâche non validée n'est jamais rejouée et s'oublie au bout de 7 jours."
+                ),
                 Item("Apprentissage", "Dans « Réglages de la mémoire », tu peux mettre en pause l'apprentissage automatique des nouvelles tâches."),
             )
         ),
@@ -324,7 +353,7 @@ object Features {
                 Item(
                     "L'accueil",
                     "Le bouton « Démarrer Daniel », la carte qui t'aide à finir les réglages, puis les tuiles des fonctionnalités : " +
-                        "Parler, Visage, Visionneuse, Scanner en PDF, QR codes, Santé du téléphone, Mémoire et ce guide."
+                        "Parler, Visage, Visionneuse, Scanner en PDF, QR codes, Santé du téléphone, Mes fichiers, Mémoire et ce guide."
                 ),
                 Item(
                     "Les paramètres",
