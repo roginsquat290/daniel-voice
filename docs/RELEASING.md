@@ -15,10 +15,10 @@ Les notes de version complètes vivent dans [`CHANGELOG.md`](../CHANGELOG.md) ; 
 
 1. Dans `app/build.gradle.kts`, augmente :
    - `versionCode` (entier, **toujours +1** — Android refuse d'installer un `versionCode` inférieur ou égal) ;
-   - `versionName` (ex. `"1.5"`), c'est lui que l'appli compare pour proposer la mise à jour.
-2. Si un modèle d'IA locale change, mets à jour `LocalAi.CATALOG` (changer un `id`/`url` propose le nouveau modèle aux utilisateurs).
+   - `versionName` (ex. `"1.8"`), c'est lui que l'appli compare pour proposer la mise à jour.
+2. Si un modèle d'IA locale change, mets à jour `LocalAi.CATALOG` (changer un `id`/`url` propose le nouveau modèle aux utilisateurs). Si un modèle d'IA en ligne par défaut change (Gemini, Claude, OpenAI, Mistral), mets à jour `Prefs.DEFAULT_MODEL` ou `CloudAi.defaultModel`, et le tableau de la section IA du README.
 3. Si une fonction est ajoutée ou modifiée, mets à jour `Features.kt` (guide dans l'appli) et la section « Ce que Daniel sait faire » du [README](../README.md).
-4. Ajoute la nouvelle version en haut de [`CHANGELOG.md`](../CHANGELOG.md) (sections Ajouté / Amélioré / Corrigé) et le lien de comparaison en bas du fichier.
+4. Ajoute la nouvelle version en haut de [`CHANGELOG.md`](../CHANGELOG.md) (sections Ajouté / Amélioré / Corrigé) et le lien vers le commit de la version en bas du fichier.
 5. Mets à jour le badge de version et le résumé « Notes de version » du README.
 
 ## 2. Compiler l'APK signé
@@ -44,7 +44,7 @@ git switch updates
 cp app/build/outputs/apk/release/app-release.apk Daniel.apk
 # édite latest.json (voir le format ci-dessous)
 git add Daniel.apk latest.json
-git commit -m "Daniel 1.5"
+git commit -m "Daniel 1.8"
 git push origin updates
 git switch main
 ```
@@ -55,10 +55,10 @@ Dès le push, l'appli des utilisateurs voit la nouvelle version (« Rechercher u
 
 ```json
 {
-  "version": "1.5",
-  "versionCode": 6,
+  "version": "1.8",
+  "versionCode": 9,
   "apk": "https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk",
-  "sizeMb": 64,
+  "sizeMb": 77,
   "notes": "Nouveau : … Amélioré : …"
 }
 ```
@@ -77,6 +77,8 @@ Dès le push, l'appli des utilisateurs voit la nouvelle version (« Rechercher u
 
 ```bash
 git push origin main
+git tag v1.8
+git push origin v1.8
 ```
 
 ## Liste de contrôle

@@ -5,17 +5,17 @@
   <img src="brand/daniel-logo.png" alt="Daniel" width="420">
 </picture>
 
-### L'assistant Android qui écoute, voit et agit pour toi.
+### Le copilote de ton téléphone : il écoute, voit, agit et veille sur ton Android.
 
-Daniel est un assistant pour Android qui fait les choses à ta place : à la voix, d'un regard ou d'un clin d'œil, il pilote tout ton téléphone. Il voit aussi à travers la caméra pour lire, traduire et décrire ce qui t'entoure, et son IA peut fonctionner sans internet.
+Daniel est le copilote de ton téléphone. À la voix, d'un regard ou d'un clin d'œil, il fait les choses à ta place dans toutes tes applications. Sa caméra lit, traduit en direct et transforme un tableau en PDF propre. Il analyse la santé de ton téléphone et propose de l'optimiser, sans rien toucher sans ton accord. Son IA mixte garde le sensible sur le téléphone et utilise le cloud pour le reste.
 
-![Version 1.7](https://img.shields.io/badge/version-1.7-5B5BF7)
+![Version 1.8](https://img.shields.io/badge/version-1.8-5B5BF7)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-22D3EE?logo=android&logoColor=white)
 ![Langue : français](https://img.shields.io/badge/langue-fran%C3%A7ais-0E1133)
 
-[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.7-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
+[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.8-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
 
-**[Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#installation) · [Ce que Daniel sait faire](#ce-que-daniel-sait-faire) · [FAQ](#faq--dépannage) · [Notes de version](CHANGELOG.md)
+**[Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#installation) · [Ce que Daniel sait faire](#ce-que-daniel-sait-faire) · [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes) · [FAQ](#faq--dépannage) · [Notes de version](CHANGELOG.md)
 
 <img src="docs/images/visage.jpg" alt="Le visage holographique de Daniel" width="720">
 
@@ -26,10 +26,19 @@ Daniel est un assistant pour Android qui fait les choses à ta place : à la voi
 ## Sommaire
 
 - [Ce que Daniel sait faire](#ce-que-daniel-sait-faire)
+  - [Parler à Daniel](#parler-à-daniel)
+  - [Le visage](#le-visage)
+  - [Commande par les yeux et la tête](#commande-par-les-yeux-et-la-tête)
+  - [Les yeux de Daniel (caméra arrière)](#les-yeux-de-daniel-caméra-arrière)
+  - [La visionneuse](#la-visionneuse)
+  - [Santé du téléphone](#santé-du-téléphone)
+  - [Mémoire et tâches apprises](#mémoire-et-tâches-apprises)
+  - [Contrôler l'écran (accessibilité)](#contrôler-lécran-accessibilité)
 - [Installation](#installation)
+- [Accueil et paramètres](#accueil-et-paramètres)
 - [Mises à jour](#mises-à-jour)
 - [Premiers pas](#premiers-pas)
-- [IA : locale ou Gemini](#ia--locale-ou-gemini)
+- [IA mixte : locale, Gemini et IA payantes](#ia-mixte--locale-gemini-et-ia-payantes)
 - [Confidentialité](#confidentialité)
 - [Téléphones compatibles et astuces](#téléphones-compatibles-et-astuces)
 - [FAQ / Dépannage](#faq--dépannage)
@@ -43,34 +52,40 @@ Daniel est un assistant pour Android qui fait les choses à ta place : à la voi
 
 > Tout est aussi expliqué **dans l'appli**, sur l'écran « Tout ce que Daniel sait faire » : tu peux y chercher une fonction et toucher un exemple pour l'essayer.
 
-Légende des besoins : **Accessibilité** = contrôle de l'écran (service d'accessibilité) · **IA** = IA locale ou clé Gemini gratuite · **IA visuelle** = Gemma 4 (IA locale) ou clé Gemini gratuite · **Caméra** = caméra du téléphone
+Légende des besoins : **Accessibilité** = contrôle de l'écran (service d'accessibilité) · **IA** = IA locale, Gemini gratuit ou IA payante (voir [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes)) · **IA visuelle** = Gemma 4 (IA locale), Gemini ou IA payante · **Caméra** = caméra du téléphone
 
 ### Parler à Daniel
 
 | Comment lui parler | Ce qu'il faut faire |
 |---|---|
-| Dire « Daniel » | Dis « Daniel », attends la petite vibration, puis ta demande. Ou tout d'une traite : « Daniel, retour ». L'écoute du mot « Daniel » se fait sans internet et sans bip. |
+| Dire « Daniel » | Dis « Daniel » : il **vibre aussitôt et t'écoute directement**, dis ta demande. Ou tout d'une traite : « Daniel, retour ». L'écoute du mot « Daniel » se fait sans internet et sans bip. |
 | Toucher la bulle | La bulle flottante reste au bord de l'écran : touche-la pour parler, appui long pour ouvrir l'appli, glisse-la pour la déplacer. |
 | Regarder le visage | Ouvre le visage de Daniel et regarde-le : il t'écoute sans que tu dises son nom. |
 | Gestes rapides | Appui long sur l'icône → « Parler », « Visage » ou « Décrire ». Ou la tuile Daniel dans les réglages rapides, ou Daniel comme assistant (appui long sur Accueil). |
 | Annuler | « stop » ou « annule » pendant qu'il travaille. |
+| Mettre l'écoute en pause | « arrête d'écouter ». |
+
+**Réactif** : la tâche commence dès la fin de ta phrase (« Je m'en occupe »). S'il a mal compris, il ne perd pas de temps : un court « Pardon, répète ? » et il réécoute tout de suite.
+
+**Sa voix** : Daniel choisit tout seul la **voix masculine la plus naturelle** installée sur ton téléphone, et parle de façon plus fluide. Tu peux choisir une autre voix et régler la vitesse dans **Paramètres › Écoute et voix › Voix de Daniel** (les voix hors ligne répondent le plus vite).
 
 ### Le visage
 
 Un visage holographique vivant qui te regarde par la caméra avant. **Rien n'est enregistré ni envoyé.**
 
-- **L'ouvrir** : bouton « Voir le visage de Daniel », ou dis « montre-toi », « regarde-moi ».
+- **L'ouvrir** : tuile « Visage » sur l'accueil, ou dis « montre-toi », « regarde-moi ».
 - **Il te suit du regard** (caméra) : ses pupilles et sa tête suivent ton visage, « Je te vois » s'allume quand il te repère. Il cligne des yeux, sourit quand tu souris, s'étonne quand tu reviens et s'endort quand personne n'est là.
 - **Regarder pour parler** (caméra) : regarde-le en face plus d'une seconde (« Je t'écoute » s'affiche) et dis ta demande, sans « Daniel ».
+- **Raccourcis** sous le visage : Parler, Visionneuse, Scanner PDF, QR code, Décrire, Lire le texte, Clavier des yeux, Santé, Paramètres, Guide.
 - **Il écrit ce qu'il fait** : pendant une tâche, une carte montre chaque étape (« J'ouvre WhatsApp », « Je touche Paul »…), le type de commande (directe, raccourci, IA, caméra) et le **temps restant estimé**.
 
 ### Commande par les yeux et la tête
 
-Pour tout faire **sans les mains**, avec la caméra avant. C'est une option : active-la dans **Réglages › « Commande par les yeux et la tête »** (désactivée par défaut). **Rien n'est enregistré ni envoyé** : les images de la caméra sont analysées sur le téléphone.
+Pour tout faire **sans les mains**, avec la caméra avant. C'est une option : active-la dans **Paramètres › « Commande par les yeux et la tête »** (désactivée par défaut). Seul le **clavier discret** marche toujours sur l'écran du visage, même sans l'option. **Rien n'est enregistré ni envoyé** : les images de la caméra sont analysées sur le téléphone.
 
 | Quoi | Comment | Exemples | Besoin |
 |---|---|---|---|
-| **Clavier discret** | Sur l'écran du visage, **cligne 5 fois rapidement** : un clavier s'ouvre. Bouge légèrement la tête pour viser une touche, puis **reste 2 secondes dessus** ou **ferme les yeux longtemps** pour appuyer. Les lettres sont regroupées et des **mots sont proposés**. Des **phrases toutes faites** sont prêtes : Oui, Non, D'accord, Merci, J'arrive, Rappelle-moi, Je ne peux pas parler, J'ai besoin d'aide. **Valider** écrit le texte dans l'appli que tu utilisais, **Lire** le dit à voix haute, **Copier** se trouve sur la page Phrases. **Deux clignements longs** ferment le clavier. | « ouvre le clavier des yeux » | Caméra |
+| **Clavier discret** | Sur l'écran du visage, **cligne 5 fois rapidement** (un compteur « Clignements : 3/5 » montre que chaque clignement est bien vu) : un clavier s'ouvre. Bouge légèrement la tête pour viser une touche, puis **reste 2 secondes dessus** ou **ferme les yeux longtemps** pour appuyer. Les lettres sont regroupées et des **mots sont proposés**. Des **phrases toutes faites** sont prêtes : Oui, Non, D'accord, Merci, J'arrive, Rappelle-moi, Je ne peux pas parler, J'ai besoin d'aide. **Valider** écrit le texte dans l'appli que tu utilisais, **Lire** le dit à voix haute, **Copier** se trouve sur la page Phrases. **Deux clignements longs** ferment le clavier. | « ouvre le clavier des yeux » | Caméra |
 | **Lecture mains libres** | Fais défiler n'importe quelle page, dans n'importe quelle appli (recette, livre, site) : **clin d'œil droit** pour descendre, **clin d'œil gauche** pour remonter, **deux clignements longs** pour arrêter. S'arrête tout seul après 3 minutes sans te voir, ou au bout de 30 minutes. Une notification avec **Arrêter** reste affichée pendant la lecture. | « lecture mains libres », « arrête la lecture mains libres » | Accessibilité, Caméra |
 | **Répondre oui ou non** | Quand Daniel te pose une question (écran du visage ouvert) : **un clignement long** pour oui, **deux** pour non. | | Caméra |
 | **Pause** | Sur l'écran du visage, un clignement long met Daniel en pause, un autre le relance. | | Caméra |
@@ -89,21 +104,59 @@ Daniel ne cherche **jamais** à reconnaître qui sont les personnes qu'il voit.
 
 ### La visionneuse
 
-Regarde à travers la caméra de Daniel : il **traduit**, **scanne en PDF** et **lit les codes**. Pour l'ouvrir : bouton **« Visionneuse : traduire, scanner en PDF, QR codes »** sur l'écran principal, ou à la voix.
+Regarde à travers la caméra de Daniel : il **traduit**, **scanne en PDF** et **lit les codes**. Pour l'ouvrir : tuiles **« Visionneuse »**, **« Scanner en PDF »** ou **« QR codes »** de l'accueil (chacune ouvre le bon mode), ou à la voix. Tous les boutons restent visibles, en portrait comme en paysage.
 
 | Quoi | Comment | Exemples | Besoin |
 |---|---|---|---|
-| **Traduction en direct** | Vise un panneau, un menu ou une notice dans une autre langue : le texte apparaît **en français, à sa place**, sur l'image. Tout se fait **sur le téléphone, sans internet** : le traducteur de chaque langue se télécharge une seule fois (environ 30 Mo). Alphabets latin, chinois, japonais, coréen et devanagari. **Pause** fige l'image pour lire tranquillement, **Lire** la dit à voix haute, **Copier** garde le texte traduit. | « traduis ce que je vois », « ouvre la visionneuse » | Caméra |
-| **Scanner en PDF organisé** | Photographie un tableau de cours (par exemple le cours de maths), des pages ou une feuille : Daniel **redresse et nettoie** chaque page (scanner de documents de Google), **lit le texte**, le **met en forme** (titre, parties, listes, formules) et crée un PDF dans **Téléchargements › Daniel**, que tu peux ouvrir ou partager. La mise en forme est meilleure avec **Gemma 4** ou **Gemini** ; sans IA, une mise en forme simple est appliquée. | « scanne ce tableau en PDF », « fais un PDF » | Caméra (IA conseillée) |
+| **Traduction en direct** | Vise un panneau, un menu ou une notice dans une autre langue : le texte apparaît **en français, à sa place**, sur l'image. La traduction **reste stable** quand tu tiens le téléphone immobile (elle ne clignote plus) et reste juste après une rotation de l'écran. Tout se fait **sur le téléphone, sans internet** : le traducteur de chaque langue se télécharge une seule fois (environ 30 Mo). **La première fois**, Daniel affiche clairement le **temps restant du téléchargement** et prévient quand la langue est prête : tu sais pourquoi la traduction n'apparaît pas tout de suite. Alphabets latin, chinois, japonais, coréen et devanagari. **Pause** fige l'image pour lire tranquillement, **Lire** la dit à voix haute (avec un bouton **Stop** pendant la lecture), **Copier** garde le texte traduit. | « traduis ce que je vois », « ouvre la visionneuse » | Caméra |
+| **Scanner en PDF organisé** | Photographie un tableau de cours (par exemple le cours de maths), des pages ou une feuille : Daniel **redresse et nettoie** chaque page (scanner de documents de Google), **lit le texte**, le **met en forme** (titre, parties, listes, tableaux, formules) et crée un PDF dans **Téléchargements › Daniel**, que tu peux ouvrir ou partager. **Rapide** : les pages sont analysées en parallèle. **Rien n'est oublié** : le titre est toujours repris, et le résultat est comparé au texte lu ; s'il manque trop de mots, Daniel reprend le texte lu. Les **mots mal lus** sont corrigés par ce qui paraît être le bon mot (accents, lettre de travers). La mise en forme est meilleure avec une IA (Gemma 4, Gemini ou IA payante) ; sans IA, une mise en forme simple et complète est appliquée. | « scanne ce tableau en PDF », « fais un PDF » | Caméra (IA conseillée) |
 | **QR codes et codes-barres** | Ouvre un lien, appelle un numéro ou récupère le mot de passe Wi-Fi d'un QR code. | « scanne le QR code » | Caméra |
 | **Lampe, zoom et mise au point** | Lampe pour lire dans le noir, pince pour zoomer, touche l'écran pour faire la mise au point. | | Caméra |
+
+### Santé du téléphone
+
+Un **tableau de bord** qui fait le point sur tout ton téléphone et propose **mieux que les réglages d'origine**. Ouvre-le avec la tuile **« Santé du téléphone »** de l'accueil, le raccourci « Santé » du visage, ou à la voix. **Toute l'analyse se fait sur le téléphone. Daniel ne supprime, ne déplace et ne désinstalle rien sans ta confirmation.**
+
+| Partie | Ce que tu y trouves |
+|---|---|
+| **Score** | Une note sur 100, un verdict (« Excellente santé »… « Besoin de soins ») et six notes : stockage, mémoire, batterie, sécurité, applis et température. |
+| **Stockage** | Place libre et utilisée, par catégorie (photos, vidéos, audio, documents, applis et données, système), captures d'écran, fichiers APK, doublons, gros fichiers de 100 Mo et plus, messageries. |
+| **Mémoire vive (RAM)** | Mémoire libre, seuil critique d'Android, alerte quand Android commence à fermer des applis. |
+| **Processeur et GPU** | Cœurs et fréquence maximale, fréquence actuelle, architecture, température du processeur, état thermique, marge thermique, fabricant et version OpenGL ES du GPU. |
+| **Batterie** | Niveau, charge, état, température, tension, cycles de charge, technologie. |
+| **Système et sécurité** | Modèle, version d'Android, surcouche, niveau d'API, âge du correctif de sécurité, temps depuis le dernier redémarrage. |
+| **Applis** | Nombre d'applis, applis pas ouvertes depuis 30 jours, cache total, les plus lourdes, celles qui échappent à l'économie de batterie ou utilisent ta position en arrière-plan. |
+| **Écran et réseau** | Définition, densité, fréquence d'affichage, connexion, débit estimé, réseau facturé à l'usage. |
+
+**Optimisations proposées**, classées par importance, chacune avec son bouton : vieux APK, doublons, gros fichiers oubliés, vieilles captures, vieux médias de messageries, téléchargements oubliés, applis inutilisées (Android demande confirmation pour chaque désinstallation), caches énormes, applis sans économie de batterie, position toujours active, correctif de sécurité trop vieux, redémarrage conseillé, animations accélérées (astuce des options pour les développeurs). Chaque action montre d'abord **la liste exacte** de ce qu'elle va faire.
+
+**Ranger mon stockage** : uniquement **à ta demande**. Dis ou écris ce que tu veux, Daniel prépare un plan (chaque fichier, sa nouvelle place ou sa suppression, la place gagnée), tu décoches ce que tu veux garder, puis tu confirmes. Les demandes libres sont comprises par l'IA, sans jamais lui montrer tes fichiers.
+
+| Quoi | Exemples |
+|---|---|
+| Le bilan complet | « santé du téléphone », « analyse mon téléphone », « état du téléphone » |
+| Réponses rapides, sans internet | « combien de stockage libre », « combien de RAM », « quel processeur », « quelle version d'Android » |
+| Ranger (plan à vérifier, puis confirmation) | « range mes captures d'écran par mois », « trouve les gros fichiers », « supprime les doublons de photos » |
+
+Accès demandés **seulement quand tu touches le bouton qui en a besoin** : photos et fichiers (doublons, gros fichiers, captures), accès à tous les fichiers (APK et documents, facultatif) et données d'utilisation (applis inutilisées et leur taille).
+
+### Mémoire et tâches apprises
+
+Quand l'IA réussit une tâche, Daniel retient les gestes et la **rejoue en quelques secondes, sans IA**, la fois suivante. Tu décides de ce qu'il garde : tuile **« Mémoire »** de l'accueil, ou **Paramètres › Mémoire et tâches apprises**.
+
+- **Chercher** dans la mémoire (ex. : « message », « WhatsApp », « lampe ») : tâches apprises et raccourcis personnels, avec leur dernière utilisation.
+- **Garder** : épingle un élément (« Gardé ») pour qu'il ne soit jamais oublié automatiquement.
+- **Oublier** un élément, ou plusieurs à la fois (sélection).
+- **Oubli automatique** de ce qui ne sert plus : après 30, 90 ou 180 jours sans utilisation (les éléments gardés sont toujours conservés).
+- **Apprentissage automatique** : coupe-le pour que Daniel n'apprenne plus rien de nouveau, sans perdre ce qui est déjà en mémoire.
+- **Guidage de la mémoire par l'IA** : dis en une phrase ce qu'il doit garder ou oublier (« oublie tout ce qui concerne WhatsApp », « garde seulement les tâches de messages »). Daniel **propose un tri**, tu décoches ce que tu veux garder, et **rien ne change avant ta confirmation**.
 
 ### Raccourcis et vitesse
 
 | Quoi | Exemples |
 |---|---|
 | **Commandes directes** : ouvrir une appli, appeler, le son, la lampe… tout de suite, sans internet ni IA | « ouvre YouTube », « allume la lampe » |
-| **Tâches apprises** (IA) : quand l'IA réussit une tâche, Daniel retient les gestes et les rejoue en quelques secondes la fois suivante | (la même phrase qu'avant) |
+| **Tâches apprises** (IA) : rejouées en quelques secondes, voir [Mémoire et tâches apprises](#mémoire-et-tâches-apprises) | (la même phrase qu'avant) |
 | **Enchaîner** avec « puis » ou « ensuite » | « ouvre YouTube puis monte le son » |
 | **Tes raccourcis** | « quand je dis bonne nuit, fais mode silencieux puis éteins la lampe », « liste mes raccourcis », « supprime le raccourci bonne nuit » |
 | **Refaire** la dernière commande | « refais », « encore une fois » |
@@ -118,7 +171,7 @@ Regarde à travers la caméra de Daniel : il **traduit**, **scanne en PDF** et *
 | Numéros sur l'écran | « montre les numéros », « appuie sur 4 », « cache les numéros » |
 | Écrire (dans le champ sélectionné) | « écris bonjour à tous », « efface », « valide » |
 | Lire l'écran | « lis l'écran », « lis les notifications » |
-| Sans les mains (option à activer, voir [Commande par les yeux et la tête](#commande-par-les-yeux-et-la-tête)) | « ouvre le clavier des yeux », « lecture mains libres », « arrête la lecture mains libres » |
+| Sans les mains (voir [Commande par les yeux et la tête](#commande-par-les-yeux-et-la-tête)) | « ouvre le clavier des yeux », « lecture mains libres », « arrête la lecture mains libres » |
 | Écran et téléphone | « capture d'écran », « verrouille l'écran », « écran partagé » |
 
 ### Appels et messages
@@ -157,13 +210,9 @@ Les contacts sont cherchés sur ton téléphone, rien n'est envoyé ailleurs.
 Pour tout le reste, l'IA regarde l'écran et enchaîne les gestes toute seule :
 « ouvre Gmail et lis-moi le dernier mail », « réponds à Paul sur WhatsApp que j'arrive », « active le mode sombre ».
 
+Si l'écran devient sensible en cours de tâche (appli de banque, champ de mot de passe…), Daniel **bascule sur l'IA locale** pour continuer sans rien envoyer sur internet, ou s'arrête si elle n'est pas installée. Voir [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes).
+
 **Prudence** : avant un paiement, un achat ou une suppression définitive, Daniel s'arrête et te demande confirmation.
-
-### Mises à jour et réglages
-
-- La version, la recherche de mise à jour et l'installation sont réunies **en haut** de l'écran principal.
-- Après chaque mise à jour, Daniel revérifie ses autorisations et t'emmène au bon réglage s'il en manque une.
-- « arrête d'écouter » met l'écoute en pause.
 
 ---
 
@@ -187,11 +236,34 @@ Téléphone **Xiaomi / Redmi / POCO** ? Lis aussi [les astuces Xiaomi](#xiaomi--
 
 ---
 
+## Accueil et paramètres
+
+Daniel a deux écrans bien séparés.
+
+**L'accueil** sert à utiliser Daniel :
+
+- en haut, la carte de version et de mise à jour, puis la carte de configuration tant qu'il manque un réglage, et le bouton **Démarrer / Arrêter Daniel** ;
+- les **fonctionnalités** en tuiles : Parler à Daniel, Visage, Visionneuse (traduire en direct), Scanner en PDF, QR codes, Santé du téléphone, Mémoire, Tout ce que Daniel sait faire ;
+- une tuile pleine largeur **Paramètres**.
+
+**Les paramètres** réunissent tout le reste :
+
+| Section | Contenu |
+|---|---|
+| Autorisations | Chaque autorisation avec un statut clair (« Autorisé », « À autoriser (indispensable) », « Facultatif · à autoriser ») et le bouton qui ouvre le bon réglage : micro et notifications, accessibilité, contacts/appels/SMS, batterie, luminosité, Ne pas déranger, bulle flottante, démarrage automatique (Xiaomi), assistant par défaut. |
+| Écoute et voix | Mot d'activation, langue de reconnaissance, réponses à voix haute, **Voix de Daniel** (voix et vitesse), bip du micro, bulle flottante, démarrage avec le téléphone, commande par les yeux et la tête. |
+| Intelligence artificielle | Activer l'IA, mode (Automatique, Local seulement, Gemini seulement, IA payante d'abord), données sensibles et liste perso, clé Gemini, IA payante (fournisseur, clé, modèle), capture d'écran envoyée à l'IA en ligne, réglages avancés par usage. |
+| IA intégrée | Installer, mettre à jour, changer ou supprimer l'IA locale. |
+| Mémoire et tâches apprises | Apprentissage automatique, accès à la [mémoire sélective](#mémoire-et-tâches-apprises). |
+| Essayer et historique | Tester une commande au clavier, dernières commandes. |
+
+---
+
 ## Mises à jour
 
 Pas besoin de revenir ici : **Daniel se met à jour tout seul**.
 
-- En haut de l'écran principal, une carte affiche **ta version**, le bouton **« Rechercher une mise à jour »** et, quand une nouvelle version existe, le bouton pour **l'installer**.
+- En haut de l'accueil, une carte affiche **ta version**, le bouton **« Rechercher une mise à jour »** et, quand une nouvelle version existe, le bouton pour **l'installer**.
 - Après la mise à jour, Daniel **redémarre tout seul** et **revérifie ses autorisations** (Android en retire parfois une) : s'il en manque une, il te le dit et t'emmène au bon endroit.
 - Les mises à jour doivent être signées avec la même clé : si tu as installé une version compilée par quelqu'un d'autre, désinstalle-la d'abord.
 
@@ -201,29 +273,71 @@ Pas besoin de revenir ici : **Daniel se met à jour tout seul**.
 
 1. **Termine la carte de configuration** (micro, contrôle de l'écran, notifications). Elle disparaît quand tout est prêt.
 2. **Dis « Daniel, ouvre YouTube »** — ou touche la bulle flottante et dis « ouvre YouTube ».
-3. **Explore** : touche « Tout ce que Daniel sait faire » pour voir toutes les fonctions et essayer les exemples d'un toucher. Ouvre aussi le visage (« Daniel, montre-toi ») et regarde-le : il te suit du regard.
+3. **Explore** : touche « Tout ce que Daniel sait faire » pour voir toutes les fonctions et essayer les exemples d'un toucher. Ouvre aussi le visage (« Daniel, montre-toi ») et la santé du téléphone (« Daniel, santé du téléphone »).
 
-Envie d'aller plus loin ? Active une [IA](#ia--locale-ou-gemini) pour les demandes libres.
+Envie d'aller plus loin ? Active une [IA](#ia-mixte--locale-gemini-et-ia-payantes) pour les demandes libres.
 
 ---
 
-## IA : locale ou Gemini
+## IA mixte : locale, Gemini et IA payantes
 
-Les **commandes fixes** (ouvrir une appli, appeler, le son, la lampe, faire défiler…) marchent **sans internet et sans IA**.
-Pour les demandes libres (« réponds à Paul sur WhatsApp que j'arrive »), Daniel a besoin d'une IA. Tu as le choix — **aucune clé payante n'est jamais nécessaire**.
+Les **commandes fixes** (ouvrir une appli, appeler, le son, la lampe, faire défiler, la santé du téléphone…) marchent **sans internet et sans IA**.
+Pour les demandes libres (« réponds à Paul sur WhatsApp que j'arrive »), la caméra (« décris »), la mise en forme des PDF et les questions, Daniel utilise une IA. **Aucune clé payante n'est nécessaire** : l'IA locale et Gemini sont gratuits.
 
-| | IA locale | Gemini (en ligne) |
-|---|---|---|
-| Prix | Gratuit | Gratuit (clé gratuite) |
-| Internet | Non, tout reste sur le téléphone | Oui |
-| Installation | Téléchargée dans l'appli (moteur LiteRT-LM) | Clé à créer sur [Google AI Studio](https://aistudio.google.com/apikey) et à coller dans les réglages |
-| Modèles | **Qwen3 0.6B** (≈ 330 Mo, pour les petits téléphones) ou **Gemma 4 E2B** (≈ 2,6 Go, voit aussi les images) | `gemini-3.5-flash-lite` par défaut |
-| Vitesse / intelligence | Correcte, dépend du téléphone | Plus rapide et plus intelligent |
-| Téléphones | **64 bits uniquement** (Gemma 4 : idéalement 8 Go de RAM) | Tous |
+### Les IA disponibles
 
-> **À savoir sur Gemini gratuit** : avec l'offre gratuite, Google peut utiliser les données envoyées pour améliorer ses produits. Évite Gemini pour les données sensibles (banque, santé) — l'IA locale est là pour ça.
+| | IA locale (IA intégrée) | Gemini (en ligne) | IA payante (en ligne, facultative) |
+|---|---|---|---|
+| Prix | Gratuit | Gratuit (clé gratuite, sans carte bancaire) | Facturée à l'usage par le fournisseur |
+| Internet | Non, tout reste sur le téléphone | Oui | Oui |
+| Installation | Téléchargée dans l'appli (moteur LiteRT-LM) | Clé à créer sur [Google AI Studio](https://aistudio.google.com/apikey) | Clé API à créer sur la console du fournisseur |
+| Modèles | **Qwen3 0.6B** (≈ 330 Mo, pour les petits téléphones) ou **Gemma 4 E2B** (≈ 2,6 Go, voit aussi les images) | `gemini-3.5-flash-lite` par défaut | Claude (`claude-opus-5-5`), OpenAI (`gpt-5-mini`), Mistral (`mistral-medium-latest`) par défaut, modifiables |
+| Vitesse / intelligence | Correcte, dépend du téléphone | Rapide et intelligent | La plus précise |
+| Téléphones | **64 bits uniquement** (Gemma 4 : idéalement 8 Go de RAM) | Tous | Tous |
 
-Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voit : **Gemma 4** ou **Gemini**. La lecture de texte et la traduction de la visionneuse, elles, marchent sans IA et sans internet. Pour mettre en forme un PDF scanné, Daniel utilise l'IA choisie (Gemma 4 ou Gemini), sinon une mise en forme simple.
+**IA payantes prises en charge** :
+
+| Fournisseur | Où créer la clé |
+|---|---|
+| Claude (Anthropic) | [console.anthropic.com](https://console.anthropic.com/settings/keys) |
+| ChatGPT (OpenAI) | [platform.openai.com](https://platform.openai.com/api-keys) |
+| Mistral (français) | [console.mistral.ai](https://console.mistral.ai/api-keys) |
+
+> **Important** : un abonnement **Claude Pro** (ou ChatGPT Plus) **ne fonctionne pas** ici. Il faut une **clé API** payée à l'usage, créée sur la console du fournisseur.
+
+### Les modes
+
+À choisir dans **Paramètres › Intelligence artificielle › Quelle IA utiliser ?**
+
+| Mode | Ordre des IA |
+|---|---|
+| **Automatique (mixte)**, conseillé | Le **sensible** reste sur le téléphone avec l'IA locale. Le reste part vers **Gemini** (gratuit et rapide) ; si Gemini est saturé ou ne répond pas, l'**IA payante** prend le relais (si tu as une clé), et l'**IA locale** sert en dernier recours. |
+| **Local seulement** | Uniquement l'IA locale : rien ne sort du téléphone, mais c'est plus lent. |
+| **Gemini seulement** | Gemini, puis l'IA locale si Gemini ne répond pas. |
+| **IA payante d'abord** | L'IA payante, puis Gemini, puis l'IA locale. |
+
+**Réglages avancés par usage** : pour chaque usage, tu peux choisir une IA précise ou laisser « Suit le mode général » :
+
+- Actions sur l'écran
+- Caméra (décrire, lire, chercher)
+- Scan vers PDF (mise en forme des notes)
+- Questions et réponses
+
+### Le sensible, détecté tout seul
+
+Avec **« Garder les données sensibles sur le téléphone »** (activé par défaut), Daniel repère tout seul ce qui est sensible et le confie **uniquement à l'IA locale**, quel que soit le mode :
+
+- les **applis** de banque, de paiement, de santé, de mots de passe, d'authentification et d'administration (impôts, identité…) ;
+- les **champs de mot de passe** à l'écran ;
+- les **numéros IBAN** et les **numéros de carte** ;
+- les **mots-clés** comme « mot de passe », « code », « virement », « solde », « ordonnance », « dossier médical » ;
+- ta **liste perso** d'applis ou de sujets à traiter comme sensibles (par exemple : impots, avocat, mon employeur).
+
+Si l'écran devient sensible **en cours de tâche**, Daniel bascule sur l'IA locale et le dit (« Données sensibles détectées : je continue avec l'IA locale »). Sans IA locale installée, il s'arrête plutôt que d'envoyer quoi que ce soit sur internet.
+
+> **À savoir sur Gemini gratuit** : avec l'offre gratuite, Google peut utiliser les données envoyées pour améliorer ses produits. C'est pour cela que le sensible reste sur le téléphone.
+
+Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voit : **Gemma 4**, **Gemini** ou une **IA payante**. La lecture de texte et la traduction de la visionneuse, elles, marchent sans IA et sans internet.
 
 ---
 
@@ -231,12 +345,15 @@ Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voi
 
 - **Pas de compte, pas de publicité, pas de statistiques.** Daniel n'a pas de serveur.
 - **Le mot « Daniel » est écouté sur le téléphone**, sans internet (Vosk).
-- **Tes commandes** passent par la reconnaissance vocale d'Android, qui peut utiliser les services de Google selon ton téléphone.
+- **Tes commandes** passent par la reconnaissance vocale d'Android (sur le téléphone quand le français hors ligne est installé, sinon par les services de Google selon ton téléphone).
 - **Le visage** analyse la caméra avant sur le téléphone, image par image : rien n'est enregistré ni envoyé. Daniel ne reconnaît pas l'identité des personnes.
-- **La commande par les yeux et la tête** (option désactivée par défaut) fonctionne de la même façon : les images de la caméra avant sont analysées sur le téléphone, rien n'est enregistré ni envoyé.
-- **Rien ne part sur internet sauf si tu actives Gemini** : dans ce cas, le contenu de l'écran (texte et captures) pour les demandes libres, et les photos de la caméra pour « décris » / « trouve », sont envoyés à Google.
+- **La commande par les yeux et la tête** fonctionne de la même façon : les images de la caméra avant sont analysées sur le téléphone, rien n'est enregistré ni envoyé.
+- **Rien ne part sur internet sauf si tu ajoutes une clé Gemini ou une clé d'IA payante.** Dans ce cas, pour les demandes non sensibles, le contenu de l'écran (texte et captures, que tu peux couper dans les paramètres), les photos de la caméra pour « décris » / « trouve », les pages scannées et les questions sont envoyés au fournisseur choisi (Google, Anthropic, OpenAI ou Mistral). **Ce qui est sensible reste sur le téléphone** (voir [IA mixte](#le-sensible-détecté-tout-seul)).
+- **Les clés API** sont enregistrées en privé sur le téléphone et envoyées uniquement au fournisseur concerné.
 - **La visionneuse** traduit et lit le texte (OCR) **sur le téléphone** : les modèles de traduction et de lecture sont téléchargés une seule fois depuis Google, puis tout marche sans internet. Les codes QR sont lus sur le téléphone.
-- **Le PDF scanné** est mis en forme par l'IA que tu as choisie : avec l'IA locale, rien ne sort du téléphone ; **avec Gemini, les images des pages sont envoyées à Google**. Le PDF est enregistré sur le téléphone, dans Téléchargements › Daniel.
+- **Le PDF scanné** est mis en forme par l'IA choisie pour le scan : avec l'IA locale, rien ne sort du téléphone ; avec une IA en ligne, les images des pages sont envoyées au fournisseur (sauf page sensible). Le PDF est enregistré sur le téléphone, dans Téléchargements › Daniel.
+- **La santé du téléphone** est analysée entièrement sur le téléphone. Pour une demande de rangement libre, l'IA reçoit seulement ta phrase et un résumé (nombre de photos, vidéos, captures…), jamais tes fichiers.
+- **La mémoire** (tâches apprises, raccourcis) est enregistrée sur le téléphone, et tu choisis ce qu'elle garde.
 - **Les contacts** sont cherchés sur le téléphone pour appeler ou envoyer un SMS.
 
 <details>
@@ -253,7 +370,9 @@ Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voi
 | Appels, contacts, SMS | « appelle Marie », « envoie un SMS à Paul » |
 | Son, Ne pas déranger, réglages système | Volume, modes, luminosité |
 | Réveil | « réveil à 7 heures 30 », minuteurs |
-| Internet, installation d'applis | Télécharger l'IA locale et les mises à jour, utiliser Gemini |
+| Photos, vidéos, audio, accès à tous les fichiers (facultatif) | Santé du téléphone : doublons, gros fichiers, vieilles captures, vieux APK, rangement du stockage |
+| Données d'utilisation | Santé du téléphone : applis inutilisées, leur taille et leur cache |
+| Internet, installation d'applis | Télécharger l'IA locale et les mises à jour, utiliser Gemini ou une IA payante |
 | Démarrage, batterie | Redémarrer après le démarrage du téléphone et rester actif |
 
 </details>
@@ -263,7 +382,7 @@ Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voi
 ## Téléphones compatibles et astuces
 
 - **Android 8.0 ou plus** (API 26).
-- IA locale : téléphones **64 bits** (presque tous les téléphones récents). Sur les anciens téléphones 32 bits, tout le reste fonctionne, avec Gemini pour l'IA.
+- IA locale : téléphones **64 bits** (presque tous les téléphones récents). Sur les anciens téléphones 32 bits, tout le reste fonctionne, avec Gemini ou une IA payante pour l'IA.
 
 ### Xiaomi / Redmi / POCO (MIUI / HyperOS)
 
@@ -272,7 +391,7 @@ MIUI est le plus strict avec les applis installées hors Play Store :
 - **Accessibilité** : **Paramètres › Paramètres supplémentaires › Accessibilité › Applications téléchargées › Daniel** (le bouton de Daniel essaie plusieurs écrans pour t'y emmener).
 - **Démarrage automatique** : active-le pour Daniel.
 - **Batterie** : choisis **« Aucune restriction »**.
-- Sans ces deux réglages, MIUI endort le service d'accessibilité et Daniel ne peut plus toucher l'écran. Le bouton **« Empêcher qu'Android l'arrête »** de l'appli t'y emmène.
+- Sans ces deux réglages, MIUI endort le service d'accessibilité et Daniel ne peut plus toucher l'écran. Le bouton **« Empêcher qu'Android l'arrête »** (accueil ou Paramètres › Autorisations) t'y emmène.
 
 ### Samsung (One UI)
 
@@ -297,7 +416,7 @@ Vérifie que l'écoute est lancée (notification permanente « Daniel »), que l
 <details>
 <summary><b>Il comprend mais ne touche pas l'écran</b></summary>
 
-Le contrôle de l'écran (accessibilité) est coupé. Android le désactive parfois après une mise à jour ou pour économiser la batterie. Ouvre Daniel : la carte de configuration te ramène au bon réglage. Sur Xiaomi, active aussi le démarrage automatique et la batterie « Aucune restriction ».
+Le contrôle de l'écran (accessibilité) est coupé. Android le désactive parfois après une mise à jour ou pour économiser la batterie. Ouvre Daniel : la carte de configuration (ou Paramètres › Autorisations, statut « À autoriser ») te ramène au bon réglage. Sur Xiaomi, active aussi le démarrage automatique et la batterie « Aucune restriction ».
 </details>
 
 <details>
@@ -315,25 +434,43 @@ La version installée a été signée avec une autre clé (par exemple compilée
 <details>
 <summary><b>Le téléchargement de l'IA locale n'est pas proposé</b></summary>
 
-Ton téléphone est en 32 bits : l'IA locale n'y fonctionne pas. Utilise une clé Gemini gratuite.
+Ton téléphone est en 32 bits : l'IA locale n'y fonctionne pas. Utilise une clé Gemini gratuite (ou une IA payante). Les demandes sensibles ne pourront alors pas passer par l'IA : utilise une commande précise.
+</details>
+
+<details>
+<summary><b>« Ceci touche des données sensibles : je ne les envoie pas sur internet »</b></summary>
+
+Daniel a détecté une donnée sensible (appli de banque, mot de passe, IBAN…) et l'IA locale n'est pas installée. Installe-la dans Paramètres › IA intégrée, ou utilise une commande précise. Tu peux aussi décocher « Garder les données sensibles sur le téléphone », mais ce n'est pas conseillé.
+</details>
+
+<details>
+<summary><b>Ma clé Claude Pro ne marche pas</b></summary>
+
+L'abonnement Claude Pro ne donne pas accès à l'API. Crée une clé API sur [console.anthropic.com](https://console.anthropic.com/settings/keys) (facturée à l'usage) et colle-la dans Paramètres › Intelligence artificielle › IA payante.
 </details>
 
 <details>
 <summary><b>L'IA est lente</b></summary>
 
-Le premier essai d'une tâche prend du temps ; ensuite Daniel la rejoue sans IA en quelques secondes. Utilise des commandes directes quand c'est possible, crée tes raccourcis (« quand je dis… fais… ») ou passe à Gemini, plus rapide.
+Le premier essai d'une tâche prend du temps ; ensuite Daniel la rejoue sans IA en quelques secondes. Utilise des commandes directes quand c'est possible, crée tes raccourcis (« quand je dis… fais… ») ou passe en mode Automatique avec une clé Gemini, plus rapide que l'IA locale.
+</details>
+
+<details>
+<summary><b>La traduction ne s'affiche pas la première fois</b></summary>
+
+Le traducteur de cette langue se télécharge (environ 30 Mo, une seule fois) : Daniel affiche le temps restant. La traduction apparaît dès que la langue est prête, ensuite plus besoin d'internet.
 </details>
 
 <details>
 <summary><b>Le visage ne me suit pas du regard</b></summary>
 
-Autorise la caméra, mets-toi face au téléphone avec assez de lumière. « Je te vois » s'allume en haut quand il te repère.
+Autorise la caméra, mets-toi face au téléphone avec assez de lumière. « Je te vois » s'allume en haut quand il te repère. Si les clignements ne sont pas comptés, Daniel l'indique (lumière insuffisante, caméra lente ou détection des yeux en préparation par Google Play).
 </details>
 
 <details>
 <summary><b>J'ai trouvé un bug / j'ai une idée</b></summary>
 
-Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton téléphone, la version d'Android, la version de Daniel, ce que tu as dit et ce qui s'est passé.
+Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton téléphone, la version d'Android, la version de Daniel, l'IA utilisée, ce que tu as dit et ce qui s'est passé.
 </details>
 
 ---
@@ -342,13 +479,16 @@ Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton télépho
 
 Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 
-**Daniel 1.7** — la visionneuse :
+**Daniel 1.8** — le copilote :
 
-- **Traduction en direct** : le texte filmé apparaît en français à sa place, sans internet après un premier téléchargement par langue.
-- **Scanner en PDF organisé** : tableau de cours ou pages, mis en forme par l'IA, enregistré dans Téléchargements › Daniel.
-- **QR codes et codes-barres**, lampe, zoom et mise au point.
-- Nouvelles commandes : « traduis ce que je vois », « scanne ce tableau en PDF », « scanne le QR code ».
-- La définition de Daniel partout, dans l'appli aussi : « L'assistant Android qui écoute, voit et agit pour toi. »
+- **IA mixte** : le sensible est détecté tout seul et reste sur le téléphone (IA locale), le reste passe par Gemini gratuit, avec Claude, OpenAI ou Mistral en renfort (clé API facultative). Réglage par usage.
+- **Accueil et paramètres séparés**, avec des statuts clairs « Autorisé / À autoriser ».
+- **Santé du téléphone** : tableau de bord complet, optimisations proposées, rangement du stockage à la demande et après confirmation.
+- **Mémoire sélective** : recherche, éléments gardés, oubli automatique, guidage de la mémoire par l'IA.
+- **Plus réactif** : réponse quasi immédiate au mot « Daniel », relance rapide (« Pardon, répète ? »).
+- **Voix masculine naturelle**, voix et vitesse au choix.
+- **Visionneuse** : traduction stable, temps restant du téléchargement de la langue, bouton Stop. **Scan PDF** plus rapide et complet, titre compris.
+- Nouvelle définition : « Le copilote de ton téléphone : il écoute, voit, agit et veille sur ton Android. »
 - APK d'environ 77 Mo.
 
 ---
@@ -365,6 +505,7 @@ Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 | Caméra | CameraX 1.7.0 |
 | Vision | ML Kit (Play services) : détection de visage, reconnaissance de texte (latin, chinois, japonais, coréen, devanagari), traduction sur l'appareil, scanner de documents, lecture de codes-barres |
 | IA locale | LiteRT-LM 0.21.0 |
+| IA en ligne | API REST de Gemini, Anthropic (Messages), OpenAI et Mistral via `HttpURLConnection` (pas de SDK, pour garder l'APK léger) |
 | Mot d'activation | vosk-android 0.3.75, modèle `vosk-model-small-fr-0.22` (inclus) |
 | Reconnaissance vocale | `SpeechRecognizer` d'Android |
 
@@ -383,24 +524,38 @@ Code dans [`app/src/main/java/com/daniel/voice/`](app/src/main/java/com/daniel/v
 
 | Fichier | Rôle |
 |---|---|
-| `VoiceService` | Service au premier plan : micro, mot d'activation, reconnaissance des commandes |
+| `VoiceService` | Service au premier plan : micro, mot d'activation, reconnaissance des commandes, relance rapide |
 | `WakeWordEngine` | Détection hors ligne de « Daniel » avec Vosk |
 | `CommandProcessor` | Règles en français, enchaînements (« puis »), alias |
-| `AiAgent` | Boucle d'agent (Gemini ou IA locale), rejeu des tâches apprises |
+| `AiAgent` | Boucle d'agent sur l'écran, bascule sur l'IA locale si l'écran devient sensible, rejeu des tâches apprises |
+| `AiRouter` | Aiguillage de l'IA mixte : modes, réglages par usage, détection du sensible |
+| `CloudAi` | Appels à Gemini et aux IA payantes (Claude, OpenAI, Mistral) |
+| `AiText` | Question texte simple avec l'aiguillage mixte |
 | `LocalAi` | IA locale LiteRT-LM et catalogue de modèles |
 | `AiVision` | Description d'images et recherche d'objets |
 | `ControlService` | Service d'accessibilité : gestes, clics, texte, captures d'écran |
-| `Shortcuts` | Raccourcis personnels et tâches apprises |
+| `Shortcuts` | Raccourcis personnels et tâches apprises (éléments gardés, oubli automatique) |
+| `MemoryActivity` | Mémoire sélective : recherche, garder, oublier, guidage par l'IA |
 | `TaskStatus` | Étapes en cours et temps restant estimé |
-| `FaceActivity`, `FaceView` | Écran et dessin du visage, suivi du regard |
+| `FaceActivity`, `FaceView` | Écran et dessin du visage, suivi du regard, raccourcis |
+| `EyeGestures`, `EyeKeyboardView`, `EyeService` | Clignements et clins d'œil, clavier discret, lecture mains libres |
+| `ViewerActivity` | Visionneuse : traduction, scan PDF, QR codes |
+| `LiveTranslator`, `TranslationOverlayView` | Traduction en direct sur l'appareil et affichage sur l'image |
+| `PdfScanner` | Scan en PDF organisé (pages en parallèle, contrôle de complétude, correction des mots mal lus) |
+| `HealthActivity`, `HealthAnalyzer`, `HealthViews` | Tableau de bord santé, score et optimisations, graphiques |
+| `DeviceInfo` | Lecture du stockage, des applis, du système, de la RAM, du CPU, du GPU, de la batterie, de l'écran et du réseau |
+| `StorageAssistant` | Plans de rangement du stockage (vérifiés puis confirmés) |
 | `GuideActivity`, `Features` | Guide « Tout ce que Daniel sait faire » (`Features` = liste des fonctions) |
-| `MainActivity` | Écran principal, carte de configuration, carte de mise à jour |
+| `MainActivity` | Accueil : fonctionnalités, carte de configuration, carte de mise à jour |
+| `SettingsActivity` | Paramètres : autorisations, écoute et voix, IA, mémoire, historique |
+| `DanielScreen` | Base commune des écrans (thème, cartes, boutons, interrupteurs) |
+| `Prefs` | Réglages enregistrés sur le téléphone |
 | `Permissions` | Vérification et ouverture des bons réglages |
 | `Updater` | Vérification, téléchargement et installation des mises à jour |
 | `Bubble` | Bulle flottante |
 | `PhoneActions` | Appels, SMS, son, lampe, réveil… |
 | `AppLauncher` | Recherche et lancement des applis |
-| `Speaker` | Synthèse vocale |
+| `Speaker`, `VoicePicker` | Synthèse vocale (voix masculine automatique), choix de la voix et de la vitesse |
 | `DanielTileService` | Tuile des réglages rapides |
 | `BootReceiver`, `UpdateReceiver` | Redémarrage après démarrage du téléphone et après mise à jour |
 
@@ -421,7 +576,7 @@ Procédure détaillée et format de `latest.json` : **[docs/RELEASING.md](docs/R
 
 | | |
 |---|---|
-| Signature | « L'assistant Android qui écoute, voit et agit pour toi. » |
+| Signature | « Le copilote de ton téléphone : il écoute, voit, agit et veille sur ton Android. » |
 | Dégradé | indigo `#5B5BF7` → cyan `#22D3EE` |
 | Fond | bleu nuit `#0E1133` |
 | Police | [Outfit](https://fonts.google.com/specimen/Outfit) (SIL Open Font License) |

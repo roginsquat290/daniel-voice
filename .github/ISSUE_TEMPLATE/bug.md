@@ -13,7 +13,7 @@ Merci de prendre le temps de signaler ce problème ! Plus tu donnes de détails,
 **Version d'Android** (Paramètres › À propos du téléphone) :
 
 
-**Version de Daniel** (affichée en haut de l'écran principal de l'appli) :
+**Version de Daniel** (affichée en haut de l'accueil de l'appli) :
 
 
 **Ce que tu as dit** (la phrase exacte, si possible) :
@@ -25,7 +25,7 @@ Merci de prendre le temps de signaler ce problème ! Plus tu donnes de détails,
 **Ce que tu attendais** :
 
 
-**IA utilisée** (aucune / IA locale Qwen3 / IA locale Gemma 4 / Gemini) :
+**IA utilisée** (aucune / IA locale Qwen3 / IA locale Gemma 4 / Gemini / Claude / OpenAI / Mistral) et mode (Automatique / Local seulement / Gemini seulement / IA payante d'abord) :
 
 
 **Captures d'écran ou vidéo** (facultatif, vérifie qu'elles ne montrent rien de personnel) :

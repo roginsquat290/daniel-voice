@@ -3,7 +3,39 @@
 Toutes les évolutions de Daniel, de la plus récente à la plus ancienne.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque version renvoie au commit qui la publie.
 
-[Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'écran principal).
+[Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
+
+## [1.8] - 2026-12-21
+
+Daniel devient le copilote de ton téléphone : IA mixte, santé du téléphone, mémoire sélective et beaucoup plus de réactivité.
+
+### Ajouté
+- **IA mixte**, mode **Automatique** par défaut : Daniel détecte tout seul ce qui est sensible (applis de banque, de santé ou de mots de passe, champs de mot de passe, numéros IBAN et de carte, mots-clés comme « code » ou « virement », liste perso) et le confie uniquement à l'IA locale, sur le téléphone. Le reste passe par Gemini gratuit, avec l'IA payante en renfort si Gemini est saturé, et l'IA locale en dernier recours.
+- Autres modes : **Local seulement**, **Gemini seulement**, **IA payante d'abord**, et un réglage par usage (actions sur l'écran, caméra, scan PDF, questions).
+- **IA payantes** facultatives : Claude (clé API Anthropic, l'abonnement Claude Pro ne fonctionne pas), OpenAI et Mistral, avec le modèle au choix.
+- **Bascule en cours de tâche** : si l'écran devient sensible, Daniel continue avec l'IA locale, ou s'arrête plutôt que d'envoyer quoi que ce soit sur internet.
+- **Santé du téléphone** : tableau de bord avec score sur 100, stockage, RAM, processeur, GPU, batterie, système, applis, température, écran et réseau. Optimisations proposées et classées (vieux APK, doublons, gros fichiers, vieilles captures, applis inutilisées, caches, batterie, position, correctif de sécurité, redémarrage, animations).
+- **Ranger mon stockage**, uniquement à la demande : Daniel prépare un plan, tu décoches ce que tu veux garder, rien ne bouge sans ta confirmation.
+- Nouvelles commandes vocales : « santé du téléphone », « analyse mon téléphone », « combien de stockage libre », « combien de RAM », « quel processeur », « quelle version d'Android », « range mes captures d'écran par mois », « trouve les gros fichiers », « supprime les doublons de photos ».
+- **Mémoire sélective** : recherche dans les tâches apprises et les raccourcis, épingler pour garder, oublier un ou plusieurs éléments, oubli automatique après 30, 90 ou 180 jours, apprentissage automatique à couper.
+- **Guidage de la mémoire par l'IA** : une phrase (« oublie tout ce qui concerne WhatsApp »), Daniel propose un tri, rien ne change avant ta confirmation.
+- **Choix de la voix et de la vitesse** (Paramètres › Voix de Daniel).
+- **Raccourcis sur l'écran du visage** : visionneuse, PDF, QR, décrire, lire, clavier des yeux, santé, paramètres, guide.
+- **Visionneuse** : temps restant du téléchargement de la langue affiché clairement la première fois, bouton Stop pendant la lecture à voix haute.
+
+### Amélioré
+- **Deux interfaces** : un accueil avec les fonctionnalités en tuiles, et une page **Paramètres** à part (autorisations, écoute et voix, IA, mémoire, historique), avec des statuts clairs « Autorisé / À autoriser ».
+- **Réactivité** : réponse au mot « Daniel » quasi immédiate (vibration, écoute directe), la tâche commence tout de suite, relance rapide en cas de mauvaise compréhension (« Pardon, répète ? »).
+- **Voix masculine naturelle** choisie automatiquement, phrases plus fluides.
+- **5 clignements** ouvrent le clavier des yeux même sans activer l'option, avec un compteur de clignements à l'écran.
+- **Traduction en direct stable** : elle ne clignote plus quand la caméra reste fixe.
+- **Scan PDF plus rapide** : les pages sont analysées en parallèle.
+- **Scan PDF complet** : rien n'est oublié, titre compris ; le résultat est contrôlé avec le texte lu, et les mots mal lus sont corrigés.
+- Nouvelle définition de Daniel partout : « Le copilote de ton téléphone : il écoute, voit, agit et veille sur ton Android. »
+
+### Corrigé
+- Visionneuse : tous les boutons restent visibles, en portrait comme en paysage.
+- Traduction correcte après une rotation de l'écran.
 
 ## [1.7] - 2026-12-20
 
@@ -105,6 +137,7 @@ Première version.
 - Bulle flottante et tuile des réglages rapides.
 - IA locale et Gemini (facultatif) pour les demandes libres.
 
+[1.8]: https://github.com/roginsquat290/daniel-voice/commit/97cd8c7
 [1.7]: https://github.com/roginsquat290/daniel-voice/commits/main
 [1.6]: https://github.com/roginsquat290/daniel-voice/commit/90ce37c
 [1.5]: https://github.com/roginsquat290/daniel-voice/commit/7d3c61d
