@@ -254,7 +254,7 @@ object Features {
             "Mets en pause, passe à la chanson suivante ou demande un morceau, sans toucher l'écran.",
             listOf(
                 Item("Contrôler la lecture", "", listOf("pause", "lecture", "chanson suivante", "chanson précédente")),
-                Item("Lancer quelque chose", "", listOf("joue Daft Punk", "cherche chats drôles sur YouTube")),
+                Item("Lancer quelque chose", "", listOf("joue Daft Punk", "mets Stromae sur Deezer", "mets la radio", "cherche chats drôles sur YouTube")),
             )
         ),
         Section(
@@ -269,7 +269,19 @@ object Features {
             R.drawable.ic_web, "Web, cartes et applis",
             "Ouvre une application, fais une recherche ou demande ton chemin.",
             listOf(
-                Item("Ouvrir une appli", "", listOf("ouvre WhatsApp", "ouvre les paramètres", "ouvre l'appareil photo")),
+                Item(
+                    "Ouvrir une appli", "L'appli installée passe avant le site. Si elle n'est pas là, Daniel ouvre le site et te le dit.",
+                    listOf("va sur Facebook", "ouvre WhatsApp", "ouvre ma banque", "ouvre les paramètres", "ouvre l'appareil photo")
+                ),
+                Item(
+                    "Chercher dans une appli",
+                    "Dis ce que tu cherches et où. Dans certaines applis (Facebook, Instagram…), Daniel touche la loupe à ta place : il lui faut le contrôle de l'écran.",
+                    listOf("cherche vélo sur Leboncoin", "regarde une recette de crêpes sur YouTube")
+                ),
+                Item(
+                    "Mes applications", "La liste de tes applis, avec un bouton « Chercher dedans ». Au doigt : Accueil > Entretien > Mes applications.",
+                    listOf("quelles applis sont installées", "est-ce que j'ai Leboncoin", "j'ai quoi comme applis de musique")
+                ),
                 Item("Chercher", "", listOf("recherche recette de crêpes", "qui est Victor Hugo")),
                 Item("Cartes", "", listOf("itinéraire vers la gare", "où est la tour Eiffel")),
             )
@@ -422,7 +434,7 @@ object Features {
                     "L'accueil",
                     "Le bouton « Démarrer Daniel », la carte qui t'aide à finir les réglages, puis les tuiles des fonctionnalités : " +
                         "Parler, Voir et lire (décrire, lire, traduire), Confier une tâche (missions, montre-moi comment, regarde-moi faire, automatisations), " +
-                        "Scanner en PDF, Entretien (bilan de santé, accélérer, fichiers, internet, dépannage, anti-arnaque, courrier) et ce guide."
+                        "Scanner en PDF, Entretien (bilan de santé, accélérer, fichiers, internet, mes applications, dépannage, anti-arnaque, courrier) et ce guide."
                 ),
                 Item(
                     "Les bulles d'aide",
