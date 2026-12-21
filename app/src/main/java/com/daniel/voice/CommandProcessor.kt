@@ -400,8 +400,11 @@ class CommandProcessor(
         }
 
         // ---------------- visage et caméras
-        if (has("^(traduis|traduire|traduction)( moi)?( (ce texte|ca|ce que je vois|ce panneau|ce menu|en direct|avec la camera))?$|^(ouvre |lance )?(la )?(visionneuse|traduction en direct|camera de traduction)$")) {
-            ViewerActivity.open(context, "translate"); return true
+        if (has("^(traduis|traduire|traduction)( moi)?( (ce texte|ca|ce que je vois|ce panneau|ce menu|cette notice|cette etiquette|ce document|en direct|avec la camera|en photo))?$|^(ouvre |lance )?(la )?(traduction en direct|camera de traduction|traduction)$")) {
+            EyesActivity.open(context, EyesActivity.ACT_TRANSLATE); return true
+        }
+        if (has("^(ouvre |lance )?(la )?visionneuse$")) {
+            ViewerActivity.open(context, "qr"); return true
         }
         if (has("^(scanne|scanner|numerise|fais un pdf|cree un pdf|transforme en pdf|mets en pdf)( (ce|le|la|ces|les) (tableau|cours|document|page|pages|feuille|feuilles|texte))?( en pdf)?$")) {
             ViewerActivity.open(context, "pdf"); return true

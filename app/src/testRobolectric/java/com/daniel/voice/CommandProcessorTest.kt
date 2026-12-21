@@ -59,7 +59,8 @@ class CommandProcessorTest {
     @Test fun guide() = assertOpens("qu'est-ce que tu sais faire", GuideActivity::class.java)
 
     @Test fun viewerModes() {
-        assertOpens("traduis", ViewerActivity::class.java, ViewerActivity.EXTRA_MODE, "translate")
+        assertOpens("traduis", EyesActivity::class.java, EyesActivity.EXTRA_ACTION, EyesActivity.ACT_TRANSLATE)
+        assertOpens("c'est quoi ça", EyesActivity::class.java, EyesActivity.EXTRA_ACTION, EyesActivity.ACT_DESCRIBE)
         assertOpens("scanne ce document", ViewerActivity::class.java, ViewerActivity.EXTRA_MODE, "pdf")
         assertOpens("scanne le qr code", ViewerActivity::class.java, ViewerActivity.EXTRA_MODE, "qr")
     }

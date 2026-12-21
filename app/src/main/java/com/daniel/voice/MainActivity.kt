@@ -126,7 +126,7 @@ class MainActivity : DanielScreen() {
                 if (hasMic()) VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW) else requestMic()
             },
             Tile(R.drawable.ic_eye, "Décrire", "Ce que voit la caméra") { EyesActivity.open(this) },
-            Tile(R.drawable.ic_translate, "Visionneuse", "Traduire, lire, décrire") { ViewerActivity.open(this, "translate") },
+            Tile(R.drawable.ic_translate, "Traduire", "Photo d'un texte, en français") { EyesActivity.open(this, EyesActivity.ACT_TRANSLATE) },
             Tile(R.drawable.ic_pdf, "Scanner en PDF", "Tableau, page, document") { ViewerActivity.open(this, "pdf") },
             Tile(R.drawable.ic_smartphone, "Entretien", "Santé, fichiers, réseau") { MaintenanceActivity.open(this) },
             Tile(R.drawable.ic_guide, "Guide", "Tout ce que Daniel sait faire") {

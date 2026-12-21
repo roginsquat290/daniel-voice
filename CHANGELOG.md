@@ -5,6 +5,20 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
 
+## [1.9.2] - 2026-12-21
+
+La traduction par caméra est refaite en mode photo.
+
+### Modifié
+- **Traduire en photo** : vise un menu, un panneau, une notice ou un document et touche Traduire (ou dis « traduis ce menu »). Daniel lit tout le texte dans l'ordre et l'affiche proprement en français, par paragraphes, avec la photo en fond. Boutons Lire, Original, Copier et Partager. Une date ou une échéance dans le texte : Daniel propose de l'ajouter à l'agenda. Traduction plus naturelle avec une IA, hors ligne sans IA.
+- Tuile d'accueil « Traduire » à la place de « Visionneuse ». La visionneuse garde les codes QR, le scan en PDF et la loupe (pause, lampe, zoom).
+
+### Retiré
+- Traduction en direct posée sur l'image, jugée brouillonne.
+
+### Projet
+- 164 tests automatiques.
+
 ## [1.9.1] - 2026-12-21
 
 Retours de test : Daniel ouvre plus de réglages, ne part plus sur internet sans raison, et attend « Daniel » après le démarrage.

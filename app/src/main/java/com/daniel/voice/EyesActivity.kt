@@ -51,6 +51,7 @@ class EyesActivity : ComponentActivity() {
         const val ACT_READ = "read"
         const val ACT_FIND = "find"
         const val ACT_ACT = "act"
+        const val ACT_TRANSLATE = "translate"
         private const val REQ_CAMERA = 9
 
         @Volatile
@@ -87,6 +88,11 @@ class EyesActivity : ComponentActivity() {
     private lateinit var proposalCard: LinearLayout
     private lateinit var proposalText: TextView
     private var proposal: SeeAndAct.Proposal? = null
+    private lateinit var frozen: ImageView
+    private lateinit var translateBar: LinearLayout
+    private lateinit var originalBtn: TextView
+    private var translation: PhotoTranslator.Result? = null
+    private var showingOriginal = false
     private val main = Handler(Looper.getMainLooper())
     private val camExec = Executors.newSingleThreadExecutor()
     private val work = Executors.newSingleThreadExecutor()
@@ -122,6 +128,9 @@ class EyesActivity : ComponentActivity() {
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         preview = PreviewView(this).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
         root.addView(preview, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        // Traduction en mode photo : la photo reste affichée derrière le texte traduit
+        frozen = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; visibility = View.GONE }
+        root.addView(frozen, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -162,6 +171,23 @@ class EyesActivity : ComponentActivity() {
         bottom.addView(captionScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = dp(10)
         })
+        // Actions sur la traduction : lire, voir l'original, copier, partager
+        translateBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; visibility = View.GONE }
+        fun small(label: String, onClick: () -> Unit) = TextView(this).apply {
+            text = label; setTextColor(Color.WHITE); textSize = 14f; gravity = Gravity.CENTER
+            setPadding(dp(6), dp(10), dp(6), dp(10))
+            background = glass()
+            setOnClickListener { onClick() }
+        }
+        translateBar.addView(small("Lire") { readTranslation() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
+        originalBtn = small("Original") { toggleOriginal() }
+        translateBar.addView(originalBtn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
+        translateBar.addView(small("Copier") { copyTranslation() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
+        translateBar.addView(small("Partager") { translation?.let { PhoneActions(this).shareText(shownTranslationText(it)) } },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        bottom.addView(translateBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = dp(10)
+        })
         // Voir puis agir : la proposition d'action, avec Oui / Non
         proposalCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -190,9 +216,10 @@ class EyesActivity : ComponentActivity() {
         })
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun pill(label: String, icon: Int, onClick: () -> Unit) = TextView(this).apply {
-            text = label; setTextColor(Color.WHITE); textSize = 15f
+            text = label; setTextColor(Color.WHITE); textSize = 14f
             gravity = Gravity.CENTER
-            setPadding(dp(10), dp(14), dp(10), dp(14))
+            maxLines = 1
+            setPadding(dp(6), dp(14), dp(6), dp(14))
             background = glass()
             setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
             compoundDrawablePadding = dp(8)
@@ -200,10 +227,12 @@ class EyesActivity : ComponentActivity() {
             setOnClickListener { onClick() }
         }
         buttons.addView(pill("Décrire", R.drawable.ic_eye) { perform(ACT_DESCRIBE, null) },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(8) })
-        buttons.addView(pill("Agir", R.drawable.ic_bolt) { perform(ACT_ACT, null) },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(8) })
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
+        buttons.addView(pill("Traduire", R.drawable.ic_translate) { perform(ACT_TRANSLATE, null) },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
         buttons.addView(pill("Lire", R.drawable.ic_volume) { perform(ACT_READ, null) },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
+        buttons.addView(pill("Agir", R.drawable.ic_bolt) { perform(ACT_ACT, null) },
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         bottom.addView(buttons)
         root.addView(bottom, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
@@ -411,6 +440,7 @@ class EyesActivity : ComponentActivity() {
         }
         busy = true
         cancelScan = false
+        clearTranslation()
         showCaption("")
         proposal = null
         proposalCard.visibility = View.GONE
@@ -420,11 +450,13 @@ class EyesActivity : ComponentActivity() {
                 ACT_READ -> "Lire le texte devant moi"
                 ACT_FIND -> "Trouver ${query ?: "l'objet"}"
                 ACT_ACT -> "Trouver quoi faire de ce que je vois"
+                ACT_TRANSLATE -> "Traduire le texte devant moi"
                 else -> "Décrire ce que je vois"
             },
             TaskStatus.Mode.CAMERA,
             when (action) {
                 ACT_READ -> 3000L
+                ACT_TRANSLATE -> 6000L
                 ACT_FIND -> 0L
                 else -> if (online) 5000L else 18000L
             }
@@ -433,6 +465,7 @@ class EyesActivity : ComponentActivity() {
             ACT_READ -> "Vise le texte…"
             ACT_FIND -> "Je cherche : ${query ?: "l'objet"}…"
             ACT_ACT -> "Vise l'affiche, la carte ou la facture…"
+            ACT_TRANSLATE -> "Vise le texte à traduire…"
             else -> "Je regarde…"
         }
         work.execute {
@@ -442,6 +475,7 @@ class EyesActivity : ComponentActivity() {
                     ACT_READ -> doRead()
                     ACT_FIND -> doFind(query ?: "")
                     ACT_ACT -> doAct()
+                    ACT_TRANSLATE -> doTranslate()
                     else -> doDescribe()
                 }
             } catch (e: Throwable) {
@@ -532,6 +566,91 @@ class EyesActivity : ComponentActivity() {
             return ""
         }
         return result.orEmpty()
+    }
+
+    // ------------------------------------------------------------------ traduction en mode photo
+
+    private fun doTranslate() {
+        val b = snap() ?: throw RuntimeException("photo impossible")
+        main.post { frozen.setImageBitmap(b); frozen.visibility = View.VISIBLE }
+        setStatus("Je lis le texte…")
+        TaskStatus.step("Photo prise, je lis le texte (sans internet)")
+        val text = PhotoTranslator.read(b)
+        if (cancelScan) return
+        if (text.isBlank()) {
+            main.post {
+                frozen.visibility = View.GONE
+                say("Je ne vois pas de texte. Rapproche le téléphone et réessaie.")
+            }
+            return
+        }
+        setStatus("Je traduis…")
+        TaskStatus.step("Je traduis en français")
+        val r = PhotoTranslator.translate(this, text) { m -> setStatus(m); TaskStatus.step(m) }
+        if (cancelScan) return
+        main.post { showTranslation(r) }
+        // Voir puis agir : une date, un contact ou une échéance dans le texte traduit
+        if (r.french.trim().length >= 15) proposeFrom(r.french, sayIfNone = false)
+    }
+
+    private fun shownTranslationText(r: PhotoTranslator.Result) = if (showingOriginal) r.original else r.french
+
+    private fun showTranslation(r: PhotoTranslator.Result) {
+        translation = r
+        showingOriginal = false
+        renderTranslation()
+        translateBar.visibility = View.VISIBLE
+        originalBtn.visibility = if (r.alreadyFrench) View.GONE else View.VISIBLE
+        captionScroll.layoutParams = captionScroll.layoutParams.apply { height = (resources.displayMetrics.heightPixels * 0.42f).toInt() }
+        speakOnly(if (r.alreadyFrench) "Le texte est déjà en français. Touche Lire pour l'entendre." else "Voici la traduction. Touche Lire pour l'entendre.")
+    }
+
+    private fun renderTranslation() {
+        val r = translation ?: return
+        val head = when {
+            r.alreadyFrench -> "Texte en français"
+            showingOriginal -> "Texte original (${r.langName})"
+            else -> "Traduit " + PhotoTranslator.fromLanguage(r.langName)
+        }
+        caption.text = head + "\n\n" + shownTranslationText(r)
+        captionScroll.visibility = View.VISIBLE
+        captionScroll.post { captionScroll.scrollTo(0, 0) }
+        originalBtn.text = if (showingOriginal) "Traduction" else "Original"
+    }
+
+    private fun toggleOriginal() {
+        showingOriginal = !showingOriginal
+        renderTranslation()
+    }
+
+    private fun readTranslation() {
+        val r = translation ?: return
+        speakOnly(shownTranslationText(r).replace(Regex("\\s+"), " ").take(3000))
+    }
+
+    private fun copyTranslation() {
+        val r = translation ?: return
+        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Traduction", shownTranslationText(r)))
+        android.widget.Toast.makeText(this, "Texte copié", android.widget.Toast.LENGTH_SHORT).show()
+    }
+
+    private fun clearTranslation() {
+        translation = null
+        frozen.visibility = View.GONE
+        frozen.setImageDrawable(null)
+        translateBar.visibility = View.GONE
+        captionScroll.layoutParams = captionScroll.layoutParams.apply { height = LinearLayout.LayoutParams.WRAP_CONTENT }
+    }
+
+    /** Parole sans remplacer le texte affiché. */
+    private fun speakOnly(text: String) {
+        val vs = VoiceService.instance
+        if (vs != null) {
+            vs.say(text); return
+        }
+        val sp = localSpeaker ?: Speaker(this, prefs).also { localSpeaker = it }
+        sp.speak(text) {}
     }
 
     private fun doRead() {

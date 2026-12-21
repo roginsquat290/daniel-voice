@@ -9,11 +9,11 @@
 
 Daniel est le copilote de ton téléphone. À la voix, il fait les choses à ta place dans toutes tes applications. Sa caméra lit, traduit en direct et transforme un tableau en PDF propre. Il analyse la santé de ton téléphone, range tes fichiers, vérifie ton internet et propose de l'optimiser, sans rien toucher sans ton accord. Son IA mixte garde le sensible sur le téléphone et utilise le cloud pour le reste.
 
-![Version 1.9.1](https://img.shields.io/badge/version-1.9.1-5B5BF7)
+![Version 1.9.2](https://img.shields.io/badge/version-1.9.2-5B5BF7)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-22D3EE?logo=android&logoColor=white)
 ![Langue : français](https://img.shields.io/badge/langue-fran%C3%A7ais-0E1133)
 
-[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.9.1-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
+[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.9.2-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
 
 **[Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#installation) · [Ce que Daniel sait faire](#ce-que-daniel-sait-faire) · [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes) · [Clé Gemini gratuite](#obtenir-une-clé-gemini-gratuite) · [FAQ](#faq--dépannage) · [Notes de version](CHANGELOG.md)
 
@@ -115,11 +115,11 @@ Certaines corrections (luminosité, mise en veille, rotation) demandent l'autori
 
 ### La visionneuse
 
-Regarde à travers la caméra de Daniel : il **traduit**, **scanne en PDF** et **lit les codes**. Pour l'ouvrir : tuiles **« Visionneuse »** ou **« Scanner en PDF »** de l'accueil, ou à la voix (« scanne le QR code » ouvre directement le mode QR). Tous les boutons restent visibles, en portrait comme en paysage.
+Daniel **traduit un texte en photo**, **scanne en PDF** et **lit les codes**. Pour l'ouvrir : tuiles **« Traduire »** ou **« Scanner en PDF »** de l'accueil, ou à la voix (« scanne le QR code » ouvre directement le mode QR). Tous les boutons restent visibles, en portrait comme en paysage.
 
 | Quoi | Comment | Exemples | Besoin |
 |---|---|---|---|
-| **Traduction en direct** | Vise un panneau, un menu ou une notice dans une autre langue : le texte apparaît **en français, à sa place**, sur l'image. Le texte traduit est **toujours à l'endroit**, une **seule langue** est affichée à la fois et les blocs **ne se chevauchent plus**. La traduction **reste stable** quand tu tiens le téléphone immobile (elle ne clignote plus) et reste juste après une rotation de l'écran. Tout se fait **sur le téléphone, sans internet** : le traducteur de chaque langue se télécharge une seule fois (environ 30 Mo). **La première fois**, Daniel affiche clairement le **temps restant du téléchargement** et prévient quand la langue est prête : tu sais pourquoi la traduction n'apparaît pas tout de suite. Alphabets latin, chinois, japonais, coréen et devanagari. **Pause** fige l'image pour lire tranquillement, **Lire** la dit à voix haute (avec un bouton **Stop** pendant la lecture). | « traduis ce que je vois », « ouvre la visionneuse » | Caméra |
+| **Traduire en photo** | Vise un menu, un panneau, une notice ou un document et touche **Traduire** (écran « Les yeux de Daniel »). Daniel prend la photo, lit **tout le texte dans l'ordre** et l'affiche **proprement en français, par paragraphes**, la photo en fond. **Lire** le dit à voix haute, **Original** montre le texte d'origine, **Copier** et **Partager**. Une date ou une échéance dans le texte : Daniel propose de l'ajouter à l'agenda. Avec une IA, la traduction est plus naturelle ; sans IA, elle se fait sur le téléphone (traducteur d'environ 30 Mo téléchargé une fois par langue). Alphabets latin, chinois, japonais, coréen et devanagari. | « traduis ce menu », « traduis ce que je vois » | Caméra |
 | **Scanner en PDF organisé** | Photographie un tableau de cours (par exemple le cours de maths), des pages ou une feuille : Daniel **redresse et nettoie** chaque page (scanner de documents de Google), **lit le texte**, le **met en forme** (titre, parties, listes, tableaux, formules) et crée un PDF dans **Téléchargements > Daniel** (Android 10 et plus ; sur Android 8 et 9, dans le dossier des documents de l'application), que tu peux ouvrir ou partager. **Rapide** : les pages sont analysées en parallèle. **Rien n'est oublié** : le titre est toujours repris, et le résultat est comparé au texte lu ; s'il manque trop de mots, Daniel reprend le texte lu. Les **mots mal lus** sont corrigés par ce qui paraît être le bon mot (accents, lettre de travers). La mise en forme est meilleure avec une IA en ligne (Gemini ou IA payante). Le scan PDF n'utilise jamais l'IA du téléphone (trop lente pour un PDF) : avec seulement l'IA du téléphone, sans IA, ou pour une page sensible, Daniel structure lui-même le texte lu, de façon directe et complète. | « scanne ce tableau en PDF », « fais un PDF » | Caméra (IA en ligne conseillée) |
 | **QR codes et codes-barres** | Bouton **QR** de la visionneuse, ou à la voix : ouvre un lien, appelle un numéro ou récupère le mot de passe Wi-Fi d'un QR code. | « scanne le QR code » | Caméra |
 | **Lampe, zoom et mise au point** | Lampe pour lire dans le noir, pince pour zoomer, touche l'écran pour faire la mise au point. | | Caméra |
@@ -558,6 +558,8 @@ Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton télépho
 
 Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 
+**Daniel 1.9.2** — la traduction par caméra passe en mode photo : texte complet traduit et affiché proprement, lu à voix haute sur demande, avec copie, partage et ajout à l'agenda. La traduction en direct sur l'image est retirée.
+
 **Daniel 1.9.1** — « Démarrer Daniel » attend le mot « Daniel », recherche internet seulement si tu la demandes, DNS privé et autres réglages, Entretien plus clair. Corrections : bulle masquée qui réapparaissait, événements sur une journée entière, texte de médicament gardé sur le téléphone, suppression des dossiers vides plus sûre.
 
 **Daniel 1.9** — dépannage et réglages à la voix : dis « je n'entends pas mes appels » ou « ma batterie se vide trop vite », Daniel trouve le réglage en cause et corrige après ton accord. Une quarantaine de réglages s'ouvrent par leur nom.
@@ -639,6 +641,7 @@ Code dans [`app/src/main/java/com/daniel/voice/`](app/src/main/java/com/daniel/v
 | `VoiceService` | Service au premier plan : micro, mot d'activation, reconnaissance des commandes, relance rapide |
 | `WakeWordEngine` | Détection hors ligne de « Daniel » avec Vosk |
 | `CommandProcessor` | Règles en français, enchaînements (« puis »), alias |
+| `PhotoTranslator` | Traduction en mode photo : lecture du texte dans l'ordre, langue, traduction (IA ou hors ligne) |
 | `SearchIntent` | Distingue recherche internet demandée, question à voix haute, caméra et action sur le téléphone |
 | `Helpdesk` | Dépannage à la voix (constats, corrections après un oui) et accès direct aux réglages (`SettingsGuide`, `Troubleshoot`) |
 | `AiAgent` | Boucle d'agent sur l'écran, bascule sur l'IA locale si l'écran devient sensible, rejeu des tâches apprises |
@@ -655,7 +658,7 @@ Code dans [`app/src/main/java/com/daniel/voice/`](app/src/main/java/com/daniel/v
 | `Bubble`, `BubbleFace` | Bulle flottante et son visage expressif |
 | `EyeText`, `EyeContacts` | Mots proposés et appris du clavier, page Contacts (appel ou message) |
 | `ViewerActivity` | Visionneuse : traduction, scan PDF, QR codes |
-| `LiveTranslator`, `TranslationOverlayView`, `OverlayGeometry` | Traduction en direct sur l'appareil, affichage à l'endroit et sans chevauchement |
+| `CodeOverlayView` | Cadres des codes QR dans la visionneuse |
 | `PdfScanner` | Scan en PDF organisé (pages en parallèle, contrôle de complétude, correction des mots mal lus) |
 | `MaintenanceActivity` | Entretien : point d'entrée vers la santé, les fichiers et la connexion |
 | `HealthActivity`, `HealthAnalyzer`, `HealthViews` | Tableau de bord santé, score et optimisations, graphiques |

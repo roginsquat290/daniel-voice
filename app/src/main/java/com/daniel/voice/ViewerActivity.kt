@@ -59,11 +59,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * La visionneuse : la caméra arrière en plein écran.
- * - Traduire : le texte filmé (anglais, espagnol, chinois…) apparaît en français à la place de l'original.
- * - Pause : fige l'image et sa traduction pour lire tranquillement.
- * - Lampe, Lire (à voix haute), PDF (scan de documents organisé), QR (codes QR et codes-barres).
- * Tout se passe sur le téléphone ; seul le premier usage d'une langue télécharge son traducteur.
+ * La visionneuse : la caméra arrière en plein écran, en loupe.
+ * - QR (codes QR et codes-barres), PDF (scan de documents organisé), Pause, Lampe, zoom.
+ * - Traduire et Lire ouvrent l'écran caméra de Daniel (traduction en mode photo).
  */
 class ViewerActivity : ComponentActivity() {
 
@@ -94,7 +92,7 @@ class ViewerActivity : ComponentActivity() {
     private lateinit var pdfScanner: PdfScanner
     private lateinit var preview: PreviewView
     private lateinit var frozenView: ImageView
-    private lateinit var overlay: TranslationOverlayView
+    private lateinit var overlay: CodeOverlayView
     private lateinit var chip: TextView
     private lateinit var bottomBar: LinearLayout
     private val buttons = ArrayList<TextView>()
@@ -112,7 +110,6 @@ class ViewerActivity : ComponentActivity() {
 
     private val main = Handler(Looper.getMainLooper())
     private val camExec = Executors.newSingleThreadExecutor()
-    private val translator by lazy { LiveTranslator(applicationContext) }
     private val barcodes by lazy { BarcodeScanning.getClient() }
     private var provider: ProcessCameraProvider? = null
     private var camera: Camera? = null
@@ -130,9 +127,6 @@ class ViewerActivity : ComponentActivity() {
     /** Lecture à voix haute en cours (le bouton Lire devient Stop). */
     private var reading = false
     private var readToken = 0
-    private var shownStatus = ""
-    private var shownStatusAt = 0L
-    private var lastTextSeenAt = 0L
 
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) {}
@@ -145,9 +139,6 @@ class ViewerActivity : ComponentActivity() {
     private var localSpeaker: Speaker? = null
 
     @Volatile
-    private var translateOn = true
-
-    @Volatile
     private var qrMode = false
 
     @Volatile
@@ -156,7 +147,6 @@ class ViewerActivity : ComponentActivity() {
     @Volatile
     private var closing = false
     private var torchOn = false
-    private var lastText = ""
     private var lastQrAt = 0L
     private var shownCode: Barcode? = null
     private var dismissedValue: String? = null
@@ -217,7 +207,6 @@ class ViewerActivity : ComponentActivity() {
         super.onDestroy()
         localSpeaker?.shutdown()
         camExec.execute {
-            translator.close()
             runCatching { barcodes.close() }
         }
         camExec.shutdown()
@@ -227,8 +216,10 @@ class ViewerActivity : ComponentActivity() {
         when (mode) {
             MODE_QR -> setQrMode(true)
             MODE_TRANSLATE -> {
-                setQrMode(false); setTranslate(true)
+                // Traduction en mode photo, dans l'écran caméra de Daniel
+                EyesActivity.open(this, EyesActivity.ACT_TRANSLATE); finish()
             }
+            null -> setQrMode(true)
             MODE_PDF -> pendingPdf = true
         }
     }
@@ -327,7 +318,7 @@ class ViewerActivity : ComponentActivity() {
             visibility = View.GONE
         }
         root.addView(frozenView, FrameLayout.LayoutParams(match))
-        overlay = TranslationOverlayView(this)
+        overlay = CodeOverlayView(this)
         root.addView(overlay, FrameLayout.LayoutParams(match))
 
         // Haut : état + fermer
@@ -343,8 +334,8 @@ class ViewerActivity : ComponentActivity() {
             ellipsize = TextUtils.TruncateAt.END
             setPadding(dp(14), dp(8), dp(14), dp(8))
             background = glass()
-            text = LiveTranslator.NO_TEXT
-            setIcon(this, R.drawable.ic_translate, false)
+            text = "Vise un code QR ou un code-barres"
+            setIcon(this, R.drawable.ic_qr, false)
             compoundDrawablePadding = dp(8)
         }
         top.addView(chip, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -376,13 +367,12 @@ class ViewerActivity : ComponentActivity() {
         bottom.addView(bottomBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         root.addView(bottom, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
 
-        pillTranslate = pill("Traduire", R.drawable.ic_translate) { setTranslate(!translateOn || qrMode) }
+        pillTranslate = pill("Traduire", R.drawable.ic_translate) { stopReading(); EyesActivity.open(this, EyesActivity.ACT_TRANSLATE) }
         pillPause = pill("Pause", R.drawable.ic_pause) { togglePause() }
         pillTorch = pill("Lampe", R.drawable.ic_flash) { toggleTorch() }
         pillRead = pill("Lire", R.drawable.ic_volume) { if (reading) stopReading() else readAloud() }
         pill("PDF", R.drawable.ic_pdf) { stopReading(); pdfScanner.scan() }
         pillQr = pill("QR", R.drawable.ic_qr) { setQrMode(!qrMode) }
-        setActive(pillTranslate, true)
         layoutButtons(resources.configuration.screenWidthDp)
 
         // Bords de l'écran (barre de navigation, encoche)
@@ -483,24 +473,9 @@ class ViewerActivity : ComponentActivity() {
 
     // ------------------------------------------------------------------ boutons
 
-    private fun setTranslate(on: Boolean) {
-        if (on && qrMode) setQrMode(false)
-        translateOn = on
-        setActive(pillTranslate, on && !qrMode)
-        if (!on) {
-            overlay.clear()
-            lastText = ""
-            shownStatus = ""
-            chip.text = "Traduction désactivée. Touche Traduire pour la relancer."
-        } else if (!qrMode) chip.text = LiveTranslator.NO_TEXT
-        setIcon(chip, R.drawable.ic_translate, false)
-    }
-
     private fun setQrMode(on: Boolean) {
         qrMode = on
-        shownStatus = ""
         setActive(pillQr, on)
-        setActive(pillTranslate, translateOn && !on)
         overlay.clear()
         if (on) {
             chip.text = "Vise un code QR ou un code-barres"
@@ -508,8 +483,8 @@ class ViewerActivity : ComponentActivity() {
         } else {
             hideCard()
             dismissedValue = null
-            chip.text = if (translateOn) LiveTranslator.NO_TEXT else "Traduction désactivée. Touche Traduire pour la relancer."
-            setIcon(chip, R.drawable.ic_translate, false)
+            chip.text = "Loupe : Pause, Lampe et zoom. Pour traduire un texte, touche Traduire."
+            setIcon(chip, R.drawable.ic_search, false)
         }
     }
 
@@ -550,12 +525,13 @@ class ViewerActivity : ComponentActivity() {
 
     private fun currentText(): String =
         if (qrMode) shownCode?.let { it.displayValue ?: it.rawValue } ?: ""
-        else overlay.visibleText().ifBlank { lastText }
+        else ""
 
     private fun readAloud() {
         val t = currentText()
         if (t.isBlank()) {
-            say(if (qrMode) "Je ne vois pas encore de code." else "Je ne vois pas encore de texte à traduire. Vise un texte en langue étrangère.")
+            if (qrMode) say("Je ne vois pas encore de code.")
+            else { stopReading(); EyesActivity.open(this, EyesActivity.ACT_READ) }
             return
         }
         say(t)
@@ -678,47 +654,10 @@ class ViewerActivity : ComponentActivity() {
         if (qrMode) {
             analyzeQr(proxy); return
         }
-        if (!translateOn) {
-            proxy.close(); return
-        }
-        if (staleRotation(proxy.imageInfo.rotationDegrees)) {
-            proxy.close(); return
-        }
-        val f = translator.analyze(proxy) ?: return
-        main.post {
-            if (closing || paused || qrMode || !translateOn) return@post
-            // Image analysée dans une autre orientation que l'écran (juste après une rotation) : ignorée
-            val ow = overlay.width
-            val oh = overlay.height
-            if (ow > 0 && oh > 0 && (f.width > f.height) != (ow > oh) && f.width != f.height) return@post
-            overlay.setFrame(f)
-            showStatus(f)
-            if (f.text.isNotBlank()) lastText = f.text
-        }
+        // La traduction se fait désormais en mode photo (écran « Les yeux de Daniel »)
+        proxy.close()
     }
 
-    /**
-     * Texte de la pastille d'état, sans clignotement : un message « pas de texte » n'en remplace
-     * un autre qu'après 1,5 s sans texte ; les messages de téléchargement passent tout de suite.
-     */
-    private fun showStatus(f: LiveTranslator.Frame) {
-        val now = SystemClock.elapsedRealtime()
-        if (f.items.isNotEmpty()) lastTextSeenAt = now
-        val s = f.status
-        if (s == shownStatus) {
-            shownStatusAt = now; return
-        }
-        val weak = s == LiveTranslator.NO_TEXT || s.startsWith("Langue pas encore reconnue")
-        if (!f.important && weak && now - lastTextSeenAt < 1500) return
-        if (!f.important && now - shownStatusAt < 900 && !weak && shownStatus.isNotEmpty() &&
-            !shownStatus.startsWith("Première traduction") && !shownStatus.startsWith("Langue prête")
-        ) return
-        shownStatus = s
-        shownStatusAt = now
-        chip.text = s
-    }
-
-    /** Vrai pour les images encore tournées selon l'ancienne orientation, juste après une rotation. */
     private fun staleRotation(deg: Int): Boolean {
         val exp = expectedRotation
         if (exp < 0 || deg == exp) return false

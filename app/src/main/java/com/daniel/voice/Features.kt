@@ -51,14 +51,15 @@ object Features {
         ),
         Section(
             R.drawable.ic_translate, "La visionneuse",
-            "Regarde à travers la caméra de Daniel : il traduit, scanne et lit les codes. Bouton « Visionneuse » sur l'écran principal.",
+            "Traduire un texte en photo, scanner en PDF et lire les codes. Tuiles « Traduire » et « Scanner en PDF » de l'écran principal.",
             listOf(
                 Item(
-                    "Traduction en direct",
-                    "Vise un panneau, un menu ou une notice dans une autre langue : le texte apparaît en français à sa place, sur l'image. " +
-                        "La traduction se fait sur le téléphone, sans internet (le traducteur de chaque langue se télécharge une seule fois, environ 30 Mo). " +
-                        "« Pause » fige l'image pour lire tranquillement, « Lire » la dit à voix haute.",
-                    listOf("traduis ce que je vois", "ouvre la visionneuse"), NEEDS_CAM
+                    "Traduire en photo",
+                    "Vise un menu, un panneau, une notice ou un document dans une autre langue et touche Traduire. Daniel prend la photo, lit tout le texte dans l'ordre " +
+                        "et l'affiche proprement en français, par paragraphes. Lire le dit à voix haute, Original montre le texte d'origine, Copier et Partager l'envoient où tu veux. " +
+                        "S'il y a une date ou une échéance, Daniel propose de l'ajouter à l'agenda. Avec une IA, la traduction est plus naturelle ; sans IA, elle se fait sur le téléphone " +
+                        "(le traducteur de chaque langue se télécharge une seule fois, environ 30 Mo).",
+                    listOf("traduis ce menu", "traduis ce que je vois"), NEEDS_CAM
                 ),
                 Item(
                     "Scanner en PDF organisé",
@@ -350,7 +351,7 @@ object Features {
                 Item(
                     "L'accueil",
                     "Le bouton « Démarrer Daniel », la carte qui t'aide à finir les réglages, puis les tuiles des fonctionnalités : " +
-                        "Parler, Décrire, Visionneuse, Scanner en PDF, Entretien (bilan de santé, accélérer, fichiers, internet) et ce guide."
+                        "Parler, Décrire, Traduire, Scanner en PDF, Entretien (bilan de santé, accélérer, fichiers, internet) et ce guide."
                 ),
                 Item(
                     "Les paramètres",
