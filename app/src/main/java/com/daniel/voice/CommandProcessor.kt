@@ -209,6 +209,23 @@ class CommandProcessor(
             listener.say("Voici tout ce que je sais faire."); return true
         }
 
+        // ---------------- « Montre-moi comment » : Daniel montre où toucher, l'utilisateur fait les gestes
+        // (un réglage connu s'ouvre directement : « comment je fais pour activer le partage de connexion »)
+        Regex("^(?:montre moi comment|explique moi comment|apprends moi a|apprends moi comment|guide moi pour|comment on fait pour|comment je fais pour) (.+)$").find(n)
+            ?.takeIf { SettingsGuide.find(n) == null }?.let { m ->
+                if (!aiReady()) { listener.say("Pour te guider à l'écran, il me faut une IA : Gemini gratuit ou l'IA intégrée."); return true }
+                if (acc == null) { listener.needAccessibility(); return true }
+                guide(m.groupValues[1]); return true
+            }
+
+        // ---------------- « Regarde-moi faire » : apprendre une tâche en observant l'utilisateur
+        if (ControlService.recorder != null && has("^(c est fini|c est termine|j ai fini|j ai termine|termine|fini|c est bon j ai fini|arrete de regarder|stop|tu peux arreter)$")) {
+            finishWatching(); return true
+        }
+        if (has("^(regarde moi faire|regarde comment je fais|observe moi|apprends en me regardant|je vais te montrer( comment (faire|on fait))?|je te montre( comment (faire|on fait))?|apprends cette tache|apprends ca)$")) {
+            startWatching(); return true
+        }
+
         // ---------------- automatisations « Quand… alors… »
         if (has("^((liste|montre|affiche|ouvre|quelles sont)( moi)? )?(mes |les )?automatisations$|^(supprime|efface|arrete|desactive)( moi)? (une |l |mes |les |toutes les |toutes mes )?automatisations?")) {
             val n0 = Automations.all(context).size
@@ -696,6 +713,49 @@ class CommandProcessor(
         }
 
         return false
+    }
+
+    private fun guide(what: String) {
+        listener.say("D'accord, je te montre. Fais chaque geste toi-même, j'entoure l'endroit à toucher.")
+        agent.run(what, object : AiAgent.Callback {
+            override fun onProgress(text: String) {}
+            override fun onSay(text: String) = main.post { listener.say(text) }.let { }
+            override fun onDone(summary: String) = main.post { listener.say(summary) }.let { }
+        }, guideMode = true)
+    }
+
+    private fun startWatching() {
+        needAcc() ?: return
+        val home = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
+        val launchers = context.packageManager.queryIntentActivities(home, 0).map { it.activityInfo.packageName }.toSet()
+        val rec = TaskRecorder(context.packageName, launchers)
+        ControlService.recorder = rec
+        listener.say("D'accord, je regarde. Fais la tâche normalement, puis dis : Daniel, c'est fini.")
+        // Sécurité : l'observation s'arrête seule au bout de 5 minutes
+        main.postDelayed({ if (ControlService.recorder === rec) finishWatching() }, 5 * 60_000L)
+    }
+
+    private fun finishWatching() {
+        val rec = ControlService.recorder ?: return
+        ControlService.recorder = null
+        val steps = rec.steps()
+        if (steps.isEmpty()) {
+            listener.say("Je n'ai vu aucun geste. Dis « regarde-moi faire » et recommence."); return
+        }
+        val pwd = if (rec.sawPassword) " Je n'ai pas retenu le mot de passe que tu as tapé." else ""
+        fun askName(prompt: String) {
+            listener.expectFollowUp(prompt) { name ->
+                if (!Shortcuts.isClearGoal(name)) {
+                    askName("Donne-lui un nom d'au moins deux mots, par exemple : commande ma pizza."); return@expectFollowUp
+                }
+                shortcuts.saveLearned(name, TaskRecorder.toActions(steps), taught = true)
+                if (!shortcuts.validateLearned(name) && shortcuts.findLearned(name) == null) {
+                    listener.say("Je n'ai pas pu retenir cette tâche : certains gestes n'avaient pas de nom à l'écran."); return@expectFollowUp
+                }
+                listener.say("C'est appris. Dis « ${Shortcuts.cleanPhrase(name)} » et je le refais. Tu la retrouves dans la mémoire.")
+            }
+        }
+        askName("J'ai retenu ${steps.size} étape${if (steps.size > 1) "s" else ""} : ${TaskRecorder.summary(steps)}.$pwd Comment j'appelle cette tâche ?")
     }
 
     /** Nouvelle automatisation : Daniel la redit et ne l'enregistre qu'après un « oui ». */

@@ -5,6 +5,15 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
 
+## [1.12] - 2026-12-21
+
+### Ajouté
+- **Regarde-moi faire** : « regarde-moi faire », tu fais la tâche une fois, puis « c'est fini ». Daniel résume les gestes, te demande un nom et la refait sans IA quand tu dis ce nom. Les mots de passe ne sont jamais retenus ; arrêt automatique après 5 minutes.
+- **Montre-moi comment** : « montre-moi comment envoyer une photo sur WhatsApp ». Daniel trouve chaque étape, entoure l'endroit à toucher et explique ; tu fais le geste, il passe à la suite. Un réglage connu s'ouvre toujours directement.
+
+### Projet
+- 174 tests automatiques.
+
 ## [1.11] - 2026-12-21
 
 ### Ajouté

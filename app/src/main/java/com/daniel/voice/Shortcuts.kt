@@ -138,10 +138,10 @@ class Shortcuts(context: Context) {
      * Seulement si la demande est claire et les gestes rejouables par libellé. Renvoie true si elle a été retenue
      * (à valider), false sinon (rien retenu, ou tâche déjà gardée).
      */
-    fun saveLearned(goal: String, actions: JSONArray): Boolean {
+    fun saveLearned(goal: String, actions: JSONArray, taught: Boolean = false): Boolean {
         if (actions.length() == 0) return false
-        // L'utilisateur peut couper l'apprentissage automatique (mémoire sélective)
-        if (!prefs.learnTasks) return false
+        // L'utilisateur peut couper l'apprentissage automatique (mémoire sélective) ; une tâche montrée exprès reste apprise
+        if (!prefs.learnTasks && !taught) return false
         if (!isClearGoal(goal) || !isReplayable(actions)) return false
         val phrase = cleanPhrase(goal)
         val n = key(phrase)

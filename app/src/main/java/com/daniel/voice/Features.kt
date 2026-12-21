@@ -144,6 +144,23 @@ object Features {
             )
         ),
         Section(
+            R.drawable.ic_eye, "Regarde-moi faire, montre-moi comment",
+            "Daniel apprend en te regardant, et t'apprend en te montrant.",
+            listOf(
+                Item(
+                    "Regarde-moi faire",
+                    "Dis « regarde-moi faire », fais la tâche une fois normalement, puis « c'est fini ». Daniel retient les gestes, te demande un nom, " +
+                        "et refait la tâche quand tu dis ce nom, sans IA. Les mots de passe ne sont jamais retenus.",
+                    listOf("regarde-moi faire", "c'est fini"), NEEDS_ACC
+                ),
+                Item(
+                    "Montre-moi comment",
+                    "Daniel trouve chaque étape, entoure l'endroit à toucher et explique ; c'est toi qui fais le geste. Idéal pour apprendre, ou pour aider un proche.",
+                    listOf("montre-moi comment envoyer une photo sur WhatsApp", "apprends-moi à bloquer un numéro"), NEEDS_AI
+                ),
+            )
+        ),
+        Section(
             R.drawable.ic_bolt, "Quand… alors…",
             "Des automatisations créées à la voix. Daniel redit la règle et ne l'enregistre qu'après ton « oui ». Elles fonctionnent tant que Daniel est démarré.",
             listOf(

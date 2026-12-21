@@ -42,22 +42,33 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         cancelled = true
     }
 
-    fun run(goal: String, cb: Callback) {
+    /** « Montre-moi comment » : l'IA trouve chaque geste, mais c'est l'utilisateur qui le fait (Daniel montre où). */
+    @Volatile
+    private var guide = false
+    private var guideSay: String? = null
+
+    fun run(goal: String, cb: Callback, guideMode: Boolean = false) {
         if (running) {
             cb.onSay("Je suis déjà occupé. Dis « stop » pour annuler.")
             return
         }
         running = true
         cancelled = false
+        guide = guideMode
         executor.execute {
             try {
-                val learned = shortcuts.findLearned(goal)
-                if (learned == null || !replay(goal, learned, cb)) loop(goal, cb)
+                val learned = if (guideMode) null else shortcuts.findLearned(goal)
+                if (learned == null || !replay(goal, learned, cb)) loop(
+                    if (guideMode) "$goal (MODE GUIDAGE : l'utilisateur fait lui-même chaque geste pour apprendre. Une seule action par réponse, " +
+                        "et dans \"say\", explique en une phrase courte ce qu'il doit toucher et pourquoi.)" else goal, cb
+                )
             } catch (e: Throwable) {
                 TaskStatus.finish()
                 cb.onDone("Le mode IA a rencontré une erreur : ${e.message ?: e.javaClass.simpleName}")
             } finally {
                 running = false
+                if (guide) ControlService.instance?.hideHighlight()
+                guide = false
             }
         }
     }
@@ -237,7 +248,9 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                 continue
             }
 
-            obj.optString("say").takeIf { it.isNotBlank() }?.let { cb.onSay(it) }
+            // En guidage, l'explication de l'IA remplace la consigne générique, dite au moment d'entourer l'élément
+            guideSay = if (guide) obj.optString("say").takeIf { it.isNotBlank() } else null
+            if (!guide) obj.optString("say").takeIf { it.isNotBlank() }?.let { cb.onSay(it) }
             val thought = obj.optString("thought")
             val remaining = obj.optInt("remaining", -1)
             val remainingMs = if (remaining >= 0) remaining * stepMs else -1L
@@ -256,7 +269,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                 val el = if (a.has("id")) acc.lastElements.firstOrNull { it.id == a.optInt("id") } else null
                 TaskStatus.step(describe(a, el?.label), remainingMs)
                 val r = try {
-                    execute(acc, a)
+                    if (guide) guideStep(acc, a, el, cb) else execute(acc, a)
                 } catch (e: Exception) {
                     "erreur: ${e.message}"
                 }
@@ -278,7 +291,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             shortcuts.recordAiStep(engine.statKey, android.os.SystemClock.uptimeMillis() - stepStart)
 
             if (obj.optBoolean("done", false)) {
-                if (replayable && !anyFailed && !cancelled && recorded.length() > 0 && shortcuts.saveLearned(goal, recorded)) cb.onLearnCandidate(goal)
+                if (!guide && replayable && !anyFailed && !cancelled && recorded.length() > 0 && shortcuts.saveLearned(goal, recorded)) cb.onLearnCandidate(goal)
                 TaskStatus.finish()
                 cb.onDone(obj.optString("summary").ifBlank { "C'est fait." })
                 return
@@ -287,6 +300,48 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         }
         TaskStatus.finish()
         cb.onDone("J'ai atteint la limite de $maxSteps étapes sans terminer.")
+    }
+
+    /**
+     * Mode guidage : Daniel entoure l'élément et attend que l'utilisateur le touche lui-même (ou que l'écran change).
+     * Il écrit le texte à sa place (plus simple que de dicter lettre par lettre). 90 s au plus par geste.
+     */
+    private fun guideStep(acc: ControlService, a: JSONObject, el: ControlService.UiElement?, cb: Callback): String {
+        val type = a.optString("type")
+        val label = el?.label?.takeIf { it.isNotBlank() }
+        val instruction = when (type) {
+            "tap" -> if (label != null) "Touche « $label »." else "Touche l'endroit entouré."
+            "long_press" -> if (label != null) "Appuie longtemps sur « $label »." else "Appuie longtemps sur l'endroit entouré."
+            "scroll" -> if (a.optString("direction") == "up") "Fais défiler vers le haut." else "Fais défiler vers le bas."
+            "swipe" -> "Fais glisser l'écran."
+            "back" -> "Reviens en arrière, avec le geste ou le bouton retour."
+            "home" -> "Va sur l'écran d'accueil."
+            "open_app" -> "Ouvre l'application ${a.optString("name")}."
+            else -> {
+                guideSay?.let { cb.onSay(it); guideSay = null }
+                return execute(acc, a) // écrire, appeler… : Daniel le fait
+            }
+        }
+        el?.bounds?.let { acc.showHighlight(it) }
+        cb.onSay(guideSay?.also { guideSay = null } ?: instruction)
+        val clicked = java.util.concurrent.CountDownLatch(1)
+        ControlService.onUserClick = { _, _ -> clicked.countDown() }
+        val before = acc.currentPackage
+        val until = android.os.SystemClock.uptimeMillis() + 90_000
+        var done = false
+        try {
+            while (!cancelled && android.os.SystemClock.uptimeMillis() < until) {
+                if (clicked.await(300, java.util.concurrent.TimeUnit.MILLISECONDS)) { done = true; break }
+                // Défilement, retour, nouvelle appli : l'écran a changé
+                if (type != "tap" && type != "long_press" && (acc.currentPackage != before || android.os.SystemClock.uptimeMillis() - acc.lastEventTime < 300)) {
+                    Thread.sleep(600); done = true; break
+                }
+            }
+        } finally {
+            ControlService.onUserClick = null
+            acc.hideHighlight()
+        }
+        return if (done) "ok (l'utilisateur l'a fait)" else "échec : l'utilisateur ne l'a pas fait"
     }
 
     /** Demande + étapes déjà faites + écran, en un seul message (IA locale et IA payantes). */
