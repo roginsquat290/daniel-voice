@@ -58,6 +58,8 @@ class CommandProcessor(
             if (manageShortcuts(text, n)) return
             // « Quand… alors… » : avant le découpage en étapes (« puis »), car l'action peut en contenir
             Automations.parse(n)?.let { createAutomation(it); return }
+            // Mission longue : « occupe-toi de… », « mission : … » (avant le découpage, la tâche peut contenir « puis »)
+            Missions.request(text)?.let { startMission(it); return }
             shortcuts.lastCommand = text
             // raccourci personnel : « bonne nuit » → « mode silencieux puis éteins la lampe »
             shortcuts.alias(text)?.let { target ->
@@ -66,6 +68,9 @@ class CommandProcessor(
                 }
             }
             val parts = splitChain(text)
+            if (parts.size > 1 && aiReady() && acc != null && Missions.looksLikeMission(n)) {
+                startMission(text); return
+            }
             if (parts.size > 1) {
                 runChain(text, parts, onNotUnderstood); return
             }
@@ -224,6 +229,18 @@ class CommandProcessor(
         }
         if (has("^(regarde moi faire|regarde comment je fais|observe moi|apprends en me regardant|je vais te montrer( comment (faire|on fait))?|je te montre( comment (faire|on fait))?|apprends cette tache|apprends ca)$")) {
             startWatching(); return true
+        }
+
+        // ---------------- missions longues : journal et avancement
+        if (Missions.isStatusRequest(n)) {
+            listener.say(Missions.statusSpeech(agent.current?.takeIf { it.mission } ?: agent.current)); return true
+        }
+        if (Missions.isJournalRequest(n)) {
+            val count = Missions.all(context).size
+            MissionsActivity.open(context)
+            listener.say(if (count == 0) "Le journal est vide. Confie-moi une mission, par exemple : occupe-toi de retrouver mes factures du mois et fais-m'en un récapitulatif."
+            else "Voici le journal : ce que j'ai fait, étape par étape.")
+            return true
         }
 
         // ---------------- automatisations « Quand… alors… »
@@ -715,6 +732,36 @@ class CommandProcessor(
         return false
     }
 
+    /** Réponses de l'agent IA : il parle, demande ton accord (missions) et propose de retenir une tâche réussie. */
+    private fun agentCallback() = object : AiAgent.Callback {
+        @Volatile
+        var candidate: String? = null
+        // l'avancement s'affiche via TaskStatus (bulle + visage)
+        override fun onProgress(text: String) {}
+        override fun onSay(text: String) = main.post { listener.say(text) }.let { }
+        override fun onLearnCandidate(goal: String) {
+            candidate = goal
+        }
+        override fun onAsk(question: String, answer: (String?) -> Unit) = main.post {
+            listener.expectFollowUp(question) { answer(it) }
+        }.let { }
+        override fun onDone(summary: String) = main.post {
+            val goal = candidate
+            if (goal == null) listener.say(summary) else askToLearn(summary, goal)
+        }.let { }
+    }
+
+    /** Mission longue : plan, gestes en autonomie, accord avant tout envoi ou suppression, relecture, compte rendu. */
+    private fun startMission(goal: String) {
+        if (!aiReady()) {
+            listener.say("Pour mener une mission, il me faut une IA : Gemini gratuit ou l'IA intégrée. Tu peux l'activer dans les réglages."); return
+        }
+        if (acc == null) { listener.needAccessibility(); return }
+        if (agent.running) { listener.say("Je suis déjà sur une tâche. Dis « où en es-tu », ou « stop » pour l'annuler."); return }
+        listener.say("D'accord, je m'en occupe. Je fais un plan, je te demande ton accord avant tout envoi ou suppression, et je te fais un compte rendu. Dis « où en es-tu » quand tu veux.")
+        agent.run(goal, agentCallback(), mission = true)
+    }
+
     private fun guide(what: String) {
         listener.say("D'accord, je te montre. Fais chaque geste toi-même, j'entoure l'endroit à toucher.")
         agent.run(what, object : AiAgent.Callback {
@@ -851,20 +898,7 @@ class CommandProcessor(
             if (acc == null) {
                 listener.needAccessibility(); return
             }
-            agent.run(raw, object : AiAgent.Callback {
-                @Volatile
-                var candidate: String? = null
-                // l'avancement s'affiche via TaskStatus (bulle + visage)
-                override fun onProgress(text: String) {}
-                override fun onSay(text: String) = main.post { listener.say(text) }.let { }
-                override fun onLearnCandidate(goal: String) {
-                    candidate = goal
-                }
-                override fun onDone(summary: String) = main.post {
-                    val goal = candidate
-                    if (goal == null) listener.say(summary) else askToLearn(summary, goal)
-                }.let { }
-            })
+            agent.run(raw, agentCallback(), mission = Missions.looksLikeMission(norm(raw)))
             return
         }
         // 2) Sans IA : peut-être le nom d'un bouton dit tout seul ("Paramètres", "Suivant")

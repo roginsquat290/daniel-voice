@@ -161,6 +161,23 @@ object Features {
             )
         ),
         Section(
+            R.drawable.ic_history, "Missions longues",
+            "Confie à Daniel une tâche en plusieurs étapes pendant que tu fais autre chose. Il fait un plan, avance seul, note ce qu'il trouve, te demande ton accord avant tout envoi ou suppression, puis relit son travail avant de te rendre compte.",
+            listOf(
+                Item(
+                    "Lancer une mission",
+                    "Commence par « occupe-toi de », « mission » ou « prends ton temps pour ». Une demande en plusieurs temps (récapitulatif, tableau, liste) devient aussi une mission.",
+                    listOf("occupe-toi de retrouver mes factures du mois et fais-m'en un récapitulatif", "mission : regarde mes mails de la semaine et ajoute les rendez-vous à l'agenda"), NEEDS_AI
+                ),
+                Item("Suivre et annuler", "Daniel répond à « où en es-tu ». « Stop » arrête la mission à tout moment.", listOf("où en es-tu ?", "stop")),
+                Item(
+                    "Journal des missions",
+                    "Chaque tâche confiée à l'IA y est inscrite : plan, étapes, informations notées, relecture et compte rendu à copier ou partager. Paramètres > Mémoire > Journal des missions.",
+                    listOf("journal des missions", "qu'est-ce que tu as fait ?")
+                ),
+            )
+        ),
+        Section(
             R.drawable.ic_bolt, "Quand… alors…",
             "Des automatisations créées à la voix. Daniel redit la règle et ne l'enregistre qu'après ton « oui ». Elles fonctionnent tant que Daniel est démarré.",
             listOf(

@@ -20,6 +20,8 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         fun onDone(summary: String)
         /** Tâche réussie retenue « à valider » (appelé juste avant [onDone]) : on peut demander oui ou non. */
         fun onLearnCandidate(goal: String) {}
+        /** Mission : question posée à l'utilisateur (accord avant un envoi, choix). [answer] reçoit null sans réponse. */
+        fun onAsk(question: String, answer: (String?) -> Unit) = answer(null)
     }
 
     private val executor = Executors.newSingleThreadExecutor()
@@ -47,28 +49,74 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
     private var guide = false
     private var guideSay: String? = null
 
-    fun run(goal: String, cb: Callback, guideMode: Boolean = false) {
+    /** Tâche en cours, inscrite au journal (null en guidage). */
+    @Volatile
+    var current: Missions.Mission? = null
+        private set
+
+    /** Mode mission : plus d'étapes, plan, notes, accord demandé avant les actions sensibles, relecture finale. */
+    @Volatile
+    private var missionMode = false
+
+    @Volatile
+    private var succeeded = false
+
+    private fun log(text: String, ok: Boolean = true) {
+        val m = current ?: return
+        synchronized(m) {
+            m.steps.add(Missions.Step(System.currentTimeMillis(), text.take(160), ok))
+            while (m.steps.size > Missions.MAX_STEPS_KEPT) m.steps.removeAt(0)
+        }
+        Missions.save(context, m)
+    }
+
+    fun run(goal: String, cb: Callback, guideMode: Boolean = false, mission: Boolean = false) {
         if (running) {
-            cb.onSay("Je suis déjà occupé. Dis « stop » pour annuler.")
+            cb.onSay("Je suis déjà occupé. Dis « stop » pour annuler, ou « où en es-tu ».")
             return
         }
         running = true
         cancelled = false
+        succeeded = false
         guide = guideMode
+        missionMode = mission && !guideMode
+        val record = if (guideMode) null else Missions.Mission(System.currentTimeMillis(), goal, missionMode, System.currentTimeMillis())
+        current = record
+        record?.let { Missions.closeStale(context, it.id); Missions.save(context, it) }
+        // Le journal se ferme quoi qu'il arrive (réussite, arrêt, erreur, annulation)
+        val cbx = object : Callback by cb {
+            override fun onDone(summary: String) {
+                record?.let { m ->
+                    m.ended = System.currentTimeMillis()
+                    m.status = when {
+                        cancelled -> Missions.Status.CANCELLED
+                        succeeded -> Missions.Status.DONE
+                        else -> Missions.Status.STOPPED
+                    }
+                    if (m.report.isBlank()) m.report = summary
+                    Missions.save(context, m)
+                    if (m.mission) Missions.notifyDone(context, m)
+                }
+                current = null
+                cb.onDone(summary)
+            }
+        }
         executor.execute {
             try {
-                val learned = if (guideMode) null else shortcuts.findLearned(goal)
-                if (learned == null || !replay(goal, learned, cb)) loop(
+                val learned = if (guideMode || missionMode) null else shortcuts.findLearned(goal)
+                if (learned == null || !replay(goal, learned, cbx)) loop(
                     if (guideMode) "$goal (MODE GUIDAGE : l'utilisateur fait lui-même chaque geste pour apprendre. Une seule action par réponse, " +
-                        "et dans \"say\", explique en une phrase courte ce qu'il doit toucher et pourquoi.)" else goal, cb
+                        "et dans \"say\", explique en une phrase courte ce qu'il doit toucher et pourquoi.)" else goal, cbx
                 )
             } catch (e: Throwable) {
                 TaskStatus.finish()
-                cb.onDone("Le mode IA a rencontré une erreur : ${e.message ?: e.javaClass.simpleName}")
+                cbx.onDone("Le mode IA a rencontré une erreur : ${e.message ?: e.javaClass.simpleName}")
             } finally {
                 running = false
                 if (guide) ControlService.instance?.hideHighlight()
                 guide = false
+                missionMode = false
+                if (current === record && record != null) cbx.onDone("Tâche interrompue.")
             }
         }
     }
@@ -92,6 +140,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             }
             val a = l.actions.optJSONObject(i) ?: continue
             TaskStatus.step(describe(a), perStep * (n - i))
+            log(describe(a))
             val ok = try {
                 when {
                     a.has("label") && a.optString("type") in listOf("tap", "long_press") -> {
@@ -119,6 +168,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         val ms = android.os.SystemClock.uptimeMillis() - t0
         shortcuts.recordUse(goal, ms)
         TaskStatus.finish()
+        succeeded = true
         cb.onDone("C'est fait.")
         return true
     }
@@ -137,7 +187,12 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             ); return
         }
         val localVision = LocalAi.installed(context)?.vision == true
-        val maxSteps = if (engine.local) MAX_STEPS_LOCAL else MAX_STEPS
+        val maxSteps = when {
+            missionMode -> if (engine.local) MISSION_STEPS_LOCAL else MISSION_STEPS
+            engine.local -> MAX_STEPS_LOCAL
+            else -> MAX_STEPS
+        }
+        var verifications = 0
         var stepMs = shortcuts.avgAiStepMs(engine.statKey)
         if (!TaskStatus.active || TaskStatus.mode != TaskStatus.Mode.SHORTCUT) TaskStatus.start(goal, TaskStatus.Mode.AI, stepMs * 3)
         if (sensitive && engine.local) cb.onProgress("Données sensibles : tout reste sur le téléphone (IA locale)")
@@ -189,17 +244,20 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                 reply = when {
                     engine.local -> {
                         val prompt = summaryPrompt(goal, history, lastResults, screen.take(LOCAL_SCREEN_CHARS))
-                        LocalAi.generate(context, LOCAL_SYSTEM_PROMPT, prompt, jpeg)
+                        LocalAi.generate(context, if (missionMode) LOCAL_SYSTEM_PROMPT + "\n" + LOCAL_MISSION_ADDON else LOCAL_SYSTEM_PROMPT, prompt, jpeg)
                     }
                     engine.paid -> {
                         val prompt = "Étape $step/$maxSteps.\n" + summaryPrompt(goal, history, lastResults, screen)
-                        CloudAi.ask(prefs, engine.id, SYSTEM_PROMPT, prompt, jpeg, json = true)
+                        CloudAi.ask(prefs, engine.id, systemPrompt(), prompt, jpeg, json = true)
                     }
                     else -> {
                         // On retire l'image des tours précédents pour économiser le quota.
                         stripOldImages(contents)
+                        if (missionMode) trimTurns(contents)
                         val parts = JSONArray()
-                        val header = if (contents.length() == 0) "Demande de l'utilisateur : « $goal »\n\n" else ""
+                        // En mission, la demande, le plan et les notes sont rappelés à chaque tour (les vieux tours sont retirés)
+                        val header = if (missionMode) "Mission de l'utilisateur : « $goal »\n${missionContext()}\n"
+                        else if (contents.length() == 0) "Demande de l'utilisateur : « $goal »\n\n" else ""
                         parts.put(
                             JSONObject().put(
                                 "text",
@@ -251,6 +309,13 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             // En guidage, l'explication de l'IA remplace la consigne générique, dite au moment d'entourer l'élément
             guideSay = if (guide) obj.optString("say").takeIf { it.isNotBlank() } else null
             if (!guide) obj.optString("say").takeIf { it.isNotBlank() }?.let { cb.onSay(it) }
+            current?.takeIf { missionMode && it.plan.isEmpty() }?.let { m ->
+                val plan = obj.optJSONArray("plan")
+                if (plan != null && plan.length() > 0) {
+                    for (i in 0 until minOf(plan.length(), 12)) plan.optString(i).trim().takeIf { it.isNotBlank() }?.let { m.plan.add(it.take(140)) }
+                    log("Plan établi en ${m.plan.size} partie${if (m.plan.size > 1) "s" else ""}")
+                }
+            }
             val thought = obj.optString("thought")
             val remaining = obj.optInt("remaining", -1)
             val remainingMs = if (remaining >= 0) remaining * stepMs else -1L
@@ -269,13 +334,24 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                 val el = if (a.has("id")) acc.lastElements.firstOrNull { it.id == a.optInt("id") } else null
                 TaskStatus.step(describe(a, el?.label), remainingMs)
                 val r = try {
-                    if (guide) guideStep(acc, a, el, cb) else execute(acc, a)
+                    when {
+                        type == "note" -> note(a.optString("text"))
+                        type == "ask_user" -> askUser(a.optString("question"), cb)
+                        guide -> guideStep(acc, a, el, cb)
+                        else -> execute(acc, a)
+                    }
                 } catch (e: Exception) {
                     "erreur: ${e.message}"
                 }
-                if (r.startsWith("échec") || r.startsWith("erreur") || r.contains("introuvable")) { lastFailed = true; anyFailed = true }
+                val bad = r.startsWith("échec") || r.startsWith("erreur") || r.contains("introuvable")
+                if (bad) { lastFailed = true; anyFailed = true }
+                when (type) {
+                    "note" -> {}
+                    "ask_user" -> log("Question : ${a.optString("question").take(100)} (${r.substringAfter(": ").take(40)})")
+                    else -> log(describe(a, el?.label), !bad)
+                }
                 // mémorise le geste sous une forme rejouable (par libellé, pas par numéro)
-                if (type !in listOf("read_screen", "list_apps")) {
+                if (type !in listOf("read_screen", "list_apps", "note", "ask_user")) {
                     val rec = JSONObject(a.toString())
                     if (a.has("id")) {
                         rec.remove("id")
@@ -287,13 +363,40 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                 acc.waitIdle(150, 900)
             }
             lastResults = if (results.isEmpty()) "Aucune action." else results.joinToString("; ")
-            history.add("étape $step : ${thought.take(120)} → $lastResults".take(400))
+            history.add("étape $step : ${thought.take(120)} → $lastResults".take(if (missionMode) 600 else 400))
             shortcuts.recordAiStep(engine.statKey, android.os.SystemClock.uptimeMillis() - stepStart)
 
             if (obj.optBoolean("done", false)) {
+                val summary = obj.optString("summary").ifBlank { "C'est fait." }
+                if (missionMode) {
+                    // Relecture : la mission est-elle vraiment finie ? Une seule reprise si quelque chose manque.
+                    TaskStatus.step("Je relis mon travail", -1)
+                    cb.onProgress("Je relis mon travail")
+                    val v = verify(goal, history, summary, sensitive)
+                    val m = current
+                    if (v != null && !v.ok && v.missing.isNotBlank() && verifications == 0 && step < maxSteps && !cancelled) {
+                        verifications++
+                        log("Relecture : il manque quelque chose, je reprends", false)
+                        lastResults = "RELECTURE : la mission n'est pas finie. ${v.missing}. Continue jusqu'au bout."
+                        acc.waitIdle(300, 1500)
+                        continue
+                    }
+                    if (m != null) {
+                        m.verified = v?.ok
+                        m.check = v?.missing.orEmpty()
+                        m.report = v?.report?.takeIf { it.isNotBlank() } ?: summary
+                        log(when (v?.ok) { true -> "Relecture : mission vérifiée"; false -> "Relecture : mission incomplète"; null -> "Relecture impossible" }, v?.ok != false)
+                    }
+                    TaskStatus.finish()
+                    succeeded = true
+                    cb.onDone(summary + (if (v?.ok == false) " Attention, en relisant je vois qu'il manque : ${v.missing}." else "") +
+                        " Le compte rendu est dans le journal des missions.")
+                    return
+                }
                 if (!guide && replayable && !anyFailed && !cancelled && recorded.length() > 0 && shortcuts.saveLearned(goal, recorded)) cb.onLearnCandidate(goal)
                 TaskStatus.finish()
-                cb.onDone(obj.optString("summary").ifBlank { "C'est fait." })
+                succeeded = true
+                cb.onDone(summary)
                 return
             }
             acc.waitIdle(300, 1500)
@@ -346,14 +449,77 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
 
     /** Demande + étapes déjà faites + écran, en un seul message (IA locale et IA payantes). */
     private fun summaryPrompt(goal: String, history: List<String>, lastResults: String, screen: String) = buildString {
-        append("Demande de l'utilisateur : « ").append(goal).append(" »\n")
+        append(if (missionMode) "Mission de l'utilisateur : « " else "Demande de l'utilisateur : « ").append(goal).append(" »\n")
+        if (missionMode) append(missionContext())
         if (history.isNotEmpty()) {
             append("Étapes déjà faites :\n")
-            history.takeLast(6).forEach { append("- ").append(it).append('\n') }
+            history.takeLast(if (missionMode) 12 else 6).forEach { append("- ").append(it).append('\n') }
         }
         append("Résultat des dernières actions : ").append(lastResults).append("\n\n")
         append(screen)
         append("\n\nRéponds uniquement avec le JSON.")
+    }
+
+    private fun systemPrompt() = if (missionMode) SYSTEM_PROMPT + "\n\n" + MISSION_ADDON else SYSTEM_PROMPT
+
+    /** Plan et informations notées, rappelés à l'IA à chaque étape d'une mission. */
+    private fun missionContext(): String {
+        val m = current ?: return ""
+        return buildString {
+            if (m.plan.isNotEmpty()) append("Ton plan :\n").append(m.plan.joinToString("\n") { "- $it" }).append('\n')
+            else append("Pas encore de plan : donne-le dans \"plan\" dès cette réponse.\n")
+            if (m.notes.isNotEmpty()) append("Ce que tu as noté :\n").append(m.notes.joinToString("\n") { "- $it" }).append('\n')
+        }
+    }
+
+    private fun note(text: String): String {
+        val m = current ?: return "ok"
+        val t = text.trim().take(300)
+        if (t.isEmpty()) return "note vide"
+        synchronized(m) {
+            m.notes.add(t)
+            while (m.notes.size > Missions.MAX_NOTES) m.notes.removeAt(0)
+        }
+        Missions.save(context, m)
+        return "noté"
+    }
+
+    /** Pose une question à voix haute et attend la réponse (2 minutes au plus). Sans réponse : on ne fait pas l'action. */
+    private fun askUser(question: String, cb: Callback): String {
+        if (question.isBlank()) return "question vide"
+        val latch = java.util.concurrent.CountDownLatch(1)
+        var answer: String? = null
+        TaskStatus.step("J'attends ta réponse", -1)
+        cb.onAsk(question) { answer = it; latch.countDown() }
+        val until = android.os.SystemClock.uptimeMillis() + 120_000
+        while (!cancelled && android.os.SystemClock.uptimeMillis() < until) {
+            if (latch.await(300, java.util.concurrent.TimeUnit.MILLISECONDS)) break
+        }
+        val a = answer?.trim()
+        return if (a.isNullOrEmpty()) "pas de réponse : ne fais pas cette action, continue sans ou termine en l'expliquant"
+        else "réponse de l'utilisateur : « $a »"
+    }
+
+    /** Relecture finale par l'IA (locale si des données sensibles ont été vues). null si personne ne peut relire. */
+    private fun verify(goal: String, history: List<String>, summary: String, sensitive: Boolean): Missions.Verdict? {
+        val m = current ?: return null
+        val prompt = Missions.verifyPrompt(goal, m.plan, history, m.notes, summary)
+        return try {
+            val text = if (sensitive) {
+                if (LocalAi.installed(context) == null) return null
+                LocalAi.generate(context, Missions.VERIFY_SYSTEM, prompt, null)
+            } else AiText.ask(context, Missions.VERIFY_SYSTEM, prompt, usage = "tasks", json = true)
+            Missions.parseVerdict(text)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** Mission longue : on garde le premier échange et les 8 derniers, pour rester rapide et dans le quota. */
+    private fun trimTurns(contents: JSONArray) {
+        while (contents.length() > 2 + 2 * MISSION_TURNS_KEPT) {
+            contents.remove(2); contents.remove(2)
+        }
     }
 
     private fun stripOldImages(contents: JSONArray) {
@@ -456,7 +622,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         val model = prefs.aiModel
         val url = URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
         val body = JSONObject()
-            .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYSTEM_PROMPT))))
+            .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", systemPrompt()))))
             .put("contents", contents)
             .put("generationConfig", JSONObject().put("responseMimeType", "application/json").also {
                 // Réflexion minimale = réponse bien plus rapide pour des gestes simples
@@ -535,6 +701,8 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                 "navigate" -> "Itinéraire vers ${a.optString("place")}"
                 "wait" -> "J'attends le chargement"
                 "read_screen" -> "Je lis l'écran"
+                "note" -> "Je note une information"
+                "ask_user" -> "Je te pose une question"
                 else -> "Action"
             }
         }
@@ -542,6 +710,27 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         const val MAX_STEPS = 25
         const val MAX_STEPS_LOCAL = 15
         const val LOCAL_SCREEN_CHARS = 3500
+        const val MISSION_STEPS = 60
+        const val MISSION_STEPS_LOCAL = 30
+        const val MISSION_TURNS_KEPT = 8
+
+        /** Ajouté au prompt en mode mission (tâche longue, en plusieurs parties). */
+        val MISSION_ADDON = """
+MODE MISSION : c'est une tâche longue que l'utilisateur te confie pendant qu'il fait autre chose. Tu as jusqu'à $MISSION_STEPS étapes.
+- Dans ta PREMIÈRE réponse, ajoute "plan": ["partie 1", "partie 2", ...] : 2 à 8 parties courtes et concrètes.
+- Note chaque information utile trouvée en chemin, sinon tu l'oublieras : {"type":"note","text":"Facture EDF, 12 décembre, 84,20 euros"}.
+- Avant d'envoyer, publier, payer, acheter, supprimer ou modifier quelque chose d'important, demande d'abord l'accord :
+  {"type":"ask_user","question":"J'ai préparé le mail pour Paul. Je l'envoie ?"} puis agis selon la réponse reçue à l'étape suivante.
+  Sans « oui » clair, ne le fais pas.
+- Ne demande rien d'autre à l'utilisateur sauf si c'est indispensable : avance seul.
+- Quand tout est fait : "done": true et dans "summary" le résultat utile en quelques phrases (le récapitulatif demandé, les chiffres).
+  Ton travail sera relu ensuite.
+""".trimIndent()
+
+        val LOCAL_MISSION_ADDON = """
+MISSION longue : dans ta première réponse ajoute "plan":["...","..."]. Note ce que tu trouves avec {"type":"note","text":"..."}.
+Avant d'envoyer, payer ou supprimer : {"type":"ask_user","question":"..."} et attends un oui.
+""".trimIndent()
 
         val SYSTEM_PROMPT = """
 Tu es Daniel, un assistant qui contrôle un smartphone Android à la place de son utilisateur, qui te parle en français.

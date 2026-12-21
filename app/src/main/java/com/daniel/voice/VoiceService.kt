@@ -30,6 +30,15 @@ class VoiceService : Service(), CommandProcessor.Listener {
         const val ACTION_LISTEN_NOW = "com.daniel.voice.LISTEN_NOW"
         const val ACTION_TOGGLE_PAUSE = "com.daniel.voice.PAUSE"
         const val ACTION_REFRESH = "com.daniel.voice.REFRESH"
+        /** Commande écrite à l'écran (même effet qu'une phrase dite après « Daniel »). */
+        const val ACTION_TYPED = "com.daniel.voice.TYPED"
+        const val EXTRA_COMMAND = "command"
+
+        /** Envoie une commande écrite à Daniel (le démarre si besoin, sans écouter). */
+        fun sendTyped(ctx: android.content.Context, command: String) {
+            val i = Intent(ctx, VoiceService::class.java).setAction(ACTION_TYPED).putExtra(EXTRA_COMMAND, command)
+            if (android.os.Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
+        }
         private const val CHANNEL = "daniel_listen"
         private const val NOTIF_ID = 42
 
@@ -134,6 +143,11 @@ class VoiceService : Service(), CommandProcessor.Listener {
                 goForeground()
                 if (!started) startup()   // « Démarrer Daniel » : démarre ET écoute tout de suite
                 listenNow()
+            }
+            ACTION_TYPED -> {
+                goForeground()
+                if (!started) startup()
+                intent.getStringExtra(EXTRA_COMMAND)?.trim()?.takeIf { it.isNotEmpty() }?.let { onTyped(it) }
             }
             ACTION_TOGGLE_PAUSE -> {
                 goForeground(); togglePause()
@@ -635,6 +649,23 @@ class VoiceService : Service(), CommandProcessor.Listener {
             stopRecognizer()
             restartLater(30) // le micro de l'écoute hors ligne vient d'être libéré
         }
+    }
+
+    /** Commande écrite : répond à une question en attente, annule, ou s'exécute comme une phrase dite. */
+    private fun onTyped(text: String) {
+        val n = TextUtil.norm(text)
+        if (processor.agentRunning && isCancel(n) && followUp == null) {
+            processor.cancelAgent(); speaker.stop(); say("Annulé."); return
+        }
+        followUp?.let { f ->
+            followUp = null
+            main.removeCallbacks(endCommandMode)
+            commandMode = false
+            log("↪ $text")
+            if (isCancel(n)) say("Annulé.") else f(text)
+            return
+        }
+        execute(text)
     }
 
     fun execute(cmd: String) {

@@ -1,0 +1,190 @@
+package com.daniel.voice
+
+import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.widget.LinearLayout
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Journal des missions : ce que Daniel a fait à ta place, étape par étape, avec la relecture finale.
+ * Sans identifiant : la liste. Avec un identifiant : le détail d'une mission (compte rendu, plan, notes, étapes).
+ */
+class MissionsActivity : DanielScreen() {
+
+    companion object {
+        private const val EXTRA_ID = "mission_id"
+
+        fun intent(ctx: Context, id: Long): Intent = Intent(ctx, MissionsActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .also { if (id > 0) it.putExtra(EXTRA_ID, id) }
+
+        fun open(ctx: Context, id: Long = 0) {
+            PhoneActions(ctx).start(intent(ctx, id).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        }
+    }
+
+    private lateinit var list: LinearLayout
+    private var missionId = 0L
+    private var draft = ""
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Une mission en cours se met à jour toute seule à l'écran. */
+    private val ticker = object : Runnable {
+        override fun run() {
+            if (Missions.all(this@MissionsActivity).any { it.status == Missions.Status.RUNNING }) {
+                render(); main.postDelayed(this, 2000)
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        missionId = intent.getLongExtra(EXTRA_ID, 0)
+        setupScreen()
+        if (missionId > 0) topBar("Mission", "Le détail de ce que Daniel a fait")
+        else {
+            topBar("Journal des missions", "Ce que Daniel a fait à ta place")
+            para(
+                "Confie une tâche longue à Daniel, par exemple : « occupe-toi de retrouver mes factures du mois et fais-m'en un récapitulatif ». " +
+                    "Il fait un plan, avance seul, te demande ton accord avant tout envoi ou suppression, puis se relit. " +
+                    "Dis « où en es-tu » pendant la mission.", 13.5f
+            )
+        }
+        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        container.addView(list, lpFull())
+        render()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val id = intent.getLongExtra(EXTRA_ID, 0)
+        if (id != missionId) {
+            finish(); startActivity(intent)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::list.isInitialized) render()
+        main.removeCallbacks(ticker)
+        main.postDelayed(ticker, 2000)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        main.removeCallbacks(ticker)
+    }
+
+    private fun date(t: Long) = SimpleDateFormat("d MMM, HH:mm", Locale.FRANCE).format(Date(t))
+    private fun clock(t: Long) = SimpleDateFormat("HH:mm:ss", Locale.FRANCE).format(Date(t))
+
+    private fun render() {
+        list.removeAllViews()
+        val saved = container
+        container = list
+        try {
+            if (missionId > 0) renderDetail() else renderList()
+        } finally {
+            container = saved
+        }
+    }
+
+    private fun renderList() {
+        // Aussi au doigt : écrire la mission au lieu de la dire
+        section("Nouvelle mission", R.drawable.ic_bolt) {
+            val f = field("Ex. : retrouve mes factures du mois et fais-m'en un récapitulatif", draft)
+            f.addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: android.text.Editable?) { draft = s?.toString().orEmpty() }
+            })
+            button("Lancer la mission", primary = true) {
+                val goal = f.text.toString().trim()
+                if (goal.split(Regex("\\s+")).size < 2) { toast("Décris la tâche en quelques mots."); return@button }
+                if (!AiRouter.anyReady(this)) { toast("Il faut une IA : Gemini gratuit ou l'IA intégrée (Paramètres)."); return@button }
+                VoiceService.sendTyped(this, "mission : $goal")
+                draft = ""
+                toast("Mission confiée à Daniel")
+                main.postDelayed({ render() }, 800)
+            }.icon(R.drawable.ic_play)
+        }
+        val all = Missions.all(this)
+        if (all.isEmpty()) {
+            para("Le journal est vide pour l'instant.", 14f); return
+        }
+        all.forEach { m ->
+            val kind = if (m.mission) "Mission" else "Tâche"
+            section(m.goal.take(90), if (m.mission) R.drawable.ic_bolt else R.drawable.ic_history) {
+                para("$kind ${m.status.label.lowercase()} · ${date(m.started)} · ${Missions.duration(m)}", 12.5f)
+                Missions.checkText(m).takeIf { it.isNotBlank() }?.let { para(it, 12.5f) }
+                if (m.report.isNotBlank()) para(m.report.take(220) + if (m.report.length > 220) "…" else "", 14f)
+                button("Voir le détail") { open(this, m.id) }.icon(R.drawable.ic_chevron_right)
+            }
+        }
+        section("Journal", R.drawable.ic_settings) {
+            button("Effacer le journal") {
+                AlertDialog.Builder(this)
+                    .setTitle("Effacer le journal ?")
+                    .setMessage("Les comptes rendus des missions seront effacés. Les missions en cours continuent.")
+                    .setPositiveButton("Effacer") { _, _ ->
+                        val running = Missions.all(this).filter { it.status == Missions.Status.RUNNING }
+                        Missions.clear(this); running.forEach { Missions.save(this, it) }; render()
+                    }
+                    .setNegativeButton("Annuler", null)
+                    .show()
+            }.icon(R.drawable.ic_delete)
+        }
+    }
+
+    private fun renderDetail() {
+        val m = Missions.get(this, missionId)
+        if (m == null) {
+            para("Cette mission n'est plus dans le journal.", 14f); return
+        }
+        section(m.goal, if (m.mission) R.drawable.ic_bolt else R.drawable.ic_history) {
+            para("${if (m.mission) "Mission" else "Tâche"} ${m.status.label.lowercase()} · ${date(m.started)} · ${Missions.duration(m)}", 12.5f)
+            Missions.checkText(m).takeIf { it.isNotBlank() }?.let { para(it, 13f) }
+        }
+        if (m.report.isNotBlank()) section("Compte rendu", R.drawable.ic_document) {
+            para(m.report, 15f).setTextIsSelectable(true)
+            button("Copier") {
+                (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Compte rendu", m.report))
+                toast("Compte rendu copié")
+            }.icon(R.drawable.ic_copy)
+            button("Partager") {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, m.goal)
+                    .putExtra(Intent.EXTRA_TEXT, "${m.goal}\n\n${m.report}")
+                open(Intent.createChooser(send, "Partager le compte rendu"))
+            }.icon(R.drawable.ic_share)
+        }
+        if (m.plan.isNotEmpty()) section("Plan", R.drawable.ic_notes) {
+            m.plan.forEachIndexed { i, p -> para("${i + 1}. $p", 14f) }
+        }
+        if (m.notes.isNotEmpty()) section("Ce que Daniel a noté", R.drawable.ic_memory) {
+            m.notes.forEach { para("· $it", 14f) }
+        }
+        section("Étapes (${m.steps.size})", R.drawable.ic_history) {
+            if (m.steps.isEmpty()) para("Aucune étape enregistrée.", 13f)
+            val show = { s: Missions.Step -> para("${clock(s.time)}  ${s.text}${if (s.ok) "" else " (échec)"}", 13f).let { } }
+            if (m.steps.size <= 12) m.steps.forEach(show)
+            else {
+                m.steps.takeLast(8).forEach(show)
+                collapsible("Voir les ${m.steps.size - 8} premières étapes") { m.steps.dropLast(8).forEach(show) }
+            }
+        }
+        if (m.status != Missions.Status.RUNNING) section("Cette mission", R.drawable.ic_settings) {
+            button("Retirer du journal") {
+                Missions.remove(this, m.id); finish()
+            }.icon(R.drawable.ic_delete)
+        }
+    }
+}

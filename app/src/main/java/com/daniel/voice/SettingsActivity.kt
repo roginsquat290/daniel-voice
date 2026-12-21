@@ -526,6 +526,7 @@ class SettingsActivity : DanielScreen() {
             startActivity(Intent(this, MemoryActivity::class.java))
         }.icon(R.drawable.ic_memory)
         button("Mes automatisations (Quand… alors…)") { AutomationsActivity.open(this) }.icon(R.drawable.ic_bolt)
+        button("Journal des missions") { MissionsActivity.open(this) }.icon(R.drawable.ic_history)
     }
 
     // ---------------------------------------------------------------- essais
