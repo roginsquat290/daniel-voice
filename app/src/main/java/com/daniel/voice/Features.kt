@@ -247,6 +247,12 @@ object Features {
                     "Plus rapide et plus intelligent. Clé gratuite, sans carte bancaire, sur Google AI Studio, à coller dans les réglages."
                 ),
                 Item(
+                    "Obtenir ma clé Gemini",
+                    "Paramètres > Intelligence artificielle > « Obtenir ma clé Gemini gratuite » : ouvre Google AI Studio, connecte-toi avec ton compte Google, " +
+                        "touche « Create API key », copie la clé (elle commence par AIza), reviens dans Daniel et touche « Coller la clé », " +
+                        "puis « Tester la clé » et « Enregistrer ». Il faut avoir 18 ans ou plus. La clé reste sur ton téléphone, ne la partage pas."
+                ),
+                Item(
                     "IA payante (facultative)",
                     "Claude, ChatGPT ou Mistral, pour plus de précision ou en renfort. Il faut une clé API créée sur la console du fournisseur, payée à l'usage. " +
                         "Un abonnement Claude Pro ou ChatGPT Plus ne marche pas ici."

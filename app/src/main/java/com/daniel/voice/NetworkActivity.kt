@@ -231,7 +231,7 @@ class NetworkActivity : Activity() {
         return card
     }
 
-    private fun detailsToggle(): View = button(if (detailsOpen) "Masquer les détails techniques" else "Détails techniques", false) {
+    private fun detailsToggle(): View = button(if (detailsOpen) "Masquer les détails" else "Détails", false) {
         detailsOpen = !detailsOpen
         render()
     }

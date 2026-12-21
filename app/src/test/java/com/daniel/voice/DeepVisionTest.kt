@@ -177,7 +177,7 @@ class DeepVisionTest {
         val normal = AiVision.deepPlan(ctx, "Evian eau minérale naturelle 1,5 L")
         assertFalse(normal.sensitive)
         assertEquals("gemini", normal.engines.first().id)
-        assertEquals("Analyse en ligne avec Gemini, recherche web", AiVision.routeLabel(normal))
+        assertEquals("Analyse en ligne avec Gemini et recherche web", AiVision.routeLabel(normal))
         // RIB lu sur l'image : aucun moteur en ligne, et sans IA locale qui voit, rien ne part
         val rib = AiVision.deepPlan(ctx, "RELEVE D'IDENTITE BANCAIRE FR76 3000 6000 0112 3456 7890 189")
         assertTrue(rib.sensitive)

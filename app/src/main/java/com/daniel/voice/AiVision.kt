@@ -134,7 +134,7 @@ object AiVision {
     internal const val SENSITIVE_IMAGE_MESSAGE = "Cette image semble contenir des données sensibles, comme une carte, un RIB " +
         "ou une ordonnance. Je ne l'envoie pas sur internet. Installe l'IA intégrée complète pour que je l'analyse sur le téléphone."
 
-    /** Phrase courte qui dit où part l'image (« Analyse sur le téléphone », « Analyse en ligne avec Gemini, recherche web »). */
+    /** Phrase courte qui dit où part l'image (« Analyse sur le téléphone », « Analyse en ligne avec Gemini et recherche web »). */
     internal fun routeLabel(plan: DeepPlan): String {
         val first = plan.engines.firstOrNull() ?: return ""
         if (first.local) return if (plan.sensitive) "Analyse sur le téléphone (image sensible, rien n'est envoyé)" else "Analyse sur le téléphone"
@@ -145,7 +145,7 @@ object AiVision {
             "mistral" -> "Mistral"
             else -> first.id
         }
-        return if (first.id == "gemini" || first.id == "claude") "Analyse en ligne avec $name, recherche web"
+        return if (first.id == "gemini" || first.id == "claude") "Analyse en ligne avec $name et recherche web"
         else "Analyse en ligne avec $name"
     }
 

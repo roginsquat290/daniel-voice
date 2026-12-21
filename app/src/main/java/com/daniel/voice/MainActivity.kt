@@ -74,6 +74,8 @@ class MainActivity : DanielScreen() {
     // ---------------------------------------------------------------- écran
 
     private fun openSettings() = startActivity(Intent(this, SettingsActivity::class.java))
+    private fun openGeminiGuide() =
+        startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_GEMINI_GUIDE, true))
 
     private fun buildUi() {
         // ---- en-tête : emblème, nom, accès aux paramètres
@@ -375,7 +377,7 @@ class MainActivity : DanielScreen() {
             Permissions.cancelNotification(this)
 
             // ---- étapes conseillées puis démarrage
-            val aiOk = !LocalAi.supported || LocalAi.installed(this) != null || prefs.pendingDownloadId >= 0 ||
+            val aiOk = LocalAi.installed(this) != null || prefs.pendingDownloadId >= 0 ||
                 prefs.geminiReady || prefs.paidReady
             val next = when {
                 !aiOk && "ai" !in skipped && !prefs.onboardingDone -> "ai"
@@ -399,7 +401,16 @@ class MainActivity : DanielScreen() {
             skip.visibility = if (next == "start") View.GONE else View.VISIBLE
             skip.setOnClickListener { skipped = skipped + next; refreshAll() }
             when (next) {
-                "ai" -> {
+                "ai" -> if (!LocalAi.supported) {
+                    head.text = "Ajouter Gemini, l'IA gratuite (conseillé)"; head.icon(R.drawable.ic_ai, CYAN)
+                    why.text = "Pour que Daniel comprenne les demandes libres. L'IA intégrée ne fonctionne pas sur ce téléphone, Gemini la remplace."
+                    how.text = "Clé gratuite, sans carte bancaire. Le guide t'explique où la prendre et où la mettre, en six étapes."
+                    main.text = "Obtenir ma clé Gemini gratuite"; main.icon(R.drawable.ic_key)
+                    main.setOnClickListener { openGeminiGuide() }
+                } else {
+                    extra.visibility = View.VISIBLE
+                    extra.text = "Ou utiliser Gemini gratuit (guide de la clé)"; extra.icon(R.drawable.ic_key)
+                    extra.setOnClickListener { openGeminiGuide() }
                     val rec = LocalAi.recommended(this)
                     head.text = "Installer l'IA intégrée (conseillé)"; head.icon(R.drawable.ic_ai, CYAN)
                     why.text = "Pour que Daniel comprenne les demandes libres, sans internet ni compte, et garde le sensible sur le téléphone."

@@ -37,6 +37,12 @@ class SettingsActivity : DanielScreen() {
         buildLocalAi()
         buildMemory()
         buildTest()
+        if (intent?.getBooleanExtra(EXTRA_GEMINI_GUIDE, false) == true) showGeminiGuide(true, scroll = true)
+    }
+
+    companion object {
+        /** Ouvre les paramètres directement sur le guide « Obtenir ma clé Gemini gratuite ». */
+        const val EXTRA_GEMINI_GUIDE = "gemini_guide"
     }
 
     override fun onPause() {
@@ -237,15 +243,45 @@ class SettingsActivity : DanielScreen() {
         divider()
         title("Gemini (gratuit)")
         para(
-            "La clé est gratuite, sans carte bancaire : connecte-toi avec un compte Google sur AI Studio, " +
-                "touche « Create API key » et colle-la ici. Avec l'offre gratuite, Google peut utiliser les échanges pour " +
-                "améliorer ses produits : c'est pour cela que le sensible reste sur le téléphone.", 13f
+            "Gemini rend Daniel plus rapide et plus intelligent. La clé est gratuite, sans carte bancaire. " +
+                "Suis le guide ci-dessous, ça prend deux minutes.", 13f
         )
-        button("Obtenir une clé gratuite (Google AI Studio)") {
-            open(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
-        }.icon(R.drawable.ic_key)
-        label("Clé API Gemini")
-        field(CloudAi.keyHint("gemini"), prefs.apiKey, password = true).onText { prefs.apiKey = it; refreshStatusLater() }
+        buildGeminiGuide()
+        label("Clé Gemini")
+        geminiField = field(CloudAi.keyHint("gemini"), prefs.apiKey, password = true).onText {
+            prefs.apiKey = it.trim(); refreshStatusLater()
+        }
+        button("Coller la clé") { pasteGeminiKey() }.icon(R.drawable.ic_key)
+        val testResult = para("", 13f).apply { visibility = View.GONE }
+        lateinit var testBtn: Button
+        testBtn = button("Tester la clé") {
+            val key = GeminiKey.normalize(geminiField?.text?.toString() ?: "")
+            testResult.visibility = View.VISIBLE
+            if (key.isEmpty()) { testResult.text = "Colle d'abord ta clé dans le champ « Clé Gemini »."; return@button }
+            testBtn.isEnabled = false
+            testResult.text = "Test en cours..."
+            Thread {
+                val r = GeminiKey.test(key)
+                ui.post {
+                    testBtn.isEnabled = true
+                    testResult.text = r.message
+                    testResult.setTextColor(if (r.ok) CYAN else AMBER)
+                }
+            }.start()
+        }
+        button("Enregistrer", primary = true) {
+            val key = GeminiKey.normalize(geminiField?.text?.toString() ?: "")
+            prefs.apiKey = key
+            geminiField?.let { if (it.text.toString() != key) it.setText(key) }
+            refreshAll()
+            toast(
+                when {
+                    key.isEmpty() -> "Clé Gemini effacée"
+                    GeminiKey.looksValid(key) -> "Clé Gemini enregistrée sur ton téléphone"
+                    else -> "Clé enregistrée, mais elle ne ressemble pas à une clé Gemini (AIza...). Vérifie-la."
+                }, true
+            )
+        }
         label("Modèle Gemini")
         field(Prefs.DEFAULT_MODEL, prefs.aiModel).onText { prefs.aiModel = it }
 
@@ -295,6 +331,91 @@ class SettingsActivity : DanielScreen() {
                 radios(options, prefs.aiModeRaw(id)) { prefs.setAiModeFor(id, it) }
             }
         }
+    }
+
+    // ---------------------------------------------------------------- clé Gemini
+
+    private var geminiField: EditText? = null
+    private var geminiGuideBox: View? = null
+    private var geminiGuideHead: TextView? = null
+    private var clipboardChecked = false
+
+    /** Carte repliable « Obtenir ma clé Gemini gratuite » : les étapes, simplement. */
+    private fun buildGeminiGuide() {
+        val parent = container
+        val head = TextView(this).apply {
+            text = "Obtenir ma clé Gemini gratuite"; textSize = 15f; setTextColor(CYAN); setTypeface(typeface, Typeface.BOLD)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = round(FIELD, dp(12), STROKE)
+            isClickable = true; isFocusable = true
+        }.icon(R.drawable.ic_key, CYAN)
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; visibility = View.GONE
+            setPadding(dp(14), dp(6), dp(14), dp(10))
+        }
+        head.setOnClickListener { showGeminiGuide(box.visibility != View.VISIBLE, scroll = false) }
+        parent.addView(head, lpFull(dp(6)))
+        parent.addView(box, lpFull())
+        geminiGuideHead = head; geminiGuideBox = box
+        container = box
+        try {
+            para("Gratuit, sans carte bancaire. Il faut un compte Google et avoir 18 ans ou plus.", 14f)
+            GeminiKey.STEPS.forEachIndexed { i, t ->
+                para("${i + 1}. $t", 14f)
+                if (i == 0) button("Ouvrir Google AI Studio") {
+                    open(Intent(Intent.ACTION_VIEW, Uri.parse(GeminiKey.URL)))
+                }.icon(R.drawable.ic_key)
+            }
+            para(GeminiKey.PRIVACY, 13f)
+        } finally {
+            container = parent
+        }
+    }
+
+    private fun showGeminiGuide(show: Boolean, scroll: Boolean) {
+        val box = geminiGuideBox ?: return
+        box.visibility = if (show) View.VISIBLE else View.GONE
+        geminiGuideHead?.text = if (show) "Obtenir ma clé Gemini gratuite (masquer)" else "Obtenir ma clé Gemini gratuite"
+        if (show && scroll) box.post {
+            val sv = generateSequence(box.parent) { it.parent }.filterIsInstance<android.widget.ScrollView>().firstOrNull() ?: return@post
+            val a = IntArray(2); val b = IntArray(2)
+            (geminiGuideHead ?: box).getLocationInWindow(a); sv.getLocationInWindow(b)
+            sv.smoothScrollTo(0, (sv.scrollY + a[1] - b[1] - dp(16)).coerceAtLeast(0))
+        }
+    }
+
+    private fun clipboardText(): String = try {
+        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString() ?: ""
+    } catch (_: Exception) { "" }
+
+    /** « Coller la clé » : prend le presse-papiers, enlève les espaces, vérifie le format AIza... */
+    private fun pasteGeminiKey() {
+        val raw = clipboardText()
+        val key = GeminiKey.extract(raw)
+        when {
+            raw.isBlank() -> toast("Le presse-papiers est vide. Copie d'abord ta clé dans Google AI Studio.", true)
+            key == null -> toast("Ce que tu as copié n'est pas une clé Gemini. Elle commence par AIza.", true)
+            else -> { geminiField?.setText(key); prefs.apiKey = key; refreshStatusLater(); toast("Clé collée. Touche « Tester la clé ».") }
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // Le presse-papiers n'est lisible qu'une fois la fenêtre au premier plan (Android 10+)
+        if (!hasFocus || clipboardChecked) return
+        clipboardChecked = true
+        if (prefs.apiKey.isNotBlank()) return
+        val key = GeminiKey.extract(clipboardText()) ?: return
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Utiliser la clé copiée ?")
+            .setMessage("Une clé Gemini (${GeminiKey.masked(key)}) est dans ton presse-papiers. La mettre dans Daniel ?")
+            .setPositiveButton("Utiliser") { _, _ ->
+                geminiField?.setText(key); prefs.apiKey = key; refreshAll()
+                toast("Clé ajoutée. Touche « Tester la clé » pour vérifier.", true)
+            }
+            .setNegativeButton("Non merci", null)
+            .show()
     }
 
     private val statusRefresh = Runnable { refreshAll() }
@@ -429,5 +550,83 @@ class SettingsActivity : DanielScreen() {
             }.ifEmpty { "Aucune pour l'instant." }
         }
         button("Tout ce que Daniel sait faire") { startActivity(Intent(this, GuideActivity::class.java)) }.icon(R.drawable.ic_guide)
+    }
+}
+
+/** Clé Gemini : guide, format, test. Partie pure testable (sauf [test], qui appelle Google). */
+internal object GeminiKey {
+    const val URL = "https://aistudio.google.com/apikey"
+
+    val STEPS = listOf(
+        "Touche « Ouvrir Google AI Studio » ci-dessous.",
+        "Connecte-toi avec ton compte Google (le même que pour Gmail ou YouTube). La première fois, accepte les conditions d'utilisation.",
+        "Touche « Create API key » (« Créer une clé API » si la page est en français). S'il te demande un projet, choisis celui " +
+            "qui est proposé (souvent « Default Gemini Project ») ou crée-en un, peu importe son nom. Pour un nouveau compte, " +
+            "une clé est parfois déjà créée : elle apparaît dans la liste.",
+        "Copie la clé : touche l'icône de copie à côté. Elle commence par AIza et fait 39 caractères.",
+        "Reviens dans Daniel : Paramètres > Intelligence artificielle > champ « Clé Gemini », puis touche « Coller la clé ».",
+        "Touche « Tester la clé ». Si c'est « Clé valide », touche « Enregistrer ». C'est fini.",
+    )
+
+    const val PRIVACY =
+        "La clé reste sur ton téléphone. Ne la partage avec personne : elle donne accès à ton quota. " +
+            "Données : en France et dans l'Union européenne, Google applique à l'offre gratuite les mêmes règles que l'offre payante " +
+            "(tes échanges ne servent pas à améliorer ses produits) ; ailleurs, l'offre gratuite peut les utiliser et les faire relire par des personnes. " +
+            "Le sensible reste de toute façon sur le téléphone."
+
+    private val KEY = Regex("AIza[0-9A-Za-z_\\-]{30,60}")
+
+    /** Enlève espaces, retours à la ligne et guillemets autour. */
+    fun normalize(raw: String) = raw.trim().trim('"', '\'', '«', '»', ' ', '\u00A0').replace(Regex("\\s"), "")
+
+    fun looksValid(key: String) = KEY.matches(normalize(key))
+
+    /** Trouve une clé dans un texte copié (même entouré d'autre chose), ou null. */
+    fun extract(text: String): String? {
+        val t = normalize(text)
+        if (looksValid(t)) return t
+        return KEY.find(text)?.value?.takeIf { it.length <= 64 }
+    }
+
+    fun masked(key: String) = if (key.length > 10) key.take(6) + "..." + key.takeLast(4) else "AIza..."
+
+    data class Result(val ok: Boolean, val message: String)
+
+    /** Traduit la réponse de Google en phrase claire. [code] = -1 : pas de connexion. */
+    fun interpret(code: Int, body: String): Result {
+        val b = body.uppercase()
+        return when {
+            code in 200..299 -> Result(true, "Clé valide. Touche « Enregistrer ».")
+            code == -1 -> Result(false, "Pas d'internet : vérifie le Wi-Fi ou les données mobiles, puis réessaie.")
+            code == 429 || "RESOURCE_EXHAUSTED" in b ->
+                Result(false, "Quota dépassé : la clé marche, mais la limite gratuite est atteinte pour l'instant. Réessaie plus tard (en général le lendemain).")
+            "API_KEY_INVALID" in b || "API KEY NOT VALID" in b || code == 400 || code == 401 ->
+                Result(false, "Clé invalide : recopie-la depuis Google AI Studio (elle commence par AIza).")
+            code == 403 && ("SERVICE_DISABLED" in b || "HAS NOT BEEN USED" in b) ->
+                Result(false, "L'API Gemini n'est pas activée pour ce projet. Crée la clé depuis Google AI Studio plutôt que depuis Google Cloud.")
+            code == 403 && ("LOCATION" in b || "REGION" in b || "COUNTRY" in b) ->
+                Result(false, "Gemini n'est pas disponible pour ce compte ou ce pays.")
+            code == 403 -> Result(false, "Clé refusée par Google (accès interdit). Crée une nouvelle clé dans Google AI Studio.")
+            code >= 500 -> Result(false, "Google ne répond pas correctement pour l'instant. Réessaie dans quelques minutes.")
+            else -> Result(false, "Erreur inattendue (code $code). Réessaie ou crée une nouvelle clé.")
+        }
+    }
+
+    /** Appel réseau : à lancer hors du fil principal. */
+    fun test(key: String): Result {
+        if (!looksValid(key)) return Result(false, "Ce n'est pas une clé Gemini : elle doit commencer par AIza et faire 39 caractères.")
+        val conn = java.net.URL("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1").openConnection() as java.net.HttpURLConnection
+        return try {
+            conn.requestMethod = "GET"
+            conn.connectTimeout = 15_000; conn.readTimeout = 20_000
+            conn.setRequestProperty("x-goog-api-key", key)
+            val code = conn.responseCode
+            val body = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText().take(4000) } ?: ""
+            interpret(code, body)
+        } catch (_: java.io.IOException) {
+            interpret(-1, "")
+        } finally {
+            conn.disconnect()
+        }
     }
 }
