@@ -16,7 +16,6 @@ class WordingTest {
         "ScamDetector.kt",    // cite les messages d'arnaque
         "PhotoTranslator.kt", // listes de mots pour reconnaître une langue
         "Shortcuts.kt",       // formules de politesse retirées des phrases de l'utilisateur
-        "VoiceService.kt",    // pour l'instant : corrigé séparément
     )
 
     private val vouvoiement = Regex(
@@ -27,8 +26,8 @@ class WordingTest {
     private val emoji = Regex("[\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{25A0}-\\x{25FF}\\x{2B00}-\\x{2BFF}\\x{FE0F}]")
     private val lowercaseDaniel = Regex("(?<![\\w./_-])daniel(?![\\w/_-]|\\.\\w)")
 
-    /** Un motif de reconnaissance (expression régulière), pas un texte. */
-    private val pattern = Regex("\\(\\?[:!=]|\\\\[bsd]|\\S\\|\\S|^\\^")
+    /** Un motif de reconnaissance (expression régulière) ou un mot seul en minuscules (élément d'une liste de mots), pas un texte. */
+    private val pattern = Regex("\\(\\?[:!=]|\\\\[bsd]|\\S\\|\\S|^\\^|^\\p{Ll}+$")
 
     /** Les défauts d'un texte (liste vide = texte correct). */
     private fun faults(text: String): List<String> {
@@ -109,6 +108,8 @@ class WordingTest {
         assertEquals(listOf("« Daniel » sans majuscule"), faults("Demande à daniel."))
         assertEquals(emptyList<String>(), faults("Touche le bouton pour ton rendez-vous avec Daniel."))
         assertEquals(emptyList<String>(), faults("com.daniel.voice"))
+        assertEquals(emptyList<String>(), faults("vous"))
+        assertEquals(listOf("vouvoiement"), faults("Ouvrez"))
         assertEquals(emptyList<String>(), faults("^(?:s il vous plait|daniel) ?"))
     }
 

@@ -29,7 +29,7 @@ class AiAgentAnswerTest {
         listOf("non", "oui mais attends", "peut-être", "", null).forEach {
             assertTrue(it.toString(), AiAgent.askResult(it).contains("refus") && AiAgent.askResult(it).contains("ne fais pas cette action"))
         }
-        assertTrue(AiAgent.MISSION_ADDON.contains("dernière action"))
+        assertTrue(AiAgent.SYSTEM_PROMPT.contains("dernière action de l'étape"))
     }
 
     @Test

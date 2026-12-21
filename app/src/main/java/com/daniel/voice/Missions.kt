@@ -230,6 +230,7 @@ Réponds UNIQUEMENT en JSON : {"ok": true, "missing": "", "report": ""}
     /** Ce que Daniel répond à « où en es-tu ? ». */
     fun statusSpeech(m: Mission?): String {
         if (m == null || m.status != Status.RUNNING) return "Aucune mission en cours. Dis « journal des missions » pour voir les précédentes."
+        Questions.current?.let { return "J'attends ta réponse. ${it.text}" }
         val done = m.steps.size
         val last = m.steps.lastOrNull()?.text?.let { " Dernière étape : $it." } ?: ""
         val plan = if (m.plan.isNotEmpty()) " Le plan compte ${m.plan.size} parties." else ""

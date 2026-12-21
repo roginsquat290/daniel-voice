@@ -19,6 +19,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.FrameLayout
 import android.widget.TextView
 import java.util.concurrent.CountDownLatch
@@ -181,6 +182,8 @@ class ControlService : AccessibilityService() {
         val list = mutableListOf<AccessibilityNodeInfo>()
         try {
             for (w in windows) {
+                // La bulle et la carte de question de Daniel sont posées par-dessus l'appli : ce n'est pas l'écran de l'appli
+                if (w.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) continue
                 w.root?.let { list.add(it) }
             }
         } catch (_: Exception) {
@@ -221,7 +224,10 @@ class ControlService : AccessibilityService() {
      * Parcourt toutes les fenêtres et renvoie les éléments utiles (cliquables, éditables, avec du texte…),
      * numérotés de 1 à N dans l'ordre de lecture.
      */
-    fun collectElements(): List<UiElement> {
+    fun collectElements(): List<UiElement> = peek().also { lastElements = it }
+
+    /** Comme [collectElements], sans changer les numéros en cours : l'IA et « appuie sur 12 » s'en servent encore. */
+    fun peek(): List<UiElement> {
         val screen = screenBounds()
         val out = mutableListOf<UiElement>()
         for (root in roots()) {
@@ -229,10 +235,17 @@ class ControlService : AccessibilityService() {
         }
         // Ordre de lecture : haut → bas, gauche → droite
         out.sortWith(compareBy({ it.bounds.top / 24 }, { it.bounds.left }))
-        val numbered = out.mapIndexed { i, e -> e.copy(id = i + 1) }
-        lastElements = numbered
-        return numbered
+        return out.mapIndexed { i, e -> e.copy(id = i + 1) }
     }
+
+    /** L'appli au premier plan, d'après les fenêtres affichées (le dernier événement reçu peut venir du clavier). */
+    fun frontPackage(): String = try {
+        val w = windows
+        (w.firstOrNull { it.isActive && it.type != AccessibilityWindowInfo.TYPE_INPUT_METHOD && it.type != AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }
+            ?: w.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_APPLICATION })?.root?.packageName?.toString()
+    } catch (_: Exception) {
+        null
+    } ?: currentPackage
 
     private fun walk(n: AccessibilityNodeInfo, out: MutableList<UiElement>, screen: Rect, depth: Int) {
         if (depth > 60 || out.size > 400) return
@@ -475,13 +488,16 @@ class ControlService : AccessibilityService() {
         return setText(e.node, text, false)
     }
 
-    /** Valide le champ en cours (touche Entrée / Envoyer du clavier). */
-    fun pressEnter(): Boolean {
+    /**
+     * Valide le champ en cours (touche Entrée / Envoyer du clavier). [canSend] : sans touche Entrée, toucher aussi un bouton
+     * « Envoyer » visible (jamais pour l'IA tant que l'utilisateur n'a pas dit oui).
+     */
+    fun pressEnter(canSend: Boolean = true): Boolean {
         val f = focusedEditable()
         if (Build.VERSION.SDK_INT >= 30 && f != null) {
             if (f.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)) return true
         }
-        return clickByText("envoyer") || clickByText("send") || clickByText("rechercher")
+        return (canSend && (clickByText("envoyer") || clickByText("send"))) || clickByText("rechercher")
     }
 
     fun toggleById(id: Int): Boolean = clickById(id)

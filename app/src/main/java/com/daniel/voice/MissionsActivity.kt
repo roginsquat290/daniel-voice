@@ -32,6 +32,9 @@ class MissionsActivity : DanielScreen() {
     }
 
     private lateinit var list: LinearLayout
+    /** La question que Daniel pose en ce moment, en haut de l'écran (hors de la zone reconstruite toutes les 2 s). */
+    private lateinit var askBox: LinearLayout
+    private val questionWatcher: (Questions.Question?) -> Unit = { ui.post { if (!isDestroyed) renderQuestion() } }
     private var missionId = 0L
     private val main = Handler(Looper.getMainLooper())
 
@@ -50,9 +53,13 @@ class MissionsActivity : DanielScreen() {
         super.onCreate(savedInstanceState)
         missionId = intent.getLongExtra(EXTRA_ID, 0)
         setupScreen()
-        if (missionId > 0) topBar("Mission", "Le détail de ce que Daniel a fait")
-        else {
+        askBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; tag = "question" }
+        if (missionId > 0) {
+            topBar("Mission", "Le détail de ce que Daniel a fait")
+            container.addView(askBox, lpFull())
+        } else {
             topBar("Journal des missions", "Ce que Daniel a fait à ta place")
+            container.addView(askBox, lpFull())
             para(
                 "Confie une longue tâche à Daniel. Il fait un plan, avance seul, te demande ton accord avant d'envoyer ou de supprimer, puis se relit. " +
                     "Pendant la mission, demande-lui « où en es-tu ».", 14f
@@ -76,6 +83,8 @@ class MissionsActivity : DanielScreen() {
     override fun onResume() {
         super.onResume()
         if (::list.isInitialized) render()
+        Questions.watch(questionWatcher)
+        renderQuestion()
         main.removeCallbacks(ticker)
         main.postDelayed(ticker, 2000)
     }
@@ -83,6 +92,33 @@ class MissionsActivity : DanielScreen() {
     override fun onPause() {
         super.onPause()
         main.removeCallbacks(ticker)
+        Questions.unwatch(questionWatcher)
+    }
+
+    private fun renderQuestion() {
+        askBox.removeAllViews()
+        val q = Questions.current ?: return
+        val saved = container
+        container = askBox
+        try {
+            section("Daniel te demande", R.drawable.ic_help) {
+                para(q.text, 16f)
+                if (q.detail.isNotBlank() && !q.text.contains(q.detail)) para(q.detail, 14f).setTextIsSelectable(true)
+                // « Non » d'abord, comme sur la carte
+                (if (q.yesNo) q.choices.reversed() else q.choices).forEach { c ->
+                    button(c, primary = c == "Oui") { if (!Questions.answer(q.id, c)) toast("Cette question n'attend plus de réponse.") }
+                }
+                if (!q.yesNo) {
+                    val f = field("Écris ta réponse", "")
+                    button("Envoyer la réponse", primary = q.choices.isEmpty()) {
+                        val t = f.text.toString().trim()
+                        if (t.isEmpty()) toast("Écris d'abord ta réponse.") else Questions.answer(q.id, t)
+                    }.icon(R.drawable.ic_send)
+                }
+            }
+        } finally {
+            container = saved
+        }
     }
 
     private fun date(t: Long) = SimpleDateFormat("d MMM, HH:mm", Locale.FRANCE).format(Date(t))
@@ -194,7 +230,12 @@ class MissionsActivity : DanielScreen() {
         }
         if (m.status != Missions.Status.RUNNING) section("Cette mission", R.drawable.ic_delete) {
             button("Retirer du journal") {
-                Missions.remove(this, m.id); finish()
+                AlertDialog.Builder(this)
+                    .setTitle("Retirer du journal ?")
+                    .setMessage("Le compte rendu de cette mission sera effacé.")
+                    .setPositiveButton("Retirer") { _, _ -> Missions.remove(this, m.id); finish() }
+                    .setNegativeButton("Annuler", null)
+                    .show()
             }.icon(R.drawable.ic_delete)
         }
     }

@@ -26,6 +26,8 @@ class CommandProcessor(
         fun needAccessibility()
         /** Prochain énoncé = suite de la commande en cours (ex. le texte d'un SMS). */
         fun expectFollowUp(prompt: String, handler: (String) -> Unit)
+        /** Question posée pendant une tâche : à dire, et à garder ouverte (écran, notification) jusqu'à la réponse. */
+        fun ask(q: Questions.Question) = expectFollowUp(q.text) { Questions.answer(q.id, it) }
     }
 
     private val phone = PhoneActions(context)
@@ -58,6 +60,8 @@ class CommandProcessor(
     fun handle(raw: String, onNotUnderstood: (() -> Unit)? = null) {
         val text = raw.trim().trimEnd('.', '!', '?')
         if (text.isEmpty()) return
+        // Une tâche attend une réponse : « Daniel, oui » y répond, même longtemps après la question
+        Questions.current?.let { q -> if (q.accepts(text) && Questions.answer(q.id, q.choice(text) ?: text)) return }
         apps.cancel()   // une nouvelle demande remplace la recherche en cours dans une appli
         val n = norm(text)
         try {
@@ -751,7 +755,7 @@ class CommandProcessor(
     }
 
     /** Réponses de l'agent IA : il parle, demande ton accord (missions) et propose de retenir une tâche réussie. */
-    private fun agentCallback() = object : AiAgent.Callback {
+    internal fun agentCallback() = object : AiAgent.Callback {
         @Volatile
         var candidate: String? = null
         // l'avancement s'affiche via TaskStatus (bulle + visage)
@@ -760,9 +764,8 @@ class CommandProcessor(
         override fun onLearnCandidate(goal: String) {
             candidate = goal
         }
-        override fun onAsk(question: String, answer: (String?) -> Unit) = main.post {
-            listener.expectFollowUp(question) { answer(it) }
-        }.let { }
+        override fun onAsk(q: Questions.Question) = main.post { listener.ask(q) }.let { }
+        override fun onRemind(q: Questions.Question) = main.post { if (Questions.current?.id == q.id) listener.ask(q) }.let { }
         override fun onDone(summary: String) = main.post {
             val goal = candidate
             if (goal == null) listener.say(summary) else askToLearn(summary, goal)

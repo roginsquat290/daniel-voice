@@ -83,6 +83,8 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.maxHeapSize = "2g"
+            // Plusieurs classes de tests à la fois : -PtestForks=3 (2 Go chacune)
+            it.maxParallelForks = (findProperty("testForks") as String?)?.toIntOrNull() ?: 1
             // Captures d'écran Robolectric (ScreenCapturesTest) : -Pcaptures=true, dossier facultatif -PcapturesDir=...
             findProperty("captures")?.let { v -> it.systemProperty("daniel.captures", v.toString()) }
             findProperty("capturesDir")?.let { v -> it.systemProperty("daniel.captures.dir", v.toString()) }

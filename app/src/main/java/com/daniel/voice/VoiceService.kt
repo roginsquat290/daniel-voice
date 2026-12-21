@@ -33,12 +33,20 @@ class VoiceService : Service(), CommandProcessor.Listener {
         /** Commande écrite à l'écran (même effet qu'une phrase dite après « Daniel »). */
         const val ACTION_TYPED = "com.daniel.voice.TYPED"
         const val EXTRA_COMMAND = "command"
+        /** Réponse touchée dans la notification d'une question ([Questions]). */
+        const val ACTION_ANSWER = "com.daniel.voice.ANSWER"
+        private const val EXTRA_QUESTION = "question"
+
+        fun answerIntent(ctx: Context, questionId: Long, answer: String): Intent =
+            Intent(ctx, VoiceService::class.java).setAction(ACTION_ANSWER).putExtra(EXTRA_QUESTION, questionId).putExtra(EXTRA_COMMAND, answer)
 
         /** Envoie une commande écrite à Daniel (le démarre si besoin, sans écouter). */
         fun sendTyped(ctx: android.content.Context, command: String) {
             val i = Intent(ctx, VoiceService::class.java).setAction(ACTION_TYPED).putExtra(EXTRA_COMMAND, command)
             if (android.os.Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
         }
+        /** Temps laissé pour répondre à voix haute à une question, une fois qu'elle est dite. */
+        private const val ANSWER_MS = 15_000L
         private const val CHANNEL = "daniel_listen"
         private const val NOTIF_ID = 42
 
@@ -67,6 +75,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
     private lateinit var processor: CommandProcessor
     private lateinit var automations: AutomationEngine
     private lateinit var bubble: Bubble
+    private lateinit var askCard: AskCard
     private lateinit var audio: AudioManager
     private lateinit var wake: WakeWordEngine
     private var offlineBroken = false
@@ -109,6 +118,8 @@ class VoiceService : Service(), CommandProcessor.Listener {
         automations = AutomationEngine(this) { r, text -> runAutomation(r, text) }
         automations.start()
         bubble = Bubble(this, onTap = { listenNow() }, onLongPress = { openApp() })
+        askCard = AskCard(this, onAnswer = { q, text -> Questions.answer(q.id, text) }, onSpeak = { listenNow() })
+        Questions.watch(questionWatcher)
         wake = WakeWordEngine(
             this,
             onPhrase = { main.post { onOfflinePhrase(it) } },
@@ -148,6 +159,12 @@ class VoiceService : Service(), CommandProcessor.Listener {
                 goForeground()
                 if (!started) startup()
                 intent.getStringExtra(EXTRA_COMMAND)?.trim()?.takeIf { it.isNotEmpty() }?.let { onTyped(it) }
+            }
+            ACTION_ANSWER -> {
+                goForeground()
+                if (!started) startup()
+                val answered = Questions.answer(intent.getLongExtra(EXTRA_QUESTION, 0), intent.getStringExtra(EXTRA_COMMAND))
+                if (!answered) { AskNotification.cancel(this); say("Cette question n'attend plus de réponse.") }
             }
             ACTION_TOGGLE_PAUSE -> {
                 goForeground(); togglePause()
@@ -211,9 +228,9 @@ class VoiceService : Service(), CommandProcessor.Listener {
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
         )
         val text = when {
-            paused -> "En pause. Touchez « Reprendre »."
-            prefs.wakeWordEnabled -> "Dites « ${prefs.wakeWord} », attendez la vibration, puis votre commande."
-            else -> "J'écoute vos commandes."
+            paused -> "En pause. Touche « Reprendre »."
+            prefs.wakeWordEnabled -> "Dis « ${prefs.wakeWord} », attends la vibration, puis ta demande."
+            else -> "J'écoute tes demandes."
         }
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else
             @Suppress("DEPRECATION") Notification.Builder(this)
@@ -237,7 +254,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
     private fun ensureRecognizer(): SpeechRecognizer? {
         if (recognizer == null) {
             if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-                status("Aucun moteur de reconnaissance vocale. Installez l'application Google.")
+                status("Aucun moteur de reconnaissance vocale. Installe l'application Google.")
                 return null
             }
             recognizer = SpeechRecognizer.createSpeechRecognizer(this).apply { setRecognitionListener(listener) }
@@ -741,6 +758,11 @@ class VoiceService : Service(), CommandProcessor.Listener {
         speaker.speak(text) {
             bubble.setState(if (commandMode) Bubble.State.LISTENING else Bubble.State.WAITING)
             after?.invoke()
+            // Le temps de répondre se compte à partir de la fin de la phrase (une question peut lire un message entier)
+            if (commandMode) {
+                main.removeCallbacks(endCommandMode)
+                main.postDelayed(endCommandMode, if (followUp != null) ANSWER_MS else 10_000L)
+            }
             restartLater(90)
         }
     }
@@ -793,8 +815,50 @@ class VoiceService : Service(), CommandProcessor.Listener {
             followUp = handler
             enterCommandMode(prompt)
             main.removeCallbacks(endCommandMode)
-            main.postDelayed(endCommandMode, 15_000)
+            main.postDelayed(endCommandMode, ANSWER_MS + prompt.length * 90L)   // recompté à la fin de la phrase
         }
+    }
+
+    // ---------------------------------------------------------------- question posée pendant une tâche
+
+    /** L'écoute ouverte pour la question en cours (pour la refermer si la réponse vient d'un bouton). */
+    private var askFollowUp: ((String) -> Unit)? = null
+
+    /** Dite et écoutée un moment, puis laissée à l'écran et en notification jusqu'à la réponse. */
+    override fun ask(q: Questions.Question) {
+        main.post {
+            if (stopping || Questions.current?.id != q.id) return@post
+            AskNotification.show(this, q, onScreen = askCard.show(q))
+            var repeated = false
+            lateinit var heard: (String) -> Unit
+            heard = { said ->
+                val a = q.choice(said) ?: said
+                // Un bruit ou un mot mal entendu n'est ni un oui ni un non : on redemande une fois
+                if (q.yesNo && !repeated && !q.accepts(a) && a.trim().split(' ').size <= 2) {
+                    repeated = true
+                    expectFollowUp("Oui ou non ?", heard)
+                } else Questions.answer(q.id, a)
+            }
+            askFollowUp = heard
+            expectFollowUp(q.text, heard)
+        }
+    }
+
+    private val questionWatcher: (Questions.Question?) -> Unit = { q -> if (q == null) main.post { questionClosed() } }
+
+    /** Réponse reçue (d'où qu'elle vienne) ou plus attendue : la carte et la notification s'effacent, l'écoute revient au mot « Daniel ». */
+    private fun questionClosed() {
+        askCard.hide()
+        AskNotification.cancel(this)
+        val mine = askFollowUp != null && followUp === askFollowUp
+        askFollowUp = null
+        if (!mine) return
+        followUp = null
+        commandMode = false
+        main.removeCallbacks(endCommandMode)
+        speaker.stop()
+        stopRecognizer()
+        restartLater(100)
     }
 
     // ---------------------------------------------------------------- arrêt
@@ -811,6 +875,8 @@ class VoiceService : Service(), CommandProcessor.Listener {
         }
         recognizer = null
         wake.destroy()
+        askCard.hide()
+        AskNotification.cancel(this)
         bubble.hide()
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") stopForeground(true)
         stopSelf()
@@ -846,6 +912,9 @@ class VoiceService : Service(), CommandProcessor.Listener {
     }
 
     override fun onDestroy() {
+        Questions.unwatch(questionWatcher)
+        askCard.hide()
+        AskNotification.cancel(this)
         automations.stop()
         ControlService.onNotification = null
         TaskStatus.onChange = null
