@@ -90,6 +90,9 @@ object AiRouter {
         "résultats d'analyse", "resultats d'analyse", "traitement médical", "maladie"
     )
 
+    /** Boîte ou notice de médicament : dosage (500 mg, 5 ml), comprimés, gélules, posologie. */
+    private val MEDICATION = Regex("""\b\d+(?:[.,]\d+)?\s?(?:mg|µg|mcg|ui)\b|\b(?:comprimés?|comprimes?|gélules?|gelules?|posologie|médicaments?|medicaments?|notice d'utilisation)\b""")
+
     private val IBAN = Regex("""\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}\b""")
     /** Suite de 13 à 19 chiffres, groupés ou non par espaces ou tirets ; validée ensuite par Luhn. */
     private val CARD = Regex("""(?<![\d-])\d(?:[ -]?\d){12,18}(?![\d-])""")
@@ -104,7 +107,7 @@ object AiRouter {
         val text = (goal + "\n" + screenText).lowercase()
         if (SENSITIVE_WORDS.any { containsWord(text, it) } || extra.any { containsWord(text, it) }) return true
         val raw = goal + "\n" + screenText
-        return IBAN.containsMatchIn(raw) || containsCardNumber(raw)
+        return IBAN.containsMatchIn(raw) || containsCardNumber(raw) || MEDICATION.containsMatchIn(text)
     }
 
     /** Un numéro de carte : 13 à 19 chiffres, somme de Luhn valide, pas précédé de « ISBN » ou « EAN ». */

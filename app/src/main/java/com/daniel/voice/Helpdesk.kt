@@ -25,7 +25,9 @@ object SettingsGuide {
         val actions: List<String>,
         val tip: String = "",
         /** true : la phrase doit contenir « réglages » ou « paramètres » (ex. « clavier », « comptes »). */
-        val needsSettingsWord: Boolean = false
+        val needsSettingsWord: Boolean = false,
+        /** Réglage sans écran direct : après l'ouverture, Daniel touche ce libellé (contrôle de l'écran). */
+        val tapAfter: List<String> = emptyList()
     )
 
     /** Réglages propres à une appli : « notifications de WhatsApp », « autorisations de Maps ». */
@@ -34,6 +36,47 @@ object SettingsGuide {
     data class AppTarget(val page: AppPage, val app: String)
 
     val ENTRIES = listOf(
+        Entry(
+            "dns", "le DNS privé", "dns( prive)?|dns personnalise|serveur dns",
+            listOf(Settings.ACTION_WIRELESS_SETTINGS, Settings.ACTION_SETTINGS),
+            "Il se trouve dans Réseau et internet ; sur Xiaomi, dans Connexion et partage.",
+            tapAfter = listOf("DNS privé", "Private DNS", "Connexion et partage", "Plus de paramètres de connectivité")
+        ),
+        Entry(
+            "overlay", "l'affichage par-dessus les autres applis",
+            "superposition|affichage par dessus( les autres applis| les autres applications)?|fenetres flottantes",
+            listOf(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+        ),
+        Entry(
+            "notiflistener", "l'accès aux notifications", "acces aux notifications",
+            listOf(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+        ),
+        Entry(
+            "usageaccess", "l'accès aux données d'utilisation", "acces (aux donnees )?d utilisation|donnees d utilisation",
+            listOf(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+        ),
+        Entry(
+            "unknown", "l'installation d'applis inconnues",
+            "sources inconnues|applis? inconnues|applications? inconnues|installer des (applis|applications) inconnues",
+            listOf(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Settings.ACTION_SECURITY_SETTINGS)
+        ),
+        Entry(
+            "assistant", "l'assistant et la saisie vocale",
+            "assistant( vocal| par defaut)?|saisie vocale|reconnaissance vocale|commande vocale",
+            listOf(Settings.ACTION_VOICE_INPUT_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
+        ),
+        Entry(
+            "print", "l'impression", "impression|imprimante|imprimer",
+            listOf(Settings.ACTION_PRINT_SETTINGS), needsSettingsWord = true
+        ),
+        Entry(
+            "vibration", "le son et les vibrations", "vibrations?|son des touches|retour haptique|vibreur",
+            listOf(Settings.ACTION_SOUND_SETTINGS), needsSettingsWord = true
+        ),
+        Entry(
+            "dataSaver", "l'économiseur de données", "economiseur de donnees|economie de donnees",
+            listOf("android.settings.DATA_SAVER_SETTINGS", "android.settings.DATA_USAGE_SETTINGS", Settings.ACTION_WIRELESS_SETTINGS)
+        ),
         Entry(
             "tether", "le partage de connexion",
             "partage de (la )?connexion|point d acces( wi ?fi)?|hotspot|modem|connexion partagee",
@@ -184,7 +227,7 @@ object SettingsGuide {
             listOf(Settings.ACTION_NFC_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)
         ),
         Entry(
-            "display", "l'affichage", "affichage|ecran|taille (du texte|de la police|d affichage)|police",
+            "display", "l'affichage", "affichage|ecran|taille d affichage",
             listOf(Settings.ACTION_DISPLAY_SETTINGS), needsSettingsWord = true
         ),
         Entry(
@@ -237,6 +280,14 @@ object SettingsGuide {
         return ENTRIES.firstOrNull { e ->
             (withSettings || !e.needsSettingsWord) && Regex("^(?:${e.words})$").matches(rest)
         }
+    }
+
+    /** « réglages du truc » que Daniel ne connaît pas et qui n'est pas une appli connue : ce qu'il faut chercher. */
+    fun unknownTarget(n: String): String? {
+        val (rest, withSettings) = strip(n)
+        if (!withSettings || rest.isEmpty() || rest.split(' ').size > 6) return null
+        if (rest in setOf("rapides", "rapide", "systeme", "android", "telephone", "du telephone")) return null
+        return rest
     }
 
     /** « notifications de WhatsApp », « autorisations de l'appli Maps », « réglages de Snapchat ». */
@@ -403,7 +454,7 @@ object Troubleshoot {
 
     /** Liste de ce qui a été fait, en une phrase. */
     fun doneText(done: List<Fix>): String =
-        if (done.isEmpty()) "Je n'ai rien pu changer. Ouvre les réglages pour le faire à la main."
+        if (done.isEmpty()) "Je n'ai rien pu changer. Si un écran d'autorisation s'est ouvert, autorise Daniel puis redemande-moi."
         else "C'est fait : " + done.joinToString(", ") { it.done } + "."
 }
 
@@ -412,8 +463,11 @@ class Helpdesk(
     private val context: Context,
     private val phone: PhoneActions,
     private val launcher: AppLauncher,
-    private val listener: CommandProcessor.Listener
+    private val listener: CommandProcessor.Listener,
+    /** Réglage que Daniel ne connaît pas : il va le chercher dans les Paramètres (IA) au lieu de ne rien faire. */
+    private val onUnknownSetting: (String) -> Unit = {}
 ) {
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
     /** true si la phrase était une demande de réglage ou un souci à dépanner. */
@@ -423,13 +477,17 @@ class Helpdesk(
 
     fun openSetting(n: String): Boolean {
         SettingsGuide.find(n)?.let { e ->
-            open(e.actions)
-            listener.say(("Voici ${e.label}. " + e.tip).trim())
+            if (open(e.actions)) {
+                listener.say(("Voici ${e.label}. " + e.tip).trim())
+                if (e.tapAfter.isNotEmpty()) tapThrough(e.tapAfter, 0)
+            } else listener.say("Je n'ai pas pu ouvrir ${e.label} sur ce téléphone.")
             return true
         }
         SettingsGuide.appTarget(n)?.let { t ->
             val app = launcher.find(t.app) ?: return@let
-            openApp(t.page, app.pkg)
+            if (!openApp(t.page, app.pkg)) {
+                listener.say("Je n'ai pas pu ouvrir les réglages de ${app.label}."); return true
+            }
             val what = when (t.page) {
                 SettingsGuide.AppPage.NOTIFICATIONS -> "les notifications de ${app.label}"
                 SettingsGuide.AppPage.BATTERY -> "la batterie de ${app.label}. Choisis « Aucune restriction » pour qu'elle ne soit pas mise en veille"
@@ -438,7 +496,20 @@ class Helpdesk(
             listener.say("Voici $what.")
             return true
         }
+        // « réglages du … » inconnu : on ne reste jamais sans rien ouvrir
+        SettingsGuide.unknownTarget(n)?.let { onUnknownSetting(it); return true }
         return false
+    }
+
+    /** Touche le premier libellé visible parmi [labels] (deux écrans au plus), pour atteindre un réglage sans écran direct. */
+    private fun tapThrough(labels: List<String>, depth: Int) {
+        if (depth > 2) return
+        main.postDelayed({
+            val a = ControlService.instance ?: return@postDelayed
+            val hit = labels.indexOfFirst { a.clickByText(it) }
+            // Un libellé intermédiaire (« Connexion et partage ») : on cherche le réglage sur l'écran suivant
+            if (hit > 1) tapThrough(labels.take(2), depth + 1)
+        }, 1100)
     }
 
     private fun open(actions: List<String>): Boolean {
@@ -453,15 +524,12 @@ class Helpdesk(
         return phone.start(Intent(Settings.ACTION_SETTINGS))
     }
 
-    private fun openApp(page: SettingsGuide.AppPage, pkg: String) {
+    private fun openApp(page: SettingsGuide.AppPage, pkg: String): Boolean {
         val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg"))
-        when (page) {
-            SettingsGuide.AppPage.NOTIFICATIONS -> {
-                val ok = phone.start(
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg)
-                )
-                if (!ok) phone.start(details)
-            }
+        return when (page) {
+            SettingsGuide.AppPage.NOTIFICATIONS -> phone.start(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg)
+            ) || phone.start(details)
             else -> phone.start(details)
         }
     }
@@ -585,7 +653,7 @@ class Helpdesk(
             Troubleshoot.Fix.RAISE_CALL -> setPct(AudioManager.STREAM_VOICE_CALL, 85)
             Troubleshoot.Fix.RINGER_NORMAL -> phone.ringerMode(AudioManager.RINGER_MODE_NORMAL)
             Troubleshoot.Fix.DND_OFF -> phone.doNotDisturb(false)
-            Troubleshoot.Fix.AUTO_BRIGHTNESS -> Settings.System.canWrite(context) && phone.autoBrightness()
+            Troubleshoot.Fix.AUTO_BRIGHTNESS -> writeSystem(Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC)
             Troubleshoot.Fix.TIMEOUT_SHORT -> writeSystem(Settings.System.SCREEN_OFF_TIMEOUT, 30_000)
             Troubleshoot.Fix.TIMEOUT_LONG -> writeSystem(Settings.System.SCREEN_OFF_TIMEOUT, 120_000)
             Troubleshoot.Fix.ROTATION_ON -> writeSystem(Settings.System.ACCELEROMETER_ROTATION, 1)

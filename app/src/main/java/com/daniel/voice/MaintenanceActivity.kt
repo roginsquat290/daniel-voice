@@ -25,19 +25,19 @@ class MaintenanceActivity : DanielScreen() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setupScreen()
-        topBar("Entretien", "Santé, fichiers et réseau au même endroit")
-        para("Tu peux aussi le dire à Daniel : « je n'entends pas mes appels », « ma batterie se vide trop vite », « pourquoi mon téléphone rame », « teste ma connexion ».")
+        topBar("Entretien", "Garder ton téléphone en forme")
+        para("Un souci ? Dis-le simplement à Daniel : « je n'entends pas mes appels », « ma batterie se vide trop vite », « pourquoi mon téléphone rame », « teste ma connexion ».")
 
-        entry(R.drawable.ic_smartphone, "Mon téléphone va bien ?", "Score de santé, batterie, mémoire, température") {
+        entry(R.drawable.ic_smartphone, "Bilan de santé", "Une note sur 100 : batterie, mémoire, stockage, température") {
             HealthActivity.open(this)
         }
-        entry(R.drawable.ic_bolt, "Le rendre plus rapide", "Les réglages qui comptent, triés par gain") {
+        entry(R.drawable.ic_bolt, "Accélérer le téléphone", "Les réglages qui le rendent plus rapide, du plus utile au moins utile") {
             HealthActivity.open(this, section = HealthActivity.SECTION_OPTIMIZE)
         }
-        entry(R.drawable.ic_folder, "Qu'est-ce qui prend de la place ?", "Mes fichiers, corbeille et historique des rangements") {
+        entry(R.drawable.ic_folder, "Fichiers et espace libre", "Voir ce qui prend de la place, ranger, corbeille, annuler un rangement") {
             FileManagerActivity.open(this)
         }
-        entry(R.drawable.ic_network, "État de la connexion", "Test, débit, données par appli") {
+        entry(R.drawable.ic_network, "Tester internet", "Vérifier la connexion, le débit et les données de chaque appli") {
             NetworkActivity.open(this, "test")
         }
     }

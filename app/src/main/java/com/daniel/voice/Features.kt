@@ -287,7 +287,7 @@ object Features {
                 ),
                 Item(
                     "Explorer mes fichiers",
-                    "Tuile « Entretien » de l'accueil, puis « Qu'est-ce qui prend de la place ? » : un explorateur clair pour parcourir tes dossiers, voir les tailles et ouvrir tes fichiers, " +
+                    "Tuile « Entretien » de l'accueil, puis « Fichiers et espace libre » : un explorateur clair pour parcourir tes dossiers, voir les tailles et ouvrir tes fichiers, " +
                         "y compris le dossier « Rangé par Daniel ».",
                     listOf("ouvre mes fichiers")
                 ),
@@ -350,7 +350,7 @@ object Features {
                 Item(
                     "L'accueil",
                     "Le bouton « Démarrer Daniel », la carte qui t'aide à finir les réglages, puis les tuiles des fonctionnalités : " +
-                        "Parler, Décrire, Visionneuse, Scanner en PDF, Entretien (santé, fichiers et réseau) et ce guide."
+                        "Parler, Décrire, Visionneuse, Scanner en PDF, Entretien (bilan de santé, accélérer, fichiers, internet) et ce guide."
                 ),
                 Item(
                     "Les paramètres",

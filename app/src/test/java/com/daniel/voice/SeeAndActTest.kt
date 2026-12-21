@@ -13,6 +13,15 @@ class SeeAndActTest {
     private fun cal(ms: Long) = Calendar.getInstance().apply { timeInMillis = ms }
 
     @Test
+    fun allDayEventEndsNextDay() {
+        val p = SeeAndAct.parseJson("""{"type":"event","title":"Brocante","date":"2027-05-01","time":null}""")!!
+        assertTrue(p.allDay)
+        assertEquals(24 * 3_600_000L, SeeAndAct.endTime(p) - p.start)
+        val t = SeeAndAct.parseJson("""{"type":"event","title":"Concert","date":"2027-05-01","time":"20:00"}""")!!
+        assertEquals(2 * 3_600_000L, SeeAndAct.endTime(t) - t.start)
+    }
+
+    @Test
     fun aiEventWithDateAndTime() {
         val p = SeeAndAct.parseJson("""{"type":"event","title":"Concert de jazz","date":"2027-03-14","time":"20:30","place":"Le Zénith",
             "question":"Je vois un concert le 14 mars à 20 h 30. Je l'ajoute à ton agenda ?"}""")!!

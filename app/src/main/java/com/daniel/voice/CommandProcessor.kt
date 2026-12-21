@@ -33,7 +33,7 @@ class CommandProcessor(
     private val main = Handler(Looper.getMainLooper())
     val agent = AiAgent(context, prefs)
     private val shortcuts = Shortcuts(context)
-    private val helpdesk by lazy { Helpdesk(context, phone, launcher, listener) }
+    private val helpdesk by lazy { Helpdesk(context, phone, launcher, listener) { findSetting(it) } }
 
     private val acc: ControlService? get() = ControlService.instance
 
@@ -617,9 +617,22 @@ class CommandProcessor(
         rawAfter(raw, "va sur le site|ouvre le site|va sur|site")?.let {
             phone.openUrl(it.replace(" point ", ".").replace(" ", "")); return true
         }
-        rawAfter(raw, "recherche|cherche|google|c'est quoi|qu'est-ce que|qui est")?.let {
-            val q = if (Regex("^(c'est quoi|qu'est-ce que|qui est)", RegexOption.IGNORE_CASE).containsMatchIn(raw)) raw else it
-            phone.webSearch(q); return true
+        // Recherche internet seulement si elle est demandée ; une question est répondue à voix haute ;
+        // « cherche le DNS privé » ou « cherche dans mes photos » reste une action sur le téléphone (IA ou réglages).
+        SearchIntent.classify(n)?.let { r ->
+            when (r.kind) {
+                SearchIntent.Kind.WEB -> {
+                    val q = if (Regex("^(?:recherche|cherche)(?: moi)? ", RegexOption.IGNORE_CASE).containsMatchIn(raw) &&
+                        !Regex("internet|google|le web|le net", RegexOption.IGNORE_CASE).containsMatchIn(raw)
+                    ) rawAfter(raw, "recherche-moi|cherche-moi|recherche moi|cherche moi|recherche|cherche") ?: r.query else r.query
+                    phone.webSearch(q); return true
+                }
+                SearchIntent.Kind.QUESTION -> { answerQuestion(raw); return true }
+                SearchIntent.Kind.PHONE -> return false
+                SearchIntent.Kind.CAMERA -> {
+                    EyesActivity.open(context, EyesActivity.ACT_DESCRIBE); listener.say("Je regarde."); return true
+                }
+            }
         }
 
         // ---------------- réglages
@@ -658,6 +671,44 @@ class CommandProcessor(
         }
 
         return false
+    }
+
+    /** Question de culture générale : réponse courte à voix haute par l'IA ; sans IA, recherche internet. */
+    private fun answerQuestion(raw: String) {
+        if (!AiText.ready(context, "chat")) { phone.webSearch(raw); return }
+        listener.status("Je réfléchis…")
+        Thread {
+            val answer = try {
+                AiText.ask(
+                    context,
+                    "Tu es Daniel, un assistant vocal français. Réponds à la question en deux ou trois phrases courtes, " +
+                        "faciles à écouter, sans liste ni mise en forme. Si tu ne sais pas, dis-le simplement.",
+                    raw
+                ).trim()
+            } catch (_: Exception) {
+                ""
+            }
+            main.post {
+                if (answer.isBlank()) { phone.webSearch(raw); listener.say("Je n'ai pas de réponse sûre. Voici une recherche internet.") }
+                else listener.say(answer)
+            }
+        }.start()
+    }
+
+    /** Réglage inconnu : l'IA va le chercher dans les Paramètres ; sans IA, Daniel ouvre les Paramètres et explique. */
+    private fun findSetting(what: String) {
+        phone.start(android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
+        if (aiReady() && acc != null) {
+            listener.status("Je cherche « $what » dans les Paramètres")
+            main.postDelayed({
+                fallback(
+                    "Dans les Paramètres d'Android déjà ouverts, va jusqu'au réglage « $what ». Utilise la loupe de recherche des Paramètres si besoin. " +
+                        "Arrête-toi sur l'écran de ce réglage sans rien modifier, puis dis où il se trouve.", null
+                )
+            }, 700)
+        } else {
+            listener.say("Je ne connais pas encore ce réglage. Touche la loupe en haut des Paramètres et tape « $what ».")
+        }
     }
 
     /** Mémoire : une tâche réussie n'est rejouée qu'après un « oui » clair (sinon elle reste à valider dans Mémoire). */

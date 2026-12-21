@@ -27,6 +27,10 @@ class HelpdeskTest {
         assertEquals("update", key("mise a jour du systeme"))
         assertEquals("sound", key("ouvre les parametres du son"))
         assertEquals("wallpaper", key("comment changer le fond d ecran"))
+        assertEquals("textsize", key("reglages de la taille du texte"))
+        assertEquals("dns", key("ouvre le dns prive"))
+        assertEquals("dns", key("va dans les parametres du dns prive"))
+        assertEquals("overlay", key("affichage par dessus les autres applis"))
     }
 
     @Test
@@ -38,6 +42,14 @@ class HelpdeskTest {
         assertNull(key("bluetooth"))
         assertNull(key("version d android"))
         assertNull(key("baisse le son"))
+    }
+
+    @Test
+    fun unknownSettingsAreSearchedNotIgnored() {
+        assertEquals("sauvegarde automatique", SettingsGuide.unknownTarget("ouvre les reglages de sauvegarde automatique"))
+        assertNull(SettingsGuide.unknownTarget("ouvre les reglages"))
+        assertNull(SettingsGuide.unknownTarget("ouvre les reglages rapides"))
+        assertNull(SettingsGuide.unknownTarget("ouvre whatsapp"))
     }
 
     @Test

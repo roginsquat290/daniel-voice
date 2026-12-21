@@ -22,7 +22,7 @@ class BubbleFace(context: Context) : View(context) {
 
     var state = Bubble.State.WAITING
         set(v) {
-            field = v; invalidate()
+            if (field != v) { field = v; invalidate() }
         }
 
     /** Niveau de la voix entendue (0 à 1), pendant l'écoute. */

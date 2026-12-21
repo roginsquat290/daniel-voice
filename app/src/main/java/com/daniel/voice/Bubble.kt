@@ -140,6 +140,7 @@ class Bubble(private val appContext: Context, private val onTap: () -> Unit, pri
         }
 
         try {
+            if (hidden) layout.visibility = View.GONE
             w.addView(layout, p)
             wm = w; root = layout; icon = img; label = tv; params = p
         } catch (_: Exception) {

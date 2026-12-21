@@ -102,7 +102,8 @@ class MainActivity : DanielScreen() {
                 if (!hasMic()) {
                     requestMic(); return@button
                 }
-                VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW)
+                // Démarre en attente du mot « Daniel » : il n'écoute la demande qu'après l'avoir entendu
+                VoiceService.start(this, VoiceService.ACTION_START)
             }
             page.postDelayed({ refreshAll() }, 600)
         }
@@ -331,7 +332,7 @@ class MainActivity : DanielScreen() {
             if (next == null) {
                 prefs.onboardingDone = true
                 c.visibility = View.VISIBLE
-                head.text = "Daniel est prêt et t'écoute"; head.icon(R.drawable.ic_check, CYAN)
+                head.text = "Daniel est prêt"; head.icon(R.drawable.ic_check, CYAN)
                 why.text = "Dis « Daniel », puis ta demande. Ou touche la bulle flottante."
                 how.text = "Exemples : « Daniel, ouvre YouTube », « Daniel, fais défiler », « Daniel, appelle Marie »."
                 main.text = "Parler maintenant"; main.icon(R.drawable.ic_mic)
@@ -378,8 +379,8 @@ class MainActivity : DanielScreen() {
                     how.text = "Tu peux aussi toucher la bulle flottante pour parler."
                     main.text = "Démarrer Daniel"; main.icon(R.drawable.ic_play)
                     main.setOnClickListener {
-                        // Démarre et écoute tout de suite : pas besoin de toucher la bulle ensuite
-                        VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW)
+                        // Démarre en attente du mot « Daniel »
+                        VoiceService.start(this, VoiceService.ACTION_START)
                         page.postDelayed({ refreshAll() }, 700)
                     }
                 }

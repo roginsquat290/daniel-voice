@@ -142,6 +142,11 @@ avis d'échéance, ordonnance, boîte de médicament, ticket, étiquette). Propo
     fun isYes(answer: String): Boolean =
         Regex("^(oui|ouais|ok|okay|d accord|vas y|bien sur|volontiers|fais le|ajoute|cree|yes)\\b").containsMatchIn(TextUtil.norm(answer).replace("'", " ").trim())
 
+    /** Fin de l'événement : le lendemain à minuit pour une journée entière, sinon 15 min (rappel) ou 2 h. */
+    fun endTime(p: Proposal): Long =
+        if (p.allDay) Calendar.getInstance().apply { timeInMillis = p.start; add(Calendar.DAY_OF_YEAR, 1) }.timeInMillis
+        else p.start + if (p.kind == Kind.REMINDER) 15 * 60_000L else 2 * 3_600_000L
+
     /** L'écran d'Android prérempli : l'utilisateur vérifie et enregistre lui-même. */
     fun intent(p: Proposal): Intent = when (p.kind) {
         Kind.CONTACT -> Intent(ContactsContract.Intents.Insert.ACTION).apply {
@@ -157,7 +162,7 @@ avis d'échéance, ordonnance, boîte de médicament, ticket, étiquette). Propo
             putExtra(CalendarContract.Events.TITLE, if (p.kind == Kind.REMINDER) "Rappel : ${p.title}" else p.title)
             if (p.start > 0) {
                 putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, p.start)
-                putExtra(CalendarContract.EXTRA_EVENT_END_TIME, p.start + if (p.kind == Kind.REMINDER) 15 * 60_000L else 2 * 3_600_000L)
+                putExtra(CalendarContract.EXTRA_EVENT_END_TIME, endTime(p))
                 putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, p.allDay)
             }
             p.place?.let { putExtra(CalendarContract.Events.EVENT_LOCATION, it) }

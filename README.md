@@ -9,11 +9,11 @@
 
 Daniel est le copilote de ton téléphone. À la voix, il fait les choses à ta place dans toutes tes applications. Sa caméra lit, traduit en direct et transforme un tableau en PDF propre. Il analyse la santé de ton téléphone, range tes fichiers, vérifie ton internet et propose de l'optimiser, sans rien toucher sans ton accord. Son IA mixte garde le sensible sur le téléphone et utilise le cloud pour le reste.
 
-![Version 1.9](https://img.shields.io/badge/version-1.9-5B5BF7)
+![Version 1.9.1](https://img.shields.io/badge/version-1.9.1-5B5BF7)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-22D3EE?logo=android&logoColor=white)
 ![Langue : français](https://img.shields.io/badge/langue-fran%C3%A7ais-0E1133)
 
-[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.9-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
+[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.9.1-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
 
 **[Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#installation) · [Ce que Daniel sait faire](#ce-que-daniel-sait-faire) · [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes) · [Clé Gemini gratuite](#obtenir-une-clé-gemini-gratuite) · [FAQ](#faq--dépannage) · [Notes de version](CHANGELOG.md)
 
@@ -109,6 +109,8 @@ Dis ce qui ne va pas comme tu le dirais à un proche. Daniel mesure les réglage
 - **Écran et Bluetooth** : « l'écran s'éteint trop vite », « l'écran ne tourne plus », « mon casque ne se connecte pas ».
 - **Aller droit au bon réglage** : une quarantaine de réglages par leur nom, par exemple « ouvre le partage de connexion », « VPN », « filtre de lumière bleue », « thème sombre », « comment agrandir le texte », « applications par défaut », « options pour les développeurs », « mise à jour du système ». Et les pages d'une appli précise : « notifications de WhatsApp », « autorisations de Maps », « batterie de Snapchat ».
 
+Recherche internet seulement si tu la demandes : « cherche le DNS privé » ou « cherche les photos de mon chien » restent sur le téléphone, « qui est Victor Hugo ? » reçoit une réponse à voix haute, « c'est quoi ça ? » ouvre la caméra. Un réglage que Daniel ne connaît pas est cherché dans les Paramètres plutôt qu'ignoré.
+
 Certaines corrections (luminosité, mise en veille, rotation) demandent l'autorisation « Modifier les paramètres système » ; Daniel ouvre l'écran pour l'accorder la première fois.
 
 ### La visionneuse
@@ -124,7 +126,7 @@ Regarde à travers la caméra de Daniel : il **traduit**, **scanne en PDF** et *
 
 ### Santé du téléphone
 
-Un **tableau de bord** qui fait le point sur tout ton téléphone et propose **mieux que les réglages d'origine**. Ouvre-le avec la tuile **« Entretien »** de l'accueil (« Mon téléphone va bien ? »), le raccourci « Santé » du visage, ou à la voix. **Toute l'analyse se fait sur le téléphone. Daniel ne supprime, ne déplace et ne désinstalle rien sans ta confirmation.**
+Un **tableau de bord** qui fait le point sur tout ton téléphone et propose **mieux que les réglages d'origine**. Ouvre-le avec la tuile **« Entretien »** de l'accueil (« Bilan de santé »), ou à la voix. **Toute l'analyse se fait sur le téléphone. Daniel ne supprime, ne déplace et ne désinstalle rien sans ta confirmation.**
 
 | Partie | Ce que tu y trouves |
 |---|---|
@@ -173,7 +175,7 @@ Dans **Santé du téléphone**, la liste « Optimiser le système et le matérie
 
 ### Mes fichiers et historique des rangements
 
-Tuile **« Entretien »** de l'accueil, puis « Qu'est-ce qui prend de la place ? », ou dis « ouvre mes fichiers ».
+Tuile **« Entretien »** de l'accueil, puis « Fichiers et espace libre », ou dis « ouvre mes fichiers ».
 
 | Quoi | Comment |
 |---|---|
@@ -186,7 +188,7 @@ Exemples : « ouvre mes fichiers », « historique des rangements », « annule 
 
 ### Gestionnaire de réseau
 
-Tuile **« Entretien »** de l'accueil, puis « État de la connexion » : connexion, tests, consommation et réglages au même endroit.
+Tuile **« Entretien »** de l'accueil, puis « Tester internet » : connexion, tests, consommation et réglages au même endroit.
 
 | Quoi | Ce que tu y trouves |
 |---|---|
@@ -556,6 +558,8 @@ Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton télépho
 
 Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 
+**Daniel 1.9.1** — « Démarrer Daniel » attend le mot « Daniel », recherche internet seulement si tu la demandes, DNS privé et autres réglages, Entretien plus clair. Corrections : bulle masquée qui réapparaissait, événements sur une journée entière, texte de médicament gardé sur le téléphone, suppression des dossiers vides plus sûre.
+
 **Daniel 1.9** — dépannage et réglages à la voix : dis « je n'entends pas mes appels » ou « ma batterie se vide trop vite », Daniel trouve le réglage en cause et corrige après ton accord. Une quarantaine de réglages s'ouvrent par leur nom.
 
 **Daniel 1.8.6** — « supprime les dossiers vides » trouve vraiment les dossiers vides (jamais ceux d'Android), et l'IA dit ce qu'elle ne sait pas faire au lieu de proposer une liste sans rapport.
@@ -635,6 +639,7 @@ Code dans [`app/src/main/java/com/daniel/voice/`](app/src/main/java/com/daniel/v
 | `VoiceService` | Service au premier plan : micro, mot d'activation, reconnaissance des commandes, relance rapide |
 | `WakeWordEngine` | Détection hors ligne de « Daniel » avec Vosk |
 | `CommandProcessor` | Règles en français, enchaînements (« puis »), alias |
+| `SearchIntent` | Distingue recherche internet demandée, question à voix haute, caméra et action sur le téléphone |
 | `Helpdesk` | Dépannage à la voix (constats, corrections après un oui) et accès direct aux réglages (`SettingsGuide`, `Troubleshoot`) |
 | `AiAgent` | Boucle d'agent sur l'écran, bascule sur l'IA locale si l'écran devient sensible, rejeu des tâches apprises |
 | `AiRouter` | Aiguillage de l'IA mixte : modes, réglages par usage, détection du sensible |

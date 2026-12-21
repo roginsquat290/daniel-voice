@@ -1081,6 +1081,7 @@ class HealthActivity : Activity() {
                     q != null -> assistantStatus(q, WARN)
                     all?.firstOrNull()?.any { it.target == "empty_folders" } == true -> {
                         understood = summary
+                        nextSteps = all.drop(1)
                         emptyFolders(request, all.first().first().op == "delete")
                     }
                     p == null -> assistantStatus(
@@ -1117,10 +1118,11 @@ class HealthActivity : Activity() {
         worker.execute {
             @Suppress("DEPRECATION")
             val root = android.os.Environment.getExternalStorageDirectory()
-            val found = try { StorageAssistant.emptyFolders(root) } catch (_: Exception) { emptyList() }
+            val found = try { StorageAssistant.emptyFolders(root) } catch (_: Exception) { null }
             main.post {
                 if (isFinishing || isDestroyed) return@post
-                showEmptyFolders(root, found, delete)
+                if (found == null) assistantStatus("Je n'ai pas pu parcourir le stockage. Vérifie l'accès à tous les fichiers, puis réessaie.", WARN)
+                else showEmptyFolders(root, found, delete)
             }
         }
     }
@@ -1142,7 +1144,7 @@ class HealthActivity : Activity() {
                 "Aucun fichier n'est supprimé."
             setTextColor(LILAC); textSize = 13.5f; setPadding(0, dp(6), 0, dp(6))
         })
-        if (found.isEmpty()) return
+        if (found.isEmpty()) { showNextStep("Aucun dossier vide."); return }
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         found.take(200).forEach { f ->
             list.addView(TextView(this).apply {
@@ -1171,8 +1173,11 @@ class HealthActivity : Activity() {
                         main.post {
                             if (isFinishing || isDestroyed) return@post
                             val ko = found.size - ok
-                            assistantStatus("C'est fait : $ok dossier${pl(ok)} vide${pl(ok)} supprimé${pl(ok)}" +
-                                (if (ko > 0) ", $ko non supprimé${pl(ko)} (un fichier y est apparu, ou Android le protège)." else "."), GOOD)
+                            val msg = "C'est fait : $ok dossier${pl(ok)} vide${pl(ok)} supprimé${pl(ok)}" +
+                                (if (ko > 0) ", $ko non supprimé${pl(ko)} (un fichier y est apparu, ou Android le protège)." else ".")
+                            planBox.removeAllViews()
+                            assistantStatus(msg, GOOD)
+                            showNextStep(msg)
                         }
                     }
                 }
@@ -1429,6 +1434,12 @@ class HealthActivity : Activity() {
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             planBox.addView(row, lp(top = dp(6)))
         }
+        showNextStep(msg)
+        main.postDelayed({ if (!isFinishing && !isDestroyed) analyze() }, 600)
+    }
+
+    /** Plan en plusieurs étapes : propose la suivante, confirmée à part. */
+    private fun showNextStep(msg: String) {
         val next = nextSteps.firstOrNull()
         if (next != null) {
             val rest = nextSteps.drop(1)
@@ -1442,7 +1453,6 @@ class HealthActivity : Activity() {
             }, lp(top = dp(8)))
             planBox.addView(button("Arrêter là", false) { nextSteps = emptyList(); assistantStatus(msg, GOOD) }, lp(top = dp(6)))
         }
-        main.postDelayed({ if (!isFinishing && !isDestroyed) analyze() }, 600)
     }
 
     @Deprecated("Deprecated in Java")

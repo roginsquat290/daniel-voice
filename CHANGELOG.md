@@ -5,6 +5,29 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
 
+## [1.9.1] - 2026-12-21
+
+Retours de test : Daniel ouvre plus de réglages, ne part plus sur internet sans raison, et attend « Daniel » après le démarrage.
+
+### Modifié
+- **« Démarrer Daniel »** ne déclenche plus l'écoute tout de suite : Daniel attend d'entendre « Daniel ». Pour parler sans le nommer, touche la bulle ou la tuile « Parler à Daniel ».
+- **Recherche internet seulement si tu la demandes** : « recherche sur internet… », « cherche recette de crêpes » ouvrent le navigateur. « Cherche le DNS privé », « cherche les photos de mon chien » ou « recherche le message de Paul » restent des actions sur le téléphone. « Qui est Victor Hugo ? » obtient une réponse à voix haute (avec une IA), et « c'est quoi ça ? » ouvre la caméra pour regarder.
+- **Entretien** : noms plus clairs, « Bilan de santé », « Accélérer le téléphone », « Fichiers et espace libre », « Tester internet ».
+
+### Ajouté
+- Nouveaux réglages à la voix : **DNS privé** (Daniel va jusqu'au bon écran, y compris sur Xiaomi), affichage par-dessus les autres applis, accès aux notifications, applis inconnues, assistant et saisie vocale, impression, vibrations, économiseur de données.
+- **Réglage inconnu** : au lieu de ne rien faire, Daniel ouvre les Paramètres et va le chercher avec l'IA ; sans IA, il te dit quoi taper dans la loupe.
+
+### Corrigé
+- **Bulle** : une bulle masquée ne réapparaît plus quand Daniel la recrée, et son visage ne s'anime plus de plus en plus vite.
+- **Voir puis agir** : un événement sur une journée entière finit le lendemain au lieu de deux heures après minuit.
+- **Confidentialité** : le texte d'une boîte ou notice de médicament (dosage, comprimés, posologie) reste traité sur le téléphone.
+- **Dossiers vides** : un échec de lecture du stockage n'est plus annoncé comme « stockage propre » ; après la suppression, le bouton disparaît ; les étapes suivantes d'une demande en plusieurs temps sont proposées.
+- **Dépannage** : Daniel ne dit plus « Voici… » si l'écran de réglage n'a pas pu s'ouvrir ; la luminosité automatique demande l'autorisation si besoin ; « réglages de la taille du texte » ouvre le bon conseil.
+
+### Projet
+- 165 tests automatiques.
+
 ## [1.9] - 2026-12-21
 
 Daniel dépanne le téléphone à la voix.
