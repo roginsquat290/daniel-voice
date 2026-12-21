@@ -9,11 +9,11 @@
 
 Daniel est le copilote de ton téléphone. À la voix, il fait les choses à ta place dans toutes tes applications. Sa caméra lit, traduit en direct et transforme un tableau en PDF propre. Il analyse la santé de ton téléphone, range tes fichiers, vérifie ton internet et propose de l'optimiser, sans rien toucher sans ton accord. Son IA mixte garde le sensible sur le téléphone et utilise le cloud pour le reste.
 
-![Version 1.10](https://img.shields.io/badge/version-1.10-5B5BF7)
+![Version 1.11](https://img.shields.io/badge/version-1.11-5B5BF7)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-22D3EE?logo=android&logoColor=white)
 ![Langue : français](https://img.shields.io/badge/langue-fran%C3%A7ais-0E1133)
 
-[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.10-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
+[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.11-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
 
 **[Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#installation) · [Ce que Daniel sait faire](#ce-que-daniel-sait-faire) · [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes) · [Clé Gemini gratuite](#obtenir-une-clé-gemini-gratuite) · [FAQ](#faq--dépannage) · [Notes de version](CHANGELOG.md)
 
@@ -29,6 +29,7 @@ Daniel est le copilote de ton téléphone. À la voix, il fait les choses à ta 
   - [Le visage dans la bulle](#le-visage-dans-la-bulle)
   - [Sans parler ni toucher](#sans-parler-ni-toucher)
   - [Les yeux de Daniel (caméra arrière)](#les-yeux-de-daniel-caméra-arrière)
+  - [Quand… alors…](#quand-alors)
   - [Anti-arnaque et courrier expliqué](#anti-arnaque-et-courrier-expliqué)
   - [Dépannage et réglages à la voix](#dépannage-et-réglages-à-la-voix)
   - [La visionneuse](#la-visionneuse)
@@ -98,6 +99,21 @@ Daniel s'utilise d'abord **à la voix**, ce qui laisse déjà les mains libres. 
 | Trouver un objet (il cherche pendant une minute) | « où sont mes clés », « aide-moi à trouver mes lunettes » | IA visuelle |
 
 Daniel ne cherche **jamais** à reconnaître qui sont les personnes qu'il voit. **Avant toute analyse en ligne**, il lit le texte de l'image sur le téléphone : si elle paraît sensible (carte bancaire, RIB, ordonnance…), rien ne part sur internet, la description se fait avec l'IA locale ou pas du tout.
+
+### Quand… alors…
+
+Des **automatisations créées à la voix**, avec des conditions du téléphone. Daniel redit la règle (« Je retiens : quand la batterie est pleine, je te préviens. C'est bon ? ») et ne l'enregistre qu'après ton oui.
+
+| Condition | Exemple |
+|---|---|
+| Batterie pleine, ou sous un seuil | « quand la batterie est pleine, préviens-moi », « quand la batterie passe sous 15 %, ouvre l'économiseur de batterie » |
+| Téléphone branché ou débranché | « quand je débranche le téléphone, dis-moi » |
+| Casque, écouteurs, appareil Bluetooth audio (voiture) | « quand je branche mon casque, mets de la musique », « quand je monte dans la voiture, lance Waze » |
+| Wi-Fi connecté ou perdu | « quand je me connecte au wifi, préviens-moi » |
+| Message d'un contact, notification d'une appli | « quand Paul m'écrit, lis-moi son message » |
+| Tous les jours à une heure fixe | « tous les jours à 8 heures, dis-moi la date » |
+
+L'action peut être « préviens-moi », « lis-moi son message » ou n'importe quelle commande de Daniel, même enchaînée avec « puis ». Elles fonctionnent tant que Daniel est démarré ; l'heure fixe peut avoir quelques minutes d'écart. Dis « mes automatisations » ou va dans Paramètres > Mémoire > Mes automatisations pour les mettre en pause ou les supprimer. Les messages demandent l'Accessibilité.
 
 ### Anti-arnaque et courrier expliqué
 
@@ -564,6 +580,8 @@ Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton télépho
 
 Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 
+**Daniel 1.11** — « Quand… alors… » : des automatisations créées à la voix (batterie, chargeur, casque, voiture, Wi-Fi, messages, heure fixe).
+
 **Daniel 1.10** — anti-arnaque (alerte à voix haute sur les messages suspects, vérification à la demande) et courrier expliqué (une lettre photographiée, expliquée en mots simples, avec rappel avant l'échéance).
 
 **Daniel 1.9.2** — la traduction par caméra passe en mode photo : texte complet traduit et affiché proprement, lu à voix haute sur demande, avec copie, partage et ajout à l'agenda. La traduction en direct sur l'image est retirée.
@@ -649,6 +667,7 @@ Code dans [`app/src/main/java/com/daniel/voice/`](app/src/main/java/com/daniel/v
 | `VoiceService` | Service au premier plan : micro, mot d'activation, reconnaissance des commandes, relance rapide |
 | `WakeWordEngine` | Détection hors ligne de « Daniel » avec Vosk |
 | `CommandProcessor` | Règles en français, enchaînements (« puis »), alias |
+| `Automations`, `AutomationEngine`, `AutomationsActivity` | « Quand… alors… » : analyse de la phrase, déclencheurs, liste des automatisations |
 | `ScamDetector` | Anti-arnaque : règles locales sur les messages, avis de l'IA à la demande |
 | `LetterExplainer` | Courrier expliqué : résumé simple, action, échéance et rappel |
 | `PhotoTranslator` | Traduction en mode photo : lecture du texte dans l'ordre, langue, traduction (IA ou hors ligne) |

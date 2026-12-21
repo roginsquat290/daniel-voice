@@ -5,6 +5,15 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
 
+## [1.11] - 2026-12-21
+
+### Ajouté
+- **Quand… alors…** : des automatisations créées à la voix. Conditions : batterie pleine ou sous un seuil, téléphone branché ou débranché, casque ou écouteurs, appareil Bluetooth audio (la voiture), Wi-Fi connecté ou perdu, message d'un contact, notification d'une appli, tous les jours à une heure fixe. Action : « préviens-moi », « lis-moi son message » ou n'importe quelle commande, même enchaînée. Daniel redit la règle et ne l'enregistre qu'après ton oui.
+- Écran « Mes automatisations » (Paramètres > Mémoire, ou « mes automatisations ») pour les mettre en pause ou les supprimer.
+
+### Projet
+- 173 tests automatiques.
+
 ## [1.10] - 2026-12-21
 
 Daniel veille sur tes messages et t'explique tes papiers.

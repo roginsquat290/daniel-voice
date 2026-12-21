@@ -56,6 +56,8 @@ class CommandProcessor(
                 return
             }
             if (manageShortcuts(text, n)) return
+            // « Quand… alors… » : avant le découpage en étapes (« puis »), car l'action peut en contenir
+            Automations.parse(n)?.let { createAutomation(it); return }
             shortcuts.lastCommand = text
             // raccourci personnel : « bonne nuit » → « mode silencieux puis éteins la lampe »
             shortcuts.alias(text)?.let { target ->
@@ -205,6 +207,15 @@ class CommandProcessor(
         if (m("aide|au secours|qu est ce que tu (sais|peux) faire|que sais tu faire|liste des commandes|(ouvre|montre|affiche)( moi)? (le guide|les fonctionnalites|tes fonctionnalites|l aide)|guide|fonctionnalites") != null) {
             GuideActivity.open(context)
             listener.say("Voici tout ce que je sais faire."); return true
+        }
+
+        // ---------------- automatisations « Quand… alors… »
+        if (has("^((liste|montre|affiche|ouvre|quelles sont)( moi)? )?(mes |les )?automatisations$|^(supprime|efface|arrete|desactive)( moi)? (une |l |mes |les |toutes les |toutes mes )?automatisations?")) {
+            val n0 = Automations.all(context).size
+            AutomationsActivity.open(context)
+            listener.say(if (n0 == 0) "Tu n'as pas encore d'automatisation. Dis par exemple : quand la batterie est pleine, préviens-moi."
+            else "Tu as $n0 automatisation${if (n0 > 1) "s" else ""}. Tu peux les mettre en pause ou les supprimer à l'écran.")
+            return true
         }
 
         // ---------------- anti-arnaque : Daniel lit l'écran et dit si ça ressemble à une arnaque
@@ -685,6 +696,18 @@ class CommandProcessor(
         }
 
         return false
+    }
+
+    /** Nouvelle automatisation : Daniel la redit et ne l'enregistre qu'après un « oui ». */
+    private fun createAutomation(r: Automations.Rule) {
+        val needsScreen = r.kind == Automations.Kind.MESSAGE_FROM || r.kind == Automations.Kind.APP_NOTIFICATION
+        val warn = if (needsScreen && acc == null) " Il faudra activer le contrôle de l'écran pour que je voie les messages." else ""
+        listener.expectFollowUp("Je retiens : ${Automations.describe(r)}$warn C'est bon ?") { ans ->
+            if (SeeAndAct.isYes(ans) || Regex("^(c est bon|parfait|enregistre|valide)").containsMatchIn(norm(ans))) {
+                Automations.add(context, r)
+                listener.say("C'est enregistré. Ça fonctionne tant que Daniel est démarré. Dis « mes automatisations » pour les voir.")
+            } else listener.say("D'accord, je n'enregistre rien.")
+        }
     }
 
     /** Anti-arnaque à la demande : règles sur le téléphone, puis avis de l'IA (locale si le texte est sensible). */

@@ -30,8 +30,8 @@ android {
         applicationId = "com.daniel.voice"
         minSdk = 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "1.10"
+        versionCode = 20
+        versionName = "1.11"
         ndk {
             // 64 bits (IA locale) + 32 bits (anciens téléphones, sans IA locale)
             abiFilters += setOf("arm64-v8a", "armeabi-v7a")

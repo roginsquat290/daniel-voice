@@ -144,6 +144,19 @@ object Features {
             )
         ),
         Section(
+            R.drawable.ic_bolt, "Quand… alors…",
+            "Des automatisations créées à la voix. Daniel redit la règle et ne l'enregistre qu'après ton « oui ». Elles fonctionnent tant que Daniel est démarré.",
+            listOf(
+                Item(
+                    "Conditions possibles",
+                    "Batterie pleine ou sous un seuil, téléphone branché ou débranché, casque ou écouteurs branchés, appareil Bluetooth audio connecté (ta voiture), " +
+                        "Wi-Fi connecté ou perdu, message d'un contact, notification d'une appli, tous les jours à une heure fixe.",
+                    listOf("quand la batterie est pleine, préviens-moi", "quand Paul m'écrit, lis-moi son message", "quand je branche mon casque, mets de la musique", "tous les jours à 8 heures, dis-moi la date")
+                ),
+                Item("Les gérer", "Paramètres > Mémoire > Mes automatisations : mettre en pause ou supprimer.", listOf("mes automatisations")),
+            )
+        ),
+        Section(
             R.drawable.ic_shield, "Anti-arnaque et courrier expliqué",
             "Daniel veille sur tes messages et t'explique tes papiers.",
             listOf(

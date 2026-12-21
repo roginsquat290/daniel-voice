@@ -56,6 +56,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
     private lateinit var prefs: Prefs
     private lateinit var speaker: Speaker
     private lateinit var processor: CommandProcessor
+    private lateinit var automations: AutomationEngine
     private lateinit var bubble: Bubble
     private lateinit var audio: AudioManager
     private lateinit var wake: WakeWordEngine
@@ -96,6 +97,8 @@ class VoiceService : Service(), CommandProcessor.Listener {
         speaker = Speaker(this, prefs)
         processor = CommandProcessor(this, prefs, this)
         ControlService.onNotification = { pkg, text -> main.post { onNotificationSeen(pkg, text) } }
+        automations = AutomationEngine(this) { r, text -> runAutomation(r, text) }
+        automations.start()
         bubble = Bubble(this, onTap = { listenNow() }, onLongPress = { openApp() })
         wake = WakeWordEngine(
             this,
@@ -786,7 +789,10 @@ class VoiceService : Service(), CommandProcessor.Listener {
 
     /** Anti-arnaque : un message reçu très suspect est signalé à voix haute (une seule fois par message). */
     private fun onNotificationSeen(pkg: String, text: String) {
-        if (stopping || !prefs.scamGuard || !ScamDetector.isMessageApp(pkg)) return
+        if (stopping) return
+        val label = try { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() } catch (_: Exception) { null }
+        automations.notification(pkg, text, label)
+        if (!prefs.scamGuard || !ScamDetector.isMessageApp(pkg)) return
         val v = ScamDetector.analyze(text)
         if (v.level < 2) return
         val key = text.hashCode()
@@ -795,7 +801,21 @@ class VoiceService : Service(), CommandProcessor.Listener {
         say(ScamDetector.speech(v, asked = false))
     }
 
+    /** Une automatisation « Quand… alors… » se déclenche. */
+    private fun runAutomation(r: Automations.Rule, text: String?) {
+        if (stopping) return
+        when (r.act) {
+            Automations.Act.NOTIFY -> say(Automations.notifyText(r))
+            Automations.Act.READ -> say(Automations.notifyText(r) + (text?.let { " $it" } ?: ""))
+            Automations.Act.COMMAND -> {
+                bubble.message(Automations.whenText(r).replaceFirstChar { it.uppercaseChar() }, 3000)
+                processor.handle(r.command)
+            }
+        }
+    }
+
     override fun onDestroy() {
+        automations.stop()
         ControlService.onNotification = null
         TaskStatus.onChange = null
         stopping = true

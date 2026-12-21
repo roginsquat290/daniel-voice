@@ -1,0 +1,67 @@
+package com.daniel.voice
+
+import android.app.AlertDialog
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.widget.LinearLayout
+
+/** « Quand… alors… » : la liste des automatisations créées à la voix, pour les mettre en pause ou les supprimer. */
+class AutomationsActivity : DanielScreen() {
+
+    companion object {
+        fun open(ctx: Context) {
+            PhoneActions(ctx).start(Intent(ctx, AutomationsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        }
+    }
+
+    private lateinit var list: LinearLayout
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setupScreen()
+        topBar("Mes automatisations", "Quand… alors…, créées à la voix")
+        para(
+            "Dis à Daniel une condition et ce qu'il doit faire. Exemples : « quand la batterie est pleine, préviens-moi », " +
+                "« quand Paul m'écrit, lis-moi son message », « quand je branche mon casque, mets de la musique », " +
+                "« tous les jours à 8 heures, dis-moi la date ». Elles fonctionnent tant que Daniel est démarré.", 13.5f
+        )
+        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        container.addView(list, lpFull())
+        render()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::list.isInitialized) render()
+    }
+
+    private fun render() {
+        list.removeAllViews()
+        val rules = Automations.all(this)
+        val saved = container
+        container = list
+        try {
+            if (rules.isEmpty()) {
+                para("Aucune automatisation pour l'instant.", 14f)
+                return
+            }
+            rules.forEach { r ->
+                section(Automations.describe(r), R.drawable.ic_bolt) {
+                    para("Tu as dit : « ${r.phrase} »", 12.5f)
+                    switch("Active", r.enabled) { on -> Automations.setEnabled(this, r.id, on) }
+                    button("Supprimer") {
+                        AlertDialog.Builder(this)
+                            .setTitle("Supprimer cette automatisation ?")
+                            .setMessage(Automations.describe(r))
+                            .setPositiveButton("Supprimer") { _, _ -> Automations.remove(this, r.id); render() }
+                            .setNegativeButton("Annuler", null)
+                            .show()
+                    }.icon(R.drawable.ic_delete)
+                }
+            }
+        } finally {
+            container = saved
+        }
+    }
+}

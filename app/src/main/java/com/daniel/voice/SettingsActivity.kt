@@ -525,6 +525,7 @@ class SettingsActivity : DanielScreen() {
         button("Ouvrir la mémoire : chercher, garder, oublier", primary = true) {
             startActivity(Intent(this, MemoryActivity::class.java))
         }.icon(R.drawable.ic_memory)
+        button("Mes automatisations (Quand… alors…)") { AutomationsActivity.open(this) }.icon(R.drawable.ic_bolt)
     }
 
     // ---------------------------------------------------------------- essais

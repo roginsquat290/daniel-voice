@@ -149,6 +149,14 @@
             android:windowSoftInputMode="adjustResize"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
+        <!-- Automatisations « Quand… alors… » -->
+        <activity
+            android:name=".AutomationsActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <!-- Entretien : point d'entrée unique vers la santé, les fichiers et le réseau -->
         <activity
             android:name=".MaintenanceActivity"
@@ -212,6 +220,11 @@
 
         <receiver
             android:name=".InstallReceiver"
+            android:exported="false" />
+
+        <!-- Automatisations « Quand… alors… » à heure fixe -->
+        <receiver
+            android:name=".AutomationAlarmReceiver"
             android:exported="false" />
 
         <receiver
