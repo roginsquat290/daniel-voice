@@ -5,6 +5,39 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
 
+## [1.8.2] - 2026-12-21
+
+Daniel gère tes fichiers et ton réseau, optimise ton téléphone sans risque, et se commande mieux au regard.
+
+### Ajouté
+- **Mes fichiers** (tuile de l'accueil) : explorateur clair (dossiers, tailles, recherche, tri, ouverture, partage). Supprimer met toujours à la **corbeille pendant 30 jours** (corbeille d'Android pour les photos, vidéos et audios sur Android 11 et plus, sinon « Corbeille de Daniel ») ; la suppression définitive se fait uniquement depuis l'onglet Corbeille, après confirmation.
+- **Historique des rangements** : quand, quels fichiers, d'où vers où, avec **annulation** d'un rangement (après confirmation). Commandes : « historique des rangements », « annule le dernier rangement », « ouvre mes fichiers ».
+- Les rangements vont dans des dossiers **« Rangé par Daniel »** (dans Pictures, Movies, Music et Documents), faciles à retrouver.
+- **Optimiser le système et le matériel** (Santé du téléphone) : 34 points (batterie et écran, performances, stockage, température et charge, réseau et capteurs, notifications, outils du fabricant, mises à jour), chacun avec un état (Bon, À améliorer, Non mesurable), **triés par gain estimé**. « **Sans risque** » : réglage ordinaire et réversible. « **Avancé** » : passe par les options pour les développeurs. Daniel ne change aucun réglage lui-même : le bouton ouvre l'écran exact d'Android.
+- **Gestionnaire de réseau** (tuile « Réseau ») : « **Mon internet marche ?** » en un toucher, test de débit (avec avertissement sur données mobiles), latence et DNS, données consommées par appli, Wi-Fi à proximité, raccourcis vers les réglages utiles.
+- **Outil Copier** de la visionneuse : l'image est figée et tout le texte s'affiche ; tu choisis le texte d'origine ou la traduction.
+- **3 clins d'œil de l'œil droit** (en moins de 3 secondes) sur l'écran du visage : Daniel t'écoute. Remplace le regard d'une seconde, qui se déclenchait trop facilement.
+- **Clavier au regard** : page **Contacts** pour appeler ou écrire un message (appel avec 3 secondes pour annuler), bouton **« Envoyer à Daniel »** qui exécute la phrase comme une commande.
+- **Description approfondie** : une réponse rapide, puis une identification précise (œuvre, monument, produit, plante…) avec recherche sur le web et références marquées « vérifiée » ou « probable ». Si l'image paraît sensible (carte bancaire, RIB, ordonnance), rien ne part sur internet.
+- **Guide de la clé Gemini** dans Paramètres › Intelligence artificielle : étapes pas à pas, bouton « Ouvrir Google AI Studio », boutons **« Coller la clé »** et **« Tester la clé »**.
+
+### Amélioré
+- **Traduction en direct** : texte toujours à l'endroit, une seule langue affichée à la fois, plus aucun chevauchement des blocs.
+- **Clavier au regard** plus rapide : pointeur aimanté à la touche la plus proche, appui par maintien de 1,2 seconde (durée réglable) ou clignement franc, mots appris au fil de l'usage.
+- **Mémoire** : seules les tâches claires et réussies sont gardées, et seulement si tu les valides (question après la tâche ou section « À valider » de l'écran Mémoire). Une tâche non validée n'est jamais rejouée et s'oublie au bout de 7 jours.
+- **Description sur l'écran du visage** : le texte défile jusqu'à la fin, plus rien n'est coupé.
+- **Téléphone plus mis à jour par le fabricant** : Daniel le dit honnêtement et guide pas à pas vers les gestes qui protègent quand même (mise à jour système Google Play, Play Protect, applis, Chrome et WebView, sources inconnues, verrouillage, analyse Xiaomi). Les étapes faites sont mémorisées.
+
+### Corrigé
+- Arrêt de l'appli en quittant le scan des réseaux Wi-Fi dans les 4 secondes (QA-12).
+- Erreurs de compilation stricte (lint) sur Android 9 dans la partie réseau (QA-13).
+- La description de la caméra vérifie le sensible avant tout envoi en ligne (QA-14).
+- Rotation de l'écran pendant un test de débit : le test n'est plus annulé (QA-15).
+- Le Wi-Fi 802.11ad est affiché « WiGig (60 GHz) » et non plus « Wi-Fi 6 » (QA-16).
+
+### Projet
+- 187 tests automatiques.
+
 ## [1.8.1] - 2026-12-21
 
 Version de fiabilité : corrections et améliorations issues des retours du panel de testeurs.
@@ -161,6 +194,7 @@ Première version.
 - Bulle flottante et tuile des réglages rapides.
 - IA locale et Gemini (facultatif) pour les demandes libres.
 
+[1.8.2]: https://github.com/roginsquat290/daniel-voice/commit/a42cb4a
 [1.8.1]: https://github.com/roginsquat290/daniel-voice/commit/ebe6459
 [1.8]: https://github.com/roginsquat290/daniel-voice/commit/97cd8c7
 [1.7]: https://github.com/roginsquat290/daniel-voice/commit/ebe6459
