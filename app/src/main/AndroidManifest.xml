@@ -124,8 +124,9 @@
             android:windowSoftInputMode="adjustResize"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
+        <!-- Les yeux de Daniel : caméra arrière pour décrire, lire un texte ou trouver un objet -->
         <activity
-            android:name=".FaceActivity"
+            android:name=".EyesActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="portrait"

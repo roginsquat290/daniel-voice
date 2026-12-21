@@ -14,18 +14,6 @@
     </shortcut>
 
     <shortcut
-        android:shortcutId="face"
-        android:enabled="true"
-        android:icon="@drawable/ic_daniel_emblem"
-        android:shortcutShortLabel="@string/shortcut_face"
-        android:shortcutLongLabel="@string/shortcut_face_long">
-        <intent
-            android:action="android.intent.action.VIEW"
-            android:targetPackage="com.daniel.voice"
-            android:targetClass="com.daniel.voice.FaceActivity" />
-    </shortcut>
-
-    <shortcut
         android:shortcutId="describe"
         android:enabled="true"
         android:icon="@drawable/ic_daniel_emblem"
@@ -34,6 +22,6 @@
         <intent
             android:action="com.daniel.voice.DESCRIBE"
             android:targetPackage="com.daniel.voice"
-            android:targetClass="com.daniel.voice.FaceActivity" />
+            android:targetClass="com.daniel.voice.EyesActivity" />
     </shortcut>
 </shortcuts>

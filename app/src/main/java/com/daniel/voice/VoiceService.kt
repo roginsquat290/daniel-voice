@@ -39,9 +39,6 @@ class VoiceService : Service(), CommandProcessor.Listener {
 
         val isRunning: Boolean get() = instance != null
 
-        /** L'utilisateur regarde le visage de Daniel : il écoute sans qu'on dise son nom. */
-        @Volatile
-        var gazeActive = false
 
         /** Dernières phrases entendues, affichées dans l'appli. */
         val history = ArrayDeque<String>()
@@ -394,7 +391,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
         override fun onReadyForSpeech(params: Bundle?) {}
         override fun onBeginningOfSpeech() {}
         override fun onRmsChanged(rmsdB: Float) {
-            Bubble.mirror?.onLevel(((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
+            bubble.setLevel(((rmsdB + 2f) / 12f).coerceIn(0f, 1f))
         }
         override fun onBufferReceived(buffer: ByteArray?) {}
         override fun onEndOfSpeech() {}
@@ -510,7 +507,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
         val best = hypotheses.first()
         val n = TextUtil.norm(best)
 
-        if (isCancel(n) && FaceActivity.stopScanIfRunning()) {
+        if (isCancel(n) && EyesActivity.stopScanIfRunning()) {
             say("J'arrête."); return
         }
         // « stop » arrête immédiatement l'IA ou la parole, même sans mot d'activation
@@ -584,10 +581,10 @@ class VoiceService : Service(), CommandProcessor.Listener {
         if ((processor.agentRunning || speaker.speaking) && isCancel(n)) {
             processor.cancelAgent(); speaker.stop(); say("Annulé."); return
         }
-        if (isCancel(n) && FaceActivity.stopScanIfRunning()) {
+        if (isCancel(n) && EyesActivity.stopScanIfRunning()) {
             say("J'arrête."); return
         }
-        val rest = containsWakeWord(text) ?: if (gazeActive && n.split(' ').size >= 2) text else return
+        val rest = containsWakeWord(text) ?: return
         if (rest.isEmpty() || (processor.agentRunning && isCancel(TextUtil.norm(rest)))) {
             if (processor.agentRunning && rest.isNotEmpty()) {
                 processor.cancelAgent(); say("Annulé."); return

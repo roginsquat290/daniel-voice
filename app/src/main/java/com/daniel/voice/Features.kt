@@ -28,32 +28,24 @@ object Features {
                 Item("Toucher la bulle", "La bulle flottante reste sur le bord de l'écran. Touche-la pour parler, appui long pour ouvrir l'appli, glisse-la pour la déplacer."),
                 Item(
                     "Gestes rapides",
-                    "Appui long sur l'icône de Daniel → « Parler », « Visage » ou « Décrire ». Tu peux aussi ajouter la tuile Daniel dans les réglages rapides, " +
+                    "Appui long sur l'icône de Daniel → « Parler » ou « Décrire ». Tu peux aussi ajouter la tuile Daniel dans les réglages rapides, " +
                         "ou définir Daniel comme assistant (appui long sur le bouton Accueil)."
                 ),
                 Item("Annuler", "Dis « stop » ou « annule » pendant qu'il travaille.", listOf("!stop", "!annule")),
             )
         ),
         Section(
-            R.drawable.ic_face, "Le visage",
-            "Un visage vivant qui te regarde par la caméra avant. Rien n'est enregistré ni envoyé.",
+            R.drawable.ic_face, "Le visage dans la bulle",
+            "La bulle flottante a le visage de Daniel : tu vois d'un coup d'œil ce qu'il fait, sans quitter ton appli.",
             listOf(
-                Item("L'ouvrir", "Bouton « Voir le visage de Daniel », ou dis-le.", listOf("montre-toi", "regarde-moi")),
                 Item(
-                    "Il te suit du regard",
-                    "Ses pupilles et sa tête suivent ton visage. En haut, « Je te vois » s'allume quand il te repère. " +
-                        "Il cligne des yeux, sourit quand tu souris, a l'air surpris quand tu reviens et s'endort quand personne n'est là.",
-                    needs = NEEDS_CAM
+                    "Ses expressions",
+                    "Regard calme quand il attend, grands yeux quand il t'écoute (sa bouche suit ta voix), regard en l'air quand il réfléchit, " +
+                        "bouche qui bouge quand il parle, yeux fermés quand il est en pause."
                 ),
                 Item(
                     "Il écrit ce qu'il fait",
-                    "Pendant une tâche, une carte en haut montre chaque étape (« J'ouvre WhatsApp », « Je touche Paul »…), " +
-                        "le type de commande (directe, raccourci, IA, caméra) et le temps restant estimé."
-                ),
-                Item(
-                    "Les raccourcis du visage",
-                    "En bas de l'écran (à droite en paysage) : Parler, Visionneuse, Scanner PDF, Décrire, Lire le texte, " +
-                        "Santé, Paramètres et Guide."
+                    "Pendant une tâche, la bulle affiche chaque étape (« J'ouvre WhatsApp », « Je touche Paul »…)."
                 ),
             )
         ),
@@ -332,7 +324,7 @@ object Features {
                 Item(
                     "L'accueil",
                     "Le bouton « Démarrer Daniel », la carte qui t'aide à finir les réglages, puis les tuiles des fonctionnalités : " +
-                        "Parler, Visage, Visionneuse, Scanner en PDF, Entretien (santé, fichiers et réseau) et ce guide."
+                        "Parler, Décrire, Visionneuse, Scanner en PDF, Entretien (santé, fichiers et réseau) et ce guide."
                 ),
                 Item(
                     "Les paramètres",

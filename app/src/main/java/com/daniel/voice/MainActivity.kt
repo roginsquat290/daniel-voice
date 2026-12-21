@@ -17,7 +17,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * Accueil : les fonctionnalités de Daniel, et elles seules (démarrage, visage, visionneuse, scan, QR,
+ * Accueil : les fonctionnalités de Daniel, et elles seules (démarrage, caméra, visionneuse, scan, QR,
  * santé du téléphone, mémoire, guide). Tous les réglages sont dans [SettingsActivity].
  */
 class MainActivity : DanielScreen() {
@@ -124,7 +124,7 @@ class MainActivity : DanielScreen() {
             Tile(R.drawable.ic_mic, "Parler à Daniel", "Une demande à la voix") {
                 if (hasMic()) VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW) else requestMic()
             },
-            Tile(R.drawable.ic_face, "Visage", "Daniel en plein écran") { startActivity(Intent(this, FaceActivity::class.java)) },
+            Tile(R.drawable.ic_eye, "Décrire", "Ce que voit la caméra") { EyesActivity.open(this) },
             Tile(R.drawable.ic_translate, "Visionneuse", "Traduire, lire, décrire") { ViewerActivity.open(this, "translate") },
             Tile(R.drawable.ic_pdf, "Scanner en PDF", "Tableau, page, document") { ViewerActivity.open(this, "pdf") },
             Tile(R.drawable.ic_smartphone, "Entretien", "Santé, fichiers, réseau") { MaintenanceActivity.open(this) },

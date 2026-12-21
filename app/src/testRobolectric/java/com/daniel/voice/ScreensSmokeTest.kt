@@ -22,7 +22,7 @@ class ScreensSmokeTest {
         c.pause().resume()
         c.recreate()
         ShadowLooper.idleMainLooper()
-        assertFalse(c.get().isFinishing && cls != FaceActivity::class.java)
+        assertFalse(c.get().isFinishing && cls != EyesActivity::class.java)
         c.pause().stop().destroy()
     }
 
@@ -53,7 +53,7 @@ class ScreensSmokeTest {
 
     /** La caméra n'existe pas sous Robolectric : l'écran doit au moins s'ouvrir sans planter. */
     @Test fun viewerActivity() = cycle(ViewerActivity::class.java)
-    @Test fun faceActivity() = cycle(FaceActivity::class.java)
+    @Test fun eyesActivity() = cycle(EyesActivity::class.java)
 
     @Test
     fun guideOpenFromBackgroundAddsNewTask() {

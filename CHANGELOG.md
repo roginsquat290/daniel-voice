@@ -5,6 +5,21 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
 
+## [1.8.5] - 2026-12-21
+
+Daniel voit puis agit, et son visage passe dans la bulle.
+
+### Ajouté
+- **Voir puis agir** : sur une affiche, une invitation, une carte de visite, une facture ou une boîte de médicament, Daniel propose l'action suivante (ajouter à l'agenda, créer le contact, mettre un rappel). Si tu dis oui (à la voix ou avec le bouton), il ouvre l'agenda ou les contacts **préremplis** : tu vérifies et tu enregistres. Proposé aussi après une description. Commandes : « agis », « ajoute ça à mon agenda », « enregistre ce contact ». Sans IA, des règles locales reconnaissent les coordonnées et les dates.
+- **Visage dans la bulle** : regard calme, écoute (la bouche suit ta voix), réflexion, parole, pause.
+- **Les yeux de Daniel** : écran caméra arrière plein écran avec Décrire, Agir et Lire. Tuile « Décrire » sur l'accueil.
+
+### Retiré
+- **Écran visage** plein écran (caméra avant, suivi du visage), tuile « Visage », raccourci « Visage » de l'icône et commande « montre-toi ». Bibliothèque de détection de visage retirée.
+
+### Projet
+- 154 tests automatiques.
+
 ## [1.8.4] - 2026-12-21
 
 Les commandes au regard sont retirées : la caméra avant ne les reconnaissait pas assez bien.

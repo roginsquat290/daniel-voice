@@ -6,7 +6,7 @@ import kotlin.math.roundToInt
 
 /**
  * Ce que Daniel est en train de faire, écrit en clair, avec une estimation du temps restant.
- * Le visage l'affiche en direct et la bulle en reprend la dernière ligne.
+ * La bulle en affiche la dernière ligne.
  */
 object TaskStatus {
 

@@ -9,15 +9,14 @@
 
 Daniel est le copilote de ton téléphone. À la voix, il fait les choses à ta place dans toutes tes applications. Sa caméra lit, traduit en direct et transforme un tableau en PDF propre. Il analyse la santé de ton téléphone, range tes fichiers, vérifie ton internet et propose de l'optimiser, sans rien toucher sans ton accord. Son IA mixte garde le sensible sur le téléphone et utilise le cloud pour le reste.
 
-![Version 1.8.2](https://img.shields.io/badge/version-1.8.4-5B5BF7)
+![Version 1.8.2](https://img.shields.io/badge/version-1.8.5-5B5BF7)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-22D3EE?logo=android&logoColor=white)
 ![Langue : français](https://img.shields.io/badge/langue-fran%C3%A7ais-0E1133)
 
-[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.8.4-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
+[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.8.5-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
 
 **[Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#installation) · [Ce que Daniel sait faire](#ce-que-daniel-sait-faire) · [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes) · [Clé Gemini gratuite](#obtenir-une-clé-gemini-gratuite) · [FAQ](#faq--dépannage) · [Notes de version](CHANGELOG.md)
 
-<img src="docs/images/visage.jpg" alt="Le visage holographique de Daniel" width="720">
 
 </div>
 
@@ -27,7 +26,7 @@ Daniel est le copilote de ton téléphone. À la voix, il fait les choses à ta 
 
 - [Ce que Daniel sait faire](#ce-que-daniel-sait-faire)
   - [Parler à Daniel](#parler-à-daniel)
-  - [Le visage](#le-visage)
+  - [Le visage dans la bulle](#le-visage-dans-la-bulle)
   - [Sans parler ni toucher](#sans-parler-ni-toucher)
   - [Les yeux de Daniel (caméra arrière)](#les-yeux-de-daniel-caméra-arrière)
   - [La visionneuse](#la-visionneuse)
@@ -65,7 +64,7 @@ Légende des besoins : **Accessibilité** = contrôle de l'écran (service d'acc
 |---|---|
 | Dire « Daniel » | Dis « Daniel » : il **vibre aussitôt et t'écoute directement**, dis ta demande. Ou tout d'une traite : « Daniel, retour ». L'écoute du mot « Daniel » se fait sans internet et sans bip. |
 | Toucher la bulle | La bulle flottante reste au bord de l'écran : touche-la pour parler, appui long pour ouvrir l'appli, glisse-la pour la déplacer. |
-| Gestes rapides | Appui long sur l'icône → « Parler », « Visage » ou « Décrire ». Ou la tuile Daniel dans les réglages rapides, ou Daniel comme assistant (appui long sur Accueil). |
+| Gestes rapides | Appui long sur l'icône → « Parler » ou « Décrire ». Ou la tuile Daniel dans les réglages rapides, ou Daniel comme assistant (appui long sur Accueil). |
 | Annuler | « stop » ou « annule » pendant qu'il travaille. |
 | Mettre l'écoute en pause | « arrête d'écouter ». |
 
@@ -73,15 +72,13 @@ Légende des besoins : **Accessibilité** = contrôle de l'écran (service d'acc
 
 **Sa voix** : Daniel choisit tout seul la **voix masculine la plus naturelle** installée sur ton téléphone, et parle de façon plus fluide. Tu peux choisir une autre voix et régler la vitesse dans **Paramètres › Écoute et voix › Voix de Daniel** (les voix hors ligne répondent le plus vite).
 
-### Le visage
+### Le visage dans la bulle
 
-Un visage holographique vivant qui te regarde par la caméra avant. **Rien n'est enregistré ni envoyé.**
+La bulle flottante a **le visage de Daniel** : tu vois d'un coup d'œil ce qu'il fait, sans quitter l'appli que tu utilises. Pas de caméra, pas d'écran en plus.
 
-- **L'ouvrir** : tuile « Visage » sur l'accueil, ou dis « montre-toi », « regarde-moi ».
-- **Il te suit des yeux** (caméra) : ses pupilles et sa tête suivent ton visage, « Je te vois » s'allume quand il te repère. Il cligne des yeux, sourit quand tu souris, s'étonne quand tu reviens et s'endort quand personne n'est là.
-- **Description complète** : quand Daniel décrit ce qu'il voit, le texte **défile tout seul jusqu'à la fin**, rien n'est coupé.
-- **Raccourcis** sous le visage : Parler, Visionneuse, Scanner PDF, Décrire, Lire le texte, Santé, Paramètres, Guide.
-- **Il écrit ce qu'il fait** : pendant une tâche, une carte montre chaque étape (« J'ouvre WhatsApp », « Je touche Paul »…), le type de commande (directe, raccourci, IA, caméra) et le **temps restant estimé**.
+- **Regard calme** quand il attend (il cligne des yeux de temps en temps), **grands yeux** quand il t'écoute (sa bouche suit ta voix), **regard en l'air** quand il réfléchit, **bouche qui bouge** quand il parle, **yeux fermés** en pause.
+- **Il écrit ce qu'il fait** : pendant une tâche, la bulle affiche chaque étape (« J'ouvre WhatsApp », « Je touche Paul »…).
+- L'ancien écran visage plein écran a été retiré en 1.8.5 : il sortait de l'appli que Daniel pilotait.
 
 ### Sans parler ni toucher
 
@@ -95,6 +92,7 @@ Daniel s'utilise d'abord **à la voix**, ce qui laisse déjà les mains libres. 
 |---|---|---|
 | Décrire ce qu'il voit, **en profondeur** : une réponse rapide d'abord, puis une identification précise (œuvre, monument, produit, plante, objet) avec **recherche sur le web** et des références marquées « vérifiée » ou « probable » | « qu'est-ce que tu vois », « décris ce qu'il y a devant moi » | IA visuelle (Gemini pour la recherche web) |
 | Lire un texte à voix haute (courrier, panneau, menu) — **sans internet** | « lis ce texte », « lis ce panneau » | Caméra |
+| **Voir puis agir** : une affiche, une invitation, une carte de visite, une facture ou une boîte de médicament ? Daniel propose l'action suivante (« Je vois un concert le 14 mars à 20 h. Je l'ajoute à ton agenda ? ») et ouvre l'agenda ou les contacts **préremplis** si tu dis oui. Il le propose aussi tout seul après une description. Rien n'est enregistré sans ta validation. | « agis », « ajoute ça à mon agenda », « enregistre ce contact », bouton **Agir** | Caméra (IA conseillée, règles locales sans IA) |
 | Trouver un objet (il cherche pendant une minute) | « où sont mes clés », « aide-moi à trouver mes lunettes » | IA visuelle |
 
 Daniel ne cherche **jamais** à reconnaître qui sont les personnes qu'il voit. **Avant toute analyse en ligne**, il lit le texte de l'image sur le téléphone : si elle paraît sensible (carte bancaire, RIB, ordonnance…), rien ne part sur internet, la description se fait avec l'IA locale ou pas du tout.
@@ -289,7 +287,7 @@ Daniel a deux écrans bien séparés.
 **L'accueil** sert à utiliser Daniel :
 
 - en haut, la carte de version et de mise à jour, puis la carte de configuration tant qu'il manque un réglage, et le bouton **Démarrer / Arrêter Daniel** ;
-- les **fonctionnalités** en tuiles : Parler à Daniel, Visage, Visionneuse (traduire, lire, décrire), Scanner en PDF, Entretien (santé, fichiers et connexion), Guide ;
+- les **fonctionnalités** en tuiles : Parler à Daniel, Décrire (les yeux de Daniel), Visionneuse (traduire), Scanner en PDF, Entretien (santé, fichiers et connexion), Guide ;
 - une tuile pleine largeur **Paramètres**.
 
 **Les paramètres** réunissent tout le reste :
@@ -319,7 +317,7 @@ Pas besoin de revenir ici : **Daniel se met à jour tout seul**.
 
 1. **Termine la carte de configuration** (micro, contrôle de l'écran, notifications). Elle disparaît quand tout est prêt.
 2. **Dis « Daniel, ouvre YouTube »** — ou touche la bulle flottante et dis « ouvre YouTube ».
-3. **Explore** : touche « Tout ce que Daniel sait faire » pour voir toutes les fonctions et essayer les exemples d'un toucher. Ouvre aussi le visage (« Daniel, montre-toi ») et la santé du téléphone (« Daniel, santé du téléphone »).
+3. **Explore** : touche « Tout ce que Daniel sait faire » pour voir toutes les fonctions et essayer les exemples d'un toucher. Montre-lui une affiche (« Daniel, agis ») et ouvre la santé du téléphone (« Daniel, santé du téléphone »).
 
 Envie d'aller plus loin ? Active une [IA](#ia-mixte--locale-gemini-et-ia-payantes) pour les demandes libres.
 
@@ -407,7 +405,7 @@ Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voi
 - **Pas de compte, pas de publicité, pas de statistiques.** Daniel n'a pas de serveur.
 - **Le mot « Daniel » est écouté sur le téléphone**, sans internet (Vosk).
 - **Tes commandes** passent par la reconnaissance vocale d'Android (sur le téléphone quand le français hors ligne est installé, sinon par les services de Google selon ton téléphone).
-- **Le visage** analyse la caméra avant sur le téléphone, image par image : rien n'est enregistré ni envoyé. Daniel ne reconnaît pas l'identité des personnes.
+- **Les yeux de Daniel** lisent le texte de l'image sur le téléphone avant tout envoi en ligne. Daniel ne reconnaît pas l'identité des personnes.
 - **La commande par les yeux et la tête** fonctionne de la même façon : les images de la caméra avant sont analysées sur le téléphone, rien n'est enregistré ni envoyé.
 - **Rien ne part sur internet sauf si tu ajoutes une clé Gemini ou une clé d'IA payante.** Dans ce cas, pour les demandes non sensibles, le contenu de l'écran (texte et captures, que tu peux couper dans les paramètres), les photos de la caméra pour « décris » / « trouve », les pages scannées et les questions sont envoyés au fournisseur choisi (Google, Anthropic, OpenAI ou Mistral). **Ce qui est sensible reste sur le téléphone** (voir [IA mixte](#le-sensible-détecté-tout-seul)).
 - **Les clés API** sont enregistrées en privé sur le téléphone et envoyées uniquement au fournisseur concerné.
@@ -427,7 +425,7 @@ Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voi
 |---|---|
 | Micro, service au premier plan | Entendre « Daniel » et tes commandes |
 | Accessibilité | Lire l'écran, toucher, défiler, écrire, faire des captures |
-| Caméra | Le visage (caméra avant), les yeux de Daniel et la visionneuse (caméra arrière) |
+| Caméra | Les yeux de Daniel et la visionneuse (caméra arrière) |
 | Notifications | Notification d'écoute, alertes après une mise à jour |
 | Superposition | La bulle flottante et la carte des étapes |
 | Appels, contacts, SMS | « appelle Marie », « envoie un SMS à Paul » |
@@ -533,12 +531,6 @@ Le traducteur de cette langue se télécharge (environ 30 Mo, une seule fois) : 
 </details>
 
 <details>
-<summary><b>Le visage ne me suit pas du regard</b></summary>
-
-Autorise la caméra, mets-toi face au téléphone avec assez de lumière. « Je te vois » s'allume en haut quand il te repère.
-</details>
-
-<details>
 <summary><b>J'ai trouvé un bug / j'ai une idée</b></summary>
 
 Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton téléphone, la version d'Android, la version de Daniel, l'IA utilisée, ce que tu as dit et ce qui s'est passé.
@@ -549,6 +541,12 @@ Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton télépho
 ## Notes de version
 
 Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
+
+**Daniel 1.8.5** — voir puis agir :
+
+- **Voir puis agir** : montre une affiche, une carte de visite ou une facture, Daniel propose l'action (agenda, contact, rappel) et ouvre l'écran prérempli si tu dis oui.
+- **Le visage passe dans la bulle** : expressions selon ce que fait Daniel, sans caméra ni écran en plus. L'écran visage plein écran est retiré.
+- **Les yeux de Daniel** : nouvel écran caméra (Décrire, Agir, Lire), tuile « Décrire » sur l'accueil.
 
 **Daniel 1.8.4** — commandes au regard retirées (clins d'œil, clavier des yeux, lecture mains libres), car peu fiables. Pour piloter sans parler ni toucher, Daniel guide vers les contacteurs caméra d'Android.
 
@@ -595,7 +593,7 @@ Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 | Build | Gradle 8.14.3, Android Gradle Plugin 8.13.2, JDK 17 |
 | SDK | compileSdk 36, targetSdk 35, minSdk 26 |
 | Caméra | CameraX 1.7.0 |
-| Vision | ML Kit (Play services) : détection de visage, reconnaissance de texte (latin, chinois, japonais, coréen, devanagari), traduction sur l'appareil, scanner de documents, lecture de codes-barres |
+| Vision | ML Kit (Play services) : reconnaissance de texte (latin, chinois, japonais, coréen, devanagari), traduction sur l'appareil, scanner de documents, lecture de codes-barres |
 | IA locale | LiteRT-LM 0.21.0 |
 | IA en ligne | API REST de Gemini, Anthropic (Messages), OpenAI et Mistral via `HttpURLConnection` (pas de SDK, pour garder l'APK léger) |
 | Mot d'activation | vosk-android 0.3.75, modèle `vosk-model-small-fr-0.22` (inclus) |
@@ -629,9 +627,9 @@ Code dans [`app/src/main/java/com/daniel/voice/`](app/src/main/java/com/daniel/v
 | `Shortcuts` | Raccourcis personnels et tâches apprises (éléments gardés, oubli automatique) |
 | `MemoryActivity` | Mémoire sélective : recherche, garder, oublier, guidage par l'IA |
 | `TaskStatus` | Étapes en cours et temps restant estimé |
-| `FaceActivity`, `FaceView` | Écran et dessin du visage, suivi du regard, raccourcis |
+| `EyesActivity`, `SeeAndAct` | Les yeux de Daniel (décrire, lire, trouver) et Voir puis agir (agenda, contact, rappel) |
+| `Bubble`, `BubbleFace` | Bulle flottante et son visage expressif |
 | `EyeText`, `EyeContacts` | Mots proposés et appris du clavier, page Contacts (appel ou message) |
-| `FaceCaption` | Texte de description qui défile jusqu'à la fin sur l'écran du visage |
 | `ViewerActivity` | Visionneuse : traduction, scan PDF, QR codes |
 | `LiveTranslator`, `TranslationOverlayView`, `OverlayGeometry` | Traduction en direct sur l'appareil, affichage à l'endroit et sans chevauchement |
 | `PdfScanner` | Scan en PDF organisé (pages en parallèle, contrôle de complétude, correction des mots mal lus) |

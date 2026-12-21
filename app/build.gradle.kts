@@ -30,8 +30,8 @@ android {
         applicationId = "com.daniel.voice"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "1.8.4"
+        versionCode = 14
+        versionName = "1.8.5"
         ndk {
             // 64 bits (IA locale) + 32 bits (anciens téléphones, sans IA locale)
             abiFilters += setOf("arm64-v8a", "armeabi-v7a")
@@ -113,7 +113,6 @@ dependencies {
     // Service lié au cycle de vie (caméra frontale en arrière-plan pour la lecture mains libres)
     implementation("androidx.lifecycle:lifecycle-service:2.9.4")
     // Versions « légères » : les modèles sont fournis par les services Google du téléphone (APK plus petit)
-    implementation("com.google.android.gms:play-services-mlkit-face-detection:17.1.0")
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.2")
     // Visionneuse : traduction en direct (sur l'appareil), langues non latines, QR codes, scanner de documents
     implementation("com.google.mlkit:translate:17.0.3")

@@ -14,7 +14,6 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.abs
@@ -27,21 +26,9 @@ class Bubble(private val appContext: Context, private val onTap: () -> Unit, pri
 
     enum class State { WAITING, LISTENING, THINKING, SPEAKING, PAUSED }
 
-    /** Écran qui reflète l'état de Daniel (le visage). */
-    interface Mirror {
-        fun onState(s: State)
-        fun onMessage(text: String)
-        fun onLevel(level: Float)
-    }
-
-    companion object {
-        @Volatile
-        var mirror: Mirror? = null
-    }
-
     private var hidden = false
 
-    /** Cache la bulle quand le visage est à l'écran. */
+    /** Cache ou réaffiche la bulle. */
     fun setHidden(h: Boolean) {
         hidden = h
         main.post { root?.visibility = if (h) View.GONE else View.VISIBLE }
@@ -49,7 +36,7 @@ class Bubble(private val appContext: Context, private val onTap: () -> Unit, pri
 
     private val main = Handler(Looper.getMainLooper())
     private var root: LinearLayout? = null
-    private var icon: ImageView? = null
+    private var icon: BubbleFace? = null
     private var label: TextView? = null
     private var wm: WindowManager? = null
     private var params: WindowManager.LayoutParams? = null
@@ -80,15 +67,11 @@ class Bubble(private val appContext: Context, private val onTap: () -> Unit, pri
             gravity = Gravity.CENTER_VERTICAL
         }
         val size = dp(52, ctx)
-        val img = ImageView(ctx).apply {
-            setImageResource(R.drawable.ic_mic)
-            val pad = dp(12, ctx)
-            setPadding(pad, pad, pad, pad)
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(colorFor(State.WAITING))
-            }
+        val img = BubbleFace(ctx).apply {
+            state = lastState
             elevation = dp(6, ctx).toFloat()
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.TRANSPARENT) }
             contentDescription = "Daniel : appuyer pour parler"
         }
         layout.addView(img, LinearLayout.LayoutParams(size, size))
@@ -180,23 +163,20 @@ class Bubble(private val appContext: Context, private val onTap: () -> Unit, pri
         }
     }
 
-    private fun colorFor(s: State) = when (s) {
-        State.WAITING -> Color.argb(200, 90, 90, 110)
-        State.LISTENING -> Color.rgb(0, 170, 90)
-        State.THINKING -> Color.rgb(61, 90, 254)
-        State.SPEAKING -> Color.rgb(255, 140, 0)
-        State.PAUSED -> Color.rgb(200, 40, 40)
+    private var lastState = State.WAITING
+
+    /** Le visage de la bulle montre ce que fait Daniel (écoute, réflexion, parole, pause). */
+    fun setState(s: State) {
+        lastState = s
+        main.post { icon?.state = s }
     }
 
-    fun setState(s: State) {
-        mirror?.onState(s)
-        main.post {
-            (icon?.background as? GradientDrawable)?.setColor(colorFor(s))
-        }
+    /** Niveau de la voix entendue pendant l'écoute (0 à 1) : la bouche du visage le suit. */
+    fun setLevel(level: Float) {
+        main.post { icon?.level = level }
     }
 
     fun message(text: String, durationMs: Long = 4000) {
-        mirror?.onMessage(text)
         main.post {
             val tv = label ?: return@post
             tv.text = text

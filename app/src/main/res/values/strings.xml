@@ -7,8 +7,6 @@
     <string name="accessibility_description">Le copilote de ton téléphone : il écoute, voit, agit et veille sur ton Android. Ce service permet à Daniel d\'exécuter vos commandes vocales : appuyer sur des boutons, faire défiler, écrire du texte, revenir en arrière, ouvrir les notifications, lire l\'écran. Aucune donnée n\'est envoyée sauf si vous activez le mode IA.</string>
     <string name="shortcut_listen">Parler</string>
     <string name="shortcut_listen_long">Parler à Daniel</string>
-    <string name="shortcut_face">Visage</string>
-    <string name="shortcut_face_long">Voir le visage de Daniel</string>
     <string name="shortcut_describe">Décrire</string>
     <string name="shortcut_describe_long">Décrire ce que voit la caméra</string>
 </resources>

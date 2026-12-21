@@ -410,21 +410,21 @@ class CommandProcessor(
             PhoneActions(context).start(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
             return true
         }
-        if (has("^(montre toi|montre ton visage|affiche ton visage|ton visage|regarde moi|montre moi ton visage|viens|reveille toi)$")) {
-            FaceActivity.open(context); return true
-        }
         if (has("^(qu est ce que tu vois|que vois tu|tu vois quoi|decris (ce que tu vois|l environnement|autour de toi|la scene|ce qu il y a devant (toi|moi))|regarde autour( de toi)?|qu est ce qu il y a devant (toi|moi))$")) {
-            FaceActivity.open(context, FaceActivity.ACT_DESCRIBE); return true
+            EyesActivity.open(context, EyesActivity.ACT_DESCRIBE); return true
+        }
+        if (has("^(agis|voir puis agir|ajoute (ca|cet evenement|ce rendez vous) (a|dans) (mon|l) agenda|enregistre (ce contact|cette carte( de visite)?)|cree (ce|le) contact|rappelle moi (cette facture|ce paiement|de payer ca)|qu est ce que je peux faire avec (ca|ceci))$")) {
+            EyesActivity.open(context, EyesActivity.ACT_ACT); return true
         }
         if (has("^(lis|lire|lis moi) (ce texte|ca|le texte|ce document|cette page|ce papier|cette lettre|ce panneau|cette etiquette|ce qui est ecrit)$")) {
-            FaceActivity.open(context, FaceActivity.ACT_READ); return true
+            EyesActivity.open(context, EyesActivity.ACT_READ); return true
         }
         Regex("^(?:aide moi a trouver|trouve moi|trouve|cherche autour de toi|ou sont mes|ou est mon|ou est ma|ou sont les|ou est le|ou est la) (.+)$").find(n)?.let {
             val what = it.groupValues[1]
             val raw2 = rawAfter(raw, "aide-moi à trouver|aide moi à trouver|aide moi a trouver|trouve-moi|trouve moi|trouve|cherche autour de toi|où sont|ou sont|où est|ou est") ?: what
             // « où est la tour Eiffel » reste une recherche sur la carte
             if (!Regex("^(ou est|ou sont) (le|la|les) ").containsMatchIn(n) || Regex("(cle|cles|lunettes|telephone|portefeuille|sac|telecommande|chat|chien|stylo|carte)").containsMatchIn(what)) {
-                FaceActivity.open(context, FaceActivity.ACT_FIND, raw2.trimEnd('?', ' '))
+                EyesActivity.open(context, EyesActivity.ACT_FIND, raw2.trimEnd('?', ' '))
                 return true
             }
         }
