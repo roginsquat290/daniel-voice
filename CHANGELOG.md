@@ -5,6 +5,18 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
 
+## [1.10] - 2026-12-21
+
+Daniel veille sur tes messages et t'explique tes papiers.
+
+### Ajouté
+- **Alerte anti-arnaque** : un SMS, un mail ou un message reçu qui ressemble fort à une arnaque (faux colis, fausse amende, faux conseiller bancaire, « maman, j'ai changé de numéro », lien raccourci ou adresse qui imite un organisme officiel) est signalé à voix haute, avec la raison. Analyse sur le téléphone. Réglage dans Paramètres > Écoute et voix.
+- **Vérification à la demande** : « est-ce que c'est une arnaque ? », « ce lien est fiable ? », « vérifie ce message » sur ce qui est affiché ; avec une IA, son avis s'ajoute aux règles. Pour un appel, Daniel rappelle les bons réflexes.
+- **Courrier expliqué** : « explique-moi ce courrier ». Qui écrit, ce que ça dit, ce qu'il faut faire, avant quand, le montant, puis un rappel proposé trois jours avant l'échéance. Le bouton Agir le fait aussi pour un long texte.
+
+### Projet
+- 170 tests automatiques.
+
 ## [1.9.2] - 2026-12-21
 
 La traduction par caméra est refaite en mode photo.

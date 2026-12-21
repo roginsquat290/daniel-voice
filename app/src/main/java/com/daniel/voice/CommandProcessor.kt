@@ -207,6 +207,14 @@ class CommandProcessor(
             listener.say("Voici tout ce que je sais faire."); return true
         }
 
+        // ---------------- anti-arnaque : Daniel lit l'écran et dit si ça ressemble à une arnaque
+        if (has("\\barnaque\\b|\\b(arnaqu|escroqu|phishing|hameconnage)") ||
+            has("^(est ce que )?(ce|cet|cette) (message|sms|mail|e mail|lien|site|page|appel|annonce) (est )?(il |elle )?(fiable|sur|serieux|serieuse|vrai|legitime|dangereux|dangereuse)$") ||
+            has("^verifie (ce|cet|cette) (message|sms|mail|e mail|lien|site|page|annonce)$")
+        ) {
+            checkScam(n); return true
+        }
+
         // ---------------- dépannage et réglages à la voix (Helpdesk) : constat dit, correction seulement après un « oui »
         if (helpdesk.handle(n)) return true
 
@@ -402,6 +410,9 @@ class CommandProcessor(
         // ---------------- visage et caméras
         if (has("^(traduis|traduire|traduction)( moi)?( (ce texte|ca|ce que je vois|ce panneau|ce menu|cette notice|cette etiquette|ce document|en direct|avec la camera|en photo))?$|^(ouvre |lance )?(la )?(traduction en direct|camera de traduction|traduction)$")) {
             EyesActivity.open(context, EyesActivity.ACT_TRANSLATE); return true
+        }
+        if (has("^(explique|resume|lis et explique)( moi)? (ce|cette|le|la|mon|ma) (courrier|lettre|document|papier|facture|avis|releve|contrat)|^(c est quoi|qu est ce que c est que) (ce|cette) (courrier|lettre|papier|facture|avis)")) {
+            EyesActivity.open(context, EyesActivity.ACT_LETTER); return true
         }
         if (has("^(ouvre |lance )?(la )?visionneuse$")) {
             ViewerActivity.open(context, "qr"); return true
@@ -674,6 +685,27 @@ class CommandProcessor(
         }
 
         return false
+    }
+
+    /** Anti-arnaque à la demande : règles sur le téléphone, puis avis de l'IA (locale si le texte est sensible). */
+    private fun checkScam(n: String) {
+        if (Regex("\\b(appel|telephone|au bout du fil|conseiller)\\b").containsMatchIn(n) && !Regex("\\b(message|sms|mail|lien|page)\\b").containsMatchIn(n)) {
+            listener.say(
+                "Je n'entends pas les appels. Raccroche si on te demande un code, un virement, tes identifiants ou d'installer une application. " +
+                    "Puis rappelle toi-même ta banque ou l'organisme avec le numéro de son site officiel ou au dos de ta carte."
+            ); return
+        }
+        val a = needAcc() ?: return
+        val text = a.readScreenText()
+        if (text.isBlank()) { listener.say("Je ne vois pas de texte à l'écran. Ouvre le message ou la page, puis redemande-moi."); return }
+        val rules = ScamDetector.analyze(text)
+        if (!aiReady()) { listener.say(ScamDetector.speech(rules, asked = true)); return }
+        listener.status("Je vérifie ce message…")
+        Thread {
+            val ai = try { ScamDetector.parseAi(AiText.ask(context, ScamDetector.AI_SYSTEM, text.take(3000), json = true)) } catch (_: Exception) { null }
+            val v = ScamDetector.merge(rules, ai)
+            main.post { listener.say(ScamDetector.speech(v, asked = true)) }
+        }.start()
     }
 
     /** Question de culture générale : réponse courte à voix haute par l'IA ; sans IA, recherche internet. */

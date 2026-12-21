@@ -52,6 +52,7 @@ class EyesActivity : ComponentActivity() {
         const val ACT_FIND = "find"
         const val ACT_ACT = "act"
         const val ACT_TRANSLATE = "translate"
+        const val ACT_LETTER = "letter"
         private const val REQ_CAMERA = 9
 
         @Volatile
@@ -451,12 +452,14 @@ class EyesActivity : ComponentActivity() {
                 ACT_FIND -> "Trouver ${query ?: "l'objet"}"
                 ACT_ACT -> "Trouver quoi faire de ce que je vois"
                 ACT_TRANSLATE -> "Traduire le texte devant moi"
+                ACT_LETTER -> "Expliquer ce courrier"
                 else -> "Décrire ce que je vois"
             },
             TaskStatus.Mode.CAMERA,
             when (action) {
                 ACT_READ -> 3000L
                 ACT_TRANSLATE -> 6000L
+                ACT_LETTER -> 8000L
                 ACT_FIND -> 0L
                 else -> if (online) 5000L else 18000L
             }
@@ -466,6 +469,7 @@ class EyesActivity : ComponentActivity() {
             ACT_FIND -> "Je cherche : ${query ?: "l'objet"}…"
             ACT_ACT -> "Vise l'affiche, la carte ou la facture…"
             ACT_TRANSLATE -> "Vise le texte à traduire…"
+            ACT_LETTER -> "Vise le courrier en entier…"
             else -> "Je regarde…"
         }
         work.execute {
@@ -476,6 +480,7 @@ class EyesActivity : ComponentActivity() {
                     ACT_FIND -> doFind(query ?: "")
                     ACT_ACT -> doAct()
                     ACT_TRANSLATE -> doTranslate()
+                    ACT_LETTER -> doLetter(PhotoTranslator.read(snap() ?: throw RuntimeException("photo impossible")))
                     else -> doDescribe()
                 }
             } catch (e: Throwable) {
@@ -541,6 +546,8 @@ class EyesActivity : ComponentActivity() {
         setStatus("Je lis et je cherche quoi faire…")
         TaskStatus.step("Photo prise, je lis le texte (sans internet)")
         val text = localOcr(b, 6000)
+        // Un long texte (lettre, facture, avis) : Daniel l'explique d'abord, puis propose le rappel
+        if (text.length > 350 && AiText.ready(this, "chat")) { doLetter(text); return }
         TaskStatus.step("Je cherche une action utile (agenda, contact, rappel)")
         proposeFrom(text, sayIfNone = true)
     }
@@ -566,6 +573,30 @@ class EyesActivity : ComponentActivity() {
             return ""
         }
         return result.orEmpty()
+    }
+
+    // ------------------------------------------------------------------ courrier expliqué
+
+    private fun doLetter(text: String) {
+        if (cancelScan) return
+        if (text.isBlank()) { main.post { say("Je ne vois pas de texte. Vise le courrier en entier, bien à plat.") }; return }
+        // Une arnaque par courrier (faux avis, fausse facture) est signalée avant tout
+        val scam = ScamDetector.analyze(text)
+        if (!AiText.ready(this, "chat")) {
+            main.post { say("Pour t'expliquer un courrier, il me faut une IA : Gemini gratuit ou l'IA intégrée, dans les paramètres.") }
+            proposeFrom(text, sayIfNone = false); return
+        }
+        setStatus("Je lis le courrier et je te l'explique…")
+        TaskStatus.step("Je résume le courrier en mots simples")
+        val e = try { LetterExplainer.explain(this, text) } catch (ex: Exception) {
+            main.post { say("Je n'ai pas pu l'expliquer : ${ex.message ?: "erreur inconnue"}") }; return
+        }
+        if (cancelScan) return
+        if (e == null) { proposeFrom(text, sayIfNone = true); return }
+        val spoken = (if (scam.level == 2 && !e.scam) ScamDetector.speech(scam, asked = false) + " " else "") + LetterExplainer.speech(e)
+        main.post { say(spoken) }
+        val p = LetterExplainer.reminder(e)
+        if (p != null) main.postDelayed({ if (!cancelScan) showProposal(p) }, 400)
     }
 
     // ------------------------------------------------------------------ traduction en mode photo

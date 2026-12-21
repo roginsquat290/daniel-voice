@@ -34,6 +34,10 @@ class ControlService : AccessibilityService() {
         var instance: ControlService? = null
             private set
 
+        /** Notification reçue (paquet, texte) : sert à l'anti-arnaque et aux automatisations « Quand… alors… ». */
+        @Volatile
+        var onNotification: ((String, String) -> Unit)? = null
+
         val isRunning: Boolean get() = instance != null
     }
 
@@ -90,6 +94,18 @@ class ControlService : AccessibilityService() {
         if (event != null && event.packageName?.toString() != packageName) lastEventAt = SystemClock.uptimeMillis()
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.toString()?.let { if (it != packageName) currentPackage = it }
+        }
+        if (event?.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+            val pkg = event.packageName?.toString().orEmpty()
+            if (pkg.isNotEmpty() && pkg != packageName) {
+                val n = event.parcelableData as? android.app.Notification
+                val extras = n?.extras
+                val text = listOfNotNull(
+                    extras?.getCharSequence(android.app.Notification.EXTRA_TITLE),
+                    extras?.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT) ?: extras?.getCharSequence(android.app.Notification.EXTRA_TEXT)
+                ).joinToString(" : ").ifBlank { event.text.joinToString(" ") }
+                if (text.isNotBlank()) onNotification?.invoke(pkg, text)
+            }
         }
     }
 

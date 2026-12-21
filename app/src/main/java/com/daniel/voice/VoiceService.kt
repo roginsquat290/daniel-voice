@@ -95,6 +95,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
         audio = getSystemService(AUDIO_SERVICE) as AudioManager
         speaker = Speaker(this, prefs)
         processor = CommandProcessor(this, prefs, this)
+        ControlService.onNotification = { pkg, text -> main.post { onNotificationSeen(pkg, text) } }
         bubble = Bubble(this, onTap = { listenNow() }, onLongPress = { openApp() })
         wake = WakeWordEngine(
             this,
@@ -781,7 +782,21 @@ class VoiceService : Service(), CommandProcessor.Listener {
         stopSelf()
     }
 
+    private val warned = ArrayDeque<Int>()
+
+    /** Anti-arnaque : un message reçu très suspect est signalé à voix haute (une seule fois par message). */
+    private fun onNotificationSeen(pkg: String, text: String) {
+        if (stopping || !prefs.scamGuard || !ScamDetector.isMessageApp(pkg)) return
+        val v = ScamDetector.analyze(text)
+        if (v.level < 2) return
+        val key = text.hashCode()
+        if (key in warned) return
+        warned.addLast(key); if (warned.size > 30) warned.removeFirst()
+        say(ScamDetector.speech(v, asked = false))
+    }
+
     override fun onDestroy() {
+        ControlService.onNotification = null
         TaskStatus.onChange = null
         stopping = true
         restoreBeepNow()

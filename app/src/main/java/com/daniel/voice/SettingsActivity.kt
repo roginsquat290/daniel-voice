@@ -181,6 +181,7 @@ class SettingsActivity : DanielScreen() {
                 if (VoiceService.isRunning) VoiceService.start(this, VoiceService.ACTION_REFRESH)
             }
             switch("Démarrer Daniel automatiquement avec le téléphone", prefs.startOnBoot) { prefs.startOnBoot = it }
+            switch("Me prévenir des messages qui ressemblent à une arnaque", prefs.scamGuard) { prefs.scamGuard = it }
             divider()
             para(
                 "Sans parler ni toucher l'écran : active les « contacteurs caméra » d'Android (Accessibilité › Switch Access). " +

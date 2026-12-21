@@ -144,6 +144,25 @@ object Features {
             )
         ),
         Section(
+            R.drawable.ic_shield, "Anti-arnaque et courrier expliqué",
+            "Daniel veille sur tes messages et t'explique tes papiers.",
+            listOf(
+                Item(
+                    "Alerte anti-arnaque",
+                    "Quand un SMS, un mail ou un message ressemble fort à une arnaque (faux colis, fausse amende, faux conseiller bancaire, « maman, j'ai changé de numéro », lien piégé), " +
+                        "Daniel te prévient à voix haute. L'analyse se fait sur le téléphone. Tu peux aussi demander à tout moment, le message affiché à l'écran. " +
+                        "Réglage dans Paramètres > Écoute et voix.",
+                    listOf("est-ce que c'est une arnaque ?", "ce lien est fiable ?", "vérifie ce message")
+                ),
+                Item(
+                    "Courrier expliqué",
+                    "Montre une lettre papier (impôts, banque, assurance, facture) : Daniel dit qui écrit, ce que ça dit, ce qu'il faut faire et avant quand, puis propose un rappel trois jours avant l'échéance. " +
+                        "Le bouton Agir de l'écran caméra le fait aussi pour un long texte.",
+                    listOf("explique-moi ce courrier", "c'est quoi cette lettre ?"), NEEDS_AI
+                ),
+            )
+        ),
+        Section(
             R.drawable.ic_health, "Dépannage et réglages à la voix",
             "Dis ce qui ne va pas comme tu le dirais à un proche. Daniel mesure les réglages en cause, te dit ce qu'il a trouvé et ne corrige qu'après ton « oui ».",
             listOf(

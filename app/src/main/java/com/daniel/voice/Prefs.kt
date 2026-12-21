@@ -28,6 +28,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("bubble", true)
         set(v) = sp.edit().putBoolean("bubble", v).apply()
 
+    /** Anti-arnaque : Daniel prévient à voix haute quand un message reçu ressemble à une arnaque. */
+    var scamGuard: Boolean
+        get() = sp.getBoolean("scam_guard", true)
+        set(v) = sp.edit().putBoolean("scam_guard", v).apply()
+
     var startOnBoot: Boolean
         get() = sp.getBoolean("boot", false)
         set(v) = sp.edit().putBoolean("boot", v).apply()

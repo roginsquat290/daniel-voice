@@ -86,7 +86,7 @@ avis d'échéance, ordonnance, boîte de médicament, ticket, étiquette). Propo
         )
     }
 
-    private fun parseIso(s: String): Long? {
+    internal fun parseIso(s: String): Long? {
         val m = Regex("^(\\d{4})-(\\d{2})-(\\d{2})").find(s) ?: return null
         return Calendar.getInstance().apply {
             clear()
