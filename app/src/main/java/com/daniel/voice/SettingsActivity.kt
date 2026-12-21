@@ -182,12 +182,12 @@ class SettingsActivity : DanielScreen() {
             }
             switch("Démarrer Daniel automatiquement avec le téléphone", prefs.startOnBoot) { prefs.startOnBoot = it }
             divider()
-            switch("Commande par les yeux et la tête (clignements, clins d'œil, clavier discret)", prefs.eyeControl) { prefs.eyeControl = it }
             para(
-                "Sur l'écran du visage : 5 clignements rapides ouvrent un clavier que tu pilotes avec la tête. " +
-                    "Un clignement long répond « oui » à Daniel ou le met en pause, deux clignements longs répondent « non ». " +
-                    "Dis « lecture mains libres » pour faire défiler n'importe quelle page avec des clins d'œil.", 13f
+                "Sans parler ni toucher l'écran : active les « contacteurs caméra » d'Android (Accessibilité › Switch Access). " +
+                    "Tu choisis un geste du visage (sourire, hausser les sourcils, ouvrir la bouche) pour avancer et un autre pour valider. " +
+                    "C'est plus fiable que les clignements, et c'est gratuit.", 13f
             )
+            button("Ouvrir les réglages d'accessibilité") { open(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         }
     }
 

@@ -26,7 +26,6 @@ object Features {
                         "L'écoute du mot « Daniel » se fait sans internet et sans bip."
                 ),
                 Item("Toucher la bulle", "La bulle flottante reste sur le bord de l'écran. Touche-la pour parler, appui long pour ouvrir l'appli, glisse-la pour la déplacer."),
-                Item("Clins d'œil au visage", "Ouvre le visage de Daniel et fais 3 clins d'œil de l'œil droit : il t'écoute sans que tu dises son nom (voir « Le visage »)."),
                 Item(
                     "Gestes rapides",
                     "Appui long sur l'icône de Daniel → « Parler », « Visage » ou « Décrire ». Tu peux aussi ajouter la tuile Daniel dans les réglages rapides, " +
@@ -47,19 +46,14 @@ object Features {
                     needs = NEEDS_CAM
                 ),
                 Item(
-                    "Regarder pour parler",
-                    "Fais 3 clins d'œil de l'œil droit en moins de 3 secondes, l'œil gauche ouvert : le téléphone vibre et Daniel t'écoute.",
-                    needs = NEEDS_CAM
-                ),
-                Item(
                     "Il écrit ce qu'il fait",
                     "Pendant une tâche, une carte en haut montre chaque étape (« J'ouvre WhatsApp », « Je touche Paul »…), " +
                         "le type de commande (directe, raccourci, IA, caméra) et le temps restant estimé."
                 ),
                 Item(
                     "Les raccourcis du visage",
-                    "En bas de l'écran (à droite en paysage), dix boutons : Parler, Visionneuse, Scanner PDF, QR code, Décrire, Lire le texte, " +
-                        "Clavier des yeux, Santé, Paramètres et Guide. Touche-les, ou vise-les avec la tête si la commande par les yeux est activée."
+                    "En bas de l'écran (à droite en paysage) : Parler, Visionneuse, Scanner PDF, Décrire, Lire le texte, " +
+                        "Santé, Paramètres et Guide."
                 ),
             )
         ),
@@ -86,30 +80,15 @@ object Features {
             )
         ),
         Section(
-            R.drawable.ic_eye, "Commande par les yeux et la tête",
-            "Pour tout faire sans les mains. À activer dans les réglages : « Commande par les yeux et la tête ». Tout se fait avec la caméra avant, rien n'est enregistré.",
+            R.drawable.ic_accessibility, "Sans parler ni toucher",
+            "Pour piloter le téléphone avec le visage, Android propose les « contacteurs caméra » : plus fiables que des clignements.",
             listOf(
                 Item(
-                    "Clavier discret",
-                    "Sur l'écran du visage, cligne 5 fois rapidement : un clavier s'ouvre. Bouge légèrement la tête pour viser une touche. " +
-                        "Le pointeur s'aimante à la touche la plus proche : reste 1,2 s ou cligne franchement pour appuyer. " +
-                        "« Envoyer à Daniel » exécute ta phrase comme une commande. Outils : Copier, Écrire dans l'appli, Annuler, Recentrer, durée du maintien. " +
-                        "Des mots et des phrases toutes faites sont proposés (Oui, Non, J'arrive…). Deux clignements longs ferment le clavier.",
-                    listOf("ouvre le clavier des yeux"), NEEDS_CAM
+                    "Contacteurs caméra d'Android",
+                    "Accessibilité › Switch Access : choisis un geste du visage (sourire, hausser les sourcils, ouvrir la bouche) pour avancer " +
+                        "et un autre pour valider. Daniel t'ouvre les réglages.",
+                    listOf("contacteurs caméra", "commande avec le visage")
                 ),
-                Item(
-                    "Contacts",
-                    "Tape les premières lettres d'un nom, choisis Contacts, regarde la personne puis « Oui, appeler » ou « Message ».",
-                    needs = NEEDS_CAM
-                ),
-                Item(
-                    "Lecture mains libres",
-                    "Fais défiler n'importe quelle page (recette, livre, site) : clin d'œil droit pour descendre, gauche pour remonter, " +
-                        "deux clignements longs pour arrêter. S'arrête seul après 3 minutes sans te voir.",
-                    listOf("lecture mains libres", "arrête la lecture mains libres"), NEEDS_ACC
-                ),
-                Item("Répondre oui ou non", "Quand Daniel te pose une question : un clignement long pour oui, deux pour non (écran du visage ouvert).", needs = NEEDS_CAM),
-                Item("Pause", "Sur l'écran du visage, un clignement long met Daniel en pause, un autre le relance.", needs = NEEDS_CAM),
             )
         ),
         Section(

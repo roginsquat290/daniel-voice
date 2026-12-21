@@ -405,16 +405,10 @@ class CommandProcessor(
         if (has("^(scanne|lis|lire|ouvre)( le| un| ce)? (qr ?code|code qr|code barre|code-barre)$")) {
             ViewerActivity.open(context, "qr"); return true
         }
-        if (has("^(lecture|mode|lis|lire) (en )?mains libres$|^(active|lance) (la )?lecture mains libres$")) {
-            if (!prefs.eyeControl) listener.say("Active d'abord la commande par les yeux dans les réglages de Daniel.")
-            else FaceActivity.open(context, FaceActivity.ACT_HANDSFREE)
+        if (has("^(lecture|mode|lis|lire) (en )?mains libres$|^(active|lance) (la )?lecture mains libres$|^(ouvre |affiche |montre )?(le )?clavier (des yeux|avec les yeux|de la tete|discret)$|^(contacteurs? camera|commande (par|avec) (le visage|les yeux|la tete))$")) {
+            listener.say("Pour piloter le téléphone sans parler ni toucher, active les contacteurs caméra d'Android : sourire, hausser les sourcils ou ouvrir la bouche. Je t'ouvre les réglages d'accessibilité.")
+            PhoneActions(context).start(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
             return true
-        }
-        if (has("^(arrete|stop|desactive|coupe) (la )?(lecture )?mains libres$")) {
-            EyeService.stop(context); listener.say("Lecture mains libres arrêtée."); return true
-        }
-        if (has("^(ouvre |affiche |montre )?(le )?clavier (des yeux|avec les yeux|de la tete|discret)$")) {
-            FaceActivity.open(context, FaceActivity.ACT_KEYBOARD); return true
         }
         if (has("^(montre toi|montre ton visage|affiche ton visage|ton visage|regarde moi|montre moi ton visage|viens|reveille toi)$")) {
             FaceActivity.open(context); return true

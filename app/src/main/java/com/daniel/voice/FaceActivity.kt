@@ -54,14 +54,6 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         const val ACT_DESCRIBE = "describe"
         const val ACT_READ = "read"
         const val ACT_FIND = "find"
-        const val ACT_KEYBOARD = "keyboard"
-        private const val REQ_CONTACTS = 10
-        private const val YAW_RANGE = 14f
-        private const val PITCH_RANGE = 10f
-        private const val CALIB_SETTLE_MS = 500L
-        private const val CALIB_MS = 1800L
-        private const val CALIB_TIMEOUT_MS = 5000L
-        const val ACT_HANDSFREE = "handsfree"
 
         @Volatile
         var instance: FaceActivity? = null
@@ -119,305 +111,6 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
     }
     private val ocr by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
-    // ------------------------------------------------------------------ commande par les yeux et la tête
-    private val gestures = EyeGestures { g -> main.post { onGesture(g) } }
-    private lateinit var keyboard: EyeKeyboardView
-    private val keyboardOpen get() = ::keyboard.isInitialized && keyboard.visibility == View.VISIBLE
-
-    @Volatile
-    private var yaw0 = Float.NaN
-    private var pitch0 = 0f
-
-    private fun onGesture(g: EyeGestures.Gesture) {
-        if (keyboardOpen) {
-            // Clavier ouvert : les yeux servent toujours à valider / fermer (même si l'option est désactivée)
-            when (g) {
-                EyeGestures.Gesture.LONG_BLINK -> keyboard.select()
-                // Clignement appuyé : valide la touche visée sans attendre (option du clavier)
-                EyeGestures.Gesture.FIRM_BLINK -> if (keyboard.blinkToValidate || keyboard.callPending) keyboard.select()
-                EyeGestures.Gesture.DOUBLE_LONG_BLINK -> closeKeyboard()
-                else -> {}
-            }
-            return
-        }
-        when (g) {
-            EyeGestures.Gesture.BLINK -> {
-                val n = gestures.blinkCount
-                // Retour visuel : on voit que les clignements sont bien comptés
-                if (n >= 2) showEyeStatus("Clignements : ${n.coerceAtMost(5)}/5", 2500)
-            }
-            EyeGestures.Gesture.WINK_RIGHT -> {
-                // Le 3e clin d'œil remet le compte à 0 : c'est THREE_RIGHT_WINKS qui l'affiche
-                val n = gestures.rightWinkCount
-                if (n in 1..2) showEyeStatus("Clin d'œil droit : $n/3", 2500)
-            }
-            // 3 clins d'œil droit : Daniel t'écoute (remplace « regarde-le 1 seconde », qui se déclenchait pour rien)
-            EyeGestures.Gesture.THREE_RIGHT_WINKS -> {
-                showEyeStatus("Clin d'œil droit : 3/3 · je t'écoute", 2500)
-                tick(80)
-                VoiceService.instance?.listenNow() ?: VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW)
-            }
-            // 5 clignements : geste volontaire, il marche toujours sur l'écran du visage
-            EyeGestures.Gesture.FIVE_BLINKS -> {
-                showEyeStatus("Clignements : 5/5 · clavier des yeux", 2000)
-                openKeyboard()
-            }
-            EyeGestures.Gesture.LONG_BLINK -> {
-                if (!prefs.eyeControl) return
-                val vs = VoiceService.instance ?: return
-                if (!vs.eyeAnswer(true)) {
-                    val pausedNow = vs.togglePauseFromEyes()
-                    face.caption = if (pausedNow) "En pause. Ferme les yeux longtemps pour reprendre." else "Je t'écoute de nouveau."
-                } else face.caption = "Oui"
-                tick(40)
-            }
-            EyeGestures.Gesture.DOUBLE_LONG_BLINK -> {
-                if (!prefs.eyeControl) return
-                if (VoiceService.instance?.eyeAnswer(false) == true) {
-                    face.caption = "Non"; tick(40)
-                }
-            }
-            else -> {}
-        }
-    }
-
-    // ------------------------------------------------------------------ état de la détection des yeux
-    private var shortEyeStatus = false
-    private val clearEyeStatus = Runnable { shortEyeStatus = false; face.eyeStatus = persistentEyeStatus }
-
-    /** Message durable (détection indisponible…), affiché quand aucun message court n'est en cours. */
-    private var persistentEyeStatus = ""
-        set(v) {
-            if (field == v) return
-            field = v
-            if (!shortEyeStatus) face.eyeStatus = v
-        }
-
-    private fun showEyeStatus(text: String, ms: Long) {
-        face.eyeStatus = text
-        shortEyeStatus = true
-        main.removeCallbacks(clearEyeStatus)
-        main.postDelayed(clearEyeStatus, ms)
-    }
-
-    /** Images analysées par seconde (un clignement dure 100 à 300 ms : il en faut au moins 8). */
-    private var fpsCount = 0
-    private var fpsSince = 0L
-    private var fps = 0f
-    private var eyesMissingSince = 0L
-
-    private fun countFrame(now: Long) {
-        if (fpsSince == 0L) fpsSince = now
-        fpsCount++
-        if (now - fpsSince >= 2000) {
-            fps = fpsCount * 1000f / (now - fpsSince)
-            fpsCount = 0; fpsSince = now
-        }
-    }
-
-    /** Met à jour la ligne d'état selon ce que donne la détection (appelé sur le thread principal). */
-    private fun updateEyeAvailability(faceSeen: Boolean, eyesKnown: Boolean, now: Long) {
-        if (!faceSeen) {
-            eyesMissingSince = 0L
-            persistentEyeStatus = ""; return
-        }
-        if (eyesKnown) {
-            eyesMissingSince = 0L
-            persistentEyeStatus = if (fps in 0.5f..6f) "Caméra lente (${fps.toInt()} images/s) : cligne plus lentement" else ""
-            return
-        }
-        if (eyesMissingSince == 0L) eyesMissingSince = now
-        if (now - eyesMissingSince > 2500) persistentEyeStatus = "Je ne distingue pas tes yeux : approche-toi ou ajoute de la lumière"
-    }
-
-    private fun tick(ms: Long) {
-        try {
-            val v = if (android.os.Build.VERSION.SDK_INT >= 31)
-                (getSystemService(VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager).defaultVibrator
-            else @Suppress("DEPRECATION") (getSystemService(VIBRATOR_SERVICE) as android.os.Vibrator)
-            v.vibrate(android.os.VibrationEffect.createOneShot(ms, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
-        } catch (_: Exception) {
-        }
-    }
-
-    /** Clavier discret : on vise avec la tête, on appuie en restant sur la touche ou par un clignement appuyé. */
-    private fun openKeyboard() {
-        if (keyboardOpen) return
-        keyboard.clear()
-        keyboard.visibility = View.VISIBLE
-        VoiceService.gazeActive = false
-        startCalibration()
-        tick(60)
-    }
-
-    private fun closeKeyboard() {
-        keyboard.cancelPendingCall()
-        calibStart = 0L
-        keyboard.setCalibrating(false)
-        keyboard.visibility = View.GONE
-        keyboard.pointerLost()
-    }
-
-    // Mesure du centre : « Regarde le centre » pendant ~1,8 s, puis la position médiane de la tête devient le centre.
-    private var calibStart = 0L
-    private val calibYaw = ArrayList<Float>()
-    private val calibPitch = ArrayList<Float>()
-
-    private fun startCalibration() {
-        yaw0 = Float.NaN
-        calibYaw.clear(); calibPitch.clear()
-        val started = System.currentTimeMillis()
-        calibStart = started
-        keyboard.setCalibrating(true)
-        // Yeux / tête non suivis (détecteur de secours, visage absent) : on n'attend pas indéfiniment,
-        // la première position vue deviendra le centre.
-        main.postDelayed({
-            if (calibStart == started) {
-                calibStart = 0L
-                keyboard.setCalibrating(false)
-            }
-        }, CALIB_TIMEOUT_MS)
-    }
-
-    /** Ajoute une mesure ; true tant que la mesure du centre est en cours. */
-    private fun calibrate(yaw: Float, pitch: Float): Boolean {
-        if (calibStart == 0L) return false
-        val el = System.currentTimeMillis() - calibStart
-        // On laisse 0,5 s pour poser le regard, puis on mesure
-        if (el > CALIB_SETTLE_MS) {
-            calibYaw.add(yaw); calibPitch.add(pitch)
-        }
-        if (el > CALIB_MS && calibYaw.size >= 5) {
-            yaw0 = calibYaw.sorted()[calibYaw.size / 2]
-            pitch0 = calibPitch.sorted()[calibPitch.size / 2]
-            calibStart = 0L
-            keyboard.setCalibrating(false)
-            tick(30)
-            return false
-        }
-        return true
-    }
-
-    /** Lecture mains libres : la caméra passe au service, et on revient à l'appli de lecture. */
-    private fun startHandsFree() {
-        if (!prefs.eyeControl) {
-            say("Active d'abord la commande par les yeux dans les réglages de Daniel."); return
-        }
-        if (ControlService.instance == null) {
-            say("Active d'abord le contrôle de l'écran."); return
-        }
-        provider?.unbindAll()
-        if (EyeService.start(this)) {
-            say("Lecture mains libres : clin d'œil droit pour descendre, gauche pour remonter, deux clignements longs pour arrêter.")
-            main.postDelayed({ moveTaskToBack(true) }, 1500)
-        }
-    }
-
-    /** Le texte du clavier est-il une commande (verbe connu, ou raccourci personnel / appris) ? */
-    private fun isCommand(text: String): Boolean {
-        val keys = try {
-            val sc = Shortcuts(this)
-            sc.aliases().keys + sc.learned().map { it.phrase }
-        } catch (_: Exception) {
-            emptyList()
-        }
-        return EyeText.looksLikeCommand(text, keys)
-    }
-
-    /** Exécute le texte comme une commande dite à voix haute (même chemin que la voix). */
-    private fun runAsCommand(text: String) {
-        val vs = VoiceService.instance
-        if (vs == null) {
-            say("Daniel n'est pas encore à l'écoute. Réessaie dans un instant.")
-            VoiceService.start(this)
-            return
-        }
-        closeKeyboard()
-        keyboard.clear()
-        vs.execute(text)
-    }
-
-    /**
-     * Touche principale « Envoyer à Daniel » : une commande (« appelle maman ») est exécutée tout de suite ;
-     * un message est écrit dans le champ de texte de l'appli précédente s'il y en a un, sinon il part à Daniel.
-     */
-    private fun smartSend(text: String) {
-        if (isCommand(text) || ControlService.instance == null) runAsCommand(text)
-        else typeInApp(text, fallbackToCommand = true)
-    }
-
-    /** Revient à l'appli précédente et écrit dans son champ de texte. */
-    private fun typeInApp(text: String, fallbackToCommand: Boolean) {
-        val command = isCommand(text)
-        if (ControlService.instance == null) {
-            if (command || fallbackToCommand) runAsCommand(text)
-            else say("Active d'abord le contrôle de l'écran pour écrire dans une autre appli.")
-            return
-        }
-        closeKeyboard()
-        moveTaskToBack(true)
-        main.postDelayed({
-            val ok = ControlService.instance?.typeText(text, true) == true
-            when {
-                ok -> keyboard.clear()
-                command || fallbackToCommand -> {
-                    // Pas de champ ouvert : c'est une demande pour Daniel, pas un texte à coller
-                    keyboard.clear()
-                    VoiceService.instance?.execute(text)
-                }
-                else -> {
-                    val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Daniel", text))
-                    VoiceService.instance?.say("Aucun champ de texte n'est ouvert. Le message est copié, tu peux le coller.")
-                }
-            }
-        }, 900)
-    }
-
-    private fun buildKeyboard(): EyeKeyboardView = EyeKeyboardView(this).apply {
-        visibility = View.GONE
-        listener = object : EyeKeyboardView.Listener {
-            override fun onCommit(text: String, action: EyeKeyboardView.Action) {
-                when (action) {
-                    EyeKeyboardView.Action.SPEAK -> say(text)
-                    EyeKeyboardView.Action.COPY -> {
-                        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                        cm.setPrimaryClip(android.content.ClipData.newPlainText("Daniel", text))
-                        android.widget.Toast.makeText(this@FaceActivity, "Texte copié", android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                    // Touche principale : commande pour Daniel, ou texte écrit dans le champ ouvert s'il y en a un
-                    EyeKeyboardView.Action.SEND_TO_DANIEL -> smartSend(text)
-                    // Touche secondaire (Outils) : écrire dans l'appli précédente
-                    EyeKeyboardView.Action.TYPE_IN_APP -> typeInApp(text, fallbackToCommand = false)
-                }
-            }
-
-            override fun onCall(name: String, number: String) {
-                closeKeyboard()
-                keyboard.clear()
-                say("J'appelle $name.")
-                if (!PhoneActions(this@FaceActivity).call(number)) say("Je n'ai pas pu lancer l'appel.")
-            }
-
-            override fun onSms(name: String, number: String) {
-                closeKeyboard()
-                keyboard.clear()
-                val i = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:" + android.net.Uri.encode(number)))
-                if (!PhoneActions(this@FaceActivity).start(i)) say("Je n'ai pas pu ouvrir les messages.")
-            }
-
-            override fun onAnnounce(text: String) = say(text)
-
-            override fun onNeedContactsPermission() {
-                requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), REQ_CONTACTS)
-            }
-
-            override fun onClose() = closeKeyboard()
-            override fun onKeyPressed() = tick(25)
-            override fun onRecenter() = startCalibration()
-        }
-    }
-
     // ------------------------------------------------------------------ cycle de vie
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -443,8 +136,6 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         root.addView(shortcuts, FrameLayout.LayoutParams(1, 1))
         closeBtn = roundButton(R.drawable.ic_close, "Fermer", dp(40), dp(20)) { if (busy) cancelScan = true else finish() }
         root.addView(closeBtn, FrameLayout.LayoutParams(dp(40), dp(40), Gravity.TOP or Gravity.END))
-        keyboard = buildKeyboard()
-        root.addView(keyboard, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setContentView(root)
 
         // Écran bord à bord (Android 15) : on garde les boutons hors de la barre de navigation et de l'encoche
@@ -475,11 +166,6 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         ensureCamera()
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        if (keyboardOpen) closeKeyboard() else @Suppress("DEPRECATION") super.onBackPressed()
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra(EXTRA_ACTION)?.let { perform(it, intent.getStringExtra(EXTRA_QUERY)) }
@@ -488,7 +174,6 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
 
     override fun onResume() {
         super.onResume()
-        if (EyeService.isRunning) EyeService.stop(this)
         instance = this
         Bubble.mirror = this
         VoiceService.instance?.setBubbleVisible(false)
@@ -530,7 +215,6 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         Shortcut("Scanner PDF", R.drawable.ic_pdf) { ViewerActivity.open(this, "pdf") },
         Shortcut("Décrire", R.drawable.ic_camera) { perform(ACT_DESCRIBE, null) },
         Shortcut("Lire le texte", R.drawable.ic_document) { perform(ACT_READ, null) },
-        Shortcut("Clavier des yeux", R.drawable.ic_eye) { openKeyboard() },
         Shortcut("Santé", R.drawable.ic_pulse) { openByName("com.daniel.voice.HealthActivity", "La santé du téléphone") },
         Shortcut("Paramètres", R.drawable.ic_settings) { openByName("com.daniel.voice.SettingsActivity", "Les paramètres") },
         Shortcut("Guide", R.drawable.ic_guide) { startActivity(Intent(this, GuideActivity::class.java)) }
@@ -729,11 +413,6 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         @Suppress("DEPRECATION")
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQ_CONTACTS) {
-            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) keyboard.refreshContacts()
-            else say("Sans accès aux contacts, je ne peux pas les afficher. Tu peux l'autoriser dans les réglages du téléphone.")
-            return
-        }
         if (requestCode == 9) {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) ensureCamera()
             else {
@@ -793,19 +472,7 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         detector.process(InputImage.fromMediaImage(img, rot))
             .addOnSuccessListener { faces ->
                 val f = faces.maxByOrNull { it.boundingBox.width() * it.boundingBox.height() }
-                val now = System.currentTimeMillis()
-                countFrame(now)
                 mlkitFailures = 0
-                // Les clignements sont toujours suivis sur cet écran (5 clignements = clavier des yeux,
-                // 3 clins d'œil droit = écoute). Œil droit = œil droit de la personne : ML Kit nomme les yeux
-                // du point de vue du sujet sur une image non inversée, et les images d'analyse de CameraX
-                // (caméra avant) ne sont pas mises en miroir (seul l'aperçu Preview l'est). On transmet donc
-                // rightEyeOpenProbability tel quel, sans échanger gauche et droite.
-                gestures.feed(f?.leftEyeOpenProbability, f?.rightEyeOpenProbability, now)
-                updateEyeAvailability(f != null, f?.leftEyeOpenProbability != null && f.rightEyeOpenProbability != null, now)
-                if (keyboardOpen) {
-                    if (f == null) keyboard.pointerLost() else pointWithHead(f.headEulerAngleY, f.headEulerAngleX)
-                }
                 if (f == null) onNoFace()
                 else {
                     val looking = kotlin.math.abs(f.headEulerAngleY) < 20f && kotlin.math.abs(f.headEulerAngleX) < 20f
@@ -817,9 +484,6 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
                 // qui suit le visage mais ne voit pas les yeux. On réessaie ML Kit régulièrement.
                 mlkitFailures++
                 mlkitRetryAt = System.currentTimeMillis() + if (mlkitFailures < 4) 8_000 else 30_000
-                main.post {
-                    persistentEyeStatus = "Détection des yeux en préparation par Google Play : clignements indisponibles pour l'instant"
-                }
             }
             .addOnCompleteListener { proxy.close() }
     }
@@ -853,20 +517,6 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         }
     }
 
-    /**
-     * Curseur du clavier piloté par la tête. Angle Y positif = visage tourné vers la gauche de la personne
-     * (convention ML Kit, côté caméra) : tourner la tête à droite déplace donc le curseur à droite.
-     */
-    private fun pointWithHead(yaw: Float, pitch: Float) {
-        if (calibrate(yaw, pitch)) return
-        if (yaw0.isNaN()) {
-            yaw0 = yaw; pitch0 = pitch
-        }
-        val nx = (0.5f - (yaw - yaw0) / (2 * YAW_RANGE)).coerceIn(0f, 1f)
-        val ny = (0.5f - (pitch - pitch0) / (2 * PITCH_RANGE)).coerceIn(0f, 1f)
-        keyboard.setPointer(nx, ny)
-    }
-
     private fun onFace(nx: Float, ny: Float, smiling: Boolean, looking: Boolean) {
         lastSeenAt = System.currentTimeMillis()
         // L'image de la caméra avant n'est pas en miroir : un visage à votre droite apparaît à gauche de l'image.
@@ -887,8 +537,7 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
     }
 
     /**
-     * Regarder Daniel ne déclenche plus l'écoute (cela se déclenchait pour rien) : on active l'écoute
-     * par 3 clins d'œil droit (voir onGesture). Le regard sert seulement à animer le visage.
+     * Regarder Daniel ne déclenche pas l'écoute : le regard sert seulement à animer le visage.
      */
     private fun setGaze(looking: Boolean) {
         face.userLooking = looking
@@ -957,12 +606,6 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
     // ------------------------------------------------------------------ analyses
 
     fun perform(action: String, query: String?) {
-        if (action == ACT_KEYBOARD) {
-            openKeyboard(); return
-        }
-        if (action == ACT_HANDSFREE) {
-            startHandsFree(); return
-        }
         if (busy) return
         if (provider == null) {
             pending = action to query; ensureCamera(); return

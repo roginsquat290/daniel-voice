@@ -5,6 +5,24 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
 
+## [1.8.4] - 2026-12-21
+
+Les commandes au regard sont retirées : la caméra avant ne les reconnaissait pas assez bien.
+
+### Retiré
+- **3 clins d'œil de l'œil droit** pour faire écouter Daniel.
+- **Clavier des yeux** (5 clignements, pointeur à la tête, contacts au regard), **lecture mains libres**, **oui ou non** et **pause** par clignement.
+- Option « Commande par les yeux et la tête » des paramètres et autorisation de service caméra au premier plan.
+
+### Ajouté
+- **Sans parler ni toucher** : Daniel guide vers les **contacteurs caméra** d'Android (sourire, sourcils, bouche), plus fiables. Dis « contacteurs caméra », ou utilise le bouton dans les paramètres.
+
+### Inchangé
+- Le visage te suit toujours des yeux, sourit et s'endort : c'est seulement de l'animation.
+
+### Projet
+- 157 tests automatiques (les tests des clignements sont retirés avec la fonction).
+
 ## [1.8.3] - 2026-12-21
 
 Daniel se recentre sur ce qu'il fait mieux que le téléphone : voir, comprendre et agir à ta place. L'accueil est plus simple.

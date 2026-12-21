@@ -691,23 +691,6 @@ class VoiceService : Service(), CommandProcessor.Listener {
         restartLater(40)
     }
 
-    /** Réponse « oui » / « non » donnée par un clignement long (une question attend une réponse). */
-    fun eyeAnswer(yes: Boolean): Boolean {
-        val f = followUp ?: return false
-        main.post {
-            followUp = null
-            main.removeCallbacks(endCommandMode)
-            commandMode = false
-            f(if (yes) "oui" else "non")
-        }
-        return true
-    }
-
-    /** Pause / reprise de l'écoute (clignement long sur le visage). Renvoie true si Daniel est maintenant en pause. */
-    fun togglePauseFromEyes(): Boolean {
-        togglePause(); return paused
-    }
-
     private fun togglePause() {
         paused = !paused
         if (paused) {

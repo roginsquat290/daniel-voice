@@ -28,11 +28,6 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("bubble", true)
         set(v) = sp.edit().putBoolean("bubble", v).apply()
 
-    /** Commande par les yeux et la tête (clignements, clins d'œil, clavier discret). Désactivée par défaut. */
-    var eyeControl: Boolean
-        get() = sp.getBoolean("eye_control", false)
-        set(v) = sp.edit().putBoolean("eye_control", v).apply()
-
     var startOnBoot: Boolean
         get() = sp.getBoolean("boot", false)
         set(v) = sp.edit().putBoolean("boot", v).apply()

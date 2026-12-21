@@ -7,13 +7,13 @@
 
 ### Le copilote de ton téléphone : il écoute, voit, agit et veille sur ton Android.
 
-Daniel est le copilote de ton téléphone. À la voix, d'un regard ou d'un clin d'œil, il fait les choses à ta place dans toutes tes applications. Sa caméra lit, traduit en direct et transforme un tableau en PDF propre. Il analyse la santé de ton téléphone, range tes fichiers, vérifie ton internet et propose de l'optimiser, sans rien toucher sans ton accord. Son IA mixte garde le sensible sur le téléphone et utilise le cloud pour le reste.
+Daniel est le copilote de ton téléphone. À la voix, il fait les choses à ta place dans toutes tes applications. Sa caméra lit, traduit en direct et transforme un tableau en PDF propre. Il analyse la santé de ton téléphone, range tes fichiers, vérifie ton internet et propose de l'optimiser, sans rien toucher sans ton accord. Son IA mixte garde le sensible sur le téléphone et utilise le cloud pour le reste.
 
-![Version 1.8.2](https://img.shields.io/badge/version-1.8.3-5B5BF7)
+![Version 1.8.2](https://img.shields.io/badge/version-1.8.4-5B5BF7)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-22D3EE?logo=android&logoColor=white)
 ![Langue : français](https://img.shields.io/badge/langue-fran%C3%A7ais-0E1133)
 
-[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.8.3-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
+[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.8.4-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
 
 **[Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#installation) · [Ce que Daniel sait faire](#ce-que-daniel-sait-faire) · [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes) · [Clé Gemini gratuite](#obtenir-une-clé-gemini-gratuite) · [FAQ](#faq--dépannage) · [Notes de version](CHANGELOG.md)
 
@@ -28,7 +28,7 @@ Daniel est le copilote de ton téléphone. À la voix, d'un regard ou d'un clin 
 - [Ce que Daniel sait faire](#ce-que-daniel-sait-faire)
   - [Parler à Daniel](#parler-à-daniel)
   - [Le visage](#le-visage)
-  - [Commande par les yeux et la tête](#commande-par-les-yeux-et-la-tête)
+  - [Sans parler ni toucher](#sans-parler-ni-toucher)
   - [Les yeux de Daniel (caméra arrière)](#les-yeux-de-daniel-caméra-arrière)
   - [La visionneuse](#la-visionneuse)
   - [Santé du téléphone](#santé-du-téléphone)
@@ -65,7 +65,6 @@ Légende des besoins : **Accessibilité** = contrôle de l'écran (service d'acc
 |---|---|
 | Dire « Daniel » | Dis « Daniel » : il **vibre aussitôt et t'écoute directement**, dis ta demande. Ou tout d'une traite : « Daniel, retour ». L'écoute du mot « Daniel » se fait sans internet et sans bip. |
 | Toucher la bulle | La bulle flottante reste au bord de l'écran : touche-la pour parler, appui long pour ouvrir l'appli, glisse-la pour la déplacer. |
-| Clins d'œil au visage | Ouvre le visage de Daniel et fais **3 clins d'œil de l'œil droit** en moins de 3 secondes (l'œil gauche ouvert) : le téléphone vibre et Daniel t'écoute, sans que tu dises son nom. |
 | Gestes rapides | Appui long sur l'icône → « Parler », « Visage » ou « Décrire ». Ou la tuile Daniel dans les réglages rapides, ou Daniel comme assistant (appui long sur Accueil). |
 | Annuler | « stop » ou « annule » pendant qu'il travaille. |
 | Mettre l'écoute en pause | « arrête d'écouter ». |
@@ -79,26 +78,16 @@ Légende des besoins : **Accessibilité** = contrôle de l'écran (service d'acc
 Un visage holographique vivant qui te regarde par la caméra avant. **Rien n'est enregistré ni envoyé.**
 
 - **L'ouvrir** : tuile « Visage » sur l'accueil, ou dis « montre-toi », « regarde-moi ».
-- **Il te suit du regard** (caméra) : ses pupilles et sa tête suivent ton visage, « Je te vois » s'allume quand il te repère. Il cligne des yeux, sourit quand tu souris, s'étonne quand tu reviens et s'endort quand personne n'est là.
-- **Clins d'œil pour parler** (caméra) : fais 3 clins d'œil de l'œil droit en moins de 3 secondes, l'œil gauche ouvert : le téléphone vibre, « Je t'écoute » s'affiche, dis ta demande sans « Daniel ». Ce geste remplace le regard d'une seconde, qui se déclenchait trop facilement.
+- **Il te suit des yeux** (caméra) : ses pupilles et sa tête suivent ton visage, « Je te vois » s'allume quand il te repère. Il cligne des yeux, sourit quand tu souris, s'étonne quand tu reviens et s'endort quand personne n'est là.
 - **Description complète** : quand Daniel décrit ce qu'il voit, le texte **défile tout seul jusqu'à la fin**, rien n'est coupé.
-- **Raccourcis** sous le visage : Parler, Visionneuse, Scanner PDF, QR code, Décrire, Lire le texte, Clavier des yeux, Santé, Paramètres, Guide.
+- **Raccourcis** sous le visage : Parler, Visionneuse, Scanner PDF, Décrire, Lire le texte, Santé, Paramètres, Guide.
 - **Il écrit ce qu'il fait** : pendant une tâche, une carte montre chaque étape (« J'ouvre WhatsApp », « Je touche Paul »…), le type de commande (directe, raccourci, IA, caméra) et le **temps restant estimé**.
 
-### Commande par les yeux et la tête
+### Sans parler ni toucher
 
-Pour tout faire **sans les mains**, avec la caméra avant. C'est une option : active-la dans **Paramètres › « Commande par les yeux et la tête »** (désactivée par défaut). Seul le **clavier discret** marche toujours sur l'écran du visage, même sans l'option. **Rien n'est enregistré ni envoyé** : les images de la caméra sont analysées sur le téléphone.
+Daniel s'utilise d'abord **à la voix**, ce qui laisse déjà les mains libres. Pour piloter le téléphone **sans parler ni toucher**, Android propose les **contacteurs caméra** (Accessibilité › Switch Access) : tu choisis un geste du visage (sourire, hausser les sourcils, ouvrir la bouche) pour avancer et un autre pour valider. C'est plus fiable que des clignements. Dis « contacteurs caméra » : Daniel t'ouvre les réglages. Le bouton est aussi dans **Paramètres › Écoute et voix**.
 
-| Quoi | Comment | Exemples | Besoin |
-|---|---|---|---|
-| **Clavier discret** | Sur l'écran du visage, **cligne 5 fois rapidement** (un compteur « Clignements : 3/5 » montre que chaque clignement est bien vu) : un clavier s'ouvre. Bouge légèrement la tête pour viser une touche : le **pointeur s'aimante** à la touche la plus proche. **Reste 1,2 seconde dessus** (durée réglable) ou **cligne franchement** pour appuyer. Les lettres sont regroupées et des **mots sont proposés**, y compris ceux que tu écris souvent (**mots appris**). Des **phrases toutes faites** sont prêtes : Oui, Non, D'accord, Merci, J'arrive, Rappelle-moi, Je ne peux pas parler, J'ai besoin d'aide. **Envoyer à Daniel** exécute ta phrase comme une commande (« ouvre YouTube »). Outils : Copier, Écrire dans l'appli, Annuler, Recentrer, durée du maintien. **Deux clignements longs** ferment le clavier. | « ouvre le clavier des yeux » | Caméra |
-| **Contacts au regard** | Dans le clavier, tape les premières lettres d'un nom, choisis **Contacts**, vise la personne puis **« Oui, appeler »** ou **« Message »**. Avant un appel, tu as **3 secondes pour annuler**. | | Caméra, contacts |
-| **Parler sans le nom** | Sur l'écran du visage, **3 clins d'œil de l'œil droit** en moins de 3 secondes : Daniel t'écoute. | | Caméra |
-| **Lecture mains libres** | Fais défiler n'importe quelle page, dans n'importe quelle appli (recette, livre, site) : **clin d'œil droit** pour descendre, **clin d'œil gauche** pour remonter, **deux clignements longs** pour arrêter. S'arrête tout seul après 3 minutes sans te voir, ou au bout de 30 minutes. Une notification avec **Arrêter** reste affichée pendant la lecture. | « lecture mains libres », « arrête la lecture mains libres » | Accessibilité, Caméra |
-| **Répondre oui ou non** | Quand Daniel te pose une question (écran du visage ouvert) : **un clignement long** pour oui, **deux** pour non. | | Caméra |
-| **Pause** | Sur l'écran du visage, un clignement long met Daniel en pause, un autre le relance. | | Caméra |
-
-> **Pourquoi la tête et pas le regard ?** La caméra d'un téléphone ne sait pas dire précisément où tu regardes sur l'écran : viser une touche avec les yeux seuls serait imprécis et fatigant. Les petits mouvements de tête, eux, sont suivis de façon fiable ; les yeux servent à appuyer (clignement long) et aux clins d'œil.
+> Les commandes par clignements et clins d'œil (clavier des yeux, lecture mains libres, oui ou non par clignement) ont été retirées en 1.8.4 : la caméra avant d'un téléphone ne les reconnaissait pas assez bien.
 
 ### Les yeux de Daniel (caméra arrière)
 
@@ -228,7 +217,7 @@ Quand l'IA réussit une tâche, Daniel peut retenir les gestes et la **rejouer e
 | Numéros sur l'écran | « montre les numéros », « appuie sur 4 », « cache les numéros » |
 | Écrire (dans le champ sélectionné) | « écris bonjour à tous », « efface », « valide » |
 | Lire l'écran | « lis l'écran », « lis les notifications » |
-| Sans les mains (voir [Commande par les yeux et la tête](#commande-par-les-yeux-et-la-tête)) | « ouvre le clavier des yeux », « lecture mains libres », « arrête la lecture mains libres » |
+| Sans les mains | « contacteurs caméra » (ouvre les réglages des contacteurs caméra d'Android) |
 | Écran et téléphone | « capture d'écran », « verrouille l'écran », « écran partagé » |
 
 ### Appels et messages
@@ -438,8 +427,7 @@ Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voi
 |---|---|
 | Micro, service au premier plan | Entendre « Daniel » et tes commandes |
 | Accessibilité | Lire l'écran, toucher, défiler, écrire, faire des captures |
-| Caméra | Le visage et la commande par les yeux et la tête (caméra avant), les yeux de Daniel et la visionneuse (caméra arrière) |
-| Service caméra au premier plan | La lecture mains libres dans les autres applis, avec une notification « Arrêter » tant qu'elle tourne |
+| Caméra | Le visage (caméra avant), les yeux de Daniel et la visionneuse (caméra arrière) |
 | Notifications | Notification d'écoute, alertes après une mise à jour |
 | Superposition | La bulle flottante et la carte des étapes |
 | Appels, contacts, SMS | « appelle Marie », « envoie un SMS à Paul » |
@@ -547,7 +535,7 @@ Le traducteur de cette langue se télécharge (environ 30 Mo, une seule fois) : 
 <details>
 <summary><b>Le visage ne me suit pas du regard</b></summary>
 
-Autorise la caméra, mets-toi face au téléphone avec assez de lumière. « Je te vois » s'allume en haut quand il te repère. Si les clignements ne sont pas comptés, Daniel l'indique (lumière insuffisante, caméra lente ou détection des yeux en préparation par Google Play).
+Autorise la caméra, mets-toi face au téléphone avec assez de lumière. « Je te vois » s'allume en haut quand il te repère.
 </details>
 
 <details>
@@ -561,6 +549,8 @@ Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton télépho
 ## Notes de version
 
 Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
+
+**Daniel 1.8.4** — commandes au regard retirées (clins d'œil, clavier des yeux, lecture mains libres), car peu fiables. Pour piloter sans parler ni toucher, Daniel guide vers les contacteurs caméra d'Android.
 
 **Daniel 1.8.3** — plus simple et recentré :
 
@@ -640,7 +630,6 @@ Code dans [`app/src/main/java/com/daniel/voice/`](app/src/main/java/com/daniel/v
 | `MemoryActivity` | Mémoire sélective : recherche, garder, oublier, guidage par l'IA |
 | `TaskStatus` | Étapes en cours et temps restant estimé |
 | `FaceActivity`, `FaceView` | Écran et dessin du visage, suivi du regard, raccourcis |
-| `EyeGestures`, `EyeKeyboardView`, `EyeService` | Clignements et clins d'œil (dont les 3 clins d'œil droits), clavier discret, lecture mains libres |
 | `EyeText`, `EyeContacts` | Mots proposés et appris du clavier, page Contacts (appel ou message) |
 | `FaceCaption` | Texte de description qui défile jusqu'à la fin sur l'écran du visage |
 | `ViewerActivity` | Visionneuse : traduction, scan PDF, QR codes |
@@ -678,7 +667,7 @@ Daniel est développé avec une équipe d'agents IA, chacun avec un rôle profes
 | Chef de projet (orchestrateur) | Pilote le projet, teste l'application, vérifie le dépôt et renvoie chaque erreur à l'agent responsable |
 | Ingénieur qualité | Écrit et lance les tests, relit le code à risque, tient [docs/QA.md](docs/QA.md) |
 | Ingénieur voix | Mot d'activation, écoute, synthèse vocale, commandes |
-| Ingénieur vision faciale | Visage, suivi du regard, clignements, clavier des yeux |
+| Ingénieur vision faciale | Visage, suivi du visage |
 | Ingénieur caméra et documents | Visionneuse, traduction en direct, QR codes, scan vers PDF |
 | Ingénieur IA | IA mixte (locale, Gemini, payantes), détection du sensible, agent sur l'écran |
 | Ingénieur système Android | Santé du téléphone, stockage, autorisations, compilation |
