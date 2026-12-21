@@ -55,7 +55,10 @@ import java.text.Normalizer
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Callable
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -134,48 +137,52 @@ class PdfScanner(private val activity: ComponentActivity) {
 
     private class Saved(val uri: Uri, val name: String)
 
-    private class PageData(val bitmap: Bitmap, val text: Text?)
+    private class PageData(val bitmap: Bitmap, val text: Text?, val notes: String)
 
+    /**
+     * Traitement rapide : les pages sont lues et mises en forme en parallèle (3 à la fois),
+     * l'image envoyée à l'IA est réduite (1280 px), et l'IA locale (lente) est remplacée par
+     * une mise en forme directe du texte lu, avec correction des fautes de lecture évidentes.
+     */
     private fun process(ctx: Context, uris: List<Uri>, title: String?, report: (String) -> Unit): Saved {
         val n = uris.size
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        val pages = ArrayList<PageData>(n)
+        val firstEngine = try { AiVision.provider(ctx, "pdf") } catch (e: Exception) { null }
+        val engineLabel = when (firstEngine) {
+            null -> "lecture du texte"
+            "local" -> "mise en forme rapide sur le téléphone"
+            else -> "IA " + firstEngine.replaceFirstChar { it.titlecase(Locale.ROOT) }
+        }
+        report(if (n > 1) "Analyse de $n pages en parallèle ($engineLabel)..." else "Analyse de la page ($engineLabel)...")
+        val done = AtomicInteger(0)
+        val pool = Executors.newFixedThreadPool(min(PARALLEL, n))
+        val pages: List<PageData>
         try {
-            for ((i, uri) in uris.withIndex()) {
-                report("Lecture du texte... page ${i + 1}/$n")
-                val bmp = loadScaled(ctx, uri, MAX_IMAGE_PX)
-                    ?: throw IllegalStateException("Impossible de lire la page ${i + 1}.")
-                val text = try {
-                    Tasks.await(recognizer.process(InputImage.fromBitmap(bmp, 0)))
-                } catch (e: Exception) {
-                    null
+            val futures = uris.mapIndexed { i, uri ->
+                pool.submit(Callable {
+                    val page = processPage(ctx, recognizer, uri, i, n, firstEngine != null)
+                    val k = done.incrementAndGet()
+                    report(if (n > 1) "Pages prêtes : $k/$n" else "Page prête")
+                    page
+                })
+            }
+            pages = futures.map {
+                try {
+                    it.get()
+                } catch (e: java.util.concurrent.ExecutionException) {
+                    throw e.cause ?: e
                 }
-                pages.add(PageData(bmp, text))
             }
         } finally {
+            pool.shutdownNow()
             recognizer.close()
         }
 
-        // Mise en forme des notes
-        val aiAvailable = try { AiVision.provider(ctx, "pdf") != null } catch (e: Exception) { false }
         val notes = StringBuilder()
-        for ((i, p) in pages.withIndex()) {
-            val ocr = ocrText(p.text)
-            report(if (n > 1) "Mise en forme des notes... page ${i + 1}/$n" else "Mise en forme des notes...")
-            var md: String? = null
-            if (aiAvailable && (ocr.isNotBlank() || i == 0)) {
-                md = try {
-                    val jpeg = jpegBytes(p.bitmap, AI_IMAGE_PX, 85)
-                    cleanAi(AiVision.ask(ctx, jpeg, aiPrompt(ocr, i, n), usage = "pdf", sensitiveHint = ocr))
-                } catch (e: Exception) {
-                    null
-                }
-                if (md != null && md.length < max(40, ocr.length / 6)) md = null // réponse trop pauvre
-            }
-            if (md == null) md = heuristicNotes(p.text)
-            if (md.isNotBlank()) {
+        for (p in pages) {
+            if (p.notes.isNotBlank()) {
                 if (notes.isNotEmpty()) notes.append("\n\n")
-                notes.append(md.trim())
+                notes.append(p.notes.trim())
             }
         }
 
@@ -186,7 +193,7 @@ class PdfScanner(private val activity: ComponentActivity) {
         val now = Date()
         val finalTitle = title ?: aiTitle
             ?: "Scan du " + SimpleDateFormat("d MMMM yyyy", Locale.FRANCE).format(now)
-        // Le titre est déjà sur la couverture : on retire le premier "# titre" identique
+        // Le titre est déjà sur la couverture : on retire le premier "# titre" identique (il n'est pas perdu)
         if (aiTitle != null && finalTitle == aiTitle) {
             notesMd = notesMd.replaceFirst(Regex("^#\\s+.+$", RegexOption.MULTILINE), "").trim()
         }
@@ -197,6 +204,43 @@ class PdfScanner(private val activity: ComponentActivity) {
 
         val fileName = sanitize(finalTitle) + "-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(now) + ".pdf"
         return save(ctx, fileName, bytes)
+    }
+
+    /** Une page : image, texte lu, puis notes (IA en ligne si possible, sinon mise en forme directe). */
+    private fun processPage(ctx: Context, recognizer: com.google.mlkit.vision.text.TextRecognizer, uri: Uri, i: Int, n: Int, aiOn: Boolean): PageData {
+        val bmp = loadScaled(ctx, uri, MAX_IMAGE_PX)
+            ?: throw IllegalStateException("Impossible de lire la page ${i + 1}.")
+        val text = try {
+            Tasks.await(recognizer.process(InputImage.fromBitmap(bmp, 0)))
+        } catch (e: Exception) {
+            null
+        }
+        val ocr = ocrText(text)
+        var md: String? = null
+        if (aiOn && (ocr.isNotBlank() || i == 0)) {
+            val question = aiQuestion(ocr, i, n)
+            // Aiguillage mixte : page sensible -> IA du téléphone. Si c'est l'IA locale (lente, plusieurs
+            // minutes par page), on garde la mise en forme directe, rapide et complète.
+            val useAi = try {
+                val sensitive = AiRouter.isSensitive(ctx, question + "\n" + ocr)
+                val engines = AiRouter.order(ctx, sensitive, needVision = true, usage = "pdf")
+                engines.isNotEmpty() && !engines.first().local
+            } catch (e: Exception) {
+                false
+            }
+            if (useAi) {
+                md = try {
+                    val jpeg = jpegBytes(bmp, AI_IMAGE_PX, AI_JPEG_QUALITY)
+                    cleanAi(AiVision.ask(ctx, jpeg, question, usage = "pdf", system = DOC_SYSTEM, sensitiveHint = ocr))
+                } catch (e: Exception) {
+                    null
+                }
+                if (md != null && md.length < max(40, ocr.length / 6)) md = null // réponse trop pauvre
+                if (md != null) md = ensureCoverage(md, text, i)
+            }
+        }
+        if (md == null) md = heuristicNotes(ctx, text, i)
+        return PageData(bmp, text, md)
     }
 
     // ---------------------------------------------------------------------------------
@@ -212,21 +256,15 @@ class PdfScanner(private val activity: ComponentActivity) {
     private fun sortedBlocks(text: Text): List<Text.TextBlock> =
         text.textBlocks.sortedWith(compareBy({ (it.boundingBox?.top ?: 0) / 40 }, { it.boundingBox?.left ?: 0 }))
 
-    private fun aiPrompt(ocr: String, index: Int, total: Int): String {
+    private fun aiQuestion(ocr: String, index: Int, total: Int): String {
         val sb = StringBuilder()
-        sb.append("Nouvelle consigne, prioritaire sur la consigne de réponse courte : cette fois tu ne parles pas, tu rédiges un document écrit, aussi long que nécessaire. ")
-        sb.append("L'image est une page scannée (tableau de classe, cours ou document). ")
-        sb.append("Transforme son contenu en notes de cours propres et bien organisées. ")
-        if (index == 0) sb.append("Commence par un titre principal sur une ligne commençant par \"# \". ")
-        else sb.append("C'est la page ${index + 1} sur $total : ne mets pas de titre principal \"# \", commence directement par les sections. ")
-        sb.append("Organise en sections avec des titres \"## \", puis des listes à puces \"- \". ")
-        sb.append("Mets les mots importants en **gras**. ")
-        sb.append("Écris les formules en notation simple et lisible sur une ligne (par exemple : x^2 + 3x - 4 = 0, racine(2), a/b, intégrale de 0 à 1 de f(x) dx). ")
-        sb.append("Garde la langue d'origine du document. N'invente rien, ne rajoute aucune explication absente de la page, corrige seulement les erreurs évidentes de lecture. ")
-        sb.append("Réponds uniquement avec les notes en Markdown simple (#, ##, -, **gras**), sans phrase d'introduction ni de conclusion, sans bloc de code.")
+        sb.append(if (total > 1) "Page ${index + 1} sur $total. " else "")
+        if (index == 0) sb.append("Commence par le titre de la page, tel qu'il est écrit, sur une ligne commençant par \"# \". ")
+        else sb.append("Si la page a un titre, mets-le sur une ligne commençant par \"## \" ; sinon commence directement par le contenu. ")
+        sb.append("Recopie ensuite tout le contenu de la page, dans l'ordre, sans rien oublier.")
         if (ocr.isNotBlank()) {
-            sb.append("\n\nTexte lu automatiquement sur la page (peut contenir des erreurs, sers-t'en avec l'image) :\n")
-            sb.append(ocr.take(6000))
+            sb.append("\n\nTexte lu automatiquement sur la page (il peut contenir des fautes de lecture ; chaque information qu'il contient doit se retrouver dans tes notes, corrigée si besoin) :\n")
+            sb.append(ocr.take(8000))
         }
         return sb.toString()
     }
@@ -240,12 +278,184 @@ class PdfScanner(private val activity: ComponentActivity) {
         return t.takeIf { it.isNotBlank() }
     }
 
-    /** Structure déduite de l'OCR seul : chaque bloc = paragraphe ; lignes courtes ressemblant à un titre = titre. */
-    private fun heuristicNotes(text: Text?): String {
+    // ------------------------------------------------------------------ vérification : rien ne manque
+
+    private fun fold(s: String): String =
+        Normalizer.normalize(s.lowercase(Locale.ROOT), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+
+    /** Mots significatifs (3 lettres ou plus, sans accents ni majuscules). */
+    private fun words(s: String): List<String> =
+        Regex("[\\p{L}\\p{N}]{3,}").findAll(fold(s)).map { it.value }.toList()
+
+    private fun nearIn(w: String, set: Set<String>): Boolean {
+        if (w in set) return true
+        if (w.length < 5) return false
+        // Le mot a pu être corrigé par l'IA (une lettre de différence)
+        return set.any { abs(it.length - w.length) <= 1 && editDistanceAtMost1(it, w) }
+    }
+
+    /** Ligne de bruit (traits, symboles isolés, lettres sans sens) : ignorée dans la vérification. */
+    private fun isNoise(line: String): Boolean {
+        val letters = line.count { it.isLetter() }
+        return letters < 3 || letters < line.length * 0.4
+    }
+
+    /** Ligne « titre » de la page : la plus haute (grande écriture) dans le premier tiers. */
+    private fun pageTitle(text: Text?): String? {
+        if (text == null) return null
+        val lines = sortedBlocks(text).flatMap { it.lines }.filter { !isNoise(it.text) && it.boundingBox != null }
+        if (lines.isEmpty()) return null
+        val heights = lines.map { it.boundingBox!!.height() }.sorted()
+        val median = heights[heights.size / 2]
+        val pageBottom = lines.maxOf { it.boundingBox!!.bottom }
+        val first = lines.first()
+        val top = lines.filter { it.boundingBox!!.top < pageBottom / 3 }
+        val big = top.maxByOrNull { it.boundingBox!!.height() }
+        val pick = if (big != null && big.boundingBox!!.height() > median * 1.25) big else first
+        return pick.text.trim().takeIf { it.length in 2..100 }
+    }
+
+    /**
+     * Compare les notes de l'IA au texte lu sur la page : les lignes oubliées sont ajoutées à la fin,
+     * et si l'IA en a oublié beaucoup, on reprend tout le texte lu. Le titre n'est jamais perdu.
+     */
+    private fun ensureCoverage(md: String, text: Text?, index: Int): String? {
+        if (text == null) return md
+        val have = words(md).toHashSet()
+        val lines = sortedBlocks(text).flatMap { it.lines }.map { it.text.trim() }.filter { !isNoise(it) }
+        var total = 0
+        var missingWords = 0
+        val missingLines = ArrayList<String>()
+        for (l in lines) {
+            val ws = words(l)
+            if (ws.isEmpty()) continue
+            val miss = ws.count { !nearIn(it, have) }
+            total += ws.size
+            missingWords += miss
+            if (miss * 2 > ws.size) missingLines.add(l)
+        }
+        if (total > 0 && missingWords > total * 0.35) return null // trop d'oublis : mise en forme directe du texte lu
+        var out = md.trim()
+        val title = pageTitle(text)
+        if (title != null) {
+            val tw = words(title)
+            if (tw.isNotEmpty() && tw.count { !nearIn(it, have) } * 2 > tw.size) {
+                out = (if (index == 0) "# " else "## ") + title + "\n\n" + out
+                missingLines.remove(title)
+            }
+        }
+        if (index == 0 && !Regex("^#\\s+", RegexOption.MULTILINE).containsMatchIn(out) && title != null) {
+            out = "# $title\n\n$out"
+        }
+        if (missingLines.isNotEmpty()) {
+            out += "\n\n### Autres éléments lus sur la page\n\n" + missingLines.joinToString("\n") { "- $it" }
+        }
+        return out
+    }
+
+    // ------------------------------------------------------------------ correction légère des fautes de lecture
+
+    @Volatile
+    private var dict: Set<String>? = null
+    @Volatile
+    private var dictFolded: Map<String, String>? = null
+
+    private fun loadDict(ctx: Context) {
+        if (dict != null) return
+        synchronized(this) {
+            if (dict != null) return
+            val set = HashSet<String>()
+            try {
+                ctx.assets.open("mots-fr.txt").bufferedReader(Charsets.UTF_8).useLines { seq ->
+                    seq.forEach { w -> val t = w.trim().lowercase(Locale.FRENCH); if (t.isNotEmpty()) set.add(t) }
+                }
+            } catch (_: Exception) {
+            }
+            // Forme sans accents -> forme accentuée, seulement quand elle est unique
+            val folded = HashMap<String, String>()
+            val dup = HashSet<String>()
+            for (w in set) {
+                val f = fold(w)
+                if (f == w) continue
+                if (f in folded) dup.add(f) else folded[f] = w
+            }
+            dup.forEach { folded.remove(it) }
+            dictFolded = folded
+            dict = set
+        }
+    }
+
+    private val confusable = mapOf('0' to 'o', '1' to 'l', '5' to 's', '|' to 'l', '€' to 'e', '@' to 'a')
+
+    /**
+     * Corrige un mot mal lu, prudemment : seulement les mots où l'OCR a mis un chiffre ou un symbole
+     * au milieu des lettres (c0urs -> cours, pe|le -> pelle, 5ujet -> sujet), et seulement si la forme
+     * corrigée est un mot français connu (exact, accents près, ou à une lettre près et unique).
+     * Un mot fait uniquement de lettres n'est jamais modifié (il peut être juste mais absent de la liste).
+     */
+    private fun fixWord(w: String): String {
+        val set = dict ?: return w
+        if (w.length < 4) return w
+        val lower = w.lowercase(Locale.FRENCH)
+        if (lower in set) return w
+        val odd = lower.count { it in confusable }
+        val letters = lower.count { it.isLetter() }
+        if (odd == 0 || letters < 3 || odd > 2 || odd * 3 > lower.length) return w
+        if (!lower.first().isLetter() && !lower.last().isLetter()) return w
+        val swapped = lower.map { confusable[it] ?: it }.joinToString("")
+        if (!swapped.all { it.isLetter() }) return w
+        var cand: String? = null
+        if (swapped in set) cand = swapped
+        if (cand == null) dictFolded?.get(fold(swapped))?.let { cand = it }
+        if (cand == null && swapped.length >= 5) {
+            val f = fold(swapped)
+            val found = set.filter { abs(it.length - f.length) <= 1 && editDistanceAtMost1(fold(it), f) }
+            if (found.size == 1) cand = found[0]
+        }
+        val c = cand ?: return w
+        return when {
+            w.all { !it.isLetter() || it.isUpperCase() } && letters > 1 -> c.uppercase(Locale.FRENCH)
+            w.first().isUpperCase() -> c.replaceFirstChar { it.titlecase(Locale.FRENCH) }
+            else -> c
+        }
+    }
+
+    private fun fixLine(line: String): String {
+        if (dict == null) return line
+        return Regex("[\\p{L}\\p{N}|€@]+").replace(line) { m -> fixWord(m.value) }
+    }
+
+    private fun editDistanceAtMost1(a: String, b: String): Boolean {
+        if (a == b) return true
+        val la = a.length
+        val lb = b.length
+        if (abs(la - lb) > 1) return false
+        var i = 0
+        var j = 0
+        var edits = 0
+        while (i < la && j < lb) {
+            if (a[i] == b[j]) {
+                i++; j++; continue
+            }
+            if (++edits > 1) return false
+            when {
+                la > lb -> i++
+                lb > la -> j++
+                else -> { i++; j++ }
+            }
+        }
+        return edits + (la - i) + (lb - j) <= 1
+    }
+
+    /** Structure déduite de l'OCR seul : titre de la page, paragraphes, titres de sections, listes. */
+    private fun heuristicNotes(ctx: Context, text: Text?, index: Int): String {
         if (text == null) return ""
+        loadDict(ctx)
         val blocks = sortedBlocks(text)
         val heights = blocks.flatMap { b -> b.lines.mapNotNull { it.boundingBox?.height() } }.sorted()
         val median = if (heights.isEmpty()) 0 else heights[heights.size / 2]
+        val title = pageTitle(text)
+        var titleDone = false
         val sb = StringBuilder()
         for (b in blocks) {
             val para = StringBuilder()
@@ -256,8 +466,17 @@ class PdfScanner(private val activity: ComponentActivity) {
                 }
             }
             for (line in b.lines) {
-                val t = line.text.trim()
-                if (t.isEmpty()) continue
+                val raw = line.text.trim()
+                if (raw.isEmpty()) continue
+                if (!titleDone && title != null && raw == title) {
+                    // Le titre de la page, en tête des notes de cette page
+                    flush()
+                    titleDone = true
+                    val head = (if (index == 0) "# " else "## ") + fixLine(raw).removeSuffix(":").trim()
+                    sb.insert(0, head + "\n\n")
+                    continue
+                }
+                val t = fixLine(raw)
                 val h = line.boundingBox?.height() ?: 0
                 val letters = t.filter { it.isLetter() }
                 val allCaps = letters.length >= 3 && letters == letters.uppercase(Locale.ROOT)
@@ -737,7 +956,29 @@ class PdfScanner(private val activity: ComponentActivity) {
         private const val UNAVAILABLE = "Le scanner de documents n'est pas disponible sur ce téléphone."
         private const val MAX_PAGES = 20
         private const val MAX_IMAGE_PX = 1600
-        private const val AI_IMAGE_PX = 1024
+        private const val AI_IMAGE_PX = 1280
+        private const val AI_JPEG_QUALITY = 80
+        private const val PARALLEL = 3
+
+        /** Consigne dédiée à la rédaction d'un document (et non à une réponse orale courte). */
+        private const val DOC_SYSTEM =
+            "Tu es Daniel. Tu transcris fidèlement une page scannée (tableau de classe, cours, document, fiche) " +
+                "en notes écrites propres et bien organisées. Tu rédiges un document écrit, aussi long que nécessaire : " +
+                "aucune limite de longueur, pas de phrase d'introduction ni de conclusion.\n" +
+                "Règles :\n" +
+                "1. Tout doit y être : recopie chaque information visible sur la page, sans en omettre aucune " +
+                "(titre, sous-titres, dates, noms, nombres, formules, définitions, exemples, listes, légendes, " +
+                "notes dans les marges, contenu des tableaux et des schémas).\n" +
+                "2. Le titre propre de la page (en haut, souvent plus gros, souligné ou encadré) apparaît en premier, tel qu'il est écrit.\n" +
+                "3. Garde l'ordre de la page.\n" +
+                "4. Si un mot a visiblement été mal lu ou mal orthographié (lettres confondues, accents manquants, " +
+                "mot coupé), écris le mot correct d'après le contexte. Ne change jamais le sens, n'invente rien, " +
+                "n'ajoute aucune explication absente de la page.\n" +
+                "5. Garde la langue d'origine du document.\n" +
+                "6. Format : Markdown simple uniquement. \"# \" pour le titre, \"## \" pour les sections, " +
+                "\"- \" pour les listes, \"1. \" pour les listes numérotées, **gras** pour les mots importants. " +
+                "Pour un tableau, une puce par rangée avec les cellules séparées par \" ; \". " +
+                "Formules en notation simple sur une ligne (x^2 + 3x - 4 = 0, racine(2), a/b). Pas de bloc de code."
         private const val JPEG_QUALITY = 85
         private const val PAGE_W = 595
         private const val PAGE_H = 842

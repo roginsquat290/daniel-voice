@@ -218,6 +218,41 @@ object Features {
             )
         ),
         Section(
+            R.drawable.ic_health, "Santé du téléphone",
+            "Daniel ausculte tout ton téléphone et propose mieux que les réglages d'origine. Rien n'est supprimé sans ton accord.",
+            listOf(
+                Item(
+                    "Le bilan complet",
+                    "Un score sur 100 et six notes : stockage, mémoire, batterie, sécurité, applis et température. " +
+                        "La fiche détaillée montre le stockage par catégorie, la RAM, le processeur et le GPU, la batterie (état, température, cycles), " +
+                        "la version d'Android et l'âge du correctif de sécurité, l'écran et le réseau.",
+                    listOf("santé du téléphone", "analyse mon téléphone", "état du téléphone")
+                ),
+                Item(
+                    "Des optimisations concrètes",
+                    "Vieux APK, doublons, gros fichiers oubliés, vieilles captures, applis pas ouvertes depuis 30 jours, caches énormes, " +
+                        "applis qui échappent à l'économie de batterie ou suivent ta position, correctif trop vieux, redémarrage, animations plus rapides. " +
+                        "Chaque proposition a son bouton : Daniel te montre la liste exacte avant de faire quoi que ce soit."
+                ),
+                Item(
+                    "Ranger mon stockage",
+                    "Dis ou écris ce que tu veux : Daniel prépare un plan (chaque fichier, sa nouvelle place ou sa suppression, la place gagnée). " +
+                        "Tu décoches ce que tu veux garder, puis tu confirmes. Les demandes libres sont comprises par l'IA, sans jamais lui montrer tes fichiers.",
+                    listOf("range mes captures d'écran par mois", "trouve les gros fichiers", "supprime les doublons de photos")
+                ),
+                Item(
+                    "Réponses rapides",
+                    "Demande ce que tu veux savoir sur ton téléphone, Daniel répond tout de suite, sans internet.",
+                    listOf("combien de stockage libre", "combien de RAM", "quel processeur", "quelle version d'Android")
+                ),
+                Item(
+                    "Accès demandés",
+                    "Photos et fichiers (pour les doublons et gros fichiers), accès à tous les fichiers (APK et documents, facultatif) et " +
+                        "données d'utilisation (applis inutilisées et leur taille). Chacun n'est demandé que lorsque tu touches le bouton qui en a besoin."
+                ),
+            )
+        ),
+        Section(
             R.drawable.ic_refresh, "Mises à jour et réglages",
             "",
             listOf(

@@ -126,8 +126,8 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
     private var pitch0 = 0f
 
     private fun onGesture(g: EyeGestures.Gesture) {
-        if (!prefs.eyeControl) return
         if (keyboardOpen) {
+            // Clavier ouvert : les yeux servent toujours à valider / fermer (même si l'option est désactivée)
             when (g) {
                 EyeGestures.Gesture.LONG_BLINK -> keyboard.select()
                 EyeGestures.Gesture.DOUBLE_LONG_BLINK -> closeKeyboard()
@@ -136,8 +136,18 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
             return
         }
         when (g) {
-            EyeGestures.Gesture.FIVE_BLINKS -> openKeyboard()
+            EyeGestures.Gesture.BLINK -> {
+                val n = gestures.blinkCount
+                // Retour visuel : on voit que les clignements sont bien comptés
+                if (n >= 2) showEyeStatus("Clignements : ${n.coerceAtMost(5)}/5", 2500)
+            }
+            // 5 clignements : geste volontaire, il marche toujours sur l'écran du visage
+            EyeGestures.Gesture.FIVE_BLINKS -> {
+                showEyeStatus("Clignements : 5/5 · clavier des yeux", 2000)
+                openKeyboard()
+            }
             EyeGestures.Gesture.LONG_BLINK -> {
+                if (!prefs.eyeControl) return
                 val vs = VoiceService.instance ?: return
                 if (!vs.eyeAnswer(true)) {
                     val pausedNow = vs.togglePauseFromEyes()
@@ -146,12 +156,62 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
                 tick(40)
             }
             EyeGestures.Gesture.DOUBLE_LONG_BLINK -> {
+                if (!prefs.eyeControl) return
                 if (VoiceService.instance?.eyeAnswer(false) == true) {
                     face.caption = "Non"; tick(40)
                 }
             }
             else -> {}
         }
+    }
+
+    // ------------------------------------------------------------------ état de la détection des yeux
+    private var shortEyeStatus = false
+    private val clearEyeStatus = Runnable { shortEyeStatus = false; face.eyeStatus = persistentEyeStatus }
+
+    /** Message durable (détection indisponible…), affiché quand aucun message court n'est en cours. */
+    private var persistentEyeStatus = ""
+        set(v) {
+            if (field == v) return
+            field = v
+            if (!shortEyeStatus) face.eyeStatus = v
+        }
+
+    private fun showEyeStatus(text: String, ms: Long) {
+        face.eyeStatus = text
+        shortEyeStatus = true
+        main.removeCallbacks(clearEyeStatus)
+        main.postDelayed(clearEyeStatus, ms)
+    }
+
+    /** Images analysées par seconde (un clignement dure 100 à 300 ms : il en faut au moins 8). */
+    private var fpsCount = 0
+    private var fpsSince = 0L
+    private var fps = 0f
+    private var eyesMissingSince = 0L
+
+    private fun countFrame(now: Long) {
+        if (fpsSince == 0L) fpsSince = now
+        fpsCount++
+        if (now - fpsSince >= 2000) {
+            fps = fpsCount * 1000f / (now - fpsSince)
+            fpsCount = 0; fpsSince = now
+        }
+    }
+
+    /** Met à jour la ligne d'état selon ce que donne la détection (appelé sur le thread principal). */
+    private fun updateEyeAvailability(faceSeen: Boolean, eyesKnown: Boolean, now: Long) {
+        if (!faceSeen) {
+            eyesMissingSince = 0L
+            persistentEyeStatus = ""; return
+        }
+        if (eyesKnown) {
+            eyesMissingSince = 0L
+            persistentEyeStatus = if (fps in 0.5f..6f) "Caméra lente (${fps.toInt()} images/s) : cligne plus lentement" else ""
+            return
+        }
+        if (eyesMissingSince == 0L) eyesMissingSince = now
+        if (now - eyesMissingSince > 2500) persistentEyeStatus = "Je ne distingue pas tes yeux : approche-toi ou ajoute de la lumière"
     }
 
     private fun tick(ms: Long) {
@@ -166,9 +226,7 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
 
     /** Clavier discret : on vise avec la tête, on appuie en restant 2 s ou en fermant les yeux longtemps. */
     private fun openKeyboard() {
-        if (!prefs.eyeControl) {
-            say("Active d'abord la commande par les yeux dans les réglages de Daniel."); return
-        }
+        if (keyboardOpen) return
         yaw0 = Float.NaN // recalibre : la position de la tête à l'ouverture devient le centre
         keyboard.clear()
         keyboard.visibility = View.VISIBLE
@@ -249,25 +307,29 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         root.addView(preview, FrameLayout.LayoutParams(1, 1))
         face = FaceView(this)
         root.addView(face, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        root.addView(buildButtons(), FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM
-        ).apply { bottomMargin = dp(24) })
+        shortcuts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(shortcuts, FrameLayout.LayoutParams(1, 1))
+        closeBtn = roundButton(R.drawable.ic_close, "Fermer", dp(40), dp(20)) { if (busy) cancelScan = true else finish() }
+        root.addView(closeBtn, FrameLayout.LayoutParams(dp(40), dp(40), Gravity.TOP or Gravity.END))
         keyboard = buildKeyboard()
         root.addView(keyboard, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setContentView(root)
 
-        root.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
-            val w = r - l
-            val h = b - t
-            val size = (minOf(w, h) * 0.78f).toInt()
-            val lp = preview.layoutParams as FrameLayout.LayoutParams
-            if (lp.width != size) {
-                lp.width = size; lp.height = size
-                lp.leftMargin = (w - size) / 2
-                lp.topMargin = (h * 0.42f - size / 2f).toInt()
-                preview.layoutParams = lp
+        // Écran bord à bord (Android 15) : on garde les boutons hors de la barre de navigation et de l'encoche
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                val b = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+                sysInsets.set(b.left, b.top, b.right, b.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                sysInsets.set(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
             }
-            face.lensRect.set(lp.leftMargin.toFloat(), lp.topMargin.toFloat(), (lp.leftMargin + size).toFloat(), (lp.topMargin + size).toFloat())
+            v.requestLayout()
+            insets
+        }
+
+        root.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
+            layoutScreen(r - l, b - t)
         }
 
         face.hint = if (prefs.wakeWordEnabled) "Regarde-moi et parle, ou dis « Daniel »." else "Touche-moi pour parler."
@@ -320,38 +382,162 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    private fun buildButtons(): View {
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        fun pill(label: String, iconRes: Int, onClick: () -> Unit) = TextView(this).apply {
-            text = label
-            contentDescription = label.ifEmpty { "Fermer" }
-            setTextColor(Color.WHITE)
-            textSize = 14f
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            getDrawable(iconRes)?.mutate()?.let { d ->
-                d.setBounds(0, 0, dp(18), dp(18))
-                d.setTint(Color.WHITE)
-                setCompoundDrawablesRelative(d, null, null, null)
-                compoundDrawablePadding = if (label.isEmpty()) 0 else dp(6)
+    // ------------------------------------------------------------------ raccourcis
+
+    private lateinit var shortcuts: LinearLayout
+    private lateinit var closeBtn: View
+    private val sysInsets = android.graphics.Rect()
+    private var gridKey = ""
+
+    private class Shortcut(val label: String, val icon: Int, val action: () -> Unit)
+
+    private fun shortcutList(): List<Shortcut> = listOf(
+        Shortcut("Parler", R.drawable.ic_mic) { VoiceService.instance?.listenNow() ?: VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW) },
+        Shortcut("Visionneuse", R.drawable.ic_translate) { ViewerActivity.open(this, "translate") },
+        Shortcut("Scanner PDF", R.drawable.ic_pdf) { ViewerActivity.open(this, "pdf") },
+        Shortcut("QR code", R.drawable.ic_qr) { ViewerActivity.open(this, "qr") },
+        Shortcut("Décrire", R.drawable.ic_camera) { perform(ACT_DESCRIBE, null) },
+        Shortcut("Lire le texte", R.drawable.ic_document) { perform(ACT_READ, null) },
+        Shortcut("Clavier des yeux", R.drawable.ic_eye) { openKeyboard() },
+        Shortcut("Santé", R.drawable.ic_pulse) { openByName("com.daniel.voice.HealthActivity", "La santé du téléphone") },
+        Shortcut("Paramètres", R.drawable.ic_settings) { openByName("com.daniel.voice.SettingsActivity", "Les paramètres") },
+        Shortcut("Guide", R.drawable.ic_guide) { startActivity(Intent(this, GuideActivity::class.java)) }
+    )
+
+    /** Ouvre un écran de Daniel par son nom (il peut ne pas exister dans une ancienne version). */
+    private fun openByName(cls: String, what: String) {
+        try {
+            startActivity(Intent().setClassName(packageName, cls))
+        } catch (_: Exception) {
+            if (cls.endsWith("SettingsActivity")) {
+                try {
+                    startActivity(Intent(this, MainActivity::class.java)); return
+                } catch (_: Exception) {
+                }
             }
-            background = GradientDrawable().apply {
-                cornerRadius = dp(22).toFloat()
-                setColor(Color.argb(60, 255, 255, 255))
-                setStroke(dp(1), Color.argb(90, 34, 211, 238))
-            }
-            setOnClickListener { onClick() }
-        }.also {
-            row.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                leftMargin = dp(5); rightMargin = dp(5)
-            })
+            android.widget.Toast.makeText(this, "$what : bientôt disponible", android.widget.Toast.LENGTH_SHORT).show()
         }
-        pill("Décrire", R.drawable.ic_eye) { perform(ACT_DESCRIBE, null) }
-        pill("Lire", R.drawable.ic_document) { perform(ACT_READ, null) }
-        pill("Parler", R.drawable.ic_mic) { VoiceService.instance?.listenNow() ?: VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW) }
-        pill("Guide", R.drawable.ic_guide) { startActivity(Intent(this, GuideActivity::class.java)) }
-        pill("", R.drawable.ic_close) { if (busy) cancelScan = true else finish() }
-        return row
+    }
+
+    private fun roundButton(icon: Int, label: String, size: Int, iconSize: Int, onClick: () -> Unit): android.widget.ImageView =
+        android.widget.ImageView(this).apply {
+            setImageResource(icon)
+            setColorFilter(Color.WHITE)
+            scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+            val pad = ((size - iconSize) / 2).coerceAtLeast(0)
+            setPadding(pad, pad, pad, pad)
+            contentDescription = label
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.argb(55, 255, 255, 255))
+                setStroke(dp(1), Color.argb(110, 34, 211, 238))
+            }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onClick() }
+        }
+
+    /**
+     * Place les raccourcis : grille 5 x 2 en bas en portrait, 2 x 5 à droite en paysage.
+     * Les tailles sont calculées pour que tout tienne dans l'écran, sans bouton coupé.
+     * Le visage, le texte et la carte de tâche se dessinent dans la place restante.
+     */
+    private fun layoutScreen(w: Int, h: Int) {
+        if (w <= 0 || h <= 0) return
+        val ins = sysInsets
+        val landscape = w > h
+        val items = shortcutList()
+        val cols = if (landscape) 2 else 5
+        val rows = (items.size + cols - 1) / cols
+        val margin = dp(8)
+        val labelH = dp(16)
+
+        val gridW: Int
+        val gridH: Int
+        val icon: Int
+        if (landscape) {
+            val availH = h - ins.top - ins.bottom - dp(56) - margin   // sous le bouton Fermer
+            val cellH = availH / rows
+            icon = (cellH - labelH - dp(10)).coerceIn(dp(28), dp(46))
+            val cellW = (icon + dp(34)).coerceAtLeast(dp(74))
+            gridW = cellW * cols
+            gridH = cellH * rows
+        } else {
+            val availW = w - ins.left - ins.right - 2 * margin
+            val cellW = availW / cols
+            icon = (cellW - dp(18)).coerceIn(dp(28), dp(48))
+            gridW = availW
+            gridH = (icon + labelH + dp(14)) * rows
+        }
+
+        val key = "$landscape/$gridW/$gridH/$icon"
+        if (key != gridKey) {
+            gridKey = key
+            shortcuts.removeAllViews()
+            for (r in 0 until rows) {
+                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                for (c in 0 until cols) {
+                    val it = items.getOrNull(r * cols + c)
+                    val cell = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER
+                    }
+                    if (it != null) {
+                        cell.addView(roundButton(it.icon, it.label, icon, (icon * 0.5f).toInt(), it.action), LinearLayout.LayoutParams(icon, icon))
+                        cell.addView(TextView(this).apply {
+                            text = it.label
+                            setTextColor(Color.argb(225, 230, 233, 255))
+                            gravity = Gravity.CENTER
+                            maxLines = 1
+                            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11f)
+                            setAutoSizeTextTypeUniformWithConfiguration(7, 11, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+                            setOnClickListener { _ -> it.action() }
+                        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, labelH).apply { topMargin = dp(3) })
+                    }
+                    row.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+                }
+                shortcuts.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+            }
+        }
+
+        val slp = shortcuts.layoutParams as FrameLayout.LayoutParams
+        val newSlp = if (landscape) FrameLayout.LayoutParams(gridW, gridH, Gravity.TOP or Gravity.END).apply {
+            topMargin = ins.top + dp(56); rightMargin = ins.right + margin
+        } else FrameLayout.LayoutParams(gridW, gridH, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            bottomMargin = ins.bottom + margin
+        }
+        if (slp.width != newSlp.width || slp.height != newSlp.height || slp.gravity != newSlp.gravity ||
+            slp.topMargin != newSlp.topMargin || slp.bottomMargin != newSlp.bottomMargin || slp.rightMargin != newSlp.rightMargin
+        ) main.post { shortcuts.layoutParams = newSlp }
+
+        val clp = closeBtn.layoutParams as FrameLayout.LayoutParams
+        if (clp.topMargin != ins.top + margin || clp.rightMargin != ins.right + margin) {
+            main.post {
+                closeBtn.layoutParams = (closeBtn.layoutParams as FrameLayout.LayoutParams).apply {
+                    topMargin = ins.top + margin; rightMargin = ins.right + margin
+                }
+            }
+        }
+
+        // Le visage se dessine au-dessus (portrait) ou à gauche (paysage) des raccourcis
+        face.insetBottom = if (landscape) ins.bottom.toFloat() else (gridH + margin + ins.bottom).toFloat()
+        face.insetRight = if (landscape) (gridW + margin * 2 + ins.right).toFloat() else 0f
+
+        // Lentille de la caméra arrière, dans la même zone
+        val fw = w - face.insetRight.toInt()
+        val fh = h - face.insetBottom.toInt()
+        val size = (minOf(fw, fh) * 0.72f).toInt()
+        val lp = preview.layoutParams as FrameLayout.LayoutParams
+        val left = (fw - size) / 2
+        val top = (fh * 0.44f - size / 2f).toInt().coerceAtLeast(ins.top + dp(8))
+        if (lp.width != size || lp.leftMargin != left || lp.topMargin != top) {
+            main.post {
+                preview.layoutParams = (preview.layoutParams as FrameLayout.LayoutParams).apply {
+                    width = size; height = size; leftMargin = left; topMargin = top
+                }
+            }
+        }
+        face.lensRect.set(left.toFloat(), top.toFloat(), (left + size).toFloat(), (top + size).toFloat())
     }
 
     // ------------------------------------------------------------------ voix
@@ -444,6 +630,9 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
     // Suivi du visage : ML Kit si disponible, sinon le détecteur intégré à Android (marche sur tous les téléphones).
     @Volatile
     private var mlkitRetryAt = 0L
+
+    @Volatile
+    private var mlkitFailures = 0
     private var legacyAt = 0L
     private var smoothX = 0f
     private var smoothY = 0f
@@ -462,11 +651,13 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
             .addOnSuccessListener { faces ->
                 val f = faces.maxByOrNull { it.boundingBox.width() * it.boundingBox.height() }
                 val now = System.currentTimeMillis()
-                if (prefs.eyeControl) {
-                    gestures.feed(f?.leftEyeOpenProbability, f?.rightEyeOpenProbability, now)
-                    if (keyboardOpen) {
-                        if (f == null) keyboard.pointerLost() else pointWithHead(f.headEulerAngleY, f.headEulerAngleX)
-                    }
+                countFrame(now)
+                mlkitFailures = 0
+                // Les clignements sont toujours suivis sur cet écran (5 clignements = clavier des yeux)
+                gestures.feed(f?.leftEyeOpenProbability, f?.rightEyeOpenProbability, now)
+                updateEyeAvailability(f != null, f?.leftEyeOpenProbability != null && f.rightEyeOpenProbability != null, now)
+                if (keyboardOpen) {
+                    if (f == null) keyboard.pointerLost() else pointWithHead(f.headEulerAngleY, f.headEulerAngleX)
                 }
                 if (f == null) onNoFace()
                 else {
@@ -475,8 +666,13 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
                 }
             }
             .addOnFailureListener {
-                // Modèle pas encore téléchargé par Google Play, ou ML Kit absent : on passe au détecteur d'Android
-                mlkitRetryAt = System.currentTimeMillis() + 30_000
+                // Modèle pas encore téléchargé par Google Play, ou ML Kit absent : on passe au détecteur d'Android,
+                // qui suit le visage mais ne voit pas les yeux. On réessaie ML Kit régulièrement.
+                mlkitFailures++
+                mlkitRetryAt = System.currentTimeMillis() + if (mlkitFailures < 4) 8_000 else 30_000
+                main.post {
+                    persistentEyeStatus = "Détection des yeux en préparation par Google Play : clignements indisponibles pour l'instant"
+                }
             }
             .addOnCompleteListener { proxy.close() }
     }

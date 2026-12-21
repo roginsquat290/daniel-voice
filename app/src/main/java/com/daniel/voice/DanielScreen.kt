@@ -1,0 +1,346 @@
+package com.daniel.voice
+
+import android.Manifest
+import android.app.Activity
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.widget.Button
+import android.widget.CompoundButton
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.widget.ScrollView
+import android.widget.Switch
+import android.widget.TextView
+import android.widget.Toast
+
+/**
+ * Base commune des écrans de Daniel (accueil, paramètres, mémoire) : thème bleu nuit,
+ * petits outils pour construire l'interface (titres, cartes, boutons, interrupteurs, champs…),
+ * autorisations courantes et rafraîchissement à chaque retour sur l'écran.
+ */
+abstract class DanielScreen : Activity() {
+
+    companion object {
+        const val BG = 0xFF080A1E.toInt()
+        const val NAVY = 0xFF0E1133.toInt()
+        const val STROKE = 0xFF20256A.toInt()
+        const val FIELD = 0xFF151A4A.toInt()
+        const val INDIGO = 0xFF5B5BF7.toInt()
+        const val CYAN = 0xFF22D3EE.toInt()
+        const val LILAC = 0xFFC9CDFB.toInt()
+        const val DIM = 0xFF8A90C9.toInt()
+        const val AMBER = 0xFFFBBF24.toInt()
+        const val RED = 0xFFF87171.toInt()
+        const val REQ_MIC = 1
+        const val REQ_OPTIONAL = 2
+    }
+
+    protected lateinit var prefs: Prefs
+    /** Colonne racine de l'écran (dans le défilement). */
+    protected lateinit var page: LinearLayout
+    /** Conteneur courant où les helpers ajoutent leurs vues (une carte, une section repliable…). */
+    protected lateinit var container: LinearLayout
+    protected val refreshers = mutableListOf<() -> Unit>()
+    protected val ui = Handler(Looper.getMainLooper())
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        prefs = Prefs(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshAll()
+    }
+
+    protected fun refreshAll() = refreshers.forEach { it() }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        refreshAll()
+    }
+
+    // ---------------------------------------------------------------- structure
+
+    protected fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    /** Fond bleu nuit, défilement, marges hors des barres système. */
+    @Suppress("DEPRECATION")
+    protected fun setupScreen() {
+        actionBar?.hide()
+        window.setBackgroundDrawable(ColorDrawable(BG))
+        window.statusBarColor = BG
+        window.navigationBarColor = BG
+        page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(40))
+        }
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(BG)
+            isFillViewport = true
+            addView(page)
+        }
+        scroll.setOnApplyWindowInsetsListener { v, insets ->
+            if (Build.VERSION.SDK_INT >= 30) {
+                val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
+                v.setPadding(b.left, b.top, b.right, b.bottom)
+            } else {
+                v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+            }
+            insets
+        }
+        container = page
+        setContentView(scroll)
+    }
+
+    /** Barre du haut des pages secondaires : retour + titre. */
+    protected fun topBar(t: String, subtitle: String? = null) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(8))
+        }
+        row.addView(iconButton(R.drawable.ic_arrow_back, "Retour") { finish() }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), 0, 0, 0) }
+        col.addView(TextView(this).apply {
+            text = t; textSize = 24f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
+        })
+        if (subtitle != null) col.addView(TextView(this).apply { text = subtitle; textSize = 13f; setTextColor(DIM) })
+        row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        page.addView(row)
+    }
+
+    protected fun iconButton(res: Int, description: String, tint: Int = Color.WHITE, onClick: () -> Unit) = ImageView(this).apply {
+        setImageResource(res)
+        imageTintList = ColorStateList.valueOf(tint)
+        scaleType = ImageView.ScaleType.CENTER
+        contentDescription = description
+        background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, round(Color.WHITE, dp(22)))
+        isClickable = true; isFocusable = true
+        setOnClickListener { onClick() }
+    }
+
+    fun round(color: Int, radius: Int, stroke: Int? = null) = GradientDrawable().apply {
+        cornerRadius = radius.toFloat()
+        setColor(color)
+        if (stroke != null) setStroke(dp(1), stroke)
+    }
+
+    protected fun lpFull(top: Int = 0) = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        topMargin = top
+    }
+
+    /** Carte bleu nuit arrondie. */
+    protected fun card(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        background = round(NAVY, dp(18), STROKE)
+        layoutParams = lpFull(dp(12))
+    }
+
+    /** Section : titre (avec icône) puis une carte dans laquelle [body] ajoute ses vues. */
+    protected fun section(t: String, iconRes: Int = 0, body: () -> Unit): LinearLayout {
+        val parent = container
+        parent.addView(TextView(this).apply {
+            text = t; textSize = 17f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
+            setPadding(dp(4), dp(22), 0, 0)
+        }.icon(iconRes, CYAN))
+        val c = card()
+        parent.addView(c)
+        container = c
+        try {
+            body()
+        } finally {
+            container = parent
+        }
+        return c
+    }
+
+    /** Bloc repliable (réglages avancés). */
+    protected fun collapsible(label: String, body: () -> Unit) {
+        val parent = container
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        val head = TextView(this).apply {
+            text = label; textSize = 15f; setTextColor(CYAN); setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, dp(12), 0, dp(12))
+            setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, getDrawable(R.drawable.ic_expand), null)
+            compoundDrawableTintList = ColorStateList.valueOf(CYAN)
+            isClickable = true
+            setOnClickListener {
+                val show = box.visibility != View.VISIBLE
+                box.visibility = if (show) View.VISIBLE else View.GONE
+                // Flèche vers le haut quand c'est ouvert
+                setCompoundDrawablesRelativeWithIntrinsicBounds(null, null,
+                    getDrawable(R.drawable.ic_expand)?.let { d -> if (show) android.graphics.drawable.RotateDrawable().apply {
+                        drawable = d; fromDegrees = 180f; toDegrees = 180f; level = 10000 } else d }, null)
+            }
+        }
+        parent.addView(head, lpFull())
+        parent.addView(box, lpFull())
+        container = box
+        try {
+            body()
+        } finally {
+            container = parent
+        }
+    }
+
+    protected fun title(t: String) = TextView(this).apply {
+        text = t; textSize = 16f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
+        setPadding(0, dp(14), 0, dp(4))
+    }.also { container.addView(it) }
+
+    protected fun para(t: String, size: Float = 14f) = TextView(this).apply {
+        text = t; textSize = size; setTextColor(if (size < 14f) DIM else LILAC)
+        setPadding(0, dp(2), 0, dp(6)); setLineSpacing(0f, 1.1f)
+    }.also { container.addView(it) }
+
+    protected fun styleButton(b: Button, primary: Boolean) {
+        b.isAllCaps = false
+        b.textSize = 15f
+        b.setTextColor(Color.WHITE)
+        b.stateListAnimator = null
+        b.minHeight = dp(48); b.minimumHeight = dp(48)
+        b.setPadding(dp(16), dp(10), dp(16), dp(10))
+        b.background = RippleDrawable(
+            ColorStateList.valueOf(0x40FFFFFF),
+            if (primary) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(INDIGO, 0xFF3B82F6.toInt())).apply { cornerRadius = dp(14).toFloat() }
+            else round(FIELD, dp(14), STROKE),
+            null
+        )
+    }
+
+    protected fun newButton(t: String, primary: Boolean = false) = Button(this).apply {
+        text = t; styleButton(this, primary)
+    }
+
+    protected fun button(t: String, primary: Boolean = false, onClick: () -> Unit) = newButton(t, primary).apply {
+        setOnClickListener { onClick() }
+    }.also { container.addView(it, lpFull(dp(6))) }
+
+    /** Icône vectorielle à gauche du texte, teintée (par défaut de la couleur du texte). 0 = aucune icône. */
+    protected fun <T : TextView> T.icon(res: Int, tint: Int? = null): T {
+        setCompoundDrawablesRelativeWithIntrinsicBounds(if (res != 0) this@DanielScreen.getDrawable(res) else null, null, null, null)
+        compoundDrawablePadding = dp(10)
+        compoundDrawableTintList = ColorStateList.valueOf(tint ?: currentTextColor)
+        return this
+    }
+
+    protected fun styleSwitch(s: CompoundButton) {
+        s.setTextColor(Color.WHITE)
+        s.textSize = 15f
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        if (s is Switch) {
+            s.thumbTintList = ColorStateList(states, intArrayOf(CYAN, 0xFFB4B8DC.toInt()))
+            s.trackTintList = ColorStateList(states, intArrayOf(0x8022D3EE.toInt(), 0x50FFFFFF))
+        } else s.buttonTintList = ColorStateList(states, intArrayOf(CYAN, DIM))
+    }
+
+    @Suppress("DEPRECATION")
+    protected fun switch(t: String, initial: Boolean, onChange: (Boolean) -> Unit) = Switch(this).apply {
+        text = t; isChecked = initial
+        styleSwitch(this)
+        setPadding(0, dp(10), 0, dp(10))
+        switchPadding = dp(12)
+        setOnCheckedChangeListener { _: CompoundButton, v: Boolean -> onChange(v) }
+    }.also { container.addView(it, lpFull()) }
+
+    protected fun newField(hint: String, value: String, password: Boolean = false) = EditText(this).apply {
+        this.hint = hint; setText(value); isSingleLine = true
+        setTextColor(Color.WHITE); setHintTextColor(DIM); textSize = 15f
+        background = round(FIELD, dp(12), STROKE)
+        setPadding(dp(14), dp(12), dp(14), dp(12))
+        inputType = if (password) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_CLASS_TEXT
+    }
+
+    protected fun field(hint: String, value: String, password: Boolean = false) =
+        newField(hint, value, password).also { container.addView(it, lpFull(dp(4))) }
+
+    /** Choix unique parmi [options] (id to libellé). */
+    protected fun radios(options: List<Pair<String, String>>, selected: String, onChange: (String) -> Unit): RadioGroup {
+        val g = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
+        options.forEachIndexed { i, (id, label) ->
+            g.addView(RadioButton(this).apply {
+                this.id = 1000 + i; text = label; styleSwitch(this); isSaveEnabled = false
+                setPadding(dp(6), dp(8), 0, dp(8))
+                isChecked = id == selected
+            }, lpFull())
+        }
+        g.setOnCheckedChangeListener { _, checked ->
+            options.getOrNull(checked - 1000)?.let { onChange(it.first) }
+        }
+        container.addView(g, lpFull())
+        return g
+    }
+
+    protected fun divider() = View(this).apply { setBackgroundColor(STROKE) }
+        .also { container.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { topMargin = dp(8); bottomMargin = dp(8) }) }
+
+    protected fun toast(t: String, long: Boolean = false) =
+        Toast.makeText(this, t, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
+
+    // ---------------------------------------------------------------- autorisations et réglages Android
+
+    protected fun granted(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+    protected fun hasMic() = granted(Manifest.permission.RECORD_AUDIO)
+
+    protected fun requestMic() {
+        val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)
+        requestPermissions(perms.toTypedArray(), REQ_MIC)
+    }
+
+    protected fun accessibilityEnabled(): Boolean {
+        if (ControlService.isRunning) return true
+        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
+        val me = ComponentName(this, ControlService::class.java).flattenToString()
+        return enabled.split(':').any { it.equals(me, ignoreCase = true) }
+    }
+
+    protected fun ignoringBattery(): Boolean =
+        (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
+
+    /** Ouvre le réglage d'accessibilité, en essayant plusieurs écrans selon le téléphone (Xiaomi compris). */
+    protected fun openAccessibility() {
+        if (Permissions.openFirst(this, Permissions.accessibilityIntents(this))) {
+            toast("Touche « Daniel – contrôle vocal » et active-le, puis reviens", true)
+        } else {
+            toast("Ouvre à la main : ${Permissions.accessibilityPath()}", true)
+        }
+    }
+
+    protected fun open(i: Intent) {
+        try {
+            startActivity(i)
+        } catch (_: Exception) {
+            toast("Impossible d'ouvrir cet écran sur ce téléphone", true)
+        }
+    }
+
+    protected fun restartIfRunning() {
+        if (VoiceService.isRunning) {
+            VoiceService.stop(this)
+            ui.postDelayed({ VoiceService.start(this) }, 1200)
+        }
+    }
+}

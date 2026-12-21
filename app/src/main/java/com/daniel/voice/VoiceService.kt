@@ -74,6 +74,12 @@ class VoiceService : Service(), CommandProcessor.Listener {
     private var commandMode = false
     private var followUp: ((String) -> Unit)? = null
     private var errorCount = 0
+
+    /** Nouvelles tentatives après « Pardon ? » (pour ne pas boucler). */
+    private var retryCount = 0
+
+    /** Commandes non comprises d'affilée. */
+    private var notUnderstoodCount = 0
     private val endCommandMode = Runnable {
         commandMode = false
         followUp = null
@@ -96,7 +102,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
         wake = WakeWordEngine(
             this,
             onPhrase = { main.post { onOfflinePhrase(it) } },
-            onPartial = { t -> main.post { if (containsWakeWord(t) != null) bubble.message("« $t »", 2000) } },
+            onPartial = { t -> main.post { onOfflinePartial(t) } },
             onFailure = { msg ->
                 main.post {
                     offlineBroken = true
@@ -106,6 +112,8 @@ class VoiceService : Service(), CommandProcessor.Listener {
             }
         )
         wake.load()
+        // Reconnaissance Google préparée d'avance : la première commande démarre sans attente
+        main.post { ensureRecognizer(); checkOfflineSupport() }
         createChannel()
         // La bulle écrit ce que fait Daniel pendant une tâche (étape + temps restant)
         TaskStatus.onChange = { line ->
@@ -229,9 +237,78 @@ class VoiceService : Service(), CommandProcessor.Listener {
         putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
         putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
-        // Laisse le temps de finir sa phrase
-        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
-        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1000L)
+        // Fin de phrase détectée vite (la plupart des moteurs suivent ces valeurs ; sinon, voir [stablePartial])
+        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 700L)
+        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 600L)
+        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 300L)
+        // Reconnaissance sur le téléphone (plus rapide) quand le pack français hors ligne est installé
+        if (preferOffline) putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+    }
+
+    /** Le pack de reconnaissance français hors ligne est installé (Android 13+). */
+    @Volatile
+    private var preferOffline = false
+
+    private fun checkOfflineSupport() {
+        if (Build.VERSION.SDK_INT < 33) return
+        try {
+            if (!SpeechRecognizer.isRecognitionAvailable(this)) return
+            val probe = SpeechRecognizer.createSpeechRecognizer(this)
+            val lang = prefs.language.lowercase()
+            probe.checkRecognitionSupport(
+                Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE, prefs.language),
+                mainExecutor,
+                object : android.speech.RecognitionSupportCallback {
+                    override fun onSupportResult(support: android.speech.RecognitionSupport) {
+                        preferOffline = support.installedOnDeviceLanguages.any { it.lowercase() == lang }
+                        try {
+                            probe.destroy()
+                        } catch (_: Exception) {
+                        }
+                    }
+
+                    override fun onError(error: Int) {
+                        try {
+                            probe.destroy()
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
+            )
+        } catch (_: Throwable) {
+        }
+    }
+
+    // ---------------------------------------------------------------- fin de phrase plus rapide
+    private var lastPartial = ""
+
+    /** Mots après lesquels la phrase n'est sûrement pas finie (« envoie un message à… »). */
+    private val danglingEnd = Regex("\\b(a|au|aux|de|du|des|le|la|les|l|un|une|et|puis|pour|sur|dans|que|qui|disant|avec|chez|en|mon|ma|mes|ton|ta|son|sa)$")
+
+    /**
+     * Si le texte partiel ne bouge plus, on arrête l'écoute : le moteur rend aussitôt le résultat,
+     * au lieu d'attendre plusieurs secondes de silence.
+     */
+    private val stablePartial = Runnable {
+        if (listening && (commandMode || followUp != null) && lastPartial.isNotBlank()) {
+            try {
+                recognizer?.stopListening()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun schedulePartialCut(text: String) {
+        if (text == lastPartial) return
+        lastPartial = text
+        main.removeCallbacks(stablePartial)
+        val n = TextUtil.norm(text)
+        val delay = when {
+            followUp != null -> 1600L                 // réponse dictée (message…) : on laisse respirer
+            danglingEnd.containsMatchIn(n) -> 1700L   // « envoie un message à… »
+            else -> 850L
+        }
+        main.postDelayed(stablePartial, delay)
     }
 
     /** Écoute hors ligne sans bip : seulement en attente du mot d'activation. */
@@ -250,6 +327,8 @@ class VoiceService : Service(), CommandProcessor.Listener {
             return
         }
         wake.stop()
+        lastPartial = ""
+        main.removeCallbacks(stablePartial)
         val r = ensureRecognizer() ?: return
         // Coupe le « bip » de démarrage (seulement si aucune musique ne joue)
         val muted = prefs.muteBeeps && !audio.isMusicActive
@@ -302,13 +381,16 @@ class VoiceService : Service(), CommandProcessor.Listener {
 
         override fun onPartialResults(partial: Bundle?) {
             val list = partial?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: return
-            val t = list.firstOrNull() ?: return
+            val t = list.firstOrNull()?.takeIf { it.isNotBlank() } ?: return
             if (commandMode || containsWakeWord(t) != null) bubble.message(t, 2500)
+            if (commandMode || followUp != null) schedulePartialCut(t)
         }
 
         override fun onResults(results: Bundle?) {
             listening = false
+            main.removeCallbacks(stablePartial)
             errorCount = 0
+            retryCount = 0
             val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: arrayListOf()
             onHeard(list)
             if (!speaker.speaking) restartLater(150)
@@ -316,16 +398,47 @@ class VoiceService : Service(), CommandProcessor.Listener {
 
         override fun onError(error: Int) {
             listening = false
+            main.removeCallbacks(stablePartial)
             when (error) {
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> {
                     errorCount = 0
-                    if (commandMode && useOffline()) {
-                        bubble.message("Je n'ai rien entendu.", 2000)
-                        main.removeCallbacks(endCommandMode)
-                        commandMode = false
-                        followUp = null
+                    // Un mot coupé par l'arrêt anticipé : on garde le dernier texte partiel
+                    if (error == SpeechRecognizer.ERROR_NO_MATCH && lastPartial.isNotBlank() && (commandMode || followUp != null)) {
+                        val t = lastPartial
+                        lastPartial = ""
+                        onHeard(listOf(t))
+                        if (!speaker.speaking) restartLater(120)
+                        return
                     }
-                    restartLater(100)
+                    if (commandMode || followUp != null) {
+                        // Mal compris : on le dit tout de suite, en deux mots, et on réécoute (une seule fois)
+                        if (retryCount < 1) {
+                            retryCount++
+                            enterCommandMode(if (error == SpeechRecognizer.ERROR_NO_MATCH) "Pardon ?" else "Oui ?")
+                            if (followUp != null) {
+                                main.removeCallbacks(endCommandMode); main.postDelayed(endCommandMode, 15_000)
+                            }
+                            return
+                        }
+                        retryCount = 0
+                        if (useOffline()) {
+                            bubble.message("Je n'ai rien entendu.", 2000)
+                            main.removeCallbacks(endCommandMode)
+                            commandMode = false
+                            followUp = null
+                        }
+                    }
+                    restartLater(80)
+                }
+                12, 13 -> {
+                    // Langue hors ligne indisponible (ERROR_LANGUAGE_NOT_SUPPORTED / UNAVAILABLE) : on repasse en ligne
+                    if (preferOffline) {
+                        preferOffline = false
+                        restartLater(50)
+                    } else {
+                        errorCount++
+                        restartLater(1000L * errorCount.coerceAtMost(15))
+                    }
                 }
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> {
                     say("Daniel n'a pas l'autorisation d'utiliser le micro.")
@@ -413,8 +526,38 @@ class VoiceService : Service(), CommandProcessor.Listener {
         }
     }
 
+    // ---------------------------------------------------------------- « Daniel » reconnu au plus vite
+    private var lastWakePartial = ""
+
+    /**
+     * « Daniel » seul, puis un court silence : on répond sans attendre la fin de phrase de l'écoute
+     * hors ligne (qui peut prendre près d'une seconde de plus).
+     */
+    private val wakeOnly = Runnable {
+        if (!commandMode && !paused && !stopping && !speaker.speaking) {
+            lastWakePartial = ""
+            enterCommandMode()
+        }
+    }
+
+    private fun onOfflinePartial(t: String) {
+        if (commandMode || paused || stopping) return
+        val rest = containsWakeWord(t)
+        if (rest == null) {
+            main.removeCallbacks(wakeOnly); lastWakePartial = ""; return
+        }
+        bubble.message("« $t »", 2000)
+        if (t == lastWakePartial) return  // même texte : le silence continue, le minuteur court toujours
+        lastWakePartial = t
+        main.removeCallbacks(wakeOnly)
+        // Une commande suit (« Daniel, ouvre WhatsApp ») : on attend la phrase entière
+        if (rest.isEmpty() && !processor.agentRunning) main.postDelayed(wakeOnly, 420)
+    }
+
     /** Phrase transcrite par l'écoute hors ligne. */
     private fun onOfflinePhrase(text: String) {
+        main.removeCallbacks(wakeOnly)
+        lastWakePartial = ""
         if (commandMode || paused || stopping) return
         val n = TextUtil.norm(text)
         if ((processor.agentRunning || speaker.speaking) && isCancel(n)) {
@@ -437,9 +580,10 @@ class VoiceService : Service(), CommandProcessor.Listener {
         bubble.message("« $rest »", 3500)
         bubble.setState(Bubble.State.THINKING)
         processor.handle(rest) {
-            // Pas compris avec l'écoute hors ligne : on redemande avec la reconnaissance Google
-            enterCommandMode("Je n'ai pas compris, répète ?")
+            // Pas compris avec l'écoute hors ligne : on redemande tout de suite avec la reconnaissance Google
+            enterCommandMode("Pardon, répète ?")
         }
+        onTaskStarted(rest)
         main.postDelayed({
             if (!commandMode && !speaker.speaking) bubble.setState(if (processor.agentRunning) Bubble.State.THINKING else Bubble.State.WAITING)
         }, 800)
@@ -457,14 +601,17 @@ class VoiceService : Service(), CommandProcessor.Listener {
 
     private fun enterCommandMode(prompt: String? = null) {
         commandMode = true
+        main.removeCallbacks(wakeOnly)
         bubble.setState(Bubble.State.LISTENING)
         main.removeCallbacks(endCommandMode)
         main.postDelayed(endCommandMode, 10_000)
         if (prompt != null) say(prompt) else {
-            bubble.message("Je t'écoute…", 3000)
+            retryCount = 0
+            // Réponse immédiate : vibration + visage « j'écoute », sans phrase à attendre
             vibrate()
+            bubble.message("Je t'écoute…", 3000)
             stopRecognizer()
-            restartLater(60)
+            restartLater(30) // le micro de l'écoute hors ligne vient d'être libéré
         }
     }
 
@@ -472,10 +619,31 @@ class VoiceService : Service(), CommandProcessor.Listener {
         log(cmd)
         bubble.message("« $cmd »", 3500)
         bubble.setState(Bubble.State.THINKING)
-        processor.handle(cmd)
+        var missed = false
+        processor.handle(cmd) {
+            // Pas compris (et pas d'IA) : on le dit en deux mots et on réécoute aussitôt
+            missed = true
+            notUnderstoodCount++
+            if (notUnderstoodCount >= 3) {
+                notUnderstoodCount = 0
+                say("Je n'ai pas compris. Dis « aide » pour des exemples.")
+            } else enterCommandMode("Pardon, répète ?")
+        }
+        if (!missed) notUnderstoodCount = 0
+        onTaskStarted(cmd)
         main.postDelayed({
             if (!commandMode && !speaker.speaking) bubble.setState(if (processor.agentRunning) Bubble.State.THINKING else Bubble.State.WAITING)
         }, 800)
+    }
+
+    /**
+     * Juste après le lancement : si la commande part vers l'IA (réseau, plusieurs secondes), on l'affiche
+     * aussitôt comme commencée et on dit « Je m'en occupe » pendant que l'IA travaille.
+     */
+    private fun onTaskStarted(cmd: String) {
+        if (!processor.agentRunning) return
+        if (!TaskStatus.active) TaskStatus.start(cmd, TaskStatus.Mode.AI, 0)
+        if (!speaker.speaking) say("Je m'en occupe.")
     }
 
     private fun log(t: String) {
@@ -493,12 +661,13 @@ class VoiceService : Service(), CommandProcessor.Listener {
         speaker.stop()
         stopRecognizer()
         commandMode = true
+        retryCount = 0
         vibrate()
         bubble.setState(Bubble.State.LISTENING)
         bubble.message("Je t'écoute…", 3000)
         main.removeCallbacks(endCommandMode)
         main.postDelayed(endCommandMode, 10_000)
-        restartLater(200)
+        restartLater(40)
     }
 
     /** Réponse « oui » / « non » donnée par un clignement long (une question attend une réponse). */
@@ -536,7 +705,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
         speaker.speak(text) {
             bubble.setState(if (commandMode) Bubble.State.LISTENING else Bubble.State.WAITING)
             after?.invoke()
-            restartLater(250)
+            restartLater(90)
         }
     }
 

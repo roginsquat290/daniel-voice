@@ -145,7 +145,7 @@ class CommandProcessor(
         }
         if (Regex("^(?:oublie|efface|supprime) (?:tous )?(?:les |mes )?raccourcis( appris)?$").containsMatchIn(n)) {
             shortcuts.forgetLearned()
-            listener.say("J'ai oublié les raccourcis appris. Tes raccourcis personnels sont gardés.")
+            listener.say("J'ai oublié les raccourcis appris, sauf ceux que tu as choisi de garder.")
             return true
         }
         if (Regex("^(?:liste|montre|quels sont|dis moi)( moi)? (?:les |mes )?raccourcis$").containsMatchIn(n)) {
@@ -205,6 +205,52 @@ class CommandProcessor(
             GuideActivity.open(context)
             listener.say("Voici tout ce que je sais faire."); return true
         }
+
+        // ================= SANTÉ DU TÉLÉPHONE (HealthActivity, DeviceInfo, StorageAssistant) — début
+        // Rangement du stockage : ouvre l'assistant avec la demande. Rien n'est fait sans confirmation à l'écran.
+        val storageWords = "stockage|fichiers?|photos?|images?|captures?|telechargements?|documents?|videos?|doublons?|apk|musiques?|audios?|espace|place|memoire|pdf"
+        if (has("^(range|ranger|organise|organiser|trie|trier|classe|classer|nettoie|nettoyer|fais (le|du) menage|libere|liberer|deplace|regroupe)( moi)?\\b.*\\b($storageWords)\\b") ||
+            has("^(supprime|efface|vire|enleve)( moi)? (les |mes |tous les |toutes les )?(doublons|fichiers en double|photos en double|captures|vieilles captures|apk|vieux apk|gros fichiers|vieux fichiers|vieux telechargements|telechargements)") ||
+            has("^(trouve|montre|cherche|liste|affiche|quels sont)( moi)? (les |mes )?(plus )?(gros fichiers|fichiers (volumineux|lourds|en double)|doublons|apk|fichiers apk)|ce qui prend (le plus de |de la )?place")
+        ) {
+            HealthActivity.open(context, raw)
+            listener.say("Je prépare un plan de rangement. Vérifie-le à l'écran : rien ne bouge sans ton accord."); return true
+        }
+        if (has("^((montre|affiche|ouvre|fais|donne|lance)( moi)? )?(la |le |l |un |une )?(sante|etat|bilan|diagnostic|analyse|check ?up|point)( de sante)?( global| globale| complet| complete)?( (de|du|sur|d))?( (mon|ma|le|la|l|ton))? ?(telephone|smartphone|portable|appareil|mobile|tel)$") ||
+            has("^(optimise|optimiser|nettoie|nettoyer|accelere|accelerer|analyse|analyser|ausculte|soigne)( moi)? (mon |le |ton )?(telephone|smartphone|portable|appareil|mobile)$") ||
+            has("^(ouvre |affiche |montre )?(le )?(tableau de bord|dashboard) (sante|du telephone)$")
+        ) {
+            HealthActivity.open(context)
+            listener.status("J'analyse ton téléphone…")
+            Thread {
+                val msg = try { HealthAnalyzer.sentence(HealthAnalyzer.analyze(context)) } catch (_: Exception) { "Je n'ai pas pu terminer l'analyse." }
+                main.post { listener.say(msg) }
+            }.start()
+            return true
+        }
+        if (has("(carte graphique|\\bgpu\\b|processeur graphique|puce graphique)")) {
+            Thread { val msg = DeviceInfo.gpuSentence(); main.post { listener.say(msg) } }.start(); return true
+        }
+        if (has("(processeur|\\bcpu\\b|chipset|\\bsoc\\b)") && has("quel|quelle|c est quoi|nom|mon|dis|combien|puissant") || has("combien (de|j ai de|y a t il de|il y a de) coeurs")) {
+            listener.say(DeviceInfo.cpuSentence(context)); return true
+        }
+        if (has("\\b(ram|memoire vive)\\b") && has("^(combien|quel|quelle|ma |la |il me reste|reste|etat|dis|j ai|ai je)|^(ram|memoire vive)$")) {
+            listener.say(DeviceInfo.ramSentence(context)); return true
+        }
+        if (has("^(combien|quelle|il me reste|reste)\\b.*\\bmemoire$")) {
+            listener.say(DeviceInfo.storageSentence(context) + " " + DeviceInfo.ramSentence(context)); return true
+        }
+        if (has("^(combien|quel|quelle|il me reste|il reste|reste|j ai|ai je|etat)\\b.*\\b(stockage|espace (libre|disponible|de stockage)|place (libre|disponible|sur (mon|le) telephone)|memoire (interne|de stockage)|gigas?)\\b") ||
+            has("^((mon|le) )?(stockage|espace) (libre|disponible|restant)$")
+        ) {
+            listener.say(DeviceInfo.storageSentence(context)); return true
+        }
+        if (has("(quelle|quel|c est quoi|dis moi)\\b.*\\b(version (d |de l )?android|version du systeme|version de mon telephone|android)\\b") ||
+            has("^version (d )?android$|(correctif|patch|mise a jour) de securite") || has("^(quel|c est quoi) (est )?(mon|ce) (modele|telephone)$")
+        ) {
+            listener.say(DeviceInfo.androidSentence()); return true
+        }
+        // ================= SANTÉ DU TÉLÉPHONE — fin
 
         // ---------------- arrêt de l'écoute
         if (m("(arrete|stop|cesse|desactive toi|tais toi)( d| de)? ecouter|(arrete|desactive|ferme) daniel|au revoir|bonne nuit") != null) {

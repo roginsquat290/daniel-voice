@@ -26,6 +26,9 @@ class WakeWordEngine(
     private val main = Handler(Looper.getMainLooper())
     private var model: Model? = null
     private var service: SpeechService? = null
+
+    /** Gardé d'une écoute à l'autre (le recréer coûte du temps à chaque reprise). */
+    private var rec: Recognizer? = null
     private var loading = false
     private var wantRunning = false
 
@@ -64,12 +67,17 @@ class WakeWordEngine(
         }
         if (service != null) return
         try {
-            val rec = Recognizer(m, SAMPLE_RATE)
-            val s = SpeechService(rec, SAMPLE_RATE)
+            val r = rec?.also { it.reset() } ?: Recognizer(m, SAMPLE_RATE).also { rec = it }
+            val s = SpeechService(r, SAMPLE_RATE)
             s.startListening(listener)
             service = s
         } catch (t: Throwable) {
             service = null
+            try {
+                rec?.close()
+            } catch (_: Throwable) {
+            }
+            rec = null
             onFailure("Impossible d'ouvrir le micro : ${t.message}")
         }
     }
@@ -88,6 +96,11 @@ class WakeWordEngine(
 
     fun destroy() {
         stop()
+        try {
+            rec?.close()
+        } catch (_: Throwable) {
+        }
+        rec = null
         try {
             model?.close()
         } catch (_: Throwable) {

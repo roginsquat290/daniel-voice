@@ -45,6 +45,13 @@ class FaceView(context: Context) : View(context) {
     /** Niveau sonore du micro (0..1). */
     var level = 0f
 
+    /** Place réservée aux raccourcis (en bas en portrait, à droite en paysage), en pixels. */
+    var insetBottom = 0f
+    var insetRight = 0f
+
+    /** Petite ligne d'état de la commande par les yeux (« Clignements : 3/5 », détection indisponible…). */
+    var eyeStatus = ""
+
     /** Texte affiché en bas (ce que Daniel entend / dit). */
     var caption = ""
     var hint = ""
@@ -179,8 +186,11 @@ class FaceView(context: Context) : View(context) {
         val t = now()
         val dt = (t - lastFrame).coerceIn(0.001f, 0.05f)
         lastFrame = t
-        val w = width.toFloat()
-        val h = height.toFloat()
+        val fw = width.toFloat()
+        val fh = height.toFloat()
+        // Zone du visage : l'écran moins la place des raccourcis
+        val w = (fw - insetRight).coerceAtLeast(fw * 0.4f)
+        val h = (fh - insetBottom).coerceAtLeast(fh * 0.4f)
 
         update(t, dt)
         val showPanel = TaskStatus.active || (TaskStatus.finishedAt > 0 && SystemClock.uptimeMillis() - TaskStatus.finishedAt < 6000)
@@ -188,21 +198,21 @@ class FaceView(context: Context) : View(context) {
 
         // ---------------- fond : nuit bleue, aurores, sol en perspective
         if (bgShader == null || bgH != height) {
-            bgShader = LinearGradient(0f, 0f, 0f, h, Color.rgb(10, 13, 44), Color.rgb(6, 8, 24), Shader.TileMode.CLAMP); bgH = height
+            bgShader = LinearGradient(0f, 0f, 0f, fh, Color.rgb(10, 13, 44), Color.rgb(6, 8, 24), Shader.TileMode.CLAMP); bgH = height
         }
         fill.shader = bgShader
         if (scanMode) {
             tmp.reset()
             tmp.fillType = Path.FillType.EVEN_ODD
-            tmp.addRect(0f, 0f, w, h, Path.Direction.CW)
+            tmp.addRect(0f, 0f, fw, fh, Path.Direction.CW)
             tmp.addOval(lensRect, Path.Direction.CW)
             c.drawPath(tmp, fill)
-        } else c.drawRect(0f, 0f, w, h, fill)
+        } else c.drawRect(0f, 0f, fw, fh, fill)
         fill.shader = null
         if (!scanMode) {
             glow(c, glowIndigo, w * 0.2f + sin(t * 0.2f) * 22f * dp, h * 0.22f, w * 0.8f, 0.22f)
             glow(c, glowCyan, w * 0.85f, h * 0.62f + cos(t * 0.17f) * 22f * dp, w * 0.75f, 0.13f)
-            drawFloor(c, t, w, h)
+            drawFloor(c, t, fw, fh)
         }
 
         // particules (poussière d'étoiles qui monte doucement)
@@ -213,7 +223,7 @@ class FaceView(context: Context) : View(context) {
             }
             val tw = 0.3f + 0.7f * (0.5f + 0.5f * sin(t * 1.7f + p.phase))
             fill.color = Color.argb((tw * 140).toInt(), 200, 230, 255)
-            c.drawCircle(p.x * w, p.y * h, p.r * dp, fill)
+            c.drawCircle(p.x * fw, p.y * fh, p.r * dp, fill)
         }
 
         if (scanMode) {
@@ -237,6 +247,12 @@ class FaceView(context: Context) : View(context) {
         text.textSize = 13.5f * dp
         text.color = Color.argb(170, 201, 205, 251)
         drawWrapped(c, if (scanMode) scanLabel else hint, w / 2f, capY + 34f * dp, w * 0.86f, 2)
+        if (eyeStatus.isNotEmpty()) {
+            text.textSize = 12.5f * dp
+            text.color = CYAN
+            val ey = if (scanMode) lensRect.bottom + 18f * dp else capY - 30f * dp
+            drawWrapped(c, eyeStatus, w / 2f, ey, w * 0.9f, 1)
+        }
 
         postInvalidateOnAnimation()
     }
@@ -480,7 +496,7 @@ class FaceView(context: Context) : View(context) {
         val a = panelShow
         val x = 18f * dp
         val pw = w - 36f * dp
-        val y = 40f * dp - (1f - a) * 30f * dp
+        val y = 52f * dp - (1f - a) * 30f * dp
         val ph = (66f + steps.size * 24f + 14f) * dp
         c.save()
         c.saveLayerAlpha(0f, 0f, w, y + ph + 10f * dp, (a * 255).toInt())

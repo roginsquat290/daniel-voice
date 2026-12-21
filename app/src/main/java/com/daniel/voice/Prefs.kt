@@ -146,6 +146,26 @@ class Prefs(context: Context) {
     fun aiProvider(localInstalled: Boolean): String? =
         if (!aiEnabled) null else if (geminiReady || paidReady || localInstalled) "mixte" else null
 
+    /** Mémoire sélective : Daniel retient tout seul les tâches réussies pour les refaire sans IA. */
+    var learnTasks: Boolean
+        get() = sp.getBoolean("learn_tasks", true)
+        set(v) = sp.edit().putBoolean("learn_tasks", v).apply()
+
+    /** Oubli automatique des éléments non gardés, inutilisés depuis ce nombre de jours (0 = jamais). */
+    var memoryForgetDays: Int
+        get() = sp.getInt("memory_forget_days", 0)
+        set(v) = sp.edit().putInt("memory_forget_days", v).apply()
+
+    /** Voix de Daniel (nom de voix du moteur de synthèse) ; "" = choix automatique d'une voix masculine. */
+    var voiceName: String
+        get() = sp.getString("voice_name", "") ?: ""
+        set(v) = sp.edit().putString("voice_name", v).apply()
+
+    /** Vitesse de parole de Daniel (1.0 = normale). */
+    var speechRate: Float
+        get() = sp.getFloat("speech_rate", 1.12f)
+        set(v) = sp.edit().putFloat("speech_rate", v.coerceIn(0.6f, 2f)).apply()
+
     companion object {
         const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
     }

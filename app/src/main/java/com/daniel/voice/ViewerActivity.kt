@@ -10,6 +10,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
+import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -22,10 +23,10 @@ import android.view.GestureDetector
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
+import android.view.Surface
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -90,6 +91,7 @@ class ViewerActivity : ComponentActivity() {
     private lateinit var overlay: TranslationOverlayView
     private lateinit var chip: TextView
     private lateinit var bottomBar: LinearLayout
+    private val buttons = ArrayList<TextView>()
     private lateinit var card: LinearLayout
     private lateinit var cardTitle: TextView
     private lateinit var cardText: TextView
@@ -100,13 +102,40 @@ class ViewerActivity : ComponentActivity() {
     private lateinit var pillPause: TextView
     private lateinit var pillTorch: TextView
     private lateinit var pillQr: TextView
+    private lateinit var pillRead: TextView
 
     private val main = Handler(Looper.getMainLooper())
     private val camExec = Executors.newSingleThreadExecutor()
-    private val translator = LiveTranslator()
+    private val translator by lazy { LiveTranslator(applicationContext) }
     private val barcodes by lazy { BarcodeScanning.getClient() }
     private var provider: ProcessCameraProvider? = null
     private var camera: Camera? = null
+    private var previewUc: Preview? = null
+    private var analysisUc: ImageAnalysis? = null
+    private var surfaceRotation = -1
+
+    /** Rotation attendue des images d'analyse (degrés), -1 si inconnue. */
+    @Volatile
+    private var expectedRotation = -1
+
+    @Volatile
+    private var rotationChangedAt = 0L
+
+    /** Lecture à voix haute en cours (le bouton Lire devient Stop). */
+    private var reading = false
+    private var readToken = 0
+    private var shownStatus = ""
+    private var shownStatusAt = 0L
+    private var lastTextSeenAt = 0L
+
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) {}
+        override fun onDisplayRemoved(displayId: Int) {}
+        override fun onDisplayChanged(displayId: Int) {
+            // Couvre aussi le demi-tour (paysage -> paysage inversé), qui ne déclenche pas onConfigurationChanged
+            main.post { if (!isDestroyed) updateRotation() }
+        }
+    }
     private var localSpeaker: Speaker? = null
 
     @Volatile
@@ -137,6 +166,7 @@ class ViewerActivity : ComponentActivity() {
         window.navigationBarColor = navy
         setContentView(buildUi())
         applyMode(intent?.getStringExtra(EXTRA_MODE))
+        runCatching { (getSystemService(DISPLAY_SERVICE) as DisplayManager).registerDisplayListener(displayListener, main) }
         ensureCamera()
     }
 
@@ -155,20 +185,28 @@ class ViewerActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
-        localSpeaker?.stop()
+        stopReading()
         if (instance === this) instance = null
+    }
+
+    override fun finish() {
+        stopReading()
+        super.finish()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        // L'écran a tourné : on relance la caméra pour que l'analyse suive la nouvelle orientation
+        // L'écran a tourné : l'image figée ne correspond plus, les boutons se réorganisent,
+        // et l'analyse suit la nouvelle orientation (sans relancer la caméra)
         if (paused) togglePause()
-        overlay.clear()
-        if (provider != null) bindCamera()
+        layoutButtons(newConfig.screenWidthDp)
+        updateRotation(force = true)
     }
 
     override fun onDestroy() {
         closing = true
+        runCatching { (getSystemService(DISPLAY_SERVICE) as DisplayManager).unregisterDisplayListener(displayListener) }
+        main.removeCallbacksAndMessages(null)
         super.onDestroy()
         localSpeaker?.shutdown()
         camExec.execute {
@@ -225,16 +263,43 @@ class ViewerActivity : ComponentActivity() {
         setTextColor(Color.WHITE)
         textSize = 11f
         gravity = Gravity.CENTER
-        minWidth = dp(58)
-        setPadding(dp(10), dp(8), dp(10), dp(7))
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+        setPadding(dp(4), dp(8), dp(4), dp(7))
         setIcon(this, iconRes, true)
         compoundDrawablePadding = dp(3)
         background = glass()
         setOnClickListener { onClick() }
-    }.also {
-        bottomBar.addView(it, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            leftMargin = dp(4); rightMargin = dp(4)
-        })
+    }.also { buttons.add(it) }
+
+    /**
+     * Range les boutons pour qu'ils soient tous visibles en entier, sans défilement :
+     * une seule rangée si la largeur le permet (paysage), sinon deux rangées centrées (portrait).
+     */
+    private fun layoutButtons(widthDp: Int) {
+        bottomBar.removeAllViews()
+        buttons.forEach { (it.parent as? LinearLayout)?.removeView(it) }
+        val n = buttons.size
+        if (n == 0) return
+        val avail = (if (widthDp > 0) widthDp else (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt()) - 16
+        val minCell = 70
+        val perRow = if (avail >= n * minCell) n else (n + 1) / 2
+        val cellDp = minOf(96, avail / perRow)
+        var row: LinearLayout? = null
+        for ((i, b) in buttons.withIndex()) {
+            if (i % perRow == 0) {
+                row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
+                }
+                bottomBar.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    if (i > 0) topMargin = dp(8)
+                })
+            }
+            row!!.addView(b, LinearLayout.LayoutParams(dp(cellDp - 8), LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                leftMargin = dp(4); rightMargin = dp(4)
+            })
+        }
     }
 
     private fun setActive(v: TextView, active: Boolean) {
@@ -267,7 +332,7 @@ class ViewerActivity : ComponentActivity() {
         chip = TextView(this).apply {
             setTextColor(Color.WHITE)
             textSize = 13f
-            maxLines = 2
+            maxLines = 4
             ellipsize = TextUtils.TruncateAt.END
             setPadding(dp(14), dp(8), dp(14), dp(8))
             background = glass()
@@ -297,33 +362,29 @@ class ViewerActivity : ComponentActivity() {
             leftMargin = dp(12); rightMargin = dp(12); bottomMargin = dp(10)
         })
         bottomBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(8), 0, dp(8), 0)
         }
-        val scroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            isFillViewport = true
-            addView(bottomBar, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
-        }
-        bottom.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        bottom.addView(bottomBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         root.addView(bottom, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
 
         pillTranslate = pill("Traduire", R.drawable.ic_translate) { setTranslate(!translateOn || qrMode) }
         pillPause = pill("Pause", R.drawable.ic_pause) { togglePause() }
         pillTorch = pill("Lampe", R.drawable.ic_flash) { toggleTorch() }
-        pill("Lire", R.drawable.ic_volume) { readAloud() }
+        pillRead = pill("Lire", R.drawable.ic_volume) { if (reading) stopReading() else readAloud() }
         pill("Copier", R.drawable.ic_copy) { copyText() }
-        pill("PDF", R.drawable.ic_pdf) { pdfScanner.scan() }
+        pill("PDF", R.drawable.ic_pdf) { stopReading(); pdfScanner.scan() }
         pillQr = pill("QR", R.drawable.ic_qr) { setQrMode(!qrMode) }
         setActive(pillTranslate, true)
+        layoutButtons(resources.configuration.screenWidthDp)
 
         // Bords de l'écran (barre de navigation, encoche)
         root.setOnApplyWindowInsetsListener { _, ins ->
             @Suppress("DEPRECATION")
             top.setPadding(dp(12), dp(12) + ins.systemWindowInsetTop, dp(12), 0)
             @Suppress("DEPRECATION")
-            bottom.setPadding(0, 0, 0, dp(16) + ins.systemWindowInsetBottom)
+            bottom.setPadding(ins.systemWindowInsetLeft, 0, ins.systemWindowInsetRight, dp(16) + ins.systemWindowInsetBottom)
             ins
         }
 
@@ -423,6 +484,7 @@ class ViewerActivity : ComponentActivity() {
         if (!on) {
             overlay.clear()
             lastText = ""
+            shownStatus = ""
             chip.text = "Traduction désactivée. Touche Traduire pour la relancer."
         } else if (!qrMode) chip.text = LiveTranslator.NO_TEXT
         setIcon(chip, R.drawable.ic_translate, false)
@@ -430,6 +492,7 @@ class ViewerActivity : ComponentActivity() {
 
     private fun setQrMode(on: Boolean) {
         qrMode = on
+        shownStatus = ""
         setActive(pillQr, on)
         setActive(pillTranslate, translateOn && !on)
         overlay.clear()
@@ -479,7 +542,9 @@ class ViewerActivity : ComponentActivity() {
         setActive(pillTorch, torchOn)
     }
 
-    private fun currentText(): String = if (qrMode) shownCode?.let { it.displayValue ?: it.rawValue } ?: "" else lastText
+    private fun currentText(): String =
+        if (qrMode) shownCode?.let { it.displayValue ?: it.rawValue } ?: ""
+        else overlay.visibleText().ifBlank { lastText }
 
     private fun readAloud() {
         val t = currentText()
@@ -488,6 +553,23 @@ class ViewerActivity : ComponentActivity() {
             return
         }
         say(t)
+    }
+
+    /** Le bouton Lire devient Stop pendant la lecture. */
+    private fun setReading(on: Boolean) {
+        reading = on
+        if (!::pillRead.isInitialized) return
+        pillRead.text = if (on) "Stop" else "Lire"
+        pillRead.contentDescription = if (on) "Arrêter la lecture" else "Lire à voix haute"
+        setIcon(pillRead, if (on) R.drawable.ic_stop else R.drawable.ic_volume, true)
+        setActive(pillRead, on)
+    }
+
+    /** Arrête la lecture à voix haute (bouton Stop, pause de l'écran, fermeture). */
+    private fun stopReading() {
+        readToken++
+        localSpeaker?.stop()
+        if (reading) setReading(false)
     }
 
     private fun copyText() {
@@ -504,13 +586,16 @@ class ViewerActivity : ComponentActivity() {
         Toast.makeText(this, toast, Toast.LENGTH_SHORT).show()
     }
 
+    /**
+     * Lecture par la voix propre à la visionneuse (et non celle du service vocal) :
+     * elle peut ainsi être arrêtée à tout moment avec le bouton Stop.
+     */
     private fun say(text: String) {
-        val vs = VoiceService.instance
-        if (vs != null) {
-            vs.say(text); return
-        }
         val sp = localSpeaker ?: Speaker(this, Prefs(this)).also { localSpeaker = it }
-        sp.speak(text)
+        sp.stop()
+        val token = ++readToken
+        setReading(true)
+        sp.speak(text) { if (token == readToken) setReading(false) }
     }
 
     // ------------------------------------------------------------------ caméra
@@ -552,8 +637,11 @@ class ViewerActivity : ComponentActivity() {
         // Aperçu et analyse au même format 16:9 : ils montrent exactement le même cadre,
         // ce qui permet de poser la traduction pile sur le texte.
         val ratio = AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
+        val rot = currentSurfaceRotation()
+        surfaceRotation = rot
         val pv = Preview.Builder()
             .setResolutionSelector(ResolutionSelector.Builder().setAspectRatioStrategy(ratio).build())
+            .setTargetRotation(rot)
             .build()
         pv.setSurfaceProvider(preview.surfaceProvider)
         val analysis = ImageAnalysis.Builder()
@@ -564,6 +652,7 @@ class ViewerActivity : ComponentActivity() {
                     .setResolutionStrategy(ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
                     .build()
             )
+            .setTargetRotation(rot)
             .build()
         analysis.setAnalyzer(camExec) { analyze(it) }
         try {
@@ -571,8 +660,14 @@ class ViewerActivity : ComponentActivity() {
             camera = p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, pv, analysis).also {
                 if (torchOn) it.cameraControl.enableTorch(true)
             }
+            previewUc = pv
+            analysisUc = analysis
+            expectedRotation = runCatching { camera!!.cameraInfo.getSensorRotationDegrees(rot) }.getOrDefault(-1)
+            rotationChangedAt = SystemClock.elapsedRealtime()
         } catch (_: Exception) {
             camera = null
+            previewUc = null
+            analysisUc = null
             chip.text = "Je n'arrive pas à ouvrir la caméra arrière."
         }
     }
@@ -588,12 +683,75 @@ class ViewerActivity : ComponentActivity() {
         if (!translateOn) {
             proxy.close(); return
         }
+        if (staleRotation(proxy.imageInfo.rotationDegrees)) {
+            proxy.close(); return
+        }
         val f = translator.analyze(proxy) ?: return
         main.post {
             if (closing || paused || qrMode || !translateOn) return@post
+            // Image analysée dans une autre orientation que l'écran (juste après une rotation) : ignorée
+            val ow = overlay.width
+            val oh = overlay.height
+            if (ow > 0 && oh > 0 && (f.width > f.height) != (ow > oh) && f.width != f.height) return@post
             overlay.setFrame(f)
-            chip.text = f.status
-            lastText = f.text
+            showStatus(f)
+            if (f.text.isNotBlank()) lastText = f.text
+        }
+    }
+
+    /**
+     * Texte de la pastille d'état, sans clignotement : un message « pas de texte » n'en remplace
+     * un autre qu'après 1,5 s sans texte ; les messages de téléchargement passent tout de suite.
+     */
+    private fun showStatus(f: LiveTranslator.Frame) {
+        val now = SystemClock.elapsedRealtime()
+        if (f.items.isNotEmpty()) lastTextSeenAt = now
+        val s = f.status
+        if (s == shownStatus) {
+            shownStatusAt = now; return
+        }
+        val weak = s == LiveTranslator.NO_TEXT || s.startsWith("Langue pas encore reconnue")
+        if (!f.important && weak && now - lastTextSeenAt < 1500) return
+        if (!f.important && now - shownStatusAt < 900 && !weak && shownStatus.isNotEmpty() &&
+            !shownStatus.startsWith("Première traduction") && !shownStatus.startsWith("Langue prête")
+        ) return
+        shownStatus = s
+        shownStatusAt = now
+        chip.text = s
+    }
+
+    /** Vrai pour les images encore tournées selon l'ancienne orientation, juste après une rotation. */
+    private fun staleRotation(deg: Int): Boolean {
+        val exp = expectedRotation
+        if (exp < 0 || deg == exp) return false
+        // Sécurité : passé 1,5 s, on fait confiance à l'image (jamais d'écran bloqué sans traduction)
+        return SystemClock.elapsedRealtime() - rotationChangedAt < 1500
+    }
+
+    private fun currentSurfaceRotation(): Int = try {
+        val d = if (android.os.Build.VERSION.SDK_INT >= 30) display else null
+        @Suppress("DEPRECATION")
+        (d ?: windowManager.defaultDisplay).rotation
+    } catch (_: Exception) {
+        Surface.ROTATION_0
+    }
+
+    /**
+     * L'écran a tourné : on donne la nouvelle orientation à l'aperçu et à l'analyse, pour que
+     * les images soient redressées comme l'écran, et on efface les traductions placées pour l'ancienne.
+     * Marche après n'importe quel nombre de rotations.
+     */
+    private fun updateRotation(force: Boolean = false) {
+        val rot = currentSurfaceRotation()
+        if (!force && rot == surfaceRotation) return
+        val changed = rot != surfaceRotation
+        surfaceRotation = rot
+        previewUc?.targetRotation = rot
+        analysisUc?.targetRotation = rot
+        camera?.let { c -> expectedRotation = runCatching { c.cameraInfo.getSensorRotationDegrees(rot) }.getOrDefault(-1) }
+        if (changed || force) {
+            rotationChangedAt = SystemClock.elapsedRealtime()
+            overlay.clear()
         }
     }
 
@@ -605,6 +763,7 @@ class ViewerActivity : ComponentActivity() {
             lastQrAt = now
             val media = proxy.image ?: return
             val rot = proxy.imageInfo.rotationDegrees
+            if (staleRotation(rot)) return
             val uw = if (rot % 180 == 0) proxy.width else proxy.height
             val uh = if (rot % 180 == 0) proxy.height else proxy.width
             val found = try {

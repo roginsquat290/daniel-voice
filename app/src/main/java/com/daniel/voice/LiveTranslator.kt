@@ -1,9 +1,12 @@
 package com.daniel.voice
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Point
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.SystemClock
 import android.util.LruCache
 import androidx.annotation.OptIn
@@ -41,7 +44,9 @@ import kotlin.math.hypot
  * [analyze] est appelé sur le thread d'analyse de la caméra (jamais sur le thread principal) :
  * il peut donc attendre les résultats de ML Kit de façon bloquante, ce qui garde le code linéaire.
  */
-class LiveTranslator {
+class LiveTranslator(context: Context) {
+
+    private val app = context.applicationContext
 
     /** Un morceau de texte traduit, en coordonnées de l'image redressée. */
     data class Item(
@@ -66,6 +71,10 @@ class LiveTranslator {
         val language: String?,
         /** Tout le texte traduit, dans l'ordre de lecture (pour « Lire » et « Copier »). */
         val text: String,
+        /** Rotation (degrés) de l'image analysée : sert à détecter un changement d'orientation. */
+        val rotation: Int = 0,
+        /** Vrai si [status] parle d'un téléchargement de langue (message prioritaire). */
+        val important: Boolean = false,
     )
 
     private enum class Script { LATIN, CHINESE, JAPANESE, KOREAN, DEVANAGARI }
@@ -76,7 +85,9 @@ class LiveTranslator {
     companion object {
         private const val MIN_INTERVAL_MS = 250L // ~4 analyses par seconde
         private const val SAMPLE_SCALE = 0.25f
-        private const val TRANSLATE_BUDGET_MS = 700L
+        private const val TRANSLATE_BUDGET_MS = 900L
+        private const val MODEL_BYTES = 30_000_000L
+        private const val DEFAULT_SPEED = 1_000_000L
         const val NO_TEXT = "Pointe la caméra vers un texte"
 
         /** « en » -> « anglais ». */
@@ -125,8 +136,12 @@ class LiveTranslator {
                 null
             }
             val text = recognize(InputImage.fromMediaImage(media, rot))
-                ?: return Frame(uw, uh, emptyList(), NO_TEXT, null, "")
-            return buildFrame(text, uw, uh, small)
+            if (text == null) {
+                small?.recycle()
+                val dl = downloadStatus()
+                return Frame(uw, uh, emptyList(), dl ?: NO_TEXT, null, "", rot, dl != null)
+            }
+            return buildFrame(text, uw, uh, small, rot)
         } catch (_: Throwable) {
             return null
         } finally {
@@ -241,18 +256,91 @@ class LiveTranslator {
             return ModelState.READY
         }
         models[lang] = ModelState.DOWNLOADING
-        // Données mobiles autorisées : le modèle fait environ 30 Mo et n'est téléchargé qu'une fois
+        // Estimation : environ 30 Mo par langue manquante (la langue étrangère, et le français s'il manque aussi)
+        val missing = (if (lang in have) 0 else 1) + (if (TranslateLanguage.FRENCH in have) 0 else 1)
+        val bytes = MODEL_BYTES * missing.coerceAtLeast(1)
+        val speed = estimatedSpeed()
+        downloads[lang] = Download(now, bytes, if (speed > 0) bytes * 1000L / speed else -1L)
+        // Données mobiles autorisées : le modèle n'est téléchargé qu'une fois
         tr.downloadModelIfNeeded(DownloadConditions.Builder().build())
             .addOnSuccessListener {
                 models[lang] = ModelState.READY
+                downloads.remove(lang)
+                readyAt[lang] = SystemClock.elapsedRealtime()
                 downloaded = null
             }
             .addOnFailureListener {
                 models[lang] = ModelState.FAILED
+                downloads.remove(lang)
                 failedAt[lang] = SystemClock.elapsedRealtime()
             }
         return ModelState.DOWNLOADING
     }
+
+    private class Download(val startedAt: Long, val bytes: Long, val estimateMs: Long)
+
+    private val downloads = ConcurrentHashMap<String, Download>()
+    private val readyAt = ConcurrentHashMap<String, Long>()
+
+    /** Débit utile estimé en octets par seconde, 0 si pas de connexion, -1 si inconnu. */
+    private fun estimatedSpeed(): Long = try {
+        val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val net = cm.activeNetwork
+        val caps = net?.let { cm.getNetworkCapabilities(it) }
+        when {
+            net == null || caps == null -> 0L
+            !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) -> 0L
+            else -> {
+                val kbps = caps.linkDownstreamBandwidthKbps
+                if (kbps <= 0) DEFAULT_SPEED
+                // Le débit annoncé est souvent optimiste : on en garde environ 40 %
+                else (kbps * 1000L / 8L * 4L / 10L).coerceIn(150_000L, 6_000_000L)
+            }
+        }
+    } catch (_: Throwable) {
+        -1L
+    }
+
+    private fun formatSeconds(sec: Long): String = when {
+        sec < 60 -> "$sec s"
+        sec % 60 == 0L -> "${sec / 60} min"
+        else -> "${sec / 60} min ${sec % 60} s"
+    }
+
+    /**
+     * Message clair sur le téléchargement en cours d'une langue (ML Kit ne donne pas la progression :
+     * on l'estime d'après la taille habituelle du modèle et le débit du réseau), ou « Langue prête ».
+     */
+    fun downloadStatus(): String? {
+        val now = SystemClock.elapsedRealtime()
+        val entry = downloads.entries.firstOrNull()
+        if (entry != null) {
+            val name = languageName(entry.key)
+            val d = entry.value
+            val mo = d.bytes / 1_000_000L
+            val de = if (name.firstOrNull()?.lowercaseChar() in setOf('a','e','i','o','u','h','é')) "de l'$name" else "du $name"
+            val what = "Première traduction $de : téléchargement du traducteur $name-français"
+            val elapsed = now - d.startedAt
+            if (estimatedSpeed() == 0L) {
+                return "$what en attente : pas de connexion internet. Il faut le télécharger une seule fois ($mo Mo), ensuite tout marche sans internet."
+            }
+            val est = if (d.estimateMs > 0) d.estimateMs else d.bytes * 1000L / DEFAULT_SPEED
+            val remaining = (est - elapsed) / 1000L
+            return when {
+                remaining > 2 -> "$what, environ ${formatSeconds(((remaining + 4) / 5) * 5)} restantes ($mo Mo, une seule fois). La traduction s'affichera juste après."
+                elapsed < est * 2 -> "$what, presque terminé ($mo Mo, une seule fois). La traduction s'affichera juste après."
+                else -> "$what : la connexion est lente, encore un peu de patience ($mo Mo, une seule fois). La traduction s'affichera juste après."
+            }
+        }
+        val ready = readyAt.entries.maxByOrNull { it.value }
+        if (ready != null && now - ready.value < 3500) {
+            return "Langue prête : ${languageName(ready.key)} vers français. Plus besoin d'internet pour cette langue."
+        }
+        return null
+    }
+
+    /** Vrai si au moins une langue est en cours de téléchargement. */
+    val downloading: Boolean get() = downloads.isNotEmpty()
 
     private fun normalise(s: String) = s.replace(Regex("\\s+"), " ").trim()
 
@@ -281,7 +369,56 @@ class LiveTranslator {
         return sb.toString()
     }
 
-    private fun buildFrame(text: Text, uw: Int, uh: Int, small: Bitmap?): Frame {
+    /** Langue déjà décidée pour un texte : le même texte garde la même langue d'une image à l'autre. */
+    private val langCache = LruCache<String, String>(300)
+
+    /** Traductions récentes, pour réutiliser la même quand l'OCR varie d'une lettre (stabilité). */
+    private class Recent(val lang: String, val source: String, val grams: Set<String>, val text: String)
+
+    private val recent = ArrayDeque<Recent>()
+
+    private fun bigrams(s: String): Set<String> {
+        val t = s.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() || it == ' ' }
+        if (t.length < 2) return setOf(t)
+        val out = HashSet<String>(t.length)
+        for (i in 0 until t.length - 1) out.add(t.substring(i, i + 2))
+        return out
+    }
+
+    private fun dice(a: Set<String>, b: Set<String>): Float {
+        if (a.isEmpty() || b.isEmpty()) return 0f
+        var inter = 0
+        for (g in a) if (g in b) inter++
+        return 2f * inter / (a.size + b.size)
+    }
+
+    /** Traduction récente d'un texte presque identique (même langue), avec sa similarité. */
+    private fun similarRecent(lang: String, norm: String): Pair<Recent, Float>? {
+        val g = bigrams(norm)
+        val digits = norm.filter { it.isDigit() }
+        var best: Recent? = null
+        var bestScore = 0f
+        for (r in recent) {
+            if (r.lang != lang) continue
+            val lenRatio = minOf(r.source.length, norm.length).toFloat() / maxOf(r.source.length, norm.length)
+            if (lenRatio < 0.7f) continue
+            // Les nombres doivent être identiques (un prix ou une date ne se devine pas)
+            if (r.source.filter { it.isDigit() } != digits) continue
+            val d = dice(g, r.grams)
+            if (d > bestScore) {
+                bestScore = d; best = r
+            }
+        }
+        return best?.let { it to bestScore }
+    }
+
+    private fun remember(lang: String, norm: String, fr: String) {
+        recent.removeAll { it.lang == lang && it.source == norm }
+        recent.addFirst(Recent(lang, norm, bigrams(norm), fr))
+        while (recent.size > 80) recent.removeLast()
+    }
+
+    private fun buildFrame(text: Text, uw: Int, uh: Int, small: Bitmap?, rot: Int): Frame {
         val units = ArrayList<Unit>()
         for (b in text.textBlocks) {
             val box = b.boundingBox ?: continue
@@ -295,7 +432,9 @@ class LiveTranslator {
         units.removeAll { u -> u.text.count { Character.isLetter(it) } < 2 }
         if (units.isEmpty()) {
             undHint = false
-            return Frame(uw, uh, emptyList(), NO_TEXT, null, "")
+            small?.recycle()
+            val dl = downloadStatus()
+            return Frame(uw, uh, emptyList(), dl ?: NO_TEXT, null, "", rot, dl != null)
         }
 
         // Langue de toute l'image (plus stable), puis par bloc quand le bloc est assez long
@@ -312,37 +451,60 @@ class LiveTranslator {
         val start = SystemClock.elapsedRealtime()
         var status: String? = null
         for (u in units) {
-            var lang = if (u.text.length >= 25) identify(u.text) else "und"
+            val norm = normalise(u.text)
+            var lang = langCache.get(norm) ?: run {
+                val l = if (u.text.length >= 25) identify(u.text) else "und"
+                if (l != "und") langCache.put(norm, l)
+                l
+            }
             if (lang == "und") lang = frameLang
             if (lang == "und" || lang == "fr") continue
             val tl = TranslateLanguage.fromLanguageTag(lang) ?: continue
             if (tl == TranslateLanguage.FRENCH) continue
             val st = modelState(tl)
             if (st == ModelState.DOWNLOADING) {
-                status = status ?: "Téléchargement du traducteur ${languageName(tl)} (environ 30 Mo, une seule fois)…"
+                status = status ?: downloadStatus()
                 continue
             }
             if (st == ModelState.FAILED) {
-                status = status ?: "Impossible de télécharger le traducteur ${languageName(tl)}. Vérifie ta connexion internet."
+                status = status ?: "Impossible de télécharger le traducteur ${languageName(tl)} (une seule fois, environ 30 Mo). Vérifie ta connexion internet, je réessaierai automatiquement."
                 continue
             }
-            val norm = normalise(u.text)
-            val key = "$tl|$norm"
+            var key = "$tl|$norm"
             var fr = cache.get(key)
             if (fr == null) {
-                if (SystemClock.elapsedRealtime() - start > TRANSLATE_BUDGET_MS) continue // la suite à l'image suivante
-                fr = try {
-                    Tasks.await(translator(tl).translate(norm), 2, TimeUnit.SECONDS)
-                } catch (_: Exception) {
-                    // Modèle supprimé entre-temps : on le retélécharge
-                    models.remove(tl); downloaded = null
-                    null
-                } ?: continue
-                cache.put(key, fr)
+                // OCR presque identique à un texte déjà traduit : on garde la même traduction (pas de clignotement)
+                val sim = similarRecent(tl, norm)
+                if (sim != null && sim.second >= 0.88f) {
+                    fr = sim.first.text
+                    key = "$tl|${sim.first.source}"
+                } else if (SystemClock.elapsedRealtime() - start > TRANSLATE_BUDGET_MS) {
+                    // Plus le temps sur cette image : traduction proche si elle existe, sinon à l'image suivante
+                    if (sim != null && sim.second >= 0.7f) {
+                        fr = sim.first.text; key = "$tl|${sim.first.source}"
+                    } else continue
+                } else {
+                    fr = try {
+                        Tasks.await(translator(tl).translate(norm), 2, TimeUnit.SECONDS)
+                    } catch (_: Exception) {
+                        // Modèle supprimé entre-temps : on le retélécharge
+                        models.remove(tl); downloaded = null
+                        null
+                    }
+                    if (fr == null) {
+                        if (sim != null && sim.second >= 0.7f) {
+                            fr = sim.first.text; key = "$tl|${sim.first.source}"
+                        } else continue
+                    } else cache.put(key, fr)
+                }
             }
+            remember(tl, key.substringAfter('|'), fr!!)
             items.add(makeItem(key, norm, fr, u, small))
         }
 
+        val dl = downloadStatus()
+        if (status == null && dl != null) status = dl
+        val important = status != null
         if (status == null) {
             status = when {
                 items.isNotEmpty() || (frameLang != "und" && frameLang != "fr" &&
@@ -355,7 +517,7 @@ class LiveTranslator {
         }
         small?.recycle()
         val reading = items.sortedWith(compareBy({ (it.cy / (uh * 0.04f)).toInt() }, { it.cx })).joinToString("\n") { it.text }
-        return Frame(uw, uh, items, status, frameLang.takeIf { it != "und" }, reading)
+        return Frame(uw, uh, items, status, frameLang.takeIf { it != "und" }, reading, rot, important)
     }
 
     // ------------------------------------------------------------------ géométrie + couleurs
