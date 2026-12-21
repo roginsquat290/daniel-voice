@@ -62,7 +62,6 @@ import java.util.concurrent.TimeUnit
  * La visionneuse : la caméra arrière en plein écran.
  * - Traduire : le texte filmé (anglais, espagnol, chinois…) apparaît en français à la place de l'original.
  * - Pause : fige l'image et sa traduction pour lire tranquillement.
- * - Copier : fige l'image et propose le texte d'origine (blocs à choisir, texte complet) et sa traduction.
  * - Lampe, Lire (à voix haute), PDF (scan de documents organisé), QR (codes QR et codes-barres).
  * Tout se passe sur le téléphone ; seul le premier usage d'une langue télécharge son traducteur.
  */
@@ -163,26 +162,6 @@ class ViewerActivity : ComponentActivity() {
     private var dismissedValue: String? = null
     private var pendingPdf = false
 
-    // Outil Copier : image figée, texte d'origine lu à la demande, blocs à choisir
-    private var copyMode = false
-    private var copyPausedByMe = false
-    private var copyToken = 0
-    private var copyBlocks: List<CopyText.Block> = emptyList()
-    private val copySelected = HashSet<Int>()
-    private var copyTranslation = ""
-    private var lastSel = ""
-    private var selCollapsedAt = 0L
-    private lateinit var copyView: CopyBlocksView
-    private lateinit var copyPanel: LinearLayout
-    private lateinit var copyStatus: TextView
-    private lateinit var copyFull: TextView
-    private lateinit var copyFullScroll: ScrollView
-    private lateinit var copySelBtn: TextView
-    private lateinit var copyTrBtn: TextView
-    private lateinit var copyFullBtn: TextView
-    private val copyBack = object : OnBackPressedCallback(false) {
-        override fun handleOnBackPressed() = exitCopyMode()
-    }
 
     // ------------------------------------------------------------------ cycle de vie
 
@@ -193,7 +172,6 @@ class ViewerActivity : ComponentActivity() {
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = navy
         setContentView(buildUi())
-        onBackPressedDispatcher.addCallback(this, copyBack)
         applyMode(intent?.getStringExtra(EXTRA_MODE))
         runCatching { (getSystemService(DISPLAY_SERVICE) as DisplayManager).registerDisplayListener(displayListener, main) }
         ensureCamera()
@@ -227,7 +205,6 @@ class ViewerActivity : ComponentActivity() {
         super.onConfigurationChanged(newConfig)
         // L'écran a tourné : l'image figée ne correspond plus, les boutons se réorganisent,
         // et l'analyse suit la nouvelle orientation (sans relancer la caméra)
-        if (copyMode) exitCopyMode()
         if (paused) togglePause()
         layoutButtons(newConfig.screenWidthDp)
         updateRotation(force = true)
@@ -352,8 +329,6 @@ class ViewerActivity : ComponentActivity() {
         root.addView(frozenView, FrameLayout.LayoutParams(match))
         overlay = TranslationOverlayView(this)
         root.addView(overlay, FrameLayout.LayoutParams(match))
-        copyView = CopyBlocksView().apply { visibility = View.GONE }
-        root.addView(copyView, FrameLayout.LayoutParams(match))
 
         // Haut : état + fermer
         val top = LinearLayout(this).apply {
@@ -399,17 +374,12 @@ class ViewerActivity : ComponentActivity() {
             setPadding(dp(8), 0, dp(8), 0)
         }
         bottom.addView(bottomBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        copyPanel = buildCopyPanel()
-        bottom.addView(copyPanel, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            leftMargin = dp(12); rightMargin = dp(12)
-        })
         root.addView(bottom, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
 
         pillTranslate = pill("Traduire", R.drawable.ic_translate) { setTranslate(!translateOn || qrMode) }
         pillPause = pill("Pause", R.drawable.ic_pause) { togglePause() }
         pillTorch = pill("Lampe", R.drawable.ic_flash) { toggleTorch() }
         pillRead = pill("Lire", R.drawable.ic_volume) { if (reading) stopReading() else readAloud() }
-        pill("Copier", R.drawable.ic_copy) { copyText() }
         pill("PDF", R.drawable.ic_pdf) { stopReading(); pdfScanner.scan() }
         pillQr = pill("QR", R.drawable.ic_qr) { setQrMode(!qrMode) }
         setActive(pillTranslate, true)
@@ -606,280 +576,6 @@ class ViewerActivity : ComponentActivity() {
         readToken++
         localSpeaker?.stop()
         if (reading) setReading(false)
-    }
-
-    private fun copyText() {
-        if (!qrMode) {
-            enterCopyMode(); return
-        }
-        val t = currentText()
-        if (t.isBlank()) {
-            Toast.makeText(this, "Vise d'abord un code QR ou un code-barres", Toast.LENGTH_SHORT).show(); return
-        }
-        copy(t, "Code copié")
-    }
-
-    // ------------------------------------------------------------------ outil Copier
-
-    private fun panelBtn(label: String, iconRes: Int, active: Boolean, onClick: () -> Unit) = TextView(this).apply {
-        text = label
-        setTextColor(Color.WHITE)
-        textSize = 13f
-        gravity = Gravity.CENTER
-        maxLines = 2
-        setPadding(dp(10), dp(10), dp(10), dp(10))
-        compoundDrawablePadding = dp(6)
-        setIcon(this, iconRes, false)
-        background = glass(active, 16)
-        setOnClickListener { onClick() }
-    }
-
-    @android.annotation.SuppressLint("AppCompatCustomView")
-    private fun buildCopyPanel(): LinearLayout {
-        val c = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(18).toFloat()
-                setColor(Color.argb(240, 14, 17, 51))
-                setStroke(dp(1), cyan)
-            }
-            visibility = View.GONE
-            isClickable = true // les touchers sur le panneau ne traversent pas vers l'image
-        }
-        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        head.addView(TextView(this).apply {
-            text = "Copier du texte"
-            setTextColor(cyan); textSize = 15f
-            setIcon(this, R.drawable.ic_copy, false)
-            compoundDrawablePadding = dp(8)
-        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        head.addView(panelBtn("Fermer", R.drawable.ic_close, false) { exitCopyMode() }.apply { contentDescription = "Fermer l'outil Copier" })
-        c.addView(head)
-        copyStatus = TextView(this).apply {
-            setTextColor(Color.argb(230, 255, 255, 255)); textSize = 13f
-            setPadding(0, dp(8), 0, dp(8))
-        }
-        c.addView(copyStatus)
-        fun row(a: View, b: View) = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            addView(a, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(4) })
-            addView(b, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(4) })
-        }
-        val all = panelBtn("Tout copier (texte d'origine)", R.drawable.ic_copy, true) { copyAllOriginal() }
-        copySelBtn = panelBtn("Copier la sélection", R.drawable.ic_check, false) { copySelection() }
-        copyTrBtn = panelBtn("Copier la traduction", R.drawable.ic_translate, false) { copyTranslationText() }
-        copyFullBtn = panelBtn("Texte complet", R.drawable.ic_document, false) { toggleFullText() }
-        c.addView(row(all, copySelBtn))
-        c.addView(row(copyTrBtn, copyFullBtn), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
-        copyFull = object : TextView(this) {
-            override fun onSelectionChanged(selStart: Int, selEnd: Int) {
-                super.onSelectionChanged(selStart, selEnd)
-                val t = text ?: return
-                if (selStart in 0..t.length && selEnd in 0..t.length && selStart != selEnd) {
-                    lastSel = t.substring(minOf(selStart, selEnd), maxOf(selStart, selEnd))
-                    selCollapsedAt = 0L
-                } else if (lastSel.isNotEmpty() && selCollapsedAt == 0L) selCollapsedAt = SystemClock.elapsedRealtime()
-            }
-        }.apply {
-            setTextColor(Color.WHITE); textSize = 16f
-            setTextIsSelectable(true)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            setBackgroundColor(Color.argb(120, 0, 0, 0))
-        }
-        copyFullScroll = ScrollView(this).apply {
-            visibility = View.GONE
-            addView(copyFull)
-        }
-        c.addView(copyFullScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(200)).apply { topMargin = dp(10) })
-        return c
-    }
-
-    /** Copier : fige l'image, lit le texte d'origine sur l'image figée et affiche les blocs à choisir. */
-    private fun enterCopyMode() {
-        if (copyMode) return
-        stopReading()
-        copyTranslation = overlay.visibleText().ifBlank { lastText }
-        copyPausedByMe = !paused
-        if (!paused) togglePause()
-        val bmp = (frozenView.drawable as? BitmapDrawable)?.bitmap
-        copyMode = true
-        copyBack.isEnabled = true
-        copyBlocks = emptyList()
-        copySelected.clear()
-        lastSel = ""
-        copyFull.text = ""
-        copyFullScroll.visibility = View.GONE
-        copyFullBtn.text = "Texte complet"
-        copyTrBtn.alpha = if (copyTranslation.isBlank()) 0.5f else 1f
-        overlay.visibility = View.INVISIBLE
-        bottomBar.visibility = View.GONE
-        copyPanel.visibility = View.VISIBLE
-        copyView.setBlocks(emptyList(), 0, 0)
-        copyView.visibility = View.VISIBLE
-        updateCopyUi()
-        if (bmp == null) {
-            copyStatus.text = "Je n'arrive pas à figer l'image. Ferme puis réessaie." +
-                if (copyTranslation.isNotBlank()) " La traduction reste disponible." else ""
-            return
-        }
-        copyStatus.text = "Lecture du texte de l'image..."
-        val token = ++copyToken
-        try {
-            camExec.execute {
-                val blocks = try {
-                    translator.readOriginal(bmp)
-                } catch (_: Throwable) {
-                    emptyList()
-                }
-                main.post {
-                    if (!copyMode || token != copyToken || isDestroyed) return@post
-                    copyBlocks = blocks
-                    copyView.setBlocks(blocks, bmp.width, bmp.height)
-                    copyFull.text = CopyText.join(blocks)
-                    updateCopyUi()
-                }
-            }
-        } catch (_: Exception) {
-            copyStatus.text = "Je n'arrive pas à lire le texte maintenant. Ferme puis réessaie."
-        }
-    }
-
-    private fun exitCopyMode() {
-        if (!copyMode) return
-        copyMode = false
-        copyToken++
-        copyBack.isEnabled = false
-        copyView.visibility = View.GONE
-        copyView.setBlocks(emptyList(), 0, 0)
-        copyPanel.visibility = View.GONE
-        bottomBar.visibility = View.VISIBLE
-        overlay.visibility = View.VISIBLE
-        if (copyPausedByMe && paused) togglePause()
-        copyPausedByMe = false
-    }
-
-    private fun updateCopyUi() {
-        val n = copySelected.size
-        copySelBtn.text = if (n > 0) "Copier la sélection ($n)" else "Copier la sélection"
-        copySelBtn.background = glass(n > 0, 16)
-        copyView.invalidate()
-        copyStatus.text = when {
-            copyBlocks.isEmpty() -> "Je ne vois pas de texte sur cette image. Ferme, approche-toi du texte, puis réessaie."
-            n == 0 -> "${copyBlocks.size} bloc(s) de texte trouvé(s). Touche un bloc pour le choisir, ou ouvre le texte complet et appuie longuement pour choisir des mots précis."
-            else -> "$n bloc(s) choisi(s). Touche un bloc à nouveau pour le retirer."
-        }
-    }
-
-    private fun toggleCopyBlock(i: Int) {
-        if (!copySelected.remove(i)) copySelected.add(i)
-        updateCopyUi()
-    }
-
-    private fun copyAllOriginal() {
-        if (copyBlocks.isEmpty()) {
-            Toast.makeText(this, "Pas encore de texte à copier", Toast.LENGTH_SHORT).show(); return
-        }
-        copy(CopyText.join(copyBlocks), "Texte copié")
-    }
-
-    private fun copySelection() {
-        // Sélection précise dans le texte complet (appui long), sinon les blocs touchés
-        val t = copyFull.text?.toString().orEmpty()
-        val s = copyFull.selectionStart
-        val e = copyFull.selectionEnd
-        val precise = when {
-            copyFullScroll.visibility != View.VISIBLE -> ""
-            s >= 0 && e >= 0 && s != e && maxOf(s, e) <= t.length -> t.substring(minOf(s, e), maxOf(s, e))
-            lastSel.isNotEmpty() && selCollapsedAt != 0L && SystemClock.elapsedRealtime() - selCollapsedAt < 1500 -> lastSel
-            else -> ""
-        }
-        when {
-            precise.isNotBlank() -> copy(precise, "Texte copié")
-            copySelected.isNotEmpty() -> copy(CopyText.join(copyBlocks, copySelected), "Texte copié")
-            else -> Toast.makeText(this, "Touche d'abord un bloc de texte sur l'image pour le choisir", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun copyTranslationText() {
-        if (copyTranslation.isBlank()) {
-            Toast.makeText(
-                this,
-                if (translateOn) "Pas de traduction pour ce texte" else "Traduction désactivée : seul le texte d'origine est disponible",
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
-        copy(copyTranslation, "Traduction copiée")
-    }
-
-    private fun toggleFullText() {
-        val show = copyFullScroll.visibility != View.VISIBLE
-        copyFullScroll.visibility = if (show) View.VISIBLE else View.GONE
-        copyFullBtn.text = if (show) "Masquer le texte" else "Texte complet"
-        if (show && copyFull.text.isNullOrEmpty()) {
-            copyFull.text = if (copyBlocks.isEmpty()) "Aucun texte trouvé sur cette image." else CopyText.join(copyBlocks)
-        }
-    }
-
-    /** Cadres du texte d'origine posés sur l'image figée ; toucher un cadre le choisit ou le retire. */
-    private inner class CopyBlocksView : View(this@ViewerActivity) {
-        private var blocks: List<CopyText.Block> = emptyList()
-        private var bw = 0
-        private var bh = 0
-        private val rect = RectF()
-        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(45, 34, 211, 238) }
-        private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE; strokeWidth = dp(2).toFloat(); color = cyan
-        }
-        private val selFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(120, 91, 91, 247) }
-        private val selStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE; strokeWidth = dp(3).toFloat(); color = Color.WHITE
-        }
-        private var downX = 0f
-        private var downY = 0f
-
-        fun setBlocks(b: List<CopyText.Block>, w: Int, h: Int) {
-            blocks = b; bw = w; bh = h
-            invalidate()
-        }
-
-        // L'image figée remplit la vue (FIT_XY) : simple mise à l'échelle
-        private fun sx() = if (bw > 0) width.toFloat() / bw else 1f
-        private fun sy() = if (bh > 0) height.toFloat() / bh else 1f
-
-        override fun onDraw(canvas: Canvas) {
-            val sx = sx()
-            val sy = sy()
-            val r = dp(6).toFloat()
-            val pad = dp(3).toFloat()
-            for ((i, b) in blocks.withIndex()) {
-                rect.set(b.left * sx - pad, b.top * sy - pad, b.right * sx + pad, b.bottom * sy + pad)
-                val sel = i in copySelected
-                canvas.drawRoundRect(rect, r, r, if (sel) selFill else fill)
-                canvas.drawRoundRect(rect, r, r, if (sel) selStroke else stroke)
-            }
-        }
-
-        override fun onTouchEvent(e: MotionEvent): Boolean {
-            when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    downX = e.x; downY = e.y
-                }
-                MotionEvent.ACTION_UP -> {
-                    if (Math.hypot((e.x - downX).toDouble(), (e.y - downY).toDouble()) < dp(16)) {
-                        val sx = sx()
-                        val sy = sy()
-                        val i = CopyText.hit(blocks, e.x / sx, e.y / sy, dp(10) / sx)
-                        if (i >= 0) toggleCopyBlock(i)
-                        performClick()
-                    }
-                }
-            }
-            return true
-        }
-
-        override fun performClick(): Boolean = super.performClick()
     }
 
     private fun copy(text: String, toast: String) {

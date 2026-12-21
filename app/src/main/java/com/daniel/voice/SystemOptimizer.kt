@@ -364,6 +364,10 @@ object OptimizerLogic {
     /** Points à améliorer d'abord : gros gain en premier. */
     fun priorities(items: List<Item>) = byGain(items.filter { it.status == Status.IMPROVE })
 
+    /** L'essentiel : les points à améliorer au gain fort ou moyen, sans risque d'abord, 8 au maximum. */
+    fun essentials(items: List<Item>, max: Int = 8): List<Item> =
+        priorities(items).filter { it.gain != Gain.LOW }.sortedBy { it.advanced }.take(max)
+
     fun brandFamily(manufacturer: String, brand: String): String {
         val m = "$manufacturer $brand".lowercase()
         return when {

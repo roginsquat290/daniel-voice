@@ -143,8 +143,16 @@ object StorageAssistant {
      */
     data class Spec(
         val op: String, val target: String, val olderThanDays: Int? = null, val minSizeMb: Int? = null,
-        val groupBy: String = "none", val destination: String? = null, val nameContains: String? = null, val year: Int? = null
+        val groupBy: String = "none", val destination: String? = null, val nameContains: String? = null, val year: Int? = null,
+        val newerThanDays: Int? = null, val maxSizeMb: Int? = null, val extensions: List<String> = emptyList(),
+        val folderContains: String? = null, val exclude: List<String> = emptyList()
     )
+
+    /**
+     * Ce que l'IA a compris d'une demande, même complexe : une reformulation, puis les actions
+     * regroupées par étape (ranger d'abord, supprimer ensuite), ou une question si la demande est ambiguë.
+     */
+    class Understanding(val summary: String, val steps: List<List<Spec>>, val question: String? = null)
 
     private val targetLabels = mapOf(
         "screenshots" to "captures d'écran", "images" to "photos", "videos" to "vidéos", "audio" to "fichiers audio",
@@ -153,6 +161,10 @@ object StorageAssistant {
     )
 
     fun label(target: String) = targetLabels[target] ?: "fichiers"
+
+    /** Une action en quelques mots : « ranger les captures d'écran ». */
+    fun describe(spec: Spec): String =
+        (when (spec.op) { "move" -> "ranger"; "delete" -> "supprimer"; else -> "montrer" }) + " les " + label(spec.target)
 
     /** Règles locales, instantanées. null si la demande n'est pas comprise. */
     fun parseRules(request: String): Spec? {
@@ -210,41 +222,109 @@ object StorageAssistant {
         return Spec(op, target, older, minMb, groupBy, if (op == "move") dest else null, null, year)
     }
 
-    /** Avec l'IA : transforme une demande libre en critères JSON. Bloquant (hors fil principal). */
-    fun parseAi(ctx: Context, request: String, index: FileIndex?): Spec? {
-        val system = """
-Tu aides Daniel, l'assistant d'un téléphone Android, à ranger le stockage. Transforme la demande en critères JSON, sans rien d'autre.
-Schéma : {"op":"move|delete|list","target":"screenshots|images|videos|audio|downloads|documents|apk|large|duplicates|messaging|all","olderThanDays":nombre ou null,"minSizeMb":nombre ou null,"groupBy":"month|year|type|none","destination":"nom de dossier ou null","nameContains":"texte ou null","year":nombre ou null}
-op : move = ranger/organiser, delete = supprimer/nettoyer, list = trouver/montrer. Si la demande est floue, choisis list.
+    /** Prompt système de l'analyse des demandes de rangement. */
+    internal val AI_SYSTEM = """
+Tu aides Daniel, l'assistant d'un téléphone Android, à ranger le stockage. Analyse la demande de l'utilisateur, même longue ou complexe
+(plusieurs actions, exceptions, conditions de date, de taille, d'extension ou de dossier), et réponds uniquement en JSON :
+{"summary":"reformulation courte de ce que tu as compris, au tutoiement","question":null,"actions":[ACTION, ...]}
+ACTION = {"op":"move|delete|list","target":"screenshots|images|videos|audio|downloads|documents|apk|large|duplicates|messaging|all",
+"olderThanDays":nombre|null,"newerThanDays":nombre|null,"minSizeMb":nombre|null,"maxSizeMb":nombre|null,"year":nombre|null,
+"groupBy":"month|year|type|none","destination":"nom de dossier"|null,"nameContains":"texte"|null,"folderContains":"texte"|null,
+"extensions":["pdf","zip"]|[],"exclude":["mot à exclure du nom ou du dossier"]|[]}
+Règles :
+- op : move = ranger, organiser, classer, déplacer ; delete = supprimer, nettoyer, libérer de la place ; list = trouver, montrer, combien.
+- Une demande avec plusieurs parties donne plusieurs actions, dans l'ordre de la demande.
+- « sauf », « à part », « garde » : mets ces mots dans exclude (ex. « sauf celles de WhatsApp » donne exclude ["whatsapp"]).
+- « de 2023 », « de l'an dernier » : year (calcule-la avec la date du jour). « de plus de 6 mois » : olderThanDays 180. « récents », « de cette semaine » : newerThanDays.
+- « les PDF et les Word » : target documents avec extensions ["pdf","doc","docx"].
+- « dans un dossier Vacances » : destination "Vacances".
+- Ne choisis jamais delete si l'utilisateur ne demande pas clairement de supprimer.
+- Si la demande est vraiment ambiguë, mets actions à [] et pose une seule question courte dans question.
 """.trim()
+
+    /** Avec l'IA : analyse une demande libre, même complexe. Bloquant (hors fil principal). null si l'IA échoue. */
+    fun analyzeAi(ctx: Context, request: String, index: FileIndex?): Understanding? {
         val summary = index?.let {
-            "Contenu : ${it.images.size} photos, ${it.videos.size} vidéos, ${it.audio.size} audios, ${it.screenshots.size} captures, " +
-                "${it.downloads.size} téléchargements, ${it.apks.size} APK, ${it.large.size} gros fichiers, ${it.duplicates.size} groupes de doublons."
+            "Contenu (chiffres seulement, aucun nom de fichier) : ${it.images.size} photos, ${it.videos.size} vidéos, ${it.audio.size} audios, " +
+                "${it.screenshots.size} captures, ${it.downloads.size} téléchargements, ${it.documents.size} documents, ${it.apks.size} APK, " +
+                "${it.messaging.size} médias de messageries, ${it.large.size} gros fichiers, ${it.duplicates.size} groupes de doublons."
         } ?: ""
+        val today = SimpleDateFormat("d MMMM yyyy", Locale.FRANCE).format(Date())
         return try {
-            val raw = AiText.ask(ctx, system, "Demande : « $request »\n$summary", usage = "chat", json = true)
-            val start = raw.indexOf('{'); val end = raw.lastIndexOf('}')
-            if (start < 0 || end <= start) return null
-            val j = JSONObject(raw.substring(start, end + 1))
-            fun optInt(k: String) = if (j.has(k) && !j.isNull(k)) j.optInt(k, -1).takeIf { it > 0 } else null
-            fun optStr(k: String) = if (j.has(k) && !j.isNull(k)) j.optString(k).trim().takeIf { it.isNotBlank() && it != "null" } else null
-            val op = optStr("op")?.takeIf { it in setOf("move", "delete", "list") } ?: "list"
-            val target = optStr("target")?.takeIf { it in targetLabels.keys } ?: "all"
-            Spec(
-                op, target, optInt("olderThanDays"), optInt("minSizeMb"),
-                optStr("groupBy")?.takeIf { it in setOf("month", "year", "type", "none") } ?: if (op == "move") "month" else "none",
-                optStr("destination")?.replace(Regex("[^\\p{L}0-9 _-]"), "")?.take(40), optStr("nameContains"), optInt("year")
-            )
+            parseAiJson(AiText.ask(ctx, AI_SYSTEM, "Date du jour : $today\nDemande : « $request »\n$summary", usage = "chat", json = true))
         } catch (_: Exception) {
             null
         }
+    }
+
+    /** Lit la réponse JSON de l'IA (logique pure, testée). null si elle est illisible. */
+    fun parseAiJson(raw: String): Understanding? {
+        val start = raw.indexOf('{'); val end = raw.lastIndexOf('}')
+        if (start < 0 || end <= start) return null
+        val root = try { JSONObject(raw.substring(start, end + 1)) } catch (_: Exception) { return null }
+        fun JSONObject.str(k: String) = if (has(k) && !isNull(k)) optString(k).trim().takeIf { it.isNotBlank() && it != "null" } else null
+        fun JSONObject.int(k: String) = if (has(k) && !isNull(k)) optInt(k, -1).takeIf { it > 0 } else null
+        fun JSONObject.list(k: String): List<String> {
+            val a = optJSONArray(k) ?: return str(k)?.let { listOf(it) } ?: emptyList()
+            return (0 until a.length()).mapNotNull { i -> a.optString(i).trim().takeIf { it.isNotBlank() } }
+        }
+        fun spec(j: JSONObject): Spec {
+            val op = j.str("op")?.takeIf { it in setOf("move", "delete", "list") } ?: "list"
+            return Spec(
+                op, j.str("target")?.takeIf { it in targetLabels.keys } ?: "all",
+                j.int("olderThanDays"), j.int("minSizeMb"),
+                j.str("groupBy")?.takeIf { it in setOf("month", "year", "type", "none") } ?: if (op == "move") "month" else "none",
+                j.str("destination")?.replace(Regex("[^\\p{L}0-9 _-]"), "")?.trim()?.take(40)?.takeIf { it.isNotBlank() },
+                j.str("nameContains"), j.int("year")?.takeIf { it in 1990..2100 },
+                j.int("newerThanDays"), j.int("maxSizeMb"),
+                j.list("extensions").map { it.lowercase().trimStart('.') }.filter { Regex("^[a-z0-9]{1,5}$").matches(it) },
+                j.str("folderContains"), j.list("exclude").map { it.take(40) }
+            )
+        }
+        // Ancien format accepté : un seul objet de critères
+        val actions = root.optJSONArray("actions")
+        val specs = if (actions != null) (0 until actions.length()).mapNotNull { i -> actions.optJSONObject(i)?.let { spec(it) } }
+        else if (root.has("op")) listOf(spec(root)) else emptyList()
+        val question = root.str("question")
+        if (specs.isEmpty() && question == null) return null
+        return Understanding(root.str("summary") ?: "", groupSteps(specs), question?.takeIf { specs.isEmpty() })
+    }
+
+    /**
+     * Regroupe les actions en étapes sûres : on range d'abord, on supprime ensuite (chaque étape est confirmée à part).
+     * Les recherches seules ne sont gardées que s'il n'y a rien d'autre à faire.
+     */
+    fun groupSteps(specs: List<Spec>): List<List<Spec>> {
+        val moves = specs.filter { it.op == "move" }
+        val deletes = specs.filter { it.op == "delete" }
+        val lists = specs.filter { it.op == "list" }
+        return listOf(moves, deletes).filter { it.isNotEmpty() }.ifEmpty { listOf(lists).filter { it.isNotEmpty() } }
+    }
+
+    /** Un plan pour plusieurs actions du même type : chaque fichier n'apparaît qu'une fois (la première action gagne). */
+    fun buildAll(specs: List<Spec>, index: FileIndex): Plan {
+        if (specs.size == 1) return build(specs[0], index)
+        val plans = specs.map { build(it, index) }
+        val seen = HashSet<Long>()
+        val steps = plans.flatMap { it.steps }.filter { seen.add(it.item.id) }
+        return Plan(
+            plans.first().spec,
+            plans.joinToString(", puis ") { it.title.replaceFirstChar { c -> c.lowercase() } }.replaceFirstChar { it.uppercase() },
+            plans.joinToString("\n") { it.explanation },
+            steps,
+            plans.map { it.note }.filter { it.isNotEmpty() }.distinct().joinToString(" "),
+            specs
+        )
     }
 
     // ------------------------------------------------------------------ plan
 
     data class Step(val item: FileItem, val delete: Boolean, val destRelPath: String?)
 
-    class Plan(val spec: Spec, val title: String, val explanation: String, val steps: List<Step>, val note: String = "") {
+    class Plan(
+        val spec: Spec, val title: String, val explanation: String, val steps: List<Step>, val note: String = "",
+        val specs: List<Spec> = listOf(spec)
+    ) {
         val totalSize get() = steps.sumOf { it.item.size }
     }
 
@@ -327,7 +407,8 @@ op : move = ranger/organiser, delete = supprimer/nettoyer, list = trouver/montre
 
     fun build(request: Spec, index: FileIndex): Plan {
         val now = System.currentTimeMillis()
-        val noFilter = request.olderThanDays == null && request.minSizeMb == null && request.year == null && request.nameContains == null
+        val noFilter = request.olderThanDays == null && request.minSizeMb == null && request.year == null && request.nameContains == null &&
+            request.newerThanDays == null && request.maxSizeMb == null && request.extensions.isEmpty() && request.folderContains == null && request.exclude.isEmpty()
         // « supprime tout » n'a pas de sens : on montre plutôt les plus gros fichiers, rien de coché
         val spec = if (request.target == "all" && request.op == "delete" && noFilter) request.copy(op = "list") else request
         // « range mon stockage » : rangement prudent (captures par mois, téléchargements par type), les photos de l'appareil restent en place
@@ -362,6 +443,14 @@ op : move = ranger/organiser, delete = supprimer/nettoyer, list = trouver/montre
         spec.minSizeMb?.let { mb -> sel = sel.filter { it.size >= mb * 1024L * 1024 } }
         spec.year?.let { y -> sel = sel.filter { yearFmt.format(Date(it.modified)) == y.toString() } }
         spec.nameContains?.let { q -> val qq = TextUtil.norm(q); sel = sel.filter { TextUtil.norm(it.name + " " + it.relPath).contains(qq) } }
+        spec.newerThanDays?.let { d -> sel = sel.filter { it.modified >= now - d * 86_400_000L } }
+        spec.maxSizeMb?.let { mb -> sel = sel.filter { it.size <= mb * 1024L * 1024 } }
+        if (spec.extensions.isNotEmpty()) sel = sel.filter { f -> spec.extensions.any { f.name.lowercase().endsWith(".$it") } }
+        spec.folderContains?.let { q -> val qq = TextUtil.norm(q); sel = sel.filter { TextUtil.norm(it.relPath).contains(qq) } }
+        if (spec.exclude.isNotEmpty()) {
+            val ex = spec.exclude.map { TextUtil.norm(it) }.filter { it.isNotBlank() }
+            sel = sel.filter { f -> val hay = TextUtil.norm(f.name + " " + f.relPath); ex.none { hay.contains(it) } }
+        }
         // On ne déplace jamais les fichiers internes des applis (Android/…)
         sel = sel.filter { !it.relPath.startsWith("Android/") || spec.op != "move" }
         var items = sel.toList()
@@ -377,6 +466,11 @@ op : move = ranger/organiser, delete = supprimer/nettoyer, list = trouver/montre
             spec.minSizeMb?.let { add("de plus de ${if (it >= 1024 && it % 1024 == 0) "${it / 1024} Go" else "$it Mo"}") }
             spec.year?.let { add("de $it") }
             spec.nameContains?.let { add("contenant « $it »") }
+            spec.newerThanDays?.let { add("de moins de ${if (it % 30 == 0) "${it / 30} mois" else "$it jours"}") }
+            spec.maxSizeMb?.let { add("de moins de ${if (it >= 1024 && it % 1024 == 0) "${it / 1024} Go" else "$it Mo"}") }
+            if (spec.extensions.isNotEmpty()) add("en " + spec.extensions.joinToString(", ") { it.uppercase() })
+            spec.folderContains?.let { add("du dossier « $it »") }
+            if (spec.exclude.isNotEmpty()) add("sauf « " + spec.exclude.joinToString(" », « ") + " »")
         }.joinToString(", ").let { if (it.isEmpty()) "" else " $it" }
         return when (spec.op) {
             "move" -> {

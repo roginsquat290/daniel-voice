@@ -127,4 +127,57 @@ class StorageAssistantTest {
         assertTrue(t.contains("Stockage interne > Pictures > Rangé par Daniel > Captures 2026-12"))
         assertTrue(t.contains("« Captures 2026-12 »"))
     }
+
+    @Test
+    fun aiUnderstandsComplexRequests() {
+        val raw = """Voici : {"summary":"Ranger les photos de 2024 par mois sauf WhatsApp, puis supprimer les vieux PDF",
+            "question":null,"actions":[
+            {"op":"delete","target":"documents","olderThanDays":365,"extensions":[".PDF"],"groupBy":null},
+            {"op":"move","target":"images","year":2024,"groupBy":"month","exclude":["whatsapp"],"destination":"Photos/2024!"},
+            {"op":"list","target":"large"}]}"""
+        val u = StorageAssistant.parseAiJson(raw)!!
+        assertTrue(u.summary.startsWith("Ranger"))
+        assertNull(u.question)
+        // On range d'abord, on supprime ensuite ; la simple recherche est écartée
+        assertEquals(listOf(listOf("move"), listOf("delete")), u.steps.map { st -> st.map { it.op } })
+        val move = u.steps[0][0]
+        assertEquals(2024, move.year); assertEquals(listOf("whatsapp"), move.exclude); assertEquals("Photos2024", move.destination)
+        val del = u.steps[1][0]
+        assertEquals(listOf("pdf"), del.extensions); assertEquals("none", del.groupBy)
+    }
+
+    @Test
+    fun aiQuestionAndOldFormat() {
+        val q = StorageAssistant.parseAiJson("""{"summary":"","question":"Quelles photos veux-tu ranger ?","actions":[]}""")!!
+        assertTrue(q.steps.isEmpty()); assertEquals("Quelles photos veux-tu ranger ?", q.question)
+        val old = StorageAssistant.parseAiJson("""{"op":"move","target":"screenshots","groupBy":"month"}""")!!
+        assertEquals("screenshots", old.steps.single().single().target)
+        assertNull(StorageAssistant.parseAiJson("pas de json"))
+        assertNull(StorageAssistant.parseAiJson("""{"actions":[]}"""))
+    }
+
+    @Test
+    fun newFiltersAndMergedPlans() {
+        val wa = file("IMG-WA0001.jpg", "Pictures/WhatsApp/", 2000, 1, ageDays = 3)
+        val cam = file("IMG_1.jpg", "DCIM/Camera/", 3000, 1, ageDays = 3)
+        val old = file("IMG_0.jpg", "DCIM/Camera/", 3000, 1, ageDays = 400)
+        val pdf = file("cours.pdf", "Download/", 5000, mime = "application/pdf")
+        val doc = file("lettre.docx", "Download/", 5000, mime = "application/msword")
+        val idx = StorageAssistant.FileIndex(listOf(wa, cam, old, pdf, doc), true)
+        val noWa = StorageAssistant.build(StorageAssistant.Spec("move", "images", newerThanDays = 30, exclude = listOf("WhatsApp")), idx)
+        assertEquals(listOf("IMG_1.jpg"), noWa.steps.map { it.item.name })
+        assertTrue(noWa.title.contains("sauf"))
+        val pdfOnly = StorageAssistant.build(StorageAssistant.Spec("delete", "documents", extensions = listOf("pdf")), idx)
+        assertEquals(listOf("cours.pdf"), pdfOnly.steps.map { it.item.name })
+        val inCamera = StorageAssistant.build(StorageAssistant.Spec("list", "images", folderContains = "camera", maxSizeMb = 1), idx)
+        assertEquals(setOf("IMG_1.jpg", "IMG_0.jpg"), inCamera.steps.map { it.item.name }.toSet())
+        // Deux actions du même type : un seul plan, sans fichier en double
+        val merged = StorageAssistant.buildAll(listOf(
+            StorageAssistant.Spec("delete", "documents", extensions = listOf("pdf")),
+            StorageAssistant.Spec("delete", "documents")
+        ), idx)
+        assertEquals(listOf("cours.pdf", "lettre.docx"), merged.steps.map { it.item.name })
+        assertEquals(2, merged.specs.size)
+        assertEquals("supprimer les documents", StorageAssistant.describe(merged.spec))
+    }
 }

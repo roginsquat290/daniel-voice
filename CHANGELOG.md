@@ -5,6 +5,26 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
 
+## [1.8.3] - 2026-12-21
+
+Daniel se recentre sur ce qu'il fait mieux que le téléphone : voir, comprendre et agir à ta place. L'accueil est plus simple.
+
+### Ajouté
+- **Entretien** (tuile de l'accueil) : un seul point d'entrée pour la santé du téléphone, le rendre plus rapide, les fichiers et la connexion.
+- **Rangement : l'IA analyse toute la demande**, même complexe (plusieurs actions, exceptions, dates, tailles, extensions, dossier). Exemple : « range mes photos de 2024 par mois sauf celles de WhatsApp, puis supprime les PDF de plus d'un an ». Daniel affiche ce qu'il a compris, range d'abord, puis propose la suppression comme étape suivante, chacune confirmée à part. S'il a un doute, il pose une question. L'IA ne voit que des chiffres, jamais tes noms de fichiers.
+
+### Modifié
+- **Accueil allégé** : Parler, Visage, Visionneuse, Scanner en PDF, Entretien, Guide et Paramètres. La Mémoire est dans Paramètres.
+- **Optimiser** : l'essentiel d'abord (8 points au maximum, ceux qui rapportent le plus), les autres sur demande.
+- **État de la connexion** (ancien « Mon internet marche ? ») : formulations plus professionnelles, bouton « Tester la connexion ».
+
+### Retiré
+- Tuile « QR codes » de l'accueil et raccourci QR du visage (l'appareil photo le fait déjà). « scanne le QR code » et le bouton QR de la visionneuse restent.
+- Bouton « Copier » de la visionneuse (Google Lens le fait déjà).
+
+### Projet
+- 188 tests automatiques.
+
 ## [1.8.2] - 2026-12-21
 
 Daniel gère tes fichiers et ton réseau, optimise ton téléphone sans risque, et se commande mieux au regard.

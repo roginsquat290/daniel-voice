@@ -528,7 +528,6 @@ class FaceActivity : ComponentActivity(), Bubble.Mirror {
         Shortcut("Parler", R.drawable.ic_mic) { VoiceService.instance?.listenNow() ?: VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW) },
         Shortcut("Visionneuse", R.drawable.ic_translate) { ViewerActivity.open(this, "translate") },
         Shortcut("Scanner PDF", R.drawable.ic_pdf) { ViewerActivity.open(this, "pdf") },
-        Shortcut("QR code", R.drawable.ic_qr) { ViewerActivity.open(this, "qr") },
         Shortcut("Décrire", R.drawable.ic_camera) { perform(ACT_DESCRIBE, null) },
         Shortcut("Lire le texte", R.drawable.ic_document) { perform(ACT_READ, null) },
         Shortcut("Clavier des yeux", R.drawable.ic_eye) { openKeyboard() },
