@@ -131,11 +131,11 @@ class NetworkToolsTest {
         assertEquals(Level.BAD, NetworkTools.verdict(Snapshot(Kind.NONE), false, false).level)
         val noNet = NetworkTools.verdict(Snapshot(Kind.WIFI, wifiRssi = -50), false, false)
         assertEquals(Level.BAD, noNet.level)
-        assertTrue(noNet.sentence.startsWith("Non"))
+        assertTrue(noNet.sentence.startsWith("Wi-Fi connecté, mais sans accès"))
         assertEquals(Level.BAD, NetworkTools.verdict(Snapshot(Kind.WIFI, wifiRssi = -50), true, false).level)
         val ok = NetworkTools.verdict(Snapshot(Kind.WIFI, wifiRssi = -50, latencyMs = 20, dnsMs = 15), true, true)
         assertEquals(Level.OK, ok.level)
-        assertEquals("Oui, internet marche bien par le Wi-Fi.", ok.sentence)
+        assertEquals("Connexion Wi-Fi active : internet fonctionne normalement.", ok.sentence)
         assertEquals(Level.WARN, NetworkTools.verdict(Snapshot(Kind.WIFI, wifiRssi = -85), true, true).level)
         assertEquals(Level.WARN, NetworkTools.verdict(Snapshot(Kind.MOBILE, latencyMs = 400), true, true).level)
         listOf(noNet, ok).forEach { assertFalse(Regex("DNS|latence|ms\\b", RegexOption.IGNORE_CASE).containsMatchIn(it.sentence)) }

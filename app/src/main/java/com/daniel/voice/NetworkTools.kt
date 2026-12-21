@@ -116,7 +116,7 @@ object NetworkTools {
     const val SLOW_DNS_MS = 120L
     const val SLOW_DOWN_MBPS = 5.0
 
-    /** Réponse simple à « Mon internet marche ? » : un niveau et une phrase sans jargon. */
+    /** Réponse simple au test « État de la connexion » : un niveau et une phrase sans jargon. */
     data class Verdict(val level: Level, val sentence: String)
 
     /**
@@ -125,26 +125,26 @@ object NetworkTools {
      */
     fun verdict(s: Snapshot, reachable: Boolean, dnsOk: Boolean): Verdict {
         val via = when (s.kind) {
-            Kind.WIFI -> " par le Wi-Fi"
-            Kind.MOBILE -> " par les données mobiles"
+            Kind.WIFI -> "Wi-Fi"
+            Kind.MOBILE -> "mobile"
             else -> ""
         }
         if (s.kind == Kind.NONE) return Verdict(Level.BAD,
-            "Non : le téléphone n'est relié ni au Wi-Fi ni aux données mobiles. Vérifie le mode avion.")
+            "Aucune connexion : ni Wi-Fi ni données mobiles. Vérifie le mode avion.")
         if (!reachable) return Verdict(Level.BAD,
-            if (s.kind == Kind.WIFI) "Non : le téléphone est bien relié au Wi-Fi, mais internet ne répond pas. Redémarre ta box, puis réessaie."
-            else "Non : internet ne répond pas. Éteins puis rallume les données mobiles, puis réessaie.")
+            if (s.kind == Kind.WIFI) "Wi-Fi connecté, mais sans accès à internet. Redémarre ta box, puis relance le test."
+            else "Pas d'accès à internet. Éteins puis rallume les données mobiles, puis relance le test.")
         if (!dnsOk) return Verdict(Level.BAD,
-            "Presque : internet répond, mais les sites ne s'ouvrent pas. Redémarre le téléphone, puis réessaie.")
+            "Accès partiel : internet répond, mais les sites ne s'ouvrent pas. Redémarre le téléphone, puis relance le test.")
         val weakWifi = s.kind == Kind.WIFI && s.wifiRssi != null && rssiLevel(s.wifiRssi) <= 1
         val weakMobile = s.kind == Kind.MOBILE && s.mobileLevel != null && s.mobileLevel <= 1
         val slow = (s.latencyMs ?: 0) > SLOW_LATENCY_MS || (s.dnsMs ?: 0) > SLOW_DNS_MS * 3 ||
             (s.downMbps != null && s.downMbps < SLOW_DOWN_MBPS)
         return when {
-            weakWifi -> Verdict(Level.WARN, "Oui, mais lentement : le signal Wi-Fi est faible. Rapproche-toi de la box.")
-            weakMobile -> Verdict(Level.WARN, "Oui, mais lentement : le réseau mobile capte mal ici.")
-            slow -> Verdict(Level.WARN, "Oui, mais lentement$via : les pages peuvent mettre du temps à s'ouvrir.")
-            else -> Verdict(Level.OK, "Oui, internet marche bien$via.")
+            weakWifi -> Verdict(Level.WARN, "Connexion lente : le signal Wi-Fi est faible. Rapproche-toi de la box.")
+            weakMobile -> Verdict(Level.WARN, "Connexion lente : le réseau mobile capte mal ici.")
+            slow -> Verdict(Level.WARN, "Connexion lente : les pages peuvent mettre du temps à s'ouvrir.")
+            else -> Verdict(Level.OK, if (via.isEmpty()) "Connexion active : internet fonctionne normalement." else "Connexion $via active : internet fonctionne normalement.")
         }
     }
 

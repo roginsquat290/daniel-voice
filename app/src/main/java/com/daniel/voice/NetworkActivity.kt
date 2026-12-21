@@ -208,26 +208,26 @@ class NetworkActivity : Activity() {
 
     /** Carte principale : un gros bouton et une réponse en une phrase, sans vocabulaire technique. */
     private fun simpleCard(): View {
-        val card = detailCard(R.drawable.ic_pulse, "Mon internet marche ?")
+        val card = detailCard(R.drawable.ic_pulse, "État de la connexion")
         val v = verdict
         val c = conn
         val (sentence, color) = when {
-            testing -> "Je vérifie, quelques secondes…" to CYAN
+            testing -> "Test en cours, quelques secondes…" to CYAN
             v != null -> v.sentence to when (v.level) {
                 NetworkTools.Level.OK -> GOOD; NetworkTools.Level.WARN -> WARN
                 NetworkTools.Level.BAD -> BAD; NetworkTools.Level.INFO -> CYAN
             }
             c?.kind == Kind.NONE -> "Le téléphone n'est relié à aucun réseau pour l'instant." to BAD
-            else -> "Touche le bouton : je te dis en une phrase si internet marche." to LILAC
+            else -> "Lance le test : le résultat s'affiche en une phrase." to LILAC
         }
         card.addView(TextView(this).apply {
             text = sentence; setTextColor(color); textSize = 19f; setTypeface(typeface, Typeface.BOLD)
             setPadding(0, dp(12), 0, dp(4))
         })
-        card.addView(button(if (testing) "Vérification…" else if (v != null) "Vérifier encore" else "Vérifier mon internet", true) {
+        card.addView(button(if (testing) "Test en cours…" else if (v != null) "Relancer le test" else "Tester la connexion", true) {
             if (!testing) runTests()
         }.apply { textSize = 18f; setPadding(dp(14), dp(18), dp(14), dp(18)) }, lp(dp(10)))
-        line(card, "La vérification contacte des serveurs de test publics (Cloudflare et Google). Aucune donnée personnelle n'est envoyée.", DIM)
+        line(card, "Le test interroge des serveurs publics (Cloudflare et Google). Aucune donnée personnelle n'est transmise.", DIM)
         return card
     }
 

@@ -100,6 +100,12 @@ class HealthActivity : Activity() {
     private var plan: StorageAssistant.Plan? = null
     private var checked = BooleanArray(0)
     private var planFromAi = false
+    /** Demande complexe : les étapes suivantes (supprimer après avoir rangé…), chacune confirmée à part. */
+    private var nextSteps: List<List<StorageAssistant.Spec>> = emptyList()
+    /** Étape à préparer dès que l'analyse des fichiers est à jour. */
+    private var pendingSpecs: List<StorageAssistant.Spec>? = null
+    /** Reformulation de la demande par l'IA. */
+    private var understood = ""
     private var pendingRequest: String? = null
     private var pendingSteps: List<StorageAssistant.Step> = emptyList()
     private var assistantMessage: String? = null
@@ -113,6 +119,7 @@ class HealthActivity : Activity() {
     private var optSnapshot: OptimizerLogic.Snapshot? = null
     private var optItems: List<OptimizerLogic.Item>? = null
     private var optExpanded = false
+    private var optShowAll = false
     private var optAnchor: View? = null
     private var optScrollPending = false
     private var optRecheck: OptimizerLogic.Item? = null
@@ -216,7 +223,8 @@ class HealthActivity : Activity() {
                 if (optScrollPending && optItems != null) { optScrollPending = false; main.postDelayed({ optAnchor?.let { scrollTo(it) } }, 300) }
                 pendingRequest?.let { pendingRequest = null; propose(it) }
                 // un plan affiché reste valable : on le reconstruit sur les fichiers à jour
-                plan?.let { p -> r?.files?.let { f -> showPlan(StorageAssistant.build(p.spec, f), planFromAi) } }
+                plan?.let { p -> r?.files?.let { f -> showPlan(StorageAssistant.buildAll(p.specs, f), planFromAi) } }
+                pendingSpecs?.let { sp -> r?.files?.let { f -> pendingSpecs = null; showPlan(StorageAssistant.buildAll(sp, f), planFromAi) } }
             }
         }
     }
@@ -447,7 +455,7 @@ class HealthActivity : Activity() {
         buttons.addView(button(if (analyzing) "Mesure…" else "Tout vérifier", true) {
             if (!analyzing) { optExpanded = true; analyze(); toast("Je remesure chaque point.") }
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(8) })
-        buttons.addView(button(if (optExpanded) "Masquer la liste" else "Voir les ${items.size} points", false) {
+        buttons.addView(button(if (optExpanded) "Masquer la liste" else "Voir les points à corriger", false) {
             optExpanded = !optExpanded; render()
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         card.addView(buttons, lp(top = dp(12)))
@@ -458,7 +466,20 @@ class HealthActivity : Activity() {
                 "« Avancé » : passe par les options pour les développeurs, à réserver si tu es à l'aise."
             setTextColor(DIM); textSize = 12.5f; setPadding(dp(4), 0, dp(4), 0)
         }, lp(top = dp(12)))
-        OptimizerLogic.byGain(items).groupBy { it.group }.forEach { (g, list) ->
+        // L'essentiel d'abord : les points à améliorer qui rapportent le plus (8 au maximum)
+        val essentials = OptimizerLogic.essentials(items)
+        content.addView(TextView(this).apply {
+            text = if (essentials.isEmpty()) "L'essentiel est déjà bon" else "L'essentiel"
+            setTextColor(CYAN); textSize = 14f; setTypeface(typeface, Typeface.BOLD)
+            setPadding(dp(4), 0, dp(4), 0)
+        }, lp(top = dp(16)))
+        essentials.forEach { content.addView(optItemCard(it, marks[it.key], now), lp(top = dp(8))) }
+        content.addView(button(if (optShowAll) "Masquer les autres points" else "Voir tous les points (${items.size})", false) {
+            optShowAll = !optShowAll; render()
+        }, lp(top = dp(12)))
+        if (!optShowAll) return
+        val essentialKeys = essentials.map { it.key }.toSet()
+        OptimizerLogic.byGain(items.filter { it.key !in essentialKeys }).groupBy { it.group }.forEach { (g, list) ->
             content.addView(TextView(this).apply {
                 text = g.label
                 setTextColor(CYAN); textSize = 14f; setTypeface(typeface, Typeface.BOLD)
@@ -1035,29 +1056,47 @@ class HealthActivity : Activity() {
         }
         assistantStatus("Je réfléchis à ta demande…")
         worker.execute {
-            var spec = StorageAssistant.parseRules(request)
-            var fromAi = false
             val aiOk = try { AiText.ready(this, "chat") } catch (_: Exception) { false }
-            if ((spec == null || (spec.target == "all" && spec.op != "list")) && aiOk) {
-                main.post { assistantStatus("Je demande à l'IA de comprendre ta demande…") }
-                StorageAssistant.parseAi(this, request, r.files)?.let { spec = it; fromAi = true }
+            var steps: List<List<StorageAssistant.Spec>>? = null
+            var question: String? = null
+            var summary = ""
+            var fromAi = false
+            // L'IA analyse toute la demande, même complexe ; les règles locales servent sans IA ou si elle échoue
+            if (aiOk) {
+                main.post { if (!isFinishing) assistantStatus("J'analyse ta demande avec l'IA…") }
+                StorageAssistant.analyzeAi(this, request, r.files)?.let { u ->
+                    if (u.steps.isNotEmpty()) steps = u.steps
+                    question = u.question
+                    summary = u.summary
+                    fromAi = true
+                }
             }
-            val s = spec
-            val p = s?.let { StorageAssistant.build(it, r.files) }
+            if (steps == null && question == null) StorageAssistant.parseRules(request)?.let { steps = listOf(listOf(it)) }
+            val all = steps
+            val p = all?.firstOrNull()?.let { StorageAssistant.buildAll(it, r.files) }
             main.post {
                 if (isFinishing || isDestroyed) return@post
-                if (p == null) assistantStatus(
-                    "Je n'ai pas compris ce qu'il faut ranger. Essaie par exemple : « range mes photos par mois », " +
-                        "« supprime les captures de plus de 6 mois » ou « trouve les gros fichiers »." +
-                        if (!aiOk) " (Avec une IA configurée, je comprends aussi les demandes libres.)" else "", WARN
-                )
-                else showPlan(p, fromAi)
+                val q = question
+                when {
+                    q != null -> assistantStatus("Une précision avant de préparer le plan : $q", WARN)
+                    p == null -> assistantStatus(
+                        "Je n'ai pas compris ce qu'il faut ranger. Essaie par exemple : « range mes photos par mois », " +
+                            "« supprime les captures de plus de 6 mois » ou « trouve les gros fichiers »." +
+                            if (!aiOk) " (Avec une IA configurée, je comprends aussi les demandes complexes.)" else "", WARN
+                    )
+                    else -> {
+                        nextSteps = all.drop(1)
+                        understood = summary
+                        showPlan(p, fromAi)
+                    }
+                }
             }
         }
     }
 
     private fun planFor(spec: StorageAssistant.Spec) {
         lastRequest = ""
+        nextSteps = emptyList(); understood = ""
         val f = report?.files
         if (f == null) { onAction(Action.GRANT_MEDIA); return }
         showPlan(StorageAssistant.build(spec, f), false)
@@ -1084,6 +1123,15 @@ class HealthActivity : Activity() {
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         if (planFromAi) head.addView(chip("Compris par l'IA", INDIGO))
         planBox.addView(head, lp(top = dp(12)))
+        if (understood.isNotEmpty()) planBox.addView(TextView(this).apply {
+            text = "J'ai compris : $understood"
+            setTextColor(Color.WHITE); textSize = 13.5f; setPadding(0, dp(6), 0, 0)
+        })
+        if (nextSteps.isNotEmpty()) planBox.addView(TextView(this).apply {
+            text = "Étape 1 sur ${nextSteps.size + 1}. Ensuite, je te proposerai : " +
+                nextSteps.joinToString(" ; ") { st -> st.joinToString(", ") { StorageAssistant.describe(it) } } + ". Chaque étape est confirmée à part."
+            setTextColor(DIM); textSize = 12.5f; setPadding(0, dp(4), 0, 0)
+        })
         planBox.addView(TextView(this).apply {
             text = p.explanation + if (p.note.isNotEmpty()) "\n" + p.note else ""
             setTextColor(LILAC); textSize = 13.5f; setPadding(0, dp(6), 0, dp(6))
@@ -1153,7 +1201,7 @@ class HealthActivity : Activity() {
         })
         planBox.addView(tools, lp(top = dp(4)))
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        actions.addView(button("Annuler", false) { plan = null; planBox.removeAllViews() }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(8) })
+        actions.addView(button("Annuler", false) { plan = null; nextSteps = emptyList(); understood = ""; planBox.removeAllViews() }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(8) })
         actions.addView(confirm, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f))
         planBox.addView(actions, lp(top = dp(6)))
         refreshCount()
@@ -1292,6 +1340,19 @@ class HealthActivity : Activity() {
             row.addView(button(if (folder != null) "Historique et annulation" else "Historique", false) { FileManagerActivity.openHistory(this, entryId) },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             planBox.addView(row, lp(top = dp(6)))
+        }
+        val next = nextSteps.firstOrNull()
+        if (next != null) {
+            val rest = nextSteps.drop(1)
+            planBox.addView(button("Étape suivante : " + next.joinToString(", ") { StorageAssistant.describe(it) }, true) {
+                nextSteps = rest
+                understood = ""
+                assistantStatus("Je prépare l'étape suivante…")
+                // On relit les fichiers d'abord : ceux de l'étape précédente ont pu changer de place
+                pendingSpecs = next
+                if (!analyzing) analyze()
+            }, lp(top = dp(8)))
+            planBox.addView(button("Arrêter là", false) { nextSteps = emptyList(); assistantStatus(msg, GOOD) }, lp(top = dp(6)))
         }
         main.postDelayed({ if (!isFinishing && !isDestroyed) analyze() }, 600)
     }

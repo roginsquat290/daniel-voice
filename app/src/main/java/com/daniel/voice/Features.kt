@@ -81,13 +81,7 @@ object Features {
                         "La mise en forme est meilleure avec Gemma 4 ou Gemini.",
                     listOf("scanne ce tableau en PDF", "fais un PDF"), NEEDS_CAM
                 ),
-                Item(
-                    "Outil Copier",
-                    "Touche « Copier » : la visionneuse fige l'image et montre tout le texte devant la caméra. Choisis le texte à copier, " +
-                        "puis colle-le où tu veux.",
-                    needs = NEEDS_CAM
-                ),
-                Item("QR codes et codes-barres", "Ouvre un lien, appelle un numéro ou récupère le mot de passe Wi-Fi d'un QR code.", listOf("scanne le QR code"), NEEDS_CAM),
+                Item("QR codes et codes-barres", "Dis « scanne le QR code » (ou touche QR dans la visionneuse) : Daniel ouvre le lien, appelle le numéro ou récupère le mot de passe Wi-Fi.", listOf("scanne le QR code"), NEEDS_CAM),
                 Item("Lampe, zoom et mise au point", "Lampe pour lire dans le noir, pince pour zoomer, touche l'écran pour faire la mise au point."),
             )
         ),
@@ -296,7 +290,7 @@ object Features {
                 ),
                 Item(
                     "Explorer mes fichiers",
-                    "Tuile « Mes fichiers » sur l'accueil : un explorateur clair pour parcourir tes dossiers, voir les tailles et ouvrir tes fichiers, " +
+                    "Tuile « Entretien » de l'accueil, puis « Qu'est-ce qui prend de la place ? » : un explorateur clair pour parcourir tes dossiers, voir les tailles et ouvrir tes fichiers, " +
                         "y compris le dossier « Rangé par Daniel ».",
                     listOf("ouvre mes fichiers")
                 ),
@@ -314,7 +308,7 @@ object Features {
         ),
         Section(
             R.drawable.ic_memory, "La mémoire",
-            "Tout ce que Daniel a appris (tâches rejouées et tes raccourcis), et toi qui choisis ce qu'il garde. Tuile « Mémoire » sur l'accueil, ou Paramètres > Mémoire.",
+            "Tout ce que Daniel a appris (tâches rejouées et tes raccourcis), et toi qui choisis ce qu'il garde. Paramètres > Mémoire et tâches apprises.",
             listOf(
                 Item("Chercher", "Le champ de recherche en haut retrouve une tâche ou un raccourci par un mot (une appli, un contact, une phrase)."),
                 Item(
@@ -359,7 +353,7 @@ object Features {
                 Item(
                     "L'accueil",
                     "Le bouton « Démarrer Daniel », la carte qui t'aide à finir les réglages, puis les tuiles des fonctionnalités : " +
-                        "Parler, Visage, Visionneuse, Scanner en PDF, QR codes, Santé du téléphone, Mes fichiers, Mémoire et ce guide."
+                        "Parler, Visage, Visionneuse, Scanner en PDF, Entretien (santé, fichiers et réseau) et ce guide."
                 ),
                 Item(
                     "Les paramètres",

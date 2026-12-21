@@ -149,6 +149,14 @@
             android:windowSoftInputMode="adjustResize"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
+        <!-- Entretien : point d'entrée unique vers la santé, les fichiers et le réseau -->
+        <activity
+            android:name=".MaintenanceActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <!-- Santé du téléphone : tableau de bord, optimisations et rangement du stockage -->
         <activity
             android:name=".HealthActivity"

@@ -647,39 +647,6 @@ class LiveTranslator(context: Context) {
         return Color.rgb(rs[m], gs[m], bs[m])
     }
 
-    // ------------------------------------------------------------------ outil Copier (texte d'origine)
-
-    /**
-     * Lit le texte d'origine d'une image figée (outil Copier), avec la position de chaque bloc
-     * en pixels de [bitmap]. Bloquant : à appeler sur le thread d'analyse (caméra en pause).
-     * Essaie l'écriture habituelle, puis les autres si on trouve peu de lettres.
-     */
-    fun readOriginal(bitmap: Bitmap): List<CopyText.Block> {
-        val input = InputImage.fromBitmap(bitmap, 0)
-        if (!available(preferred)) preferred = Script.LATIN
-        var best = run(preferred, input)
-        var bestScore = letters(best)
-        if (bestScore < 6) {
-            for (s in Script.values()) {
-                if (s == preferred || !available(s)) continue
-                val alt = run(s, input)
-                val sc = letters(alt)
-                if (sc > bestScore + 3) {
-                    best = alt; bestScore = sc
-                }
-            }
-        }
-        val t = best ?: return emptyList()
-        val out = ArrayList<CopyText.Block>()
-        for (b in t.textBlocks) {
-            val r = b.boundingBox ?: continue
-            val txt = b.lines.joinToString("\n") { it.text.trim() }.trim()
-            if (txt.isEmpty()) continue
-            out.add(CopyText.Block(txt, r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat()))
-        }
-        return CopyText.readingOrder(out)
-    }
-
     /** À appeler sur le thread d'analyse, quand la caméra est arrêtée. */
     fun close() {
         recognizers.values.forEach { runCatching { it.close() } }
@@ -687,48 +654,5 @@ class LiveTranslator(context: Context) {
         runCatching { langId.close() }
         translators.values.forEach { runCatching { it.close() } }
         translators.clear()
-    }
-}
-
-/** Logique pure de l'outil Copier : ordre de lecture des blocs et texte à copier. */
-object CopyText {
-    /** Un bloc de texte d'origine et son cadre (pixels de l'image figée). */
-    data class Block(val text: String, val left: Float, val top: Float, val right: Float, val bottom: Float) {
-        val height get() = bottom - top
-        fun contains(x: Float, y: Float, slop: Float = 0f) =
-            x >= left - slop && x <= right + slop && y >= top - slop && y <= bottom + slop
-    }
-
-    /** De haut en bas, puis de gauche à droite pour des blocs sur la même ligne (chevauchement vertical). */
-    fun readingOrder(blocks: List<Block>): List<Block> {
-        val byTop = blocks.sortedBy { it.top }
-        val rows = ArrayList<MutableList<Block>>()
-        for (b in byTop) {
-            val row = rows.lastOrNull()
-            val ref = row?.minByOrNull { it.top }
-            if (ref != null && b.top < ref.top + minOf(ref.height, b.height) * 0.5f) row.add(b)
-            else rows.add(mutableListOf(b))
-        }
-        return rows.flatMap { r -> r.sortedBy { it.left } }
-    }
-
-    /** Texte complet (tous les blocs) ou seulement les blocs choisis, dans l'ordre de lecture. */
-    fun join(blocks: List<Block>, selected: Set<Int>? = null): String =
-        blocks.withIndex()
-            .filter { selected == null || it.index in selected }
-            .joinToString("\n\n") { it.value.text }
-
-    /** Index du bloc touché (le plus petit qui contient le point, avec une marge pour le doigt), ou -1. */
-    fun hit(blocks: List<Block>, x: Float, y: Float, slop: Float): Int {
-        var best = -1
-        var bestArea = Float.MAX_VALUE
-        for ((i, b) in blocks.withIndex()) {
-            if (!b.contains(x, y, slop)) continue
-            val a = (b.right - b.left) * (b.bottom - b.top)
-            if (a < bestArea) {
-                bestArea = a; best = i
-            }
-        }
-        return best
     }
 }

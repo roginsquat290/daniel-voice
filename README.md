@@ -9,11 +9,11 @@
 
 Daniel est le copilote de ton téléphone. À la voix, d'un regard ou d'un clin d'œil, il fait les choses à ta place dans toutes tes applications. Sa caméra lit, traduit en direct et transforme un tableau en PDF propre. Il analyse la santé de ton téléphone, range tes fichiers, vérifie ton internet et propose de l'optimiser, sans rien toucher sans ton accord. Son IA mixte garde le sensible sur le téléphone et utilise le cloud pour le reste.
 
-![Version 1.8.2](https://img.shields.io/badge/version-1.8.2-5B5BF7)
+![Version 1.8.2](https://img.shields.io/badge/version-1.8.3-5B5BF7)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-22D3EE?logo=android&logoColor=white)
 ![Langue : français](https://img.shields.io/badge/langue-fran%C3%A7ais-0E1133)
 
-[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.8.2-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
+[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.8.3-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
 
 **[Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#installation) · [Ce que Daniel sait faire](#ce-que-daniel-sait-faire) · [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes) · [Clé Gemini gratuite](#obtenir-une-clé-gemini-gratuite) · [FAQ](#faq--dépannage) · [Notes de version](CHANGELOG.md)
 
@@ -112,19 +112,18 @@ Daniel ne cherche **jamais** à reconnaître qui sont les personnes qu'il voit. 
 
 ### La visionneuse
 
-Regarde à travers la caméra de Daniel : il **traduit**, **scanne en PDF** et **lit les codes**. Pour l'ouvrir : tuiles **« Visionneuse »**, **« Scanner en PDF »** ou **« QR codes »** de l'accueil (chacune ouvre le bon mode), ou à la voix. Tous les boutons restent visibles, en portrait comme en paysage.
+Regarde à travers la caméra de Daniel : il **traduit**, **scanne en PDF** et **lit les codes**. Pour l'ouvrir : tuiles **« Visionneuse »** ou **« Scanner en PDF »** de l'accueil, ou à la voix (« scanne le QR code » ouvre directement le mode QR). Tous les boutons restent visibles, en portrait comme en paysage.
 
 | Quoi | Comment | Exemples | Besoin |
 |---|---|---|---|
 | **Traduction en direct** | Vise un panneau, un menu ou une notice dans une autre langue : le texte apparaît **en français, à sa place**, sur l'image. Le texte traduit est **toujours à l'endroit**, une **seule langue** est affichée à la fois et les blocs **ne se chevauchent plus**. La traduction **reste stable** quand tu tiens le téléphone immobile (elle ne clignote plus) et reste juste après une rotation de l'écran. Tout se fait **sur le téléphone, sans internet** : le traducteur de chaque langue se télécharge une seule fois (environ 30 Mo). **La première fois**, Daniel affiche clairement le **temps restant du téléchargement** et prévient quand la langue est prête : tu sais pourquoi la traduction n'apparaît pas tout de suite. Alphabets latin, chinois, japonais, coréen et devanagari. **Pause** fige l'image pour lire tranquillement, **Lire** la dit à voix haute (avec un bouton **Stop** pendant la lecture). | « traduis ce que je vois », « ouvre la visionneuse » | Caméra |
-| **Outil Copier** | Touche **Copier** : l'image se **fige** et tout le texte devant la caméra s'affiche. Choisis le **texte d'origine** ou la **traduction**, puis colle-le où tu veux. | | Caméra |
 | **Scanner en PDF organisé** | Photographie un tableau de cours (par exemple le cours de maths), des pages ou une feuille : Daniel **redresse et nettoie** chaque page (scanner de documents de Google), **lit le texte**, le **met en forme** (titre, parties, listes, tableaux, formules) et crée un PDF dans **Téléchargements > Daniel** (Android 10 et plus ; sur Android 8 et 9, dans le dossier des documents de l'application), que tu peux ouvrir ou partager. **Rapide** : les pages sont analysées en parallèle. **Rien n'est oublié** : le titre est toujours repris, et le résultat est comparé au texte lu ; s'il manque trop de mots, Daniel reprend le texte lu. Les **mots mal lus** sont corrigés par ce qui paraît être le bon mot (accents, lettre de travers). La mise en forme est meilleure avec une IA en ligne (Gemini ou IA payante). Le scan PDF n'utilise jamais l'IA du téléphone (trop lente pour un PDF) : avec seulement l'IA du téléphone, sans IA, ou pour une page sensible, Daniel structure lui-même le texte lu, de façon directe et complète. | « scanne ce tableau en PDF », « fais un PDF » | Caméra (IA en ligne conseillée) |
-| **QR codes et codes-barres** | Ouvre un lien, appelle un numéro ou récupère le mot de passe Wi-Fi d'un QR code. | « scanne le QR code » | Caméra |
+| **QR codes et codes-barres** | Bouton **QR** de la visionneuse, ou à la voix : ouvre un lien, appelle un numéro ou récupère le mot de passe Wi-Fi d'un QR code. | « scanne le QR code » | Caméra |
 | **Lampe, zoom et mise au point** | Lampe pour lire dans le noir, pince pour zoomer, touche l'écran pour faire la mise au point. | | Caméra |
 
 ### Santé du téléphone
 
-Un **tableau de bord** qui fait le point sur tout ton téléphone et propose **mieux que les réglages d'origine**. Ouvre-le avec la tuile **« Santé du téléphone »** de l'accueil, le raccourci « Santé » du visage, ou à la voix. **Toute l'analyse se fait sur le téléphone. Daniel ne supprime, ne déplace et ne désinstalle rien sans ta confirmation.**
+Un **tableau de bord** qui fait le point sur tout ton téléphone et propose **mieux que les réglages d'origine**. Ouvre-le avec la tuile **« Entretien »** de l'accueil (« Mon téléphone va bien ? »), le raccourci « Santé » du visage, ou à la voix. **Toute l'analyse se fait sur le téléphone. Daniel ne supprime, ne déplace et ne désinstalle rien sans ta confirmation.**
 
 | Partie | Ce que tu y trouves |
 |---|---|
@@ -141,19 +140,19 @@ Un **tableau de bord** qui fait le point sur tout ton téléphone et propose **m
 
 **Téléphone plus mis à jour par le fabricant** : Daniel le dit honnêtement (il ne peut pas installer un correctif Android lui-même) et te guide pas à pas vers les gestes qui protègent quand même : mise à jour système Google Play, Play Protect, applis, Chrome et WebView, sources inconnues, verrouillage, analyse de sécurité Xiaomi. Les étapes faites sont mémorisées.
 
-**Ranger mon stockage** : uniquement **à ta demande**. Dis ou écris ce que tu veux, Daniel prépare un plan (chaque fichier, sa nouvelle place ou sa suppression, la place gagnée), tu décoches ce que tu veux garder, puis tu confirmes. Les fichiers rangés vont dans des dossiers **« Rangé par Daniel »** (dans Pictures, Movies, Music et Documents), et chaque rangement est noté dans l'[historique](#mes-fichiers-et-historique-des-rangements), d'où tu peux l'annuler. Les demandes libres sont comprises par l'IA, sans jamais lui montrer tes fichiers.
+**Ranger mon stockage** : uniquement **à ta demande**. Dis ou écris ce que tu veux, Daniel prépare un plan (chaque fichier, sa nouvelle place ou sa suppression, la place gagnée), tu décoches ce que tu veux garder, puis tu confirmes. Les fichiers rangés vont dans des dossiers **« Rangé par Daniel »** (dans Pictures, Movies, Music et Documents), et chaque rangement est noté dans l'[historique](#mes-fichiers-et-historique-des-rangements), d'où tu peux l'annuler. **L'IA analyse toute la demande, même complexe** (plusieurs actions, exceptions comme « sauf WhatsApp », dates, tailles, extensions, dossier) et affiche « J'ai compris : … ». Une demande qui range puis supprime est faite **en deux étapes, chacune confirmée à part**. Si la demande est ambiguë, Daniel pose une question. L'IA ne reçoit que des chiffres, jamais tes noms de fichiers. Sans IA, des règles locales comprennent les demandes simples.
 
 | Quoi | Exemples |
 |---|---|
 | Le bilan complet | « santé du téléphone », « analyse mon téléphone », « état du téléphone » |
 | Réponses rapides, sans internet | « combien de stockage libre », « combien de RAM », « quel processeur », « quelle version d'Android » |
-| Ranger (plan à vérifier, puis confirmation) | « range mes captures d'écran par mois », « trouve les gros fichiers », « supprime les doublons de photos » |
+| Ranger (plan à vérifier, puis confirmation) | « range mes captures d'écran par mois », « trouve les gros fichiers », « supprime les doublons de photos », « range mes photos de 2024 par mois sauf WhatsApp, puis supprime les PDF de plus d'un an » |
 
 Accès demandés **seulement quand tu touches le bouton qui en a besoin** : photos et fichiers (doublons, gros fichiers, captures), accès à tous les fichiers (APK et documents, facultatif) et données d'utilisation (applis inutilisées et leur taille).
 
 #### Optimiser le système et le matériel
 
-Dans **Santé du téléphone**, la liste « Optimiser le système et le matériel » passe en revue **34 points**, **triés par gain estimé** (fort, moyen, faible). Chaque point a un état : **Bon**, **À améliorer** ou **Non mesurable** (Daniel ne devine jamais une valeur qu'il ne peut pas lire).
+Dans **Santé du téléphone**, la liste « Optimiser le système et le matériel » passe en revue **34 points**, **triés par gain estimé** (fort, moyen, faible). **L'essentiel s'affiche d'abord** : au plus 8 points à améliorer, ceux qui rapportent le plus ; les autres restent accessibles avec « Voir tous les points ». Chaque point a un état : **Bon**, **À améliorer** ou **Non mesurable** (Daniel ne devine jamais une valeur qu'il ne peut pas lire).
 
 | Groupe | Exemples de points |
 |---|---|
@@ -173,7 +172,7 @@ Dans **Santé du téléphone**, la liste « Optimiser le système et le matérie
 
 ### Mes fichiers et historique des rangements
 
-Tuile **« Mes fichiers »** de l'accueil, ou dis « ouvre mes fichiers ».
+Tuile **« Entretien »** de l'accueil, puis « Qu'est-ce qui prend de la place ? », ou dis « ouvre mes fichiers ».
 
 | Quoi | Comment |
 |---|---|
@@ -186,11 +185,11 @@ Exemples : « ouvre mes fichiers », « historique des rangements », « annule 
 
 ### Gestionnaire de réseau
 
-Tuile **« Réseau »** de l'accueil : connexion, tests, consommation et réglages au même endroit.
+Tuile **« Entretien »** de l'accueil, puis « État de la connexion » : connexion, tests, consommation et réglages au même endroit.
 
 | Quoi | Ce que tu y trouves |
 |---|---|
-| **Mon internet marche ?** | Un bouton « Vérifier mon internet » et une réponse claire, avec les détails si tu veux. |
+| **État de la connexion** | Un bouton « Tester la connexion » et un résultat en une phrase (« Connexion Wi-Fi active : internet fonctionne normalement. »), avec les détails si tu veux. |
 | **Latence et DNS** | Temps de réponse et vitesse de résolution des adresses. |
 | **Test de débit** | Débit réel, avec un avertissement avant de le lancer sur données mobiles. Bouton Arrêter à tout moment. |
 | **Données par appli** | Consommation de chaque appli (avec l'accès aux données d'utilisation), raccourci vers les limites et alertes de données. |
@@ -198,7 +197,7 @@ Tuile **« Réseau »** de l'accueil : connexion, tests, consommation et réglag
 
 ### Mémoire et tâches apprises
 
-Quand l'IA réussit une tâche, Daniel peut retenir les gestes et la **rejouer en quelques secondes, sans IA**, la fois suivante. Tu décides de ce qu'il garde : tuile **« Mémoire »** de l'accueil, ou **Paramètres › Mémoire et tâches apprises**.
+Quand l'IA réussit une tâche, Daniel peut retenir les gestes et la **rejouer en quelques secondes, sans IA**, la fois suivante. Tu décides de ce qu'il garde : **Paramètres › Mémoire et tâches apprises**.
 
 - **Seules les tâches claires et validées** : après une tâche réussie, Daniel demande « Je retiens cette tâche pour la refaire plus vite ? » (oui ou non). Sinon, la section **« À valider »** en haut de l'écran Mémoire montre chaque tâche et ses étapes, avec Valider, Refuser ou Tout refuser. Une tâche non validée n'est jamais rejouée et s'oublie au bout de 7 jours.
 
@@ -301,7 +300,7 @@ Daniel a deux écrans bien séparés.
 **L'accueil** sert à utiliser Daniel :
 
 - en haut, la carte de version et de mise à jour, puis la carte de configuration tant qu'il manque un réglage, et le bouton **Démarrer / Arrêter Daniel** ;
-- les **fonctionnalités** en tuiles : Parler à Daniel, Visage, Visionneuse (traduire en direct), Scanner en PDF, QR codes, Santé du téléphone, Réseau, Mes fichiers, Mémoire, Tout ce que Daniel sait faire ;
+- les **fonctionnalités** en tuiles : Parler à Daniel, Visage, Visionneuse (traduire, lire, décrire), Scanner en PDF, Entretien (santé, fichiers et connexion), Guide ;
 - une tuile pleine largeur **Paramètres**.
 
 **Les paramètres** réunissent tout le reste :
@@ -563,6 +562,13 @@ Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton télépho
 
 Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 
+**Daniel 1.8.3** — plus simple et recentré :
+
+- **Entretien** : santé, fichiers et connexion réunis dans une seule tuile. Accueil allégé.
+- **Rangement compris par l'IA**, même pour une demande complexe (plusieurs actions, exceptions, dates), étape par étape et toujours confirmé.
+- **Optimiser** : l'essentiel d'abord. **État de la connexion** reformulé.
+- Retirés car déjà faits par le téléphone : tuile QR codes et bouton Copier.
+
 **Daniel 1.8.2** — fichiers, réseau et optimisations :
 
 - **Mes fichiers** : explorateur, corbeille de 30 jours, historique des rangements avec annulation, dossiers « Rangé par Daniel ».
@@ -640,6 +646,7 @@ Code dans [`app/src/main/java/com/daniel/voice/`](app/src/main/java/com/daniel/v
 | `ViewerActivity` | Visionneuse : traduction, scan PDF, QR codes |
 | `LiveTranslator`, `TranslationOverlayView`, `OverlayGeometry` | Traduction en direct sur l'appareil, affichage à l'endroit et sans chevauchement |
 | `PdfScanner` | Scan en PDF organisé (pages en parallèle, contrôle de complétude, correction des mots mal lus) |
+| `MaintenanceActivity` | Entretien : point d'entrée vers la santé, les fichiers et la connexion |
 | `HealthActivity`, `HealthAnalyzer`, `HealthViews` | Tableau de bord santé, score et optimisations, graphiques |
 | `DeviceInfo` | Lecture du stockage, des applis, du système, de la RAM, du CPU, du GPU, de la batterie, de l'écran et du réseau |
 | `StorageAssistant` | Plans de rangement du stockage (vérifiés puis confirmés), dossiers « Rangé par Daniel » |

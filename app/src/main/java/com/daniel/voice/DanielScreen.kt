@@ -343,4 +343,49 @@ abstract class DanielScreen : Activity() {
             ui.postDelayed({ VoiceService.start(this) }, 1200)
         }
     }
+
+    protected class Tile(val icon: Int, val title: String, val subtitle: String, val onClick: () -> Unit)
+
+    protected fun tileView(t: Tile, wide: Boolean = false): View {
+        val box = LinearLayout(this).apply {
+            orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+            gravity = if (wide) Gravity.CENTER_VERTICAL else Gravity.START
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            minimumHeight = if (wide) dp(64) else dp(118)
+            background = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x3322D3EE), round(NAVY, dp(18), STROKE), null
+            )
+            isClickable = true; isFocusable = true
+            contentDescription = t.title
+            setOnClickListener {
+                try {
+                    t.onClick()
+                } catch (_: Exception) {
+                    toast("Cette fonction n'est pas disponible pour le moment", true)
+                }
+            }
+        }
+        val badge = ImageView(this).apply {
+            setImageResource(t.icon)
+            imageTintList = android.content.res.ColorStateList.valueOf(CYAN)
+            scaleType = ImageView.ScaleType.CENTER
+            background = round(0x335B5BF7, dp(12))
+        }
+        box.addView(badge, LinearLayout.LayoutParams(dp(42), dp(42)))
+        val texts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(if (wide) dp(14) else 0, if (wide) 0 else dp(10), 0, 0)
+        }
+        texts.addView(TextView(this).apply {
+            text = t.title; textSize = 15f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
+        })
+        texts.addView(TextView(this).apply { text = t.subtitle; textSize = 12.5f; setTextColor(DIM); setPadding(0, dp(2), 0, 0) })
+        box.addView(texts, if (wide) LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) else lpFull())
+        if (wide) box.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_chevron_right)
+            imageTintList = android.content.res.ColorStateList.valueOf(DIM)
+        })
+        return box
+    }
+
 }
