@@ -6,7 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.LinearLayout
 
-/** « Quand… alors… » : la liste des automatisations créées à la voix, pour les mettre en pause ou les supprimer. */
+/** « Quand… alors… » : la liste des automatisations (dites ou écrites), pour les mettre en pause ou les supprimer. */
 class AutomationsActivity : DanielScreen() {
 
     companion object {
@@ -20,9 +20,10 @@ class AutomationsActivity : DanielScreen() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setupScreen()
-        topBar("Mes automatisations", "Quand… alors…, créées à la voix")
+        topBar("Mes automatisations", "Quand… alors…, à la voix ou à l'écrit")
         para(
-            "Dis à Daniel une condition et ce qu'il doit faire. Exemples : « quand la batterie est pleine, préviens-moi », " +
+            "Dis à Daniel une condition et ce qu'il doit faire, ou écris-la dans « Confier une tâche ». " +
+                "Exemples : « quand la batterie est pleine, préviens-moi », " +
                 "« quand Paul m'écrit, lis-moi son message », « quand je branche mon casque, mets de la musique », " +
                 "« tous les jours à 8 heures, dis-moi la date ». Elles fonctionnent tant que Daniel est démarré.", 13.5f
         )

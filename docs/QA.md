@@ -63,12 +63,12 @@ Résultat : 86 tests sur 86 réussis (JVM et téléphone simulé Robolectric), l
 
 ### Défauts visuels relevés sur les captures 1.13.1
 
-| Id | Fichier:ligne | Gravité | Constat (capture) | Correction attendue |
-|---|---|---|---|---|
-| QA-17 | `Permissions.kt:55-56`, `:92` | mineur | `01-accueil.png` : la carte d'étape vouvoie (« Pour que Daniel vous entende. Touchez le bouton… ») alors que tout l'écran tutoie. | Passer ces textes au tutoiement (« Pour que Daniel t'entende. Touche le bouton puis « Autoriser ». »). |
-| QA-18 | `TasksHubActivity.kt:75` | mineur | `02-confier-une-tache-aide.png` : l'exemple du champ est coupé (« Ex. : quand je branche mon casque, met »), le champ est sur une ligne à côté du bouton. | Exemple plus court (« Ex. : quand je branche mon casque, musique ») ou champ sur plusieurs lignes. |
-| QA-19 | `MissionsActivity.kt:139` | mineur | `04-journal-suite.png` : la section « Journal » qui ne contient que « Effacer le journal » porte l'icône des réglages (roue dentée). | Icône `ic_delete` ou intégrer le bouton en bas de la liste sans section. |
-| QA-20 | `MissionsActivity.kt` (carte d'une mission en cours) | mineur | `04-journal.png` : la mission en cours n'affiche que « Mission en cours · durée », sans plan ni dernière étape, alors que « où en es-tu » les donne à la voix. | Ajouter une ligne « 2 gestes faits · Dernière étape : … » (même texte que `Missions.statusSpeech`). |
+| Id | Fichier:ligne | Gravité | Constat (capture) | Correction attendue | État |
+|---|---|---|---|---|---|
+| QA-17 | `Permissions.kt:55-56`, `:92` | mineur | `01-accueil.png` : la carte d'étape vouvoie (« Pour que Daniel vous entende. Touchez le bouton… ») alors que tout l'écran tutoie. | Passer ces textes au tutoiement (« Pour que Daniel t'entende. Touche le bouton puis « Autoriser ». »). | corrigé |
+| QA-18 | `TasksHubActivity.kt:75` | mineur | `02-confier-une-tache-aide.png` : l'exemple du champ est coupé (« Ex. : quand je branche mon casque, met »), le champ est sur une ligne à côté du bouton. | Exemple plus court (« Ex. : quand je branche mon casque, musique ») ou champ sur plusieurs lignes. | corrigé (exemple complet, champ sur plusieurs lignes) |
+| QA-19 | `MissionsActivity.kt:139` | mineur | `04-journal-suite.png` : la section « Journal » qui ne contient que « Effacer le journal » porte l'icône des réglages (roue dentée). | Icône `ic_delete` ou intégrer le bouton en bas de la liste sans section. | corrigé (icône `ic_history`) |
+| QA-20 | `MissionsActivity.kt` (carte d'une mission en cours) | mineur | `04-journal.png` : la mission en cours n'affiche que « Mission en cours · durée », sans plan ni dernière étape, alors que « où en es-tu » les donne à la voix. | Ajouter une ligne « 2 gestes faits · Dernière étape : … » (même texte que `Missions.statusSpeech`). | corrigé (plan et dernière étape affichés) |
 
 ## Infrastructure de test
 

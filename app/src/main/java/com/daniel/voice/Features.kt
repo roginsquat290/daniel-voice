@@ -25,11 +25,15 @@ object Features {
                     "Dis « Daniel », attends la petite vibration, puis ta demande. Tu peux aussi tout dire d'une traite : « Daniel, retour ». " +
                         "L'écoute du mot « Daniel » se fait sans internet et sans bip."
                 ),
-                Item("Toucher la bulle", "La bulle flottante reste sur le bord de l'écran. Touche-la pour parler, appui long pour ouvrir l'appli, glisse-la pour la déplacer."),
+                Item("Toucher la bulle", "La bulle est le petit rond au bord de l'écran. Touche-la pour parler. Garde le doigt appuyé pour ouvrir l'appli. Fais-la glisser pour la déplacer."),
                 Item(
                     "Gestes rapides",
-                    "Appui long sur l'icône de Daniel → « Parler » ou « Décrire ». Tu peux aussi ajouter la tuile Daniel dans les réglages rapides, " +
-                        "ou définir Daniel comme assistant (appui long sur le bouton Accueil)."
+                    "Garde le doigt appuyé sur l'icône de Daniel, puis touche « Parler » ou « Décrire ». Tu peux aussi ajouter Daniel aux réglages rapides du téléphone, " +
+                        "ou le choisir comme assistant : il répond alors quand tu gardes le doigt sur le bouton Accueil."
+                ),
+                Item(
+                    "Écrire",
+                    "Sur l'accueil, sous « Démarrer Daniel », écris ta demande, puis touche la flèche d'envoi. Il la fait comme si tu l'avais dite."
                 ),
                 Item("Annuler", "Dis « stop » ou « annule » pendant qu'il travaille.", listOf("!stop", "!annule")),
             )
@@ -50,26 +54,26 @@ object Features {
             )
         ),
         Section(
-            R.drawable.ic_translate, "La visionneuse",
-            "Traduire un texte en photo, scanner en PDF et lire les codes. Tuile « Voir et lire » (bouton Traduire) et tuile « Scanner en PDF » de l'écran principal.",
+            R.drawable.ic_translate, "Traduire et scanner",
+            "Traduire un texte, faire un PDF et lire les codes. Sur l'accueil : « Voir et lire » (bouton Traduire) ou « Scanner en PDF ».",
             listOf(
                 Item(
                     "Traduire en photo",
-                    "Vise un menu, un panneau, une notice ou un document dans une autre langue et touche Traduire. Daniel prend la photo, lit tout le texte dans l'ordre " +
-                        "et l'affiche proprement en français, par paragraphes. Lire le dit à voix haute, Original montre le texte d'origine, Copier et Partager l'envoient où tu veux. " +
-                        "S'il y a une date ou une échéance, Daniel propose de l'ajouter à l'agenda. Avec une IA, la traduction est plus naturelle ; sans IA, elle se fait sur le téléphone " +
-                        "(le traducteur de chaque langue se télécharge une seule fois, environ 30 Mo).",
+                    "Vise un texte dans une autre langue (menu, panneau, notice) et touche Traduire. Daniel prend la photo et l'affiche en français. " +
+                        "« Lire » le dit à voix haute. « Original » montre le texte de départ. « Copier » et « Partager » l'envoient où tu veux. " +
+                        "S'il y a une date, Daniel propose de l'ajouter à l'agenda. Sans IA, la traduction se fait sur le téléphone " +
+                        "(chaque langue se télécharge une seule fois, environ 30 Mo).",
                     listOf("traduis ce menu", "traduis ce que je vois"), NEEDS_CAM
                 ),
                 Item(
-                    "Scanner en PDF organisé",
+                    "Scanner en PDF",
                     "Photographie un tableau de cours, des pages ou une feuille : Daniel redresse et nettoie chaque page, lit le texte, " +
                         "le met en forme (titre, parties, listes, formules) et crée un PDF dans Téléchargements > Daniel. " +
                         "La mise en forme est meilleure avec Gemma 4 ou Gemini.",
                     listOf("scanne ce tableau en PDF", "fais un PDF"), NEEDS_CAM
                 ),
                 Item("QR codes et codes-barres", "Dis « scanne le QR code » (ou touche QR dans la visionneuse) : Daniel ouvre le lien, appelle le numéro ou récupère le mot de passe Wi-Fi.", listOf("scanne le QR code"), NEEDS_CAM),
-                Item("Lampe, zoom et mise au point", "Lampe pour lire dans le noir, pince pour zoomer, touche l'écran pour faire la mise au point."),
+                Item("Lampe, zoom et mise au point", "La lampe aide à lire dans le noir. Écarte deux doigts pour agrandir. Touche l'écran pour rendre l'image nette."),
             )
         ),
         Section(
@@ -100,7 +104,7 @@ object Features {
         ),
         Section(
             R.drawable.ic_bolt, "Raccourcis et vitesse",
-            "Daniel va au plus court : commandes directes instantanées, tâches apprises rejouées, enchaînements.",
+            "Daniel fait tout de suite les demandes courantes, et peut en faire plusieurs à la suite.",
             listOf(
                 Item(
                     "Commandes directes",
@@ -126,10 +130,10 @@ object Features {
             "Daniel touche l'écran à ta place.",
             listOf(
                 Item("Naviguer", "", listOf("retour", "accueil", "applications récentes", "notifications", "réglages rapides"), NEEDS_ACC),
-                Item("Faire défiler", "", listOf("descends", "monte", "glisse à gauche", "tout en haut"), NEEDS_ACC),
+                Item("Faire défiler", "", listOf("descends", "monte", "glisse vers la gauche", "tout en haut"), NEEDS_ACC),
                 Item("Toucher un bouton par son nom", "", listOf("!clique sur Envoyer", "!appuie sur Paramètres"), NEEDS_ACC),
-                Item("Numéros sur l'écran", "Affiche un numéro sur chaque élément touchable, puis dis le numéro.", listOf("montre les numéros", "!appuie sur 4", "cache les numéros"), NEEDS_ACC),
-                Item("Écrire", "Dans le champ de texte sélectionné.", listOf("!écris bonjour à tous", "efface", "valide"), NEEDS_ACC),
+                Item("Numéros sur l'écran", "Daniel met un numéro sur chaque bouton. Dis ensuite le numéro voulu.", listOf("montre les numéros", "!appuie sur 4", "cache les numéros"), NEEDS_ACC),
+                Item("Écrire", "Touche d'abord la case où écrire, puis dicte ton texte.", listOf("!écris bonjour à tous", "efface", "valide"), NEEDS_ACC),
                 Item("Lire l'écran", "", listOf("lis l'écran", "lis les notifications"), NEEDS_ACC),
                 Item("Écran et téléphone", "", listOf("capture d'écran", "verrouille l'écran", "écran partagé"), NEEDS_ACC),
             )
@@ -151,7 +155,7 @@ object Features {
                     "Regarde-moi faire",
                     "Dis « regarde-moi faire », fais la tâche une fois normalement, puis « c'est fini ». Daniel retient les gestes, te demande un nom, " +
                         "et refait la tâche quand tu dis ce nom, sans IA. Les mots de passe ne sont jamais retenus. Au doigt : Accueil > Confier une tâche > Commencer à me regarder.",
-                    listOf("regarde-moi faire", "c'est fini"), NEEDS_ACC
+                    listOf("regarde-moi faire", "!c'est fini"), NEEDS_ACC
                 ),
                 Item(
                     "Montre-moi comment",
@@ -169,17 +173,17 @@ object Features {
                     "Commence par « occupe-toi de », « mission » ou « prends ton temps pour ». Une demande en plusieurs temps (récapitulatif, tableau, liste) devient aussi une mission.",
                     listOf("occupe-toi de retrouver mes factures du mois et fais-m'en un récapitulatif", "mission : regarde mes mails de la semaine et ajoute les rendez-vous à l'agenda"), NEEDS_AI
                 ),
-                Item("Suivre et annuler", "Daniel répond à « où en es-tu ». « Stop » arrête la mission à tout moment.", listOf("où en es-tu ?", "stop")),
+                Item("Suivre et annuler", "Pour savoir où il en est, dis « où en es-tu ». Dis « stop » pour arrêter la mission.", listOf("où en es-tu ?", "!stop")),
                 Item(
                     "Journal des missions",
-                    "Chaque tâche confiée à l'IA y est inscrite : plan, étapes, informations notées, relecture et compte rendu à copier ou partager. Accueil > Confier une tâche > Nouvelle mission et journal.",
+                    "Chaque tâche confiée à l'IA y est inscrite : plan, étapes, informations notées, relecture et compte rendu à copier ou partager. Accueil > Confier une tâche > Confier une tâche à Daniel.",
                     listOf("journal des missions", "qu'est-ce que tu as fait ?")
                 ),
             )
         ),
         Section(
             R.drawable.ic_bolt, "Quand… alors…",
-            "Des automatisations créées à la voix. Daniel redit la règle et ne l'enregistre qu'après ton « oui ». Elles fonctionnent tant que Daniel est démarré.",
+            "Des règles qui marchent toutes seules. Dis-les à Daniel, ou écris-les dans « Confier une tâche ». Il te redit la règle et ne la garde qu'après ton « oui ». Daniel doit être démarré.",
             listOf(
                 Item(
                     "Conditions possibles",
@@ -237,7 +241,7 @@ object Features {
         ),
         Section(
             R.drawable.ic_volume, "Son, écran et connexions",
-            "",
+            "Règle le son, la lampe et la luminosité sans chercher dans les menus. Pour le Wi-Fi ou le Bluetooth, Daniel ouvre le bon réglage.",
             listOf(
                 Item("Son", "", listOf("monte le son", "baisse le son", "volume à 50", "coupe le son", "remets le son")),
                 Item("Modes", "", listOf("mode vibreur", "mode normal", "active ne pas déranger")),
@@ -247,7 +251,7 @@ object Features {
         ),
         Section(
             R.drawable.ic_music, "Musique et vidéos",
-            "",
+            "Mets en pause, passe à la chanson suivante ou demande un morceau, sans toucher l'écran.",
             listOf(
                 Item("Contrôler la lecture", "", listOf("pause", "lecture", "chanson suivante", "chanson précédente")),
                 Item("Lancer quelque chose", "", listOf("joue Daft Punk", "cherche chats drôles sur YouTube")),
@@ -255,7 +259,7 @@ object Features {
         ),
         Section(
             R.drawable.ic_alarm, "Heure, réveil et infos",
-            "",
+            "Demande l'heure, la date ou la batterie. Daniel règle aussi ton réveil et ton minuteur.",
             listOf(
                 Item("Infos", "", listOf("quelle heure est-il", "quel jour sommes-nous", "batterie")),
                 Item("Réveil et minuteur", "", listOf("!réveil à 7 heures 30", "!minuteur de 10 minutes", "montre les alarmes")),
@@ -263,7 +267,7 @@ object Features {
         ),
         Section(
             R.drawable.ic_web, "Web, cartes et applis",
-            "",
+            "Ouvre une application, fais une recherche ou demande ton chemin.",
             listOf(
                 Item("Ouvrir une appli", "", listOf("ouvre WhatsApp", "ouvre les paramètres", "ouvre l'appareil photo")),
                 Item("Chercher", "", listOf("recherche recette de crêpes", "qui est Victor Hugo")),
@@ -272,7 +276,7 @@ object Features {
         ),
         Section(
             R.drawable.ic_ai, "Le mode IA",
-            "Pour tout le reste, l'IA regarde l'écran et enchaîne les gestes toute seule. Daniel mélange plusieurs IA et choisit la bonne pour chaque demande.",
+            "Pour tout le reste, une IA (intelligence artificielle) regarde l'écran et fait les gestes à ta place. Daniel en connaît plusieurs et choisit la bonne.",
             listOf(
                 Item(
                     "Demandes libres",
@@ -312,7 +316,7 @@ object Features {
                 ),
                 Item(
                     "IA payante (facultative)",
-                    "Claude, ChatGPT ou Mistral, pour plus de précision ou en renfort. Il faut une clé API créée sur la console du fournisseur, payée à l'usage. " +
+                    "Claude, ChatGPT ou Mistral, pour plus de précision ou en renfort. Il faut une clé (appelée clé API) créée sur le site du fournisseur. Tu paies selon ton usage. " +
                         "Un abonnement Claude Pro ou ChatGPT Plus ne marche pas ici."
                 ),
                 Item(
@@ -330,14 +334,14 @@ object Features {
                 Item(
                     "Le bilan complet",
                     "Un score sur 100 et six notes : stockage, mémoire, batterie, sécurité, applis et température. " +
-                        "La fiche détaillée montre le stockage par catégorie, la RAM, le processeur et le GPU, la batterie (état, température, cycles), " +
+                        "La fiche détaillée montre la place prise par type de fichier, la mémoire, le processeur, la batterie (état, température), " +
                         "la version d'Android et l'âge du correctif de sécurité, l'écran et le réseau.",
                     listOf("santé du téléphone", "analyse mon téléphone", "état du téléphone")
                 ),
                 Item(
-                    "Des optimisations concrètes",
-                    "Vieux APK, doublons, gros fichiers oubliés, vieilles captures, applis pas ouvertes depuis 30 jours, caches énormes, " +
-                        "applis qui échappent à l'économie de batterie ou suivent ta position, correctif trop vieux, redémarrage, animations plus rapides. " +
+                    "Des conseils pour aller mieux",
+                    "Daniel repère les fichiers en double, les gros fichiers oubliés, les vieilles captures et les applis que tu n'ouvres plus. " +
+                        "Il signale aussi ce qui use la batterie et les mises à jour de sécurité en retard. " +
                         "Chaque proposition a son bouton : Daniel te montre la liste exacte avant de faire quoi que ce soit."
                 ),
                 Item(
@@ -412,7 +416,7 @@ object Features {
         ),
         Section(
             R.drawable.ic_settings, "L'accueil et les paramètres",
-            "",
+            "Où trouver les choses dans Daniel, et comment revoir l'aide.",
             listOf(
                 Item(
                     "L'accueil",
@@ -439,7 +443,7 @@ object Features {
         ),
         Section(
             R.drawable.ic_refresh, "Mises à jour et réglages",
-            "",
+            "Garde Daniel à jour, et arrête l'écoute quand tu veux.",
             listOf(
                 Item("Mises à jour", "Sur l'accueil, une carte montre la version de Daniel, le bouton pour chercher une mise à jour, celui pour l'installer et les notes de version."),
                 Item(

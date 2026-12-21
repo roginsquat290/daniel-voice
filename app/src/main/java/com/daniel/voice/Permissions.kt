@@ -64,9 +64,9 @@ object Permissions {
                     "acc", "Le contrôle de l'écran (accessibilité)",
                     "C'est ce qui permet à Daniel d'appuyer sur les boutons, de faire défiler et d'écrire à ta place. " +
                         "Sans lui, Daniel ne peut presque rien faire.",
-                    "Le bouton ouvre directement le bon réglage : activez « Daniel – contrôle vocal », acceptez, puis revenez avec la flèche retour." +
+                    "Le bouton ouvre directement le bon réglage : active « Daniel – contrôle vocal », accepte, puis reviens avec la flèche retour." +
                         if (Build.VERSION.SDK_INT >= 33)
-                            "\n\nSi l'interrupteur est grisé (« paramètre restreint ») : touchez « Infos sur l'appli » ci-dessous, puis ⋮ en haut à droite > « Autoriser les paramètres restreints », et réessayez."
+                            "\n\nSi l'interrupteur est grisé (« paramètre restreint ») : touche « Infos sur l'appli » ci-dessous, puis ⋮ en haut à droite > « Autoriser les paramètres restreints », et réessaie."
                         else "",
                     "Activer le contrôle de l'écran"
                 )
@@ -75,10 +75,10 @@ object Permissions {
                 Missing(
                     "acc", "Le contrôle de l'écran est bloqué",
                     "Il est activé mais Android l'a mis en veille (cela arrive après une mise à jour ou une économie de batterie).",
-                    "Le bouton ouvre le réglage : désactivez « Daniel – contrôle vocal », puis réactivez-le " +
+                    "Le bouton ouvre le réglage : désactive « Daniel – contrôle vocal », puis réactive-le " +
                         "(sinon, à la main : ${accessibilityPath()}).\n\n" +
-                        "Pour que ça ne revienne pas, touchez ensuite « Empêcher qu'Android l'arrête »" +
-                        (if (isXiaomi()) " et activez le démarrage automatique de Daniel." else " et choisissez « Sans restriction » ou « Ne pas optimiser »."),
+                        "Pour que ça ne revienne pas, touche ensuite « Empêcher qu'Android l'arrête »" +
+                        (if (isXiaomi()) " et active le démarrage automatique de Daniel." else " et choisis « Sans restriction » ou « Ne pas optimiser »."),
                     "Relancer le contrôle de l'écran"
                 )
             )

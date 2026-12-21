@@ -72,6 +72,17 @@ class MissionsTest {
     }
 
     @Test
+    fun durationOmitsZeroSecondsAndMinutes() {
+        fun d(seconds: Long) = Missions.duration(Missions.Mission(1, "x y", true, 1_000, 1_000 + seconds * 1_000))
+        assertEquals("45 s", d(45))
+        assertEquals("5 min", d(300))
+        assertEquals("5 min 1 s", d(301))
+        assertEquals("1 h", d(3600))
+        assertEquals("1 h", d(3659))
+        assertEquals("1 h 2 min", d(3720))
+    }
+
+    @Test
     fun missionPromptMentionsTheSafetyRules() {
         assertTrue(AiAgent.MISSION_ADDON.contains("ask_user"))
         assertTrue(AiAgent.MISSION_ADDON.contains("\"plan\""))

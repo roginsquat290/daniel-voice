@@ -180,7 +180,7 @@ class MissionsActivity : DanielScreen() {
         if (m.plan.isNotEmpty()) section("Plan", R.drawable.ic_notes) {
             m.plan.forEachIndexed { i, p -> para("${i + 1}. $p", 14f) }
         }
-        if (m.notes.isNotEmpty()) section("Ce que Daniel a noté", R.drawable.ic_memory) {
+        if (m.notes.isNotEmpty()) section("Ce que Daniel a noté", R.drawable.ic_edit) {
             m.notes.forEach { para("· $it", 14f) }
         }
         section("Étapes (${m.steps.size})", R.drawable.ic_history) {
@@ -192,7 +192,7 @@ class MissionsActivity : DanielScreen() {
                 collapsible("Voir les ${m.steps.size - 8} premières étapes") { m.steps.dropLast(8).forEach(show) }
             }
         }
-        if (m.status != Missions.Status.RUNNING) section("Cette mission", R.drawable.ic_settings) {
+        if (m.status != Missions.Status.RUNNING) section("Cette mission", R.drawable.ic_delete) {
             button("Retirer du journal") {
                 Missions.remove(this, m.id); finish()
             }.icon(R.drawable.ic_delete)

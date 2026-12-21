@@ -129,7 +129,7 @@ object LocalAi {
         dm.query(DownloadManager.Query().setFilterById(id)).use { c ->
             if (c == null || !c.moveToFirst()) {
                 prefs.pendingDownloadId = -1
-                return Progress(0, false, true, "Téléchargement introuvable, réessayez.")
+                return Progress(0, false, true, "Téléchargement introuvable, réessaie.")
             }
             val status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
             val got = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
@@ -150,7 +150,7 @@ object LocalAi {
                 }
                 DownloadManager.STATUS_FAILED -> {
                     prefs.pendingDownloadId = -1
-                    Progress(pct, false, true, "Échec du téléchargement. Vérifiez la connexion et l'espace libre.")
+                    Progress(pct, false, true, "Échec du téléchargement. Vérifie la connexion et l'espace libre.")
                 }
                 DownloadManager.STATUS_PAUSED -> Progress(pct, false, false, "En pause (attente du réseau)… $pct %")
                 else -> Progress(pct, false, false, "Téléchargement… $pct % (${got / 1_048_576} / ${total.coerceAtLeast(0) / 1_048_576} Mo)")

@@ -216,8 +216,8 @@ Réponds UNIQUEMENT en JSON : {"ok": true, "missing": "", "report": ""}
         val s = ms / 1000
         return when {
             s < 60 -> "$s s"
-            s < 3600 -> "${s / 60} min ${s % 60} s"
-            else -> "${s / 3600} h ${(s % 3600) / 60} min"
+            s < 3600 -> "${s / 60} min" + if (s % 60 == 0L) "" else " ${s % 60} s"
+            else -> "${s / 3600} h" + if ((s % 3600) / 60 == 0L) "" else " ${(s % 3600) / 60} min"
         }
     }
 

@@ -165,6 +165,7 @@ abstract class DanielScreen : Activity() {
             this.tag = tag
         }
         val f = newField(hint, "").apply {
+            wrapLines()
             this.tag = "$tag:champ"
             contentDescription = hint
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
@@ -389,7 +390,19 @@ abstract class DanielScreen : Activity() {
     }
 
     protected fun field(hint: String, value: String, password: Boolean = false) =
-        newField(hint, value, password).also { container.addView(it, lpFull(dp(4))) }
+        newField(hint, value, password).also {
+            if (!password) it.wrapLines()
+            container.addView(it, lpFull(dp(4)))
+        }
+
+    /**
+     * Laisse l'indication (et le texte) passer à la ligne au lieu d'être coupée, en grands caractères aussi.
+     * Le champ reste « une seule ligne » pour le clavier : la touche Entrée garde son action (Envoyer).
+     */
+    private fun EditText.wrapLines() {
+        setHorizontallyScrolling(false)
+        maxLines = 3
+    }
 
     /** Choix unique parmi [options] (id to libellé). */
     protected fun radios(options: List<Pair<String, String>>, selected: String, onChange: (String) -> Unit): RadioGroup {

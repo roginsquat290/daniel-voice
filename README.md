@@ -7,7 +7,7 @@
 
 ### Le copilote de ton téléphone : il écoute, voit, agit et veille sur ton Android.
 
-Daniel est le copilote de ton téléphone. À la voix ou au doigt, il fait les choses à ta place dans toutes tes applications, et peut mener seul une mission longue jusqu'au compte rendu. Sa caméra lit, traduit en direct et transforme un tableau en PDF propre. Il analyse la santé de ton téléphone, range tes fichiers, vérifie ton internet et propose de l'optimiser, sans rien toucher sans ton accord. Son IA mixte garde le sensible sur le téléphone et utilise le cloud pour le reste.
+Daniel est le copilote de ton téléphone. À la voix ou au doigt, il fait les choses à ta place dans toutes tes applications, et peut mener seul une mission longue jusqu'au compte rendu. Sa caméra lit, traduit ce que tu prends en photo et transforme un tableau en PDF propre. Il analyse la santé de ton téléphone, range tes fichiers, vérifie ton internet et propose de l'optimiser, sans rien toucher sans ton accord. Son IA mixte garde le sensible sur le téléphone et utilise le cloud pour le reste.
 
 ![Version 1.13.1](https://img.shields.io/badge/version-1.13.1-5B5BF7)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-22D3EE?logo=android&logoColor=white)
@@ -760,8 +760,8 @@ Daniel est développé avec une équipe d'agents IA, chacun avec un rôle profes
 | Chef de projet (orchestrateur) | Pilote le projet, teste l'application, vérifie le dépôt et renvoie chaque erreur à l'agent responsable |
 | Ingénieur qualité | Écrit et lance les tests, relit le code à risque, tient [docs/QA.md](docs/QA.md) |
 | Ingénieur voix | Mot d'activation, écoute, synthèse vocale, commandes |
-| Ingénieur vision faciale | Visage, suivi du visage |
-| Ingénieur caméra et documents | Visionneuse, traduction en direct, QR codes, scan vers PDF |
+| Ingénieur vision faciale | Yeux de Daniel (caméra), visage de la bulle |
+| Ingénieur caméra et documents | Visionneuse, traduction en photo, QR codes, scan vers PDF |
 | Ingénieur IA | IA mixte (locale, Gemini, payantes), détection du sensible, agent sur l'écran |
 | Ingénieur système Android | Santé du téléphone, stockage, autorisations, compilation |
 | Développeur interface | Accueil, paramètres, mémoire, guide, mises à jour |

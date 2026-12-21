@@ -119,7 +119,7 @@ object Updater {
      */
     fun install(ctx: Context, onResult: (String?) -> Unit): Boolean {
         if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
-            Toast.makeText(ctx, "Autorisez Daniel à installer ses mises à jour, puis revenez.", Toast.LENGTH_LONG).show()
+            Toast.makeText(ctx, "Autorise Daniel à installer ses mises à jour, puis reviens.", Toast.LENGTH_LONG).show()
             try {
                 ctx.startActivity(
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
