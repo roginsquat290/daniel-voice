@@ -33,6 +33,7 @@ class CommandProcessor(
     private val main = Handler(Looper.getMainLooper())
     val agent = AiAgent(context, prefs)
     private val shortcuts = Shortcuts(context)
+    private val helpdesk by lazy { Helpdesk(context, phone, launcher, listener) }
 
     private val acc: ControlService? get() = ControlService.instance
 
@@ -205,6 +206,9 @@ class CommandProcessor(
             GuideActivity.open(context)
             listener.say("Voici tout ce que je sais faire."); return true
         }
+
+        // ---------------- dépannage et réglages à la voix (Helpdesk) : constat dit, correction seulement après un « oui »
+        if (helpdesk.handle(n)) return true
 
         // ================= SANTÉ DU TÉLÉPHONE (HealthActivity, DeviceInfo, StorageAssistant) — début
         // Historique des rangements : l'annulation est toujours confirmée à l'écran, jamais faite en silence.

@@ -9,11 +9,11 @@
 
 Daniel est le copilote de ton téléphone. À la voix, il fait les choses à ta place dans toutes tes applications. Sa caméra lit, traduit en direct et transforme un tableau en PDF propre. Il analyse la santé de ton téléphone, range tes fichiers, vérifie ton internet et propose de l'optimiser, sans rien toucher sans ton accord. Son IA mixte garde le sensible sur le téléphone et utilise le cloud pour le reste.
 
-![Version 1.8.2](https://img.shields.io/badge/version-1.8.6-5B5BF7)
+![Version 1.9](https://img.shields.io/badge/version-1.9-5B5BF7)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-22D3EE?logo=android&logoColor=white)
 ![Langue : français](https://img.shields.io/badge/langue-fran%C3%A7ais-0E1133)
 
-[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.8.6-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
+[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.9-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
 
 **[Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#installation) · [Ce que Daniel sait faire](#ce-que-daniel-sait-faire) · [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes) · [Clé Gemini gratuite](#obtenir-une-clé-gemini-gratuite) · [FAQ](#faq--dépannage) · [Notes de version](CHANGELOG.md)
 
@@ -29,6 +29,7 @@ Daniel est le copilote de ton téléphone. À la voix, il fait les choses à ta 
   - [Le visage dans la bulle](#le-visage-dans-la-bulle)
   - [Sans parler ni toucher](#sans-parler-ni-toucher)
   - [Les yeux de Daniel (caméra arrière)](#les-yeux-de-daniel-caméra-arrière)
+  - [Dépannage et réglages à la voix](#dépannage-et-réglages-à-la-voix)
   - [La visionneuse](#la-visionneuse)
   - [Santé du téléphone](#santé-du-téléphone)
     - [Optimiser le système et le matériel](#optimiser-le-système-et-le-matériel)
@@ -96,6 +97,19 @@ Daniel s'utilise d'abord **à la voix**, ce qui laisse déjà les mains libres. 
 | Trouver un objet (il cherche pendant une minute) | « où sont mes clés », « aide-moi à trouver mes lunettes » | IA visuelle |
 
 Daniel ne cherche **jamais** à reconnaître qui sont les personnes qu'il voit. **Avant toute analyse en ligne**, il lit le texte de l'image sur le téléphone : si elle paraît sensible (carte bancaire, RIB, ordonnance…), rien ne part sur internet, la description se fait avec l'IA locale ou pas du tout.
+
+### Dépannage et réglages à la voix
+
+Dis ce qui ne va pas comme tu le dirais à un proche. Daniel mesure les réglages en cause, te dit ce qu'il a trouvé, puis demande « Je corrige ? ». Rien ne change sans ton « oui ».
+
+- **Son et appels** : « je n'entends pas mes appels », « mon téléphone ne sonne plus », « il n'y a plus de son », « j'entends mal mon correspondant ». Daniel repère le mode silencieux ou vibreur, Ne pas déranger, une sonnerie ou un volume trop bas, et le son parti vers un appareil Bluetooth.
+- **Batterie** : « ma batterie se vide trop vite ». Luminosité forte, écran allumé trop longtemps, économiseur coupé : Daniel propose de corriger, puis ouvre la consommation par application.
+- **Notifications** : « je ne reçois plus les notifications de WhatsApp ». Daniel vérifie Ne pas déranger et si Android endort l'appli pour économiser la batterie (fréquent sur Xiaomi), puis ouvre les notifications de l'appli.
+- **Lenteur, place, internet** : « pourquoi mon téléphone rame », « mon téléphone est plein », « internet ne marche plus » ouvrent l'optimisation, l'analyse du stockage ou le test de connexion.
+- **Écran et Bluetooth** : « l'écran s'éteint trop vite », « l'écran ne tourne plus », « mon casque ne se connecte pas ».
+- **Aller droit au bon réglage** : une quarantaine de réglages par leur nom, par exemple « ouvre le partage de connexion », « VPN », « filtre de lumière bleue », « thème sombre », « comment agrandir le texte », « applications par défaut », « options pour les développeurs », « mise à jour du système ». Et les pages d'une appli précise : « notifications de WhatsApp », « autorisations de Maps », « batterie de Snapchat ».
+
+Certaines corrections (luminosité, mise en veille, rotation) demandent l'autorisation « Modifier les paramètres système » ; Daniel ouvre l'écran pour l'accorder la première fois.
 
 ### La visionneuse
 
@@ -542,6 +556,8 @@ Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton télépho
 
 Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 
+**Daniel 1.9** — dépannage et réglages à la voix : dis « je n'entends pas mes appels » ou « ma batterie se vide trop vite », Daniel trouve le réglage en cause et corrige après ton accord. Une quarantaine de réglages s'ouvrent par leur nom.
+
 **Daniel 1.8.6** — « supprime les dossiers vides » trouve vraiment les dossiers vides (jamais ceux d'Android), et l'IA dit ce qu'elle ne sait pas faire au lieu de proposer une liste sans rapport.
 
 **Daniel 1.8.5** — voir puis agir :
@@ -619,6 +635,7 @@ Code dans [`app/src/main/java/com/daniel/voice/`](app/src/main/java/com/daniel/v
 | `VoiceService` | Service au premier plan : micro, mot d'activation, reconnaissance des commandes, relance rapide |
 | `WakeWordEngine` | Détection hors ligne de « Daniel » avec Vosk |
 | `CommandProcessor` | Règles en français, enchaînements (« puis »), alias |
+| `Helpdesk` | Dépannage à la voix (constats, corrections après un oui) et accès direct aux réglages (`SettingsGuide`, `Troubleshoot`) |
 | `AiAgent` | Boucle d'agent sur l'écran, bascule sur l'IA locale si l'écran devient sensible, rejeu des tâches apprises |
 | `AiRouter` | Aiguillage de l'IA mixte : modes, réglages par usage, détection du sensible |
 | `CloudAi` | Appels à Gemini et aux IA payantes (Claude, OpenAI, Mistral) |

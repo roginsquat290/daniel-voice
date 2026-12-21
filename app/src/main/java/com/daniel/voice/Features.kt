@@ -143,6 +143,32 @@ object Features {
             )
         ),
         Section(
+            R.drawable.ic_health, "Dépannage et réglages à la voix",
+            "Dis ce qui ne va pas comme tu le dirais à un proche. Daniel mesure les réglages en cause, te dit ce qu'il a trouvé et ne corrige qu'après ton « oui ».",
+            listOf(
+                Item(
+                    "Le son et les appels",
+                    "Mode silencieux, Ne pas déranger, sonnerie trop basse, son parti vers un casque Bluetooth : Daniel le repère et propose de corriger.",
+                    listOf("je n'entends pas mes appels", "il n'y a plus de son", "j'entends mal mon correspondant")
+                ),
+                Item(
+                    "Batterie, lenteur, place",
+                    "Luminosité forte, écran allumé trop longtemps, économiseur coupé : Daniel le dit, corrige si tu veux, puis montre qui consomme.",
+                    listOf("ma batterie se vide trop vite", "pourquoi mon téléphone rame", "mon téléphone est plein")
+                ),
+                Item(
+                    "Notifications, internet, écran, Bluetooth",
+                    "Pour une appli qui ne prévient plus, Daniel vérifie Ne pas déranger et la mise en veille par Android (fréquent sur Xiaomi).",
+                    listOf("je ne reçois plus les notifications de WhatsApp", "internet ne marche plus", "l'écran s'éteint trop vite", "mon casque ne se connecte pas")
+                ),
+                Item(
+                    "Aller droit au bon réglage",
+                    "Une quarantaine de réglages par leur nom, et les pages d'une appli précise.",
+                    listOf("ouvre le partage de connexion", "filtre de lumière bleue", "comment agrandir le texte", "notifications de WhatsApp", "autorisations de Maps", "options pour les développeurs")
+                ),
+            )
+        ),
+        Section(
             R.drawable.ic_volume, "Son, écran et connexions",
             "",
             listOf(

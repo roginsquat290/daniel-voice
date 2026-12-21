@@ -5,6 +5,19 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
 
+## [1.9] - 2026-12-21
+
+Daniel dépanne le téléphone à la voix.
+
+### Ajouté
+- **Dépannage à la voix** : dis ce qui ne va pas (« je n'entends pas mes appels », « il n'y a plus de son », « ma batterie se vide trop vite », « je ne reçois plus les notifications de WhatsApp », « l'écran s'éteint trop vite », « mon casque ne se connecte pas »). Daniel mesure les réglages en cause (mode silencieux, Ne pas déranger, volumes, son parti en Bluetooth, luminosité, mise en veille, économiseur, mise en veille de l'appli par Android), dit ce qu'il a trouvé et demande « Je corrige ? ». Rien ne change sans ton oui.
+- « Pourquoi mon téléphone rame », « mon téléphone est plein » et « internet ne marche plus » ouvrent directement l'optimisation, l'analyse du stockage ou le test de connexion.
+- **Accès direct aux réglages** : une quarantaine de réglages par leur nom (partage de connexion, VPN, économiseur, consommation de données, filtre de lumière bleue, thème sombre, taille du texte, applications par défaut, diffusion de l'écran, mise à jour du système, options pour les développeurs…), y compris « comment agrandir le texte ». Pages d'une appli précise : « notifications de WhatsApp », « autorisations de Maps », « batterie de Snapchat ».
+- Nouvelle section « Dépannage et réglages à la voix » dans le guide.
+
+### Projet
+- 163 tests automatiques.
+
 ## [1.8.6] - 2026-12-21
 
 ### Corrigé

@@ -26,7 +26,7 @@ class MaintenanceActivity : DanielScreen() {
         super.onCreate(savedInstanceState)
         setupScreen()
         topBar("Entretien", "Santé, fichiers et réseau au même endroit")
-        para("Tu peux aussi demander à Daniel : « pourquoi mon téléphone rame », « qu'est-ce qui prend de la place », « teste ma connexion ».")
+        para("Tu peux aussi le dire à Daniel : « je n'entends pas mes appels », « ma batterie se vide trop vite », « pourquoi mon téléphone rame », « teste ma connexion ».")
 
         entry(R.drawable.ic_smartphone, "Mon téléphone va bien ?", "Score de santé, batterie, mémoire, température") {
             HealthActivity.open(this)
