@@ -81,7 +81,12 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
-        unitTests.all { it.maxHeapSize = "2g" }
+        unitTests.all {
+            it.maxHeapSize = "2g"
+            // Captures d'écran Robolectric (ScreenCapturesTest) : -Pcaptures=true, dossier facultatif -PcapturesDir=...
+            findProperty("captures")?.let { v -> it.systemProperty("daniel.captures", v.toString()) }
+            findProperty("capturesDir")?.let { v -> it.systemProperty("daniel.captures.dir", v.toString()) }
+        }
     }
 
     // Tests d'écran Robolectric (src/testRobolectric) : ils téléchargent les images Android

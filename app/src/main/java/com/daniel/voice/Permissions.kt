@@ -52,8 +52,8 @@ object Permissions {
             out.add(
                 Missing(
                     "mic", "Le micro",
-                    "Pour que Daniel vous entende.",
-                    "Touchez le bouton puis « Autoriser ».",
+                    "Pour que Daniel t'entende.",
+                    "Touche le bouton puis « Autoriser ».",
                     "Autoriser le micro"
                 )
             )
@@ -62,7 +62,7 @@ object Permissions {
             AccState.OFF -> out.add(
                 Missing(
                     "acc", "Le contrôle de l'écran (accessibilité)",
-                    "C'est ce qui permet à Daniel d'appuyer sur les boutons, de faire défiler et d'écrire à votre place. " +
+                    "C'est ce qui permet à Daniel d'appuyer sur les boutons, de faire défiler et d'écrire à ta place. " +
                         "Sans lui, Daniel ne peut presque rien faire.",
                     "Le bouton ouvre directement le bon réglage : activez « Daniel – contrôle vocal », acceptez, puis revenez avec la flèche retour." +
                         if (Build.VERSION.SDK_INT >= 33)
@@ -88,8 +88,8 @@ object Permissions {
             out.add(
                 Missing(
                     "notif", "Les notifications",
-                    "Daniel affiche une notification tant qu'il écoute (obligatoire sur Android) et vous prévient s'il manque un réglage.",
-                    "Touchez le bouton puis « Autoriser ».",
+                    "Daniel affiche une notification tant qu'il écoute (obligatoire sur Android) et te prévient s'il manque un réglage.",
+                    "Touche le bouton puis « Autoriser ».",
                     "Autoriser les notifications"
                 )
             )
@@ -193,7 +193,7 @@ object Permissions {
             Intent(ctx, MainActivity::class.java).setAction(ACTION_FIX).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val body = text ?: "À régler : " + missing.joinToString(", ") { it.title.lowercase() } + ". Touchez ici, c'est rapide."
+        val body = text ?: "À régler : " + missing.joinToString(", ") { it.title.lowercase() } + ". Touche ici, c'est rapide."
         val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(ctx, CHANNEL)
         else @Suppress("DEPRECATION") android.app.Notification.Builder(ctx)
         val n = b.setSmallIcon(R.drawable.ic_mic)

@@ -54,6 +54,22 @@ Résultat : 86 tests sur 86 réussis (JVM et téléphone simulé Robolectric), l
 | QA-15 | Réseau (`ingenieur-systeme`) | `AndroidManifest.xml:161-165` ; `NetworkActivity.kt:123-127` | mineur | `NetworkActivity` n'a pas de `configChanges` (contrairement à l'explorateur et à la santé) et `onDestroy` ne retire pas les messages de `main`. Une rotation pendant le test de débit l'annule et affiche « Test de débit arrêté. » ; les résultats en cours sont rendus dans l'ancienne instance (test `!isFinishing` seulement, faux lors d'une recréation). | Ajouter `android:configChanges="orientation\|screenSize\|screenLayout\|keyboardHidden"`, appeler `main.removeCallbacksAndMessages(null)` dans `onDestroy` et tester `isDestroyed` dans les `main.post`. | corrigé (1.8.2) |
 | QA-16 | Réseau (`ingenieur-systeme`) | `NetworkInfo.kt:147` | mineur | `WIFI_STANDARD_11AD` (7) est affiché « Wi-Fi 6 (802.11ad) ». Le 802.11ad est le WiGig à 60 GHz, pas le Wi-Fi 6. | Libellé « WiGig (802.11ad, 60 GHz) ». | corrigé (1.8.2) |
 
+## Simulation sur téléphone (Robolectric, sans émulateur)
+
+- **Captures d'écran** : `ScreenCapturesTest` (ignoré dans la suite normale) rend les écrans en mode graphique natif, format 411 x 891 dp xxhdpi (1233 x 2673 px, proche d'un Xiaomi récent), SDK 35. Commande :
+  `./gradlew --no-daemon -Probolectric=true -Pcaptures=true :app:testDebugUnitTest --tests com.daniel.voice.ScreenCapturesTest`
+  Dossier de sortie par défaut `/mnt/project-files/daniel-app/captures-1.13.1/`, à changer avec `-PcapturesDir=/chemin`. Une image par écran, plus `-suite`, `-suite2`… quand la page défile, et `-aide` avec la première bulle d'aide (accueil, Confier une tâche, journal).
+- **Parcours de bout en bout** : `ParcoursUtilisateurTest` (suite normale) dit une phrase à `CommandProcessor.handle` sur un téléphone neuf (sans IA, sans contrôle de l'écran) et vérifie la réponse, l'écran ouvert, l'absence d'émoji et la majuscule de « Daniel ».
+
+### Défauts visuels relevés sur les captures 1.13.1
+
+| Id | Fichier:ligne | Gravité | Constat (capture) | Correction attendue |
+|---|---|---|---|---|
+| QA-17 | `Permissions.kt:55-56`, `:92` | mineur | `01-accueil.png` : la carte d'étape vouvoie (« Pour que Daniel vous entende. Touchez le bouton… ») alors que tout l'écran tutoie. | Passer ces textes au tutoiement (« Pour que Daniel t'entende. Touche le bouton puis « Autoriser ». »). |
+| QA-18 | `TasksHubActivity.kt:75` | mineur | `02-confier-une-tache-aide.png` : l'exemple du champ est coupé (« Ex. : quand je branche mon casque, met »), le champ est sur une ligne à côté du bouton. | Exemple plus court (« Ex. : quand je branche mon casque, musique ») ou champ sur plusieurs lignes. |
+| QA-19 | `MissionsActivity.kt:139` | mineur | `04-journal-suite.png` : la section « Journal » qui ne contient que « Effacer le journal » porte l'icône des réglages (roue dentée). | Icône `ic_delete` ou intégrer le bouton en bas de la liste sans section. |
+| QA-20 | `MissionsActivity.kt` (carte d'une mission en cours) | mineur | `04-journal.png` : la mission en cours n'affiche que « Mission en cours · durée », sans plan ni dernière étape, alors que « où en es-tu » les donne à la voix. | Ajouter une ligne « 2 gestes faits · Dernière étape : … » (même texte que `Missions.statusSpeech`). |
+
 ## Infrastructure de test
 
 - **Tests JVM** (`app/src/test`) : lancés par `./gradlew :app:testDebugUnitTest`. Le dossier `testutil/` fournit un `FakeContext` (préférences en mémoire, dossiers temporaires) et `JvmHacks` (valeur de `Build.SUPPORTED_ABIS`, `Uri` de test dans `app/src/test/java/android/net/TestUri.java`). `org.json:json` est ajouté pour les tests car l'`org.json` d'`android.jar` n'est qu'un squelette.

@@ -132,11 +132,15 @@ class MissionsActivity : DanielScreen() {
             section(m.goal.take(90), if (m.mission) R.drawable.ic_bolt else R.drawable.ic_history) {
                 para("$kind ${m.status.label.lowercase()} · ${date(m.started)} · ${Missions.duration(m)}", 12.5f)
                 Missions.checkText(m).takeIf { it.isNotBlank() }?.let { para(it, 12.5f) }
+                if (m.status == Missions.Status.RUNNING) {
+                    if (m.plan.isNotEmpty()) para("Plan en ${m.plan.size} parties : ${m.plan.joinToString(", ").take(160)}", 12.5f)
+                    m.steps.lastOrNull()?.let { para("Dernière étape : ${it.text}", 13.5f) }
+                }
                 if (m.report.isNotBlank()) para(m.report.take(220) + if (m.report.length > 220) "…" else "", 14f)
                 button("Voir le détail") { open(this, m.id) }.icon(R.drawable.ic_chevron_right)
             }.also { if (i == 0) it.tag = "missions_journal" }
         }
-        section("Journal", R.drawable.ic_settings) {
+        section("Journal", R.drawable.ic_history) {
             button("Effacer le journal") {
                 AlertDialog.Builder(this)
                     .setTitle("Effacer le journal ?")

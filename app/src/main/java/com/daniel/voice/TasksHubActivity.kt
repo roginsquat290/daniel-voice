@@ -72,7 +72,7 @@ class TasksHubActivity : DanielScreen() {
         section("Automatiser : quand… alors…", R.drawable.ic_bolt) {
             container.tag = "taches_automatisations"
             para("Des règles qui marchent toutes seules, par exemple « quand la batterie est pleine, préviens-moi ». Daniel te relit la règle : réponds « oui » à la voix, ou écris « oui » ici.")
-            sendRow("Ex. : quand je branche mon casque, mets de la musique", "Créer la règle", "taches_automatisations")
+            sendRow("Ex. : quand la batterie est pleine, préviens-moi", "Créer la règle", "taches_automatisations")
             button("Mes automatisations") { AutomationsActivity.open(this) }.icon(R.drawable.ic_bolt).apply {
                 tag = "taches_automatisations:liste"
                 contentDescription = "Mes automatisations : voir, mettre en pause ou supprimer"
