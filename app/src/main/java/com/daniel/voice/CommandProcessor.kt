@@ -29,17 +29,28 @@ class CommandProcessor(
     }
 
     private val phone = PhoneActions(context)
-    private val launcher = AppLauncher(context)
+    private val launcher = AppLauncher(context).also { it.prepare() }
     private val main = Handler(Looper.getMainLooper())
     val agent = AiAgent(context, prefs)
     private val shortcuts = Shortcuts(context)
     private val helpdesk by lazy { Helpdesk(context, phone, launcher, listener) { findSetting(it) } }
+    /** Applis installées d'abord : ouvrir, chercher dedans, musique, sites, questions. */
+    private val apps by lazy {
+        AppCommands(
+            context, phone, launcher, listener,
+            aiReady = { aiReady() && acc != null }, aiBusy = { agent.running }, askAi = { fallback(it, null) }, again = { handle(it) }
+        )
+    }
 
     private val acc: ControlService? get() = ControlService.instance
 
-    val agentRunning: Boolean get() = agent.running
+    /** L'IA, ou une recherche par la loupe d'une appli, est en train de toucher l'écran. */
+    val agentRunning: Boolean get() = agent.running || apps.searching
 
-    fun cancelAgent() = agent.cancel()
+    fun cancelAgent() {
+        agent.cancel()
+        apps.cancel()
+    }
 
     private fun aiReady() = AiRouter.anyReady(context)
 
@@ -47,6 +58,7 @@ class CommandProcessor(
     fun handle(raw: String, onNotUnderstood: (() -> Unit)? = null) {
         val text = raw.trim().trimEnd('.', '!', '?')
         if (text.isEmpty()) return
+        apps.cancel()   // une nouvelle demande remplace la recherche en cours dans une appli
         val n = norm(text)
         try {
             // « refais » : répète la dernière commande
@@ -126,7 +138,7 @@ class CommandProcessor(
             // on attend que l'appli s'ouvre (ou que l'IA ait fini) avant la suite
             val waitStep = object : Runnable {
                 override fun run() {
-                    if (agent.running) main.postDelayed(this, 400) else next(i + 1)
+                    if (agentRunning) main.postDelayed(this, 400) else next(i + 1)
                 }
             }
             main.postDelayed(waitStep, 1100)
@@ -263,6 +275,10 @@ class CommandProcessor(
             else "Tu as $n0 automatisation${if (n0 > 1) "s" else ""}. Tu peux les mettre en pause ou les supprimer à l'écran.")
             return true
         }
+
+        // ---------------- applis installées : « cherche … sur … », « est-ce que j'ai … ? »
+        // (tôt, car l'endroit est nommé : « trouve des chaussures sur Vinted » n'est pas une recherche avec la caméra)
+        if (apps.search(raw) || apps.question(raw)) return true
 
         // ---------------- anti-arnaque : Daniel lit l'écran et dit si ça ressemble à une arnaque
         if (has("\\barnaque\\b|\\b(arnaqu|escroqu|phishing|hameconnage)") ||
@@ -421,7 +437,7 @@ class CommandProcessor(
         if (m("(retour|reviens|revenir|retourne|precedent|page precedente|en arriere)( en arriere)?") != null) {
             needAcc()?.back(); return true
         }
-        if (m("(accueil|ecran d accueil|maison|bureau|home|va a l accueil|retourne a l accueil|menu principal)") != null) {
+        if (m("(accueil|ecran d accueil|maison|bureau|home|va a l accueil|va sur (l |mon )?ecran d accueil|va sur la page d accueil|retourne a l accueil|menu principal)") != null) {
             needAcc()?.home(); return true
         }
         if (has("^(applications|applis|apps) recentes$|^multi ?taches?$|^recents?$|^(montre|affiche|ouvre) les (applications|applis|apps) (recentes|ouvertes)$")) {
@@ -602,7 +618,7 @@ class CommandProcessor(
         }
 
         // ---------------- médias
-        if (has("^(pause|mets en pause|stop la musique|arrete la musique)$")) { phone.mediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE); return true }
+        if (has("^(pause|mets (tout |la musique |la chanson |la video |le film )?(en|sur) pause( sur [a-z0-9 ]{1,20})?|stop la musique|arrete la musique)$")) { phone.mediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE); return true }
         if (has("^(lecture|reprends|reprendre|play|relance la musique|continue la musique)$")) {
             phone.mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY); return true
         }
@@ -612,16 +628,11 @@ class CommandProcessor(
         if (has("^((chanson|morceau|piste|titre|musique|video) precedente?)$")) {
             phone.mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS); return true
         }
-        rawAfter(raw, "cherche sur youtube|recherche sur youtube|mets sur youtube|youtube")?.let {
-            phone.youtube(it); return true
+        // « youtube chats drôles » (« YouTube Music » est le nom d'une autre appli)
+        if (AppCatalog.byName(raw) == null) rawAfter(raw, "youtube|you tube")?.let {
+            apps.searchOn(AppCatalog.byKey("youtube"), it); return true
         }
-        Regex("^(?:cherche|recherche|mets|lance) (.+) sur youtube$").find(n)?.let {
-            phone.youtube(it.groupValues[1]); return true
-        }
-        rawAfter(raw, "joue|mets de la musique de|mets la chanson|mets la musique|écoute|ecoute|lance la musique")?.let {
-            if (TextUtil.norm(it) !in listOf("la musique", "de la musique", "musique")) { phone.playMusic(it); return true }
-            phone.mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY); return true
-        }
+        if (apps.music(raw)) return true
 
         // ---------------- lampe, luminosité, connexions
         if (has("\\b(lampe|torche)\\b|^(allume|eteins|active|desactive|coupe) (le )?flash$")) {
@@ -685,9 +696,7 @@ class CommandProcessor(
         rawAfter(raw, "où est|ou est|où se trouve|ou se trouve|montre-moi sur la carte|montre moi sur la carte|cherche sur la carte|carte de")?.let {
             phone.showOnMap(it); return true
         }
-        rawAfter(raw, "va sur le site|ouvre le site|va sur|site")?.let {
-            phone.openUrl(it.replace(" point ", ".").replace(" ", "")); return true
-        }
+        if (apps.site(raw)) return true
         // Recherche internet seulement si elle est demandée ; une question est répondue à voix haute ;
         // « cherche le DNS privé » ou « cherche dans mes photos » reste une action sur le téléphone (IA ou réglages).
         SearchIntent.classify(n)?.let { r ->
@@ -696,10 +705,12 @@ class CommandProcessor(
                     val q = if (Regex("^(?:recherche|cherche)(?: moi)? ", RegexOption.IGNORE_CASE).containsMatchIn(raw) &&
                         !Regex("internet|google|le web|le net", RegexOption.IGNORE_CASE).containsMatchIn(raw)
                     ) rawAfter(raw, "recherche-moi|cherche-moi|recherche moi|cherche moi|recherche|cherche") ?: r.query else r.query
+                    // « ouvre Leboncoin puis cherche un vélo » : dans l'appli qui vient de s'ouvrir
+                    if (chainRunning && apps.searchInOpened(AppCatalog.clean(q, AppCatalog.Kind.OTHER))) return true
                     phone.webSearch(q); return true
                 }
                 SearchIntent.Kind.QUESTION -> { answerQuestion(raw); return true }
-                SearchIntent.Kind.PHONE -> return false
+                SearchIntent.Kind.PHONE -> return apps.openBare(raw)
                 SearchIntent.Kind.CAMERA -> {
                     EyesActivity.open(context, EyesActivity.ACT_DESCRIBE); listener.say("Je regarde."); return true
                 }
@@ -711,18 +722,12 @@ class CommandProcessor(
             phone.openSettings(it.groupValues[1]); return true
         }
 
-        // ---------------- ouvrir une application
+        // ---------------- ouvrir une application (sinon le site du service, sinon une adresse)
+        if (apps.open(raw)) return true
         m("(?:ouvre|ouvrir|lance|lancer|demarre|demarrer|va sur|va dans|affiche|montre moi|ouvre moi|ouvre l application|lance l application)(?: l application| l appli)? (.+)")?.let {
             val name = it.groupValues[1].removePrefix("l ").removePrefix("le ").removePrefix("la ").removePrefix("les ")
-            val app = launcher.find(name)
-            if (app != null) {
-                if (!launcher.launch(app)) phone.start(context.packageManager.getLaunchIntentForPackage(app.pkg)!!)
-                listener.status("Ouverture de ${app.label}")
-                return true
-            }
             // Peut-être un bouton à l'écran ("ouvre Paramètres du compte")
-            if (acc?.clickByText(name) == true) return true
-            return false
+            return acc?.clickByText(name) == true || apps.notFound(raw)
         }
 
         // ---------------- cliquer sur un élément par son nom
@@ -741,7 +746,8 @@ class CommandProcessor(
             return true
         }
 
-        return false
+        // ---------------- le nom d'une appli dit tout seul ; sans IA, l'appli dont parle la phrase
+        return apps.openBare(raw)
     }
 
     /** Réponses de l'agent IA : il parle, demande ton accord (missions) et propose de retenir une tâche réussie. */

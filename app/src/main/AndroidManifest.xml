@@ -182,6 +182,15 @@
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
+        <!-- Mes applications : tout ce qui est installé, ouvrir ou chercher dedans -->
+        <activity
+            android:name=".AppsActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <!-- Santé du téléphone : tableau de bord, optimisations et rangement du stockage -->
         <activity
             android:name=".HealthActivity"

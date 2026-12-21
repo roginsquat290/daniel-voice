@@ -5,7 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 
 /**
- * Entretien : un seul point d'entrée pour la santé du téléphone, les fichiers et le réseau.
+ * Entretien : un seul point d'entrée pour la santé du téléphone, les fichiers, le réseau et les applis installées.
  * Chaque besoin est posé comme une question simple qui ouvre le bon écran.
  */
 class MaintenanceActivity : DanielScreen() {
@@ -41,6 +41,9 @@ class MaintenanceActivity : DanielScreen() {
         }
         entry(R.drawable.ic_network, "Tester internet", "Vérifier la connexion, le débit et les données de chaque appli", "entretien_internet") {
             NetworkActivity.open(this, "test")
+        }
+        entry(R.drawable.ic_apps, "Mes applications", "Voir ce qui est installé, ouvrir une appli ou chercher dedans", "entretien_applis") {
+            AppsActivity.open(this)
         }
 
         buildTroubleshooting()

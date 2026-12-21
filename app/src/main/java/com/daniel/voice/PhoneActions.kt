@@ -2,6 +2,7 @@ package com.daniel.voice
 
 import android.Manifest
 import android.app.NotificationManager
+import android.app.SearchManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -278,14 +279,56 @@ class PhoneActions(private val context: Context) {
         start(Intent(Intent.ACTION_WEB_SEARCH).putExtra("query", q)) ||
             start(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(q))))
 
-    fun openUrl(url: String): Boolean {
-        val u = if (url.startsWith("http")) url else "https://$url"
-        return start(Intent(Intent.ACTION_VIEW, Uri.parse(u)))
+    /** « cherche … sur Firefox » : la recherche internet, dans ce navigateur. */
+    fun webSearchWith(browser: String, q: String): Boolean =
+        start(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(q))).setPackage(browser)) || webSearch(q)
+
+    private val installed get() = InstalledApps.of(context)
+
+    /**
+     * Ouvre une adresse : dans l'appli installée qui sait l'ouvrir s'il y en a une, sinon dans le navigateur.
+     * [forceBrowser] : l'utilisateur a clairement demandé le site, on n'ouvre pas l'appli à la place ; dans [browser] s'il l'a nommé.
+     */
+    fun openUrl(url: String, forceBrowser: Boolean = false, browser: String? = null): Boolean {
+        val uri = Uri.parse(if (url.startsWith("http", ignoreCase = true)) url else "https://$url")
+        if (forceBrowser) {
+            // Sans viser le navigateur, Android ouvrirait quand même l'appli liée à ce site
+            (browser ?: installed.browser())?.let { if (start(Intent(Intent.ACTION_VIEW, uri).setPackage(it))) return true }
+            return start(Intent(Intent.ACTION_VIEW, uri))
+        }
+        if (installed.openersOf(uri).any { start(Intent(Intent.ACTION_VIEW, uri).setPackage(it)) }) return true
+        // Page d'accueil d'un service dont l'appli est là, mais qui n'ouvre pas ses propres liens : l'appli elle-même
+        if (uri.path.orEmpty().trim('/').isEmpty() && uri.query == null) {
+            AppCatalog.byUrl(uri.toString())?.let { installed.forService(it) }?.let { installed.launchIntent(it) }?.let { if (start(it)) return true }
+        }
+        return start(Intent(Intent.ACTION_VIEW, uri))
+    }
+
+    /**
+     * Lance une recherche DANS une appli installée, par un moyen qu'elle accepte : son lien de recherche vérifié
+     * ([AppCatalog.Way]), sinon la recherche Android classique. false : il faut passer par sa loupe.
+     */
+    fun searchInApp(app: InstalledApp, q: String): Boolean {
+        if (AppCatalog.byPackage(app.pkg)?.key == "google") return webSearch(q)
+        if (AppRole.BROWSER in app.roles) return webSearchWith(app.pkg, q)
+        for (way in AppCatalog.byPackage(app.pkg)?.ways.orEmpty()) {
+            val i = when (way) {
+                is AppCatalog.Way.Link -> Intent(Intent.ACTION_VIEW, Uri.parse(AppCatalog.fill(way.template, q)))
+                AppCatalog.Way.Search -> Intent(Intent.ACTION_SEARCH).putExtra(SearchManager.QUERY, q)
+                AppCatalog.Way.Send -> Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, q)
+            }
+            if (start(i.setPackage(app.pkg))) return true
+        }
+        return installed.searchIntent(app, q)?.let { start(it) } == true
     }
 
     fun navigate(place: String): Boolean =
         start(Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(place)))) ||
             start(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(place))))
+
+    /** « navigue vers Lyon avec Waze » : dans l'appli de cartes nommée, par son lien documenté. */
+    fun navigateWith(app: InstalledApp, place: String): Boolean =
+        AppCatalog.byPackage(app.pkg)?.route?.let { start(Intent(Intent.ACTION_VIEW, Uri.parse(AppCatalog.fill(it, place))).setPackage(app.pkg)) } == true
 
     fun showOnMap(place: String): Boolean =
         start(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(place))))
@@ -294,17 +337,24 @@ class PhoneActions(private val context: Context) {
         Intent(if (video) MediaStore.INTENT_ACTION_VIDEO_CAMERA else MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
     )
 
-    fun playMusic(query: String): Boolean = start(
+    /**
+     * Demande à l'appli de musique [pkg] de jouer [query] (vide : ce qu'elle veut, par exemple la dernière liste écoutée).
+     * C'est l'intention prévue par Android pour cela ; false si l'appli ne la gère pas.
+     */
+    fun playMusic(query: String, pkg: String): Boolean = start(
         Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
-            .putExtra(android.app.SearchManager.QUERY, query)
+            .setPackage(pkg)
+            .putExtra(SearchManager.QUERY, query)
             .putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
-    ) || start(
-        Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(query)))
     )
 
-    fun youtube(query: String): Boolean = start(
-        Intent(Intent.ACTION_SEARCH).setPackage("com.google.android.youtube").putExtra("query", query)
-    ) || start(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(query))))
+    val musicActive: Boolean get() = audio.isMusicActive
+
+    /** Recherche une vidéo : dans l'appli YouTube si elle est installée, sinon sur le site. */
+    fun youtube(query: String): Boolean {
+        val yt = AppCatalog.byKey("youtube")
+        return installed.forService(yt)?.let { searchInApp(it, query) } == true || openUrl(AppCatalog.siteSearchUrl(yt, query) ?: yt.site)
+    }
 
     fun shareText(text: String): Boolean = start(
         Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)
