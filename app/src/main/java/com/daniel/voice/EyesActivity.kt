@@ -54,22 +54,28 @@ class EyesActivity : ComponentActivity() {
         const val ACT_ACT = "act"
         const val ACT_TRANSLATE = "translate"
         const val ACT_LETTER = "letter"
+        /** Raccourci de l'icône : décrire tout de suite. */
+        const val ACTION_DESCRIBE = "com.daniel.voice.DESCRIBE"
         private const val REQ_CAMERA = 9
+        private const val HINT = "Vise, puis touche ce que tu veux"
 
         @Volatile
         var instance: EyesActivity? = null
             private set
 
-        /** Ouvre la caméra de Daniel et lance l'analyse demandée. Marche aussi depuis l'arrière-plan. */
-        fun open(ctx: Context, action: String = ACT_DESCRIBE, query: String? = null) {
+        /**
+         * Ouvre la caméra de Daniel et lance l'analyse demandée. Marche aussi depuis l'arrière-plan.
+         * [action] null : la caméra s'ouvre et attend qu'on touche un bouton, aucune photo n'est prise toute seule.
+         */
+        fun open(ctx: Context, action: String? = null, query: String? = null) {
             val cur = instance
             if (cur != null) {
-                cur.runOnUiThread { cur.perform(action, query) }
+                cur.runOnUiThread { cur.begin(action, query) }
                 return
             }
             val i = Intent(ctx, EyesActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(EXTRA_ACTION, action)
+            action?.let { i.putExtra(EXTRA_ACTION, it) }
             query?.let { i.putExtra(EXTRA_QUERY, it) }
             PhoneActions(ctx).start(i)
         }
@@ -89,7 +95,9 @@ class EyesActivity : ComponentActivity() {
     private lateinit var captionScroll: ScrollView
     private lateinit var proposalCard: LinearLayout
     private lateinit var proposalText: TextView
-    private var proposal: SeeAndAct.Proposal? = null
+    private lateinit var aiButton: TextView
+    /** Question affichée avec « Oui » et « Non », et ce qu'on fait de la réponse. */
+    private var choice: ((Boolean) -> Unit)? = null
     private lateinit var frozen: ImageView
     private lateinit var translateBar: LinearLayout
     private lateinit var originalBtn: TextView
@@ -144,7 +152,7 @@ class EyesActivity : ComponentActivity() {
             maxLines = 2; ellipsize = TextUtils.TruncateAt.END
             setPadding(dp(14), dp(8), dp(14), dp(8))
             background = glass()
-            text = "Vise ce que tu veux me montrer"
+            text = HINT
         }
         top.addView(status, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         top.addView(ImageView(this).apply {
@@ -200,7 +208,7 @@ class EyesActivity : ComponentActivity() {
         proposalText = TextView(this).apply { setTextColor(Color.WHITE); textSize = 16f }
         proposalCard.addView(proposalText)
         val yesNo = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
-        fun choice(label: String, primary: Boolean, onClick: () -> Unit) = TextView(this).apply {
+        fun big(label: String, primary: Boolean, onClick: () -> Unit) = TextView(this).apply {
             text = label; setTextColor(Color.WHITE); textSize = 15f; gravity = Gravity.CENTER
             setPadding(dp(10), dp(12), dp(10), dp(12))
             background = GradientDrawable().apply {
@@ -209,33 +217,39 @@ class EyesActivity : ComponentActivity() {
             }
             setOnClickListener { onClick() }
         }
-        yesNo.addView(choice("Non", false) { answerProposal(false) },
+        yesNo.addView(big("Non", false) { answer(false) },
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(8) })
-        yesNo.addView(choice("Oui", true) { answerProposal(true) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        yesNo.addView(big("Oui", true) { answer(true) }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         proposalCard.addView(yesNo)
         bottom.addView(proposalCard, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = dp(10)
         })
+        // Sans IA, on le dit avant la photo, et ce bouton mène au guide
+        aiButton = big("Ajouter l'IA gratuite", true) {
+            PhoneActions(this).start(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(SettingsActivity.EXTRA_GEMINI_GUIDE, true))
+        }.apply { visibility = View.GONE; tag = "camera_ia" }
+        bottom.addView(aiButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun pill(label: String, icon: Int, onClick: () -> Unit) = TextView(this).apply {
-            text = label; setTextColor(Color.WHITE); textSize = 14f
+            text = label; setTextColor(Color.WHITE); textSize = 13f
             gravity = Gravity.CENTER
             maxLines = 1
-            setPadding(dp(6), dp(14), dp(6), dp(14))
+            // Les cinq boutons tiennent sur une ligne, même avec une grande police : le texte rétrécit au besoin
+            setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            setPadding(dp(2), dp(10), dp(2), dp(8))
             background = glass()
-            setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
-            compoundDrawablePadding = dp(8)
+            setCompoundDrawablesRelativeWithIntrinsicBounds(0, icon, 0, 0)
+            compoundDrawablePadding = dp(4)
             compoundDrawableTintList = android.content.res.ColorStateList.valueOf(Color.rgb(34, 211, 238))
             setOnClickListener { onClick() }
         }
-        buttons.addView(pill("Décrire", R.drawable.ic_eye) { perform(ACT_DESCRIBE, null) },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
-        buttons.addView(pill("Traduire", R.drawable.ic_translate) { perform(ACT_TRANSLATE, null) },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
-        buttons.addView(pill("Lire", R.drawable.ic_volume) { perform(ACT_READ, null) },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
-        buttons.addView(pill("Agir", R.drawable.ic_bolt) { perform(ACT_ACT, null) },
-            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        listOf(
+            Triple("Lire", R.drawable.ic_volume, ACT_READ), Triple("Traduire", R.drawable.ic_translate, ACT_TRANSLATE),
+            Triple("Courrier", R.drawable.ic_document, ACT_LETTER), Triple("Décrire", R.drawable.ic_eye, ACT_DESCRIBE), Triple("Agir", R.drawable.ic_bolt, ACT_ACT)
+        ).forEachIndexed { i, (label, icon, action) ->
+            buttons.addView(pill(label, icon) { perform(action, null) },
+                LinearLayout.LayoutParams(0, dp(66), 1f).apply { if (i < 4) rightMargin = dp(5) })
+        }
         bottom.addView(buttons)
         root.addView(bottom, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         setContentView(root)
@@ -252,7 +266,10 @@ class EyesActivity : ComponentActivity() {
             insets
         }
 
-        pending = (intent?.getStringExtra(EXTRA_ACTION) ?: ACT_DESCRIBE) to intent?.getStringExtra(EXTRA_QUERY)
+        asked(intent)?.let {
+            // Sans IA pour cette demande : on le dit tout de suite, avant même la caméra
+            if (missingAi(it) != null) main.post { perform(it, null) } else pending = it to intent?.getStringExtra(EXTRA_QUERY)
+        }
         ensureCamera()
         // Bulles d'aide (une seule fois) : après l'ouverture de la caméra et la première réponse
         if (savedInstanceState == null) TutorialBubbles.autoStart(this, Tours.EYES, delayMs = 2500)
@@ -260,8 +277,10 @@ class EyesActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        perform(intent.getStringExtra(EXTRA_ACTION) ?: ACT_DESCRIBE, intent.getStringExtra(EXTRA_QUERY))
+        begin(asked(intent), intent.getStringExtra(EXTRA_QUERY))
     }
+
+    private fun asked(i: Intent?) = i?.getStringExtra(EXTRA_ACTION) ?: ACT_DESCRIBE.takeIf { i?.action == ACTION_DESCRIBE }
 
     override fun onResume() {
         super.onResume()
@@ -312,28 +331,26 @@ class EyesActivity : ComponentActivity() {
 
     // ------------------------------------------------------------------ voir puis agir
 
-    private fun showProposal(p: SeeAndAct.Proposal) {
-        proposal = p
-        proposalText.text = p.question
+    /** Question à l'écran : on répond avec les boutons ou, si Daniel écoute, à la voix (« oui », « non »). */
+    private fun askHere(question: String, then: (Boolean) -> Unit) {
+        choice = then
+        proposalText.text = question
         proposalCard.visibility = View.VISIBLE
         val vs = VoiceService.instance
-        if (vs != null) {
-            // On peut répondre à la voix (« oui », « non ») ou avec les boutons
-            vs.expectFollowUp(p.question) { answer ->
-                runOnUiThread { if (proposal === p) answerProposal(SeeAndAct.isYes(answer)) }
-            }
-        } else say(p.question)
+        if (vs != null) vs.expectFollowUp(question) { a -> runOnUiThread { if (choice === then) answer(SeeAndAct.isYes(a)) } }
+        else say(question)
     }
 
-    private fun answerProposal(yes: Boolean) {
-        val p = proposal ?: return
-        proposal = null
+    private fun answer(yes: Boolean) {
+        val then = choice ?: return
+        choice = null
         proposalCard.visibility = View.GONE
-        if (!yes) {
-            showCaption("D'accord, je ne fais rien."); return
-        }
-        val ok = PhoneActions(this).start(SeeAndAct.intent(p))
-        if (!ok) say(
+        then(yes)
+    }
+
+    private fun showProposal(p: SeeAndAct.Proposal) = askHere(p.question) { yes ->
+        if (!yes) showCaption("D'accord, je ne fais rien.")
+        else if (!PhoneActions(this).start(SeeAndAct.intent(p))) say(
             if (p.kind == SeeAndAct.Kind.CONTACT) "Je n'ai pas pu ouvrir les contacts."
             else "Je n'ai pas trouvé d'agenda sur ce téléphone."
         )
@@ -366,7 +383,7 @@ class EyesActivity : ComponentActivity() {
             if (!bindRear()) {
                 say("Je n'arrive pas à utiliser la caméra arrière."); return@addListener
             }
-            pending?.let { (a, q) -> pending = null; main.postDelayed({ perform(a, q) }, 700) }
+            pending?.let { (a, q) -> pending = null; main.postDelayed({ begin(a, q) }, 700) }
         }, androidx.core.content.ContextCompat.getMainExecutor(this))
     }
 
@@ -440,19 +457,44 @@ class EyesActivity : ComponentActivity() {
 
     // ------------------------------------------------------------------ analyses
 
+    /** Demande venue d'ailleurs (voix, tuile, raccourci). Un courrier se cadre : la photo attend le bouton, ou « vas-y ». */
+    private fun begin(action: String?, query: String?) {
+        when {
+            action == null || busy -> return
+            action == ACT_LETTER && missingAi(ACT_LETTER) == null -> {
+                val aim = "Pose la lettre bien à plat et vise-la en entier. Puis touche « Courrier »"
+                val vs = VoiceService.instance
+                if (vs == null) { say("$aim."); return }
+                showCaption("$aim, ou dis « vas-y ».")
+                vs.expectFollowUp("$aim, ou dis « vas-y ».") { a ->
+                    runOnUiThread { if (SeeAndAct.isYes(a) || READY.containsMatchIn(TextUtil.norm(a))) perform(ACT_LETTER, null) }
+                }
+            }
+            else -> perform(action, query)
+        }
+    }
+
+    private val READY = Regex("\\b(vas y|va y|c est bon|pret|prete|maintenant|courrier|photo|explique)\\b")
+
+    /** Ce qui manque pour cette action, dit avant de prendre la photo. null : on peut y aller. */
+    private fun missingAi(action: String): String? = when (action) {
+        ACT_DESCRIBE, ACT_FIND -> AiVision.unavailableMessage(this).takeIf { AiVision.provider(this) == null }
+        ACT_LETTER -> "Pour t'expliquer un courrier, il me faut une IA : Gemini est gratuite. Sans elle, je peux déjà te le lire : touche « Lire »."
+            .takeIf { !AiText.ready(this, "chat") }
+        else -> null
+    }
+
     fun perform(action: String, query: String?) {
         if (busy) return
+        missingAi(action)?.let { say(it); aiButton.visibility = View.VISIBLE; return }
+        aiButton.visibility = View.GONE
         if (provider == null || capture == null) {
             pending = action to query; ensureCamera(); return
         }
-        if ((action == ACT_DESCRIBE || action == ACT_FIND) && AiVision.provider(this) == null) {
-            say(AiVision.unavailableMessage(this)); return
-        }
-        busy = true
         cancelScan = false
         clearTranslation()
         showCaption("")
-        proposal = null
+        choice = null
         proposalCard.visibility = View.GONE
         val online = AiVision.provider(this).let { it != null && it != "local" }
         TaskStatus.start(
@@ -481,24 +523,32 @@ class EyesActivity : ComponentActivity() {
             ACT_LETTER -> "Vise le courrier en entier…"
             else -> "Je regarde…"
         }
+        inBackground {
+            Thread.sleep(700) // laisse la caméra régler l'exposition
+            when (action) {
+                ACT_READ -> doRead()
+                ACT_FIND -> doFind(query ?: "")
+                ACT_ACT -> doAct()
+                ACT_TRANSLATE -> doTranslate()
+                ACT_LETTER -> doLetter(PhotoTranslator.read(snap() ?: throw RuntimeException("photo impossible")))
+                else -> doDescribe()
+            }
+        }
+    }
+
+    /** Une analyse à la fois, hors du fil principal. */
+    private fun inBackground(job: () -> Unit) {
+        busy = true
         work.execute {
             try {
-                Thread.sleep(700) // laisse la caméra régler l'exposition
-                when (action) {
-                    ACT_READ -> doRead()
-                    ACT_FIND -> doFind(query ?: "")
-                    ACT_ACT -> doAct()
-                    ACT_TRANSLATE -> doTranslate()
-                    ACT_LETTER -> doLetter(PhotoTranslator.read(snap() ?: throw RuntimeException("photo impossible")))
-                    else -> doDescribe()
-                }
+                job()
             } catch (e: Throwable) {
                 main.post { say("Je n'ai pas réussi : ${e.message ?: "erreur inconnue"}") }
             } finally {
                 main.post {
                     TaskStatus.finish()
                     busy = false
-                    status.text = "Vise ce que tu veux me montrer"
+                    status.text = HINT
                 }
             }
         }
@@ -589,15 +639,27 @@ class EyesActivity : ComponentActivity() {
     private fun doLetter(text: String) {
         if (cancelScan) return
         if (text.isBlank()) { main.post { say("Je ne vois pas de texte. Vise le courrier en entier, bien à plat.") }; return }
+        // Banque, santé, impôts : sans IA sur le téléphone, le texte ne part sur internet qu'avec un « oui », numéros cachés
+        val private = AiRouter.isSensitive(this, text) && AiRouter.order(this, sensitive = true, needVision = false, usage = "chat").isEmpty()
+        if (!private) { explainLetter(text, agreed = false); return }
+        val who = AiRouter.order(this, sensitive = false, needVision = false, usage = "chat").first().label
+        main.post {
+            if (!cancelScan) askHere("Ce courrier parle d'argent ou de santé. Pour te l'expliquer, j'envoie son texte à $who, sur internet, sans les numéros de compte, de carte ou de téléphone. D'accord ?") { yes ->
+                if (!yes) say("D'accord, rien n'est envoyé. Touche « Lire » si tu veux que je te le lise.")
+                else {
+                    TaskStatus.start("Expliquer ce courrier", TaskStatus.Mode.CAMERA, 8000L)
+                    inBackground { explainLetter(text, agreed = true) }
+                }
+            }
+        }
+    }
+
+    private fun explainLetter(text: String, agreed: Boolean) {
         // Une arnaque par courrier (faux avis, fausse facture) est signalée avant tout
         val scam = ScamDetector.analyze(text)
-        if (!AiText.ready(this, "chat")) {
-            main.post { say("Pour t'expliquer un courrier, il me faut une IA : Gemini gratuit ou l'IA intégrée, dans les paramètres.") }
-            proposeFrom(text, sayIfNone = false); return
-        }
         setStatus("Je lis le courrier et je te l'explique…")
         TaskStatus.step("Je résume le courrier en mots simples")
-        val e = try { LetterExplainer.explain(this, text) } catch (ex: Exception) {
+        val e = try { LetterExplainer.explain(this, text, agreed) } catch (ex: Exception) {
             main.post { say("Je n'ai pas pu l'expliquer : ${ex.message ?: "erreur inconnue"}") }; return
         }
         if (cancelScan) return

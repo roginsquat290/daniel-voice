@@ -58,12 +58,22 @@ object Permissions {
                 )
             )
         }
+        if (Build.VERSION.SDK_INT >= 33 && !granted(ctx, Manifest.permission.POST_NOTIFICATIONS)) {
+            out.add(
+                Missing(
+                    "notif", "Les notifications",
+                    "Daniel affiche une notification tant qu'il écoute (obligatoire sur Android) et te prévient s'il manque un réglage.",
+                    "Touche le bouton puis « Autoriser ».",
+                    "Autoriser les notifications"
+                )
+            )
+        }
         when (accessibilityState(ctx)) {
             AccState.OFF -> out.add(
                 Missing(
                     "acc", "Le contrôle de l'écran (accessibilité)",
-                    "C'est ce qui permet à Daniel d'appuyer sur les boutons, de faire défiler et d'écrire à ta place. " +
-                        "Sans lui, Daniel ne peut presque rien faire.",
+                    "C'est ce qui permet à Daniel d'appuyer sur les boutons, de faire défiler et d'écrire à ta place dans tes applis. " +
+                        "Sans lui, il les ouvre et te répond, mais ne peut rien toucher dedans.",
                     "Le bouton ouvre directement le bon réglage : active « Daniel – contrôle vocal », accepte, puis reviens avec la flèche retour." +
                         if (Build.VERSION.SDK_INT >= 33)
                             "\n\nSi l'interrupteur est grisé (« paramètre restreint ») : touche « Infos sur l'appli » ci-dessous, puis ⋮ en haut à droite > « Autoriser les paramètres restreints », et réessaie."
@@ -83,16 +93,6 @@ object Permissions {
                 )
             )
             AccState.RUNNING -> {}
-        }
-        if (Build.VERSION.SDK_INT >= 33 && !granted(ctx, Manifest.permission.POST_NOTIFICATIONS)) {
-            out.add(
-                Missing(
-                    "notif", "Les notifications",
-                    "Daniel affiche une notification tant qu'il écoute (obligatoire sur Android) et te prévient s'il manque un réglage.",
-                    "Touche le bouton puis « Autoriser ».",
-                    "Autoriser les notifications"
-                )
-            )
         }
         return out
     }

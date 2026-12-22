@@ -3,10 +3,21 @@ package com.daniel.voice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Calendar
 
 class LetterExplainerTest {
+
+    /** Les numéros ne servent pas à expliquer : ils ne partent jamais. Les montants et les dates restent. */
+    @Test
+    fun personalNumbersAreHidden() {
+        val t = "IBAN FR76 3000 6000 0112 3456 7890 189, carte 4970 1234 5678 9012, sécurité sociale 1 85 05 78 006 084 36, " +
+            "tél. 06 12 34 56 78, client 1234567890, paul@exemple.fr. Payez 82,40 € avant le 12/03/2027."
+        val r = LetterExplainer.redact(t)
+        listOf("3000 6000", "4970", "006 084", "12 34 56", "1234567890", "paul@").forEach { assertTrue("$it dans $r", it !in r) }
+        assertTrue(r, "82,40 €" in r && "12/03/2027" in r)
+    }
 
     private fun ms(y: Int, m: Int, d: Int, h: Int = 12) = Calendar.getInstance().apply { clear(); set(y, m - 1, d, h, 0) }.timeInMillis
 

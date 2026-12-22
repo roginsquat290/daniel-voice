@@ -129,9 +129,9 @@ object Tours {
 
     val HOME = Tutorial.Tour(
         "accueil", listOf(
-            s("accueil_etape", "Commence ici. Cette carte te dit la prochaine chose à faire, une seule à la fois."),
+            s("accueil_essais", "Écris ta demande ici, ou touche un exemple. Ça marche tout de suite, sans aucun réglage."),
+            s("accueil_etape", "Pour lui parler, suis cette carte : elle te dit la prochaine chose à faire, une seule à la fois."),
             s("accueil_parler", "Touche ici pour parler à Daniel. Tu peux aussi dire « Daniel », puis ta demande."),
-            s("accueil_ecrire", "Tu préfères écrire ? Tape ta demande ici : Daniel la fait comme si tu l'avais dite."),
             s("accueil_taches", if (Edition.AUTONOMOUS_AI) "Ici, confie une longue tâche à Daniel, ou demande-lui de te montrer comment faire."
                 else "Ici, Daniel te montre comment faire, ou apprend une tâche en te regardant."),
             s("aide", "Besoin d'un rappel ? Touche ce point d'interrogation pour revoir ces bulles."),
@@ -150,9 +150,9 @@ object Tours {
 
     val MAINTENANCE = Tutorial.Tour(
         "entretien", listOf(
-            s("entretien_sante", "Commence par le bilan : une note sur 100 et ce qu'il faut améliorer en premier."),
+            s("entretien_arnaque", "Un message louche ? Touche ici et colle-le : Daniel l'analyse sur ton téléphone."),
+            s("entretien_sante", "Le bilan de santé donne une note sur 100 et dit ce qu'il faut améliorer en premier."),
             s("entretien_depannage", "Un souci ? Touche-le dans cette liste. Daniel cherche la cause et ne change rien sans ton accord."),
-            s("entretien_arnaque", "Un message louche ? Colle-le ici, puis touche « Vérifier ». Rien ne quitte ton téléphone."),
         )
     )
 
@@ -166,9 +166,10 @@ object Tours {
 
     val EYES = Tutorial.Tour(
         "camera", listOf(
-            s("text:Décrire", "Vise un objet ou une pièce, puis touche ici : Daniel te dit ce qu'il voit."),
+            s("text:Lire", "Vise un texte, puis touche ici : Daniel lit à voix haute une étiquette, une notice, une lettre."),
             s("text:Traduire", "Un menu ou un panneau dans une autre langue ? Daniel le traduit en français."),
-            s("text:Lire", "Daniel lit à voix haute le texte visé : une lettre, une étiquette, une notice."),
+            s("text:Courrier", "Une lettre compliquée ? Daniel dit qui écrit, quoi faire et avant quand. Il faut une IA, gratuite."),
+            s("text:Décrire", "Un objet, une plante, une pièce : Daniel te dit ce qu'il voit. Il faut une IA, gratuite."),
             s("text:Agir", "Vise une carte de visite ou une affiche : Daniel propose de l'ajouter à tes contacts ou à ton agenda."),
         )
     )

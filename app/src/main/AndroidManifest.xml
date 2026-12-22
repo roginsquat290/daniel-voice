@@ -192,6 +192,28 @@
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
+        <!-- Vérifier un message : ouvert aux autres applis pour recevoir un texte ou une capture à vérifier (lus, jamais exécutés) -->
+        <activity
+            android:name=".ScamActivity"
+            android:exported="true"
+            android:label="@string/scam_check"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter android:label="@string/scam_check">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <intent-filter android:label="@string/scam_check">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <!-- Mes applications : tout ce qui est installé, ouvrir ou chercher dedans -->
         <activity
             android:name=".AppsActivity"

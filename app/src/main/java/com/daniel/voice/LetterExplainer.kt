@@ -72,9 +72,24 @@ object LetterExplainer {
         )
     }
 
-    /** Explication par l'IA (bloquant). null si le texte est trop court ou si l'IA ne répond pas. */
-    fun explain(ctx: Context, text: String): Explanation? {
+    private val HIDDEN = listOf(
+        Regex("\\b[A-Z]{2}\\d{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,3})?\\b") to "[compte caché]",
+        Regex("[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+") to "[adresse cachée]",
+        Regex("\\b[12] ?\\d{2} ?\\d{2} ?\\d[\\dAB] ?\\d{3} ?\\d{3}(?: ?\\d{2})?\\b") to "[numéro caché]",
+        Regex("\\b\\d{4}(?:[ -]?\\d{4}){3}\\b") to "[carte cachée]",
+        Regex("(?:\\+33 ?|\\b0)[1-9](?:[ .-]?\\d{2}){4}\\b") to "[téléphone caché]",
+        Regex("\\b\\d{9,}\\b") to "[numéro caché]",
+    )
+
+    /** Le texte sans les numéros de compte, de carte, de sécurité sociale ou de téléphone : inutiles pour expliquer. */
+    fun redact(text: String): String = HIDDEN.fold(text) { t, (r, by) -> r.replace(t, by) }
+
+    /**
+     * Explication par l'IA (bloquant). null si le texte est trop court ou si l'IA ne répond pas.
+     * [agreed] : la personne a accepté que ce courrier, même personnel, parte vers une IA en ligne.
+     */
+    fun explain(ctx: Context, text: String, agreed: Boolean = false): Explanation? {
         if (text.trim().length < 60 || !AiText.ready(ctx, "chat")) return null
-        return parse(AiText.ask(ctx, AI_SYSTEM, text.take(4000), json = true))
+        return parse(AiText.ask(ctx, AI_SYSTEM, redact(text).take(4000), json = true, agreed = agreed))
     }
 }

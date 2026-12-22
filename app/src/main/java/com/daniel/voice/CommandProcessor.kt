@@ -307,6 +307,15 @@ class CommandProcessor(
         if (apps.search(raw) || apps.question(raw)) return true
 
         // ---------------- anti-arnaque : Daniel lit l'écran et dit si ça ressemble à une arnaque
+        if (ScamDetector.isVictim(n)) {
+            ScamActivity.open(context, victim = true)
+            listener.say(ScamDetector.stepsSpeech()); return true
+        }
+        receivedMessage(raw)?.let { text ->
+            // Le message lui-même a été écrit ou collé à Daniel : il est vérifié, jamais exécuté
+            ScamActivity.open(context, text)
+            listener.say(ScamDetector.speech(ScamDetector.analyze(text), asked = true)); return true
+        }
         if (has("\\barnaque\\b|\\b(arnaqu|escroqu|phishing|hameconnage)") ||
             has("^(est ce que )?(ce|cet|cette) (message|sms|mail|e mail|lien|site|page|appel|annonce) (est )?(il |elle )?(fiable|sur|serieux|serieuse|vrai|legitime|dangereux|dangereuse)$") ||
             has("^verifie (ce|cet|cette) (message|sms|mail|e mail|lien|site|page|annonce)$")
@@ -1031,6 +1040,18 @@ class CommandProcessor(
         }
     }
 
+    /**
+     * Message reçu collé dans le champ de Daniel : « c'est une arnaque ? Votre colis… », ou un SMS louche collé tel quel.
+     * null si c'est une vraie demande.
+     */
+    private fun receivedMessage(raw: String): String? {
+        Regex("^.{0,70}?\\b(?:arnaque|fiable|vrai message)\\b[^:?\\n]{0,30}[:?\\n]\\s*(.{15,})$", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+            .find(raw.trim())?.let { return it.groupValues[1].trim() }
+        if (raw.length < 60) return null
+        val v = ScamDetector.analyze(raw)
+        return raw.takeIf { v.level > 0 && ScamDetector.Sign.LINK in v.signs }
+    }
+
     /** Anti-arnaque à la demande : règles sur le téléphone, puis avis de l'IA (locale si le texte est sensible). */
     private fun checkScam(n: String) {
         if (Regex("\\b(appel|telephone|au bout du fil|conseiller)\\b").containsMatchIn(n) && !Regex("\\b(message|sms|mail|lien|page)\\b").containsMatchIn(n)) {
@@ -1039,9 +1060,11 @@ class CommandProcessor(
                     "Puis rappelle toi-même ta banque ou l'organisme avec le numéro de son site officiel ou au dos de ta carte."
             ); return
         }
-        val a = needAcc() ?: return
-        val text = a.readScreenText()
-        if (text.isBlank()) { listener.say("Je ne vois pas de texte à l'écran. Ouvre le message ou la page, puis redemande-moi."); return }
+        val text = acc?.readScreenText().orEmpty()
+        if (text.isBlank() || context.packageName == acc?.rootInActiveWindow?.packageName?.toString()) {
+            ScamActivity.open(context)
+            listener.say("Colle le message ici. Tu peux aussi le partager : dans l'appli de messages, touche « Partager », puis « Vérifier avec Daniel »."); return
+        }
         val rules = ScamDetector.analyze(text)
         if (!aiReady()) { listener.say(ScamDetector.speech(rules, asked = true)); return }
         listener.status("Je vérifie ce message…")

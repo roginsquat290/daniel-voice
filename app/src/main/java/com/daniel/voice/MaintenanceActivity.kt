@@ -30,6 +30,10 @@ class MaintenanceActivity : DanielScreen() {
         topBar("Entretien", "Garder ton téléphone en forme, dépanner, se protéger")
         para("Un souci ? Touche-le plus bas dans « Dépannage », ou dis-le à Daniel avec tes mots, par exemple « ma batterie se vide trop vite ».")
 
+        entry(R.drawable.ic_shield, ScamActivity.TITLE, "Un SMS, un mail ou un lien louche : est-ce une arnaque ?", "entretien_arnaque") { ScamActivity.open(this) }
+        entry(R.drawable.ic_document, "Expliquer un courrier", "Une lettre à comprendre : qui écrit, quoi faire, avant quand. Avec l'IA", "entretien_courrier") {
+            EyesActivity.open(this, EyesActivity.ACT_LETTER)
+        }
         entry(R.drawable.ic_smartphone, "Bilan de santé", "Une note sur 100 : batterie, mémoire, stockage, température", "entretien_sante") {
             HealthActivity.open(this)
         }
@@ -54,7 +58,6 @@ class MaintenanceActivity : DanielScreen() {
         }
 
         buildTroubleshooting()
-        buildScamCheck()
     }
 
     /** Dépannage : chaque problème courant envoie à Daniel la phrase qu'on lui dirait. Il ne corrige qu'après ton « oui ». */
@@ -69,46 +72,6 @@ class MaintenanceActivity : DanielScreen() {
         }
         para("Autre souci ? Écris-le avec tes mots :", 13f)
         sendRow("Ex. : mon casque ne se connecte pas", "Envoyer le problème à Daniel", "entretien_depannage_libre")
-    }
-
-    /**
-     * Anti-arnaque : le message collé est analysé sur le téléphone (rien n'est envoyé).
-     * Depuis le message lui-même, la bulle et « est-ce une arnaque » lisent l'écran.
-     */
-    private fun buildScamCheck() = section("Est-ce une arnaque ?", R.drawable.ic_shield) {
-        container.tag = "entretien_arnaque"
-        para("Colle ici un SMS, un mail ou un lien qui te paraît louche. L'analyse se fait sur le téléphone.")
-        val f = field("Colle le message suspect ici", "").apply {
-            tag = "entretien_arnaque:champ"
-            contentDescription = "Message suspect à vérifier"
-            isSingleLine = false; maxLines = 6
-        }
-        button("Coller le message copié") {
-            val clip = (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip
-            val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
-            if (text.isBlank()) toast("Rien n'est copié. Dans le message, garde le doigt appuyé sur le texte puis touche « Copier ».", true)
-            else f.setText(text)
-        }.icon(R.drawable.ic_copy).apply { tag = "entretien_arnaque:coller" }
-        button("Vérifier", primary = true) {
-            val text = f.text.toString()
-            if (text.isBlank()) { toast("Colle d'abord le message à vérifier."); return@button }
-            val v = ScamDetector.analyze(text)
-            android.app.AlertDialog.Builder(this)
-                .setTitle(when (v.level) { 2 -> "Attention"; 1 -> "Prudence"; else -> "Pas de signe d'arnaque" })
-                .setMessage(ScamDetector.speech(v, asked = true))
-                .setPositiveButton("Compris", null)
-                .show()
-        }.icon(R.drawable.ic_shield).apply {
-            tag = "entretien_arnaque:verifier"
-            contentDescription = "Vérifier si le message collé est une arnaque"
-        }
-        para("Le message est déjà à l'écran dans une autre appli ? Touche la bulle de Daniel et dis « est-ce que c'est une arnaque ».", 13f)
-        divider()
-        para("Une lettre papier à comprendre (impôts, banque, facture) ? Daniel dit qui écrit, ce qu'il faut faire et avant quand.")
-        button("Expliquer un courrier papier") { EyesActivity.open(this, EyesActivity.ACT_LETTER) }.icon(R.drawable.ic_document).apply {
-            tag = "entretien_courrier"
-            contentDescription = "Expliquer un courrier papier avec la caméra"
-        }
     }
 
     private fun entry(icon: Int, title: String, subtitle: String, tag: String, onClick: () -> Unit) {

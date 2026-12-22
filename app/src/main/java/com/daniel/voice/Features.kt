@@ -218,13 +218,25 @@ object Features {
                     "Alerte anti-arnaque",
                     "Quand un SMS, un mail ou un message ressemble fort à une arnaque (faux colis, fausse amende, faux conseiller bancaire, « maman, j'ai changé de numéro », lien piégé), " +
                         "Daniel te prévient à voix haute. L'analyse se fait sur le téléphone. Tu peux aussi demander à tout moment, le message affiché à l'écran. " +
-                        "Au doigt : Accueil > Entretien > Est-ce une arnaque ?, colle le message et touche Vérifier. Réglage dans Paramètres > Écoute et voix.",
+                        "Réglage dans Paramètres > Écoute et voix.",
                     listOf("est-ce que c'est une arnaque ?", "ce lien est fiable ?", "vérifie ce message")
+                ),
+                Item(
+                    "Vérifier un message au doigt",
+                    "Accueil > Ce message est-il une arnaque ?, puis colle le message. Plus rapide : depuis tes SMS, tes mails ou une capture d'écran, touche « Partager », puis « Vérifier avec Daniel ». " +
+                        "Aucun réglage n'est nécessaire. Daniel dit pourquoi il se méfie, quoi faire, et prépare le signalement au 33700, le service gratuit de signalement des SMS. " +
+                        "« Rien reconnu » ne veut pas dire que le message est sûr : au moindre doute, appelle l'organisme.",
+                    emptyList()
+                ),
+                Item(
+                    "Trop tard, j'ai cliqué",
+                    "Tu as cliqué, payé ou donné un code ? Daniel dit quoi faire, dans l'ordre : ta banque, ton mot de passe, les preuves, puis Info Escroqueries.",
+                    listOf("je me suis fait arnaquer", "j'ai donné mon code")
                 ),
                 Item(
                     "Courrier expliqué",
                     "Montre une lettre papier (impôts, banque, assurance, facture) : Daniel dit qui écrit, ce que ça dit, ce qu'il faut faire et avant quand, puis propose un rappel trois jours avant l'échéance. " +
-                        "Au doigt : Accueil > Entretien > Expliquer un courrier papier. Le bouton Agir de l'écran caméra le fait aussi pour un long texte.",
+                        "Au doigt : Accueil > Entretien > Expliquer un courrier. Le bouton Agir de l'écran caméra le fait aussi pour un long texte.",
                     listOf("explique-moi ce courrier", "c'est quoi cette lettre ?"), NEEDS_AI
                 ),
             )
@@ -466,7 +478,7 @@ object Features {
             listOf(
                 Item(
                     "L'accueil",
-                    "Le bouton « Démarrer Daniel », la carte qui t'aide à finir les réglages, puis les tuiles des fonctionnalités : " +
+                    "Un champ pour écrire ta demande avec des exemples à toucher, la carte qui t'aide à finir les réglages puis à démarrer Daniel, et les tuiles des fonctionnalités : " +
                         "Parler, Voir et lire (décrire, lire, traduire), $TASKS (${if (ACTS) "missions, " else ""}montre-moi comment, regarde-moi faire, automatisations), " +
                         "Scanner en PDF, Entretien (bilan de santé, accélérer, ${if (Edition.ALL_FILES) "fichiers" else "espace libre"}, internet, mes applications, dépannage, anti-arnaque, courrier) et ce guide."
                 ),
@@ -477,8 +489,8 @@ object Features {
                 ),
                 Item(
                     "Écrire à Daniel",
-                    "Sous le bouton « Démarrer Daniel », un champ permet d'écrire une demande au lieu de la dire : tout ce qui se dit peut aussi s'écrire. " +
-                        "Quand Daniel te pose une question, tu peux aussi y répondre par écrit."
+                    "Sur l'accueil, un champ permet d'écrire une demande au lieu de la dire : tout ce qui se dit peut aussi s'écrire, même si Daniel est arrêté ou sans micro. " +
+                        "Sa réponse s'affiche en bas de l'écran. S'il te pose une question, touche « Oui » ou « Non », ou réponds par écrit."
                 ),
                 Item(
                     "Les paramètres",
@@ -508,7 +520,7 @@ object Features {
 
 /**
  * Accès au doigt aux fonctions vocales : chaque phrase ci-dessous est envoyée à Daniel par
- * [VoiceService.sendTyped], comme si elle avait été dite après « Daniel ».
+ * [VoiceService.typed], comme si elle avait été dite après « Daniel ».
  */
 object ScreenAccess {
 

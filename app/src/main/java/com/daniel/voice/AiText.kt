@@ -7,9 +7,12 @@ object AiText {
     /** null si aucune IA n'est utilisable pour cet usage. */
     fun ready(ctx: Context, usage: String = "chat"): Boolean = AiRouter.anyReady(ctx, usage)
 
-    /** Appel bloquant (à faire hors du fil principal). [json] = réponse JSON attendue. */
-    fun ask(ctx: Context, system: String, prompt: String, usage: String = "chat", json: Boolean = false): String {
-        val sensitive = AiRouter.isSensitive(ctx, prompt)
+    /**
+     * Appel bloquant (à faire hors du fil principal). [json] = réponse JSON attendue.
+     * [agreed] : la personne vient d'accepter que ce texte sensible parte vers une IA en ligne.
+     */
+    fun ask(ctx: Context, system: String, prompt: String, usage: String = "chat", json: Boolean = false, agreed: Boolean = false): String {
+        val sensitive = !agreed && AiRouter.isSensitive(ctx, prompt)
         val engines = AiRouter.order(ctx, sensitive, needVision = false, usage = usage)
         if (engines.isEmpty()) throw IllegalStateException(
             if (sensitive) AiRouter.sensitiveBlockedMessage(ctx) else "Aucune IA n'est configurée."

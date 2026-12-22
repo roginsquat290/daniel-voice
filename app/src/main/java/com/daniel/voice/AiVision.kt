@@ -20,8 +20,8 @@ object AiVision {
 
     fun unavailableMessage(ctx: Context): String =
         if (LocalAi.installed(ctx) != null)
-            "Pour que je voie, il faut l'IA complète Gemma 4, ou une clé Gemini gratuite. L'IA légère ne voit pas les images."
-        else "Pour que je voie, installe l'IA intégrée complète, ou ajoute une clé Gemini gratuite dans les réglages."
+            "Pour décrire une image, il me faut l'IA complète Gemma 4 ou Gemini, gratuite. L'IA légère ne voit pas les images. Je peux déjà lire et traduire un texte."
+        else "Pour décrire une image, il me faut une IA : Gemini est gratuite. Sans elle, je peux déjà lire et traduire un texte."
 
     /**
      * Appel bloquant. Essaie les IA dans l'ordre et passe à la suivante en cas d'échec.

@@ -225,21 +225,36 @@ class ScreenCapturesTest {
         c.pause().stop().destroy()
     }
 
-    @Test fun questionOuiNon() = ask(Questions.Question(1, "Dans WhatsApp, j'envoie : « J'arrive à 12 h 30 avec le dessert ». C'est d'accord ?"), "10-question")
+    @Test fun questionOuiNon() = ask(Questions.Question(1, "J'envoie à « Paul Martin », dans WhatsApp : « J'arrive à 12 h 30 avec le dessert ». C'est d'accord ?"), "10-question")
 
     @Test fun questionAuChoix() = ask(Questions.Question(2, "Le dentiste propose deux créneaux. Lequel préfères-tu ?", choices = listOf("Mardi à 9 h", "Jeudi à 14 h")), "10-question-choix")
 
     @Test
     @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi", fontScale = 1.6f)
     fun questionEnGrand() = ask(
-        Questions.Question(3, "Dans Gmail, j'envoie : « Bonjour Madame, je vous confirme notre rendez-vous… ». C'est d'accord ?",
+        Questions.Question(3, "J'envoie à « cabinet@exemple.fr », dans Gmail : « Bonjour Madame, je vous confirme notre rendez-vous… ». C'est d'accord ?",
             "Bonjour Madame, je vous confirme notre rendez-vous de mardi à 10 heures. Pouvez-vous me dire quels papiers apporter ? Merci d'avance et bonne journée."), "10-question-grand")
 
     @Test fun journalQuestion() {
         sampleMissions()
-        val q = Questions.open("Dans WhatsApp, j'envoie : « J'arrive à 12 h 30 ». C'est d'accord ?") {}
+        val q = Questions.open("J'envoie à « Paul Martin », dans WhatsApp : « J'arrive à 12 h 30 ». C'est d'accord ?") {}
         capture(MissionsActivity::class.java, "04-journal-question", scroll = false)
         Questions.close(q.id)
+    }
+
+    /** La réponse de Daniel en bas de l'accueil, avec « Oui » et « Non ». */
+    @Test fun accueilReponse() {
+        VoiceService.typed(ctx, "envoie un SMS au 06 00 00 00 00 disant je suis en route"); settle(300)
+        capture(MainActivity::class.java, "01-accueil-question", scroll = false)
+        Questions.current?.let { Questions.close(it.id) }; Replies.dismiss()
+    }
+
+    @Test fun verifierUnMessage() {
+        fun shared(t: String) = Intent(ctx, ScamActivity::class.java).putExtra(Intent.EXTRA_TEXT, t)
+        capture(ScamActivity::class.java, "11-verifier", shared("Votre colis est retenu. Payez 1,99 euro sur www.suivi-paquet.com/fr"))
+        capture(ScamActivity::class.java, "11-verifier-attention", shared("Coucou maman, mon téléphone est cassé, c'est mon nouveau numéro. Tu peux me faire un virement ?"), scroll = false)
+        capture(ScamActivity::class.java, "11-verifier-rien", shared("Votre code de confirmation est 483920. Ne le communiquez à personne."), scroll = false)
+        capture(ScamActivity::class.java, "11-verifier-vide", scroll = false)
     }
 
     @Test fun automatisations() {
