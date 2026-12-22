@@ -33,18 +33,24 @@ class VoiceService : Service(), CommandProcessor.Listener {
         /** Commande écrite à l'écran (même effet qu'une phrase dite après « Daniel »). */
         const val ACTION_TYPED = "com.daniel.voice.TYPED"
         const val EXTRA_COMMAND = "command"
-        /** Réponse touchée dans la notification d'une question ([Questions]). */
-        const val ACTION_ANSWER = "com.daniel.voice.ANSWER"
-        private const val EXTRA_QUESTION = "question"
 
-        fun answerIntent(ctx: Context, questionId: Long, answer: String): Intent =
-            Intent(ctx, VoiceService::class.java).setAction(ACTION_ANSWER).putExtra(EXTRA_QUESTION, questionId).putExtra(EXTRA_COMMAND, answer)
-
-        /** Envoie une commande écrite à Daniel (le démarre si besoin, sans écouter). */
-        fun sendTyped(ctx: android.content.Context, command: String) {
-            val i = Intent(ctx, VoiceService::class.java).setAction(ACTION_TYPED).putExtra(EXTRA_COMMAND, command)
-            if (android.os.Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
+        /**
+         * Une demande écrite ou touchée. Daniel l'exécute s'il tourne ; sinon [QuietDaniel] s'en charge, sans allumer le micro :
+         * écrire à Daniel ne le met jamais à l'écoute.
+         */
+        fun typed(ctx: Context, command: String) {
+            if (!isRunning) { QuietDaniel.send(ctx, command); return }
+            ctx.startService(Intent(ctx, VoiceService::class.java).setAction(ACTION_TYPED).putExtra(EXTRA_COMMAND, command))
         }
+
+        /** « Stop », « annule » : arrête ce qui est en cours. [n] : la phrase, sans accents ni majuscules. */
+        fun isCancel(n: String) = Regex("^(stop|arrete|annule|annuler|laisse tomber|stoppe|arrete tout)( tout| ca)?$").matches(n)
+
+        fun remember(command: String) = synchronized(history) {
+            history.addFirst(command)
+            while (history.size > 30) history.removeLast()
+        }
+
         /** Temps laissé pour répondre à voix haute à une question, une fois qu'elle est dite. */
         private const val ANSWER_MS = 15_000L
         private const val CHANNEL = "daniel_listen"
@@ -89,6 +95,8 @@ class VoiceService : Service(), CommandProcessor.Listener {
     /** true = la prochaine phrase est une commande (pas besoin de redire « Daniel »). */
     private var commandMode = false
     private var followUp: ((String) -> Unit)? = null
+    /** La même suite, pour une réponse écrite : elle reste possible tant que la question est affichée ([Replies]), même quand l'écoute est finie. */
+    private var writtenFollowUp: ((String) -> Unit)? = null
     private var errorCount = 0
 
     /** Nouvelles tentatives après « Pardon ? » (pour ne pas boucler). */
@@ -159,15 +167,6 @@ class VoiceService : Service(), CommandProcessor.Listener {
                 goForeground()
                 if (!started) startup()
                 intent.getStringExtra(EXTRA_COMMAND)?.trim()?.takeIf { it.isNotEmpty() }?.let { onTyped(it) }
-            }
-            ACTION_ANSWER -> {
-                goForeground()
-                if (!started) startup()
-                val text = intent.getStringExtra(EXTRA_COMMAND)
-                if (!AskNotification.mayAnswer(this, text)) say("Déverrouille le téléphone pour répondre.")
-                else if (!Questions.answer(intent.getLongExtra(EXTRA_QUESTION, 0), text)) {
-                    AskNotification.cancel(this); say("Cette question n'attend plus de réponse.")
-                }
             }
             ACTION_TOGGLE_PAUSE -> {
                 goForeground(); togglePause()
@@ -537,9 +536,6 @@ class VoiceService : Service(), CommandProcessor.Listener {
         return null
     }
 
-    private fun isCancel(n: String) =
-        Regex("^(stop|arrete|annule|annuler|laisse tomber|stoppe|arrete tout)( tout| ca)?$").matches(n)
-
     private fun onHeard(hypotheses: List<String>) {
         if (hypotheses.isEmpty()) return
         val best = hypotheses.first()
@@ -555,9 +551,10 @@ class VoiceService : Service(), CommandProcessor.Listener {
         }
 
         followUp?.let { f ->
-            followUp = null
+            followUp = null; writtenFollowUp = null
             main.removeCallbacks(endCommandMode)
             commandMode = false
+            Replies.answered()
             log("↪ $best")
             if (isCancel(n)) say("Annulé.") else f(best)
             return
@@ -677,10 +674,11 @@ class VoiceService : Service(), CommandProcessor.Listener {
         if (processor.agentRunning && isCancel(n) && followUp == null) {
             processor.cancelAgent(); speaker.stop(); say("Annulé."); return
         }
-        followUp?.let { f ->
-            followUp = null
+        (followUp ?: writtenFollowUp.takeIf { Replies.current?.waiting == true })?.let { f ->
+            followUp = null; writtenFollowUp = null
             main.removeCallbacks(endCommandMode)
             commandMode = false
+            Replies.answered()
             log("↪ $text")
             if (isCancel(n)) say("Annulé.") else f(text)
             return
@@ -689,6 +687,8 @@ class VoiceService : Service(), CommandProcessor.Listener {
     }
 
     fun execute(cmd: String) {
+        writtenFollowUp = null
+        Replies.answered()
         log(cmd)
         bubble.message("« $cmd »", 3500)
         bubble.setState(Bubble.State.THINKING)
@@ -721,12 +721,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
         if (!speaker.speaking) say("Je m'en occupe.")
     }
 
-    private fun log(t: String) {
-        synchronized(history) {
-            history.addFirst(t)
-            while (history.size > 30) history.removeLast()
-        }
-    }
+    private fun log(t: String) = remember(t)
 
     /** Appui sur la bulle, la tuile ou « Parler » : écoute une commande tout de suite. */
     fun listenNow() {
@@ -777,6 +772,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
     override fun say(text: String) {
         main.post {
             bubble.message(text, (2500 + text.length * 60L).coerceAtMost(12_000))
+            Replies.say(text)
             speakThen(text)
         }
     }
@@ -807,7 +803,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
     }
 
     override fun status(text: String) {
-        main.post { bubble.message(text, 3000) }
+        main.post { bubble.message(text, 3000); Replies.say(text) }
     }
 
     override fun stopListening() {
@@ -818,7 +814,12 @@ class VoiceService : Service(), CommandProcessor.Listener {
     override fun expectFollowUp(prompt: String, handler: (String) -> Unit) {
         main.post {
             followUp = handler
-            enterCommandMode(prompt)
+            writtenFollowUp = handler
+            enterCommandMode(prompt)   // dit la question
+            main.post {
+                val q = Questions.current
+                if (writtenFollowUp === handler) { if (q != null && handler === askFollowUp) Replies.ask(q) else Replies.ask(prompt) }
+            }
             main.removeCallbacks(endCommandMode)
             main.postDelayed(endCommandMode, ANSWER_MS + prompt.length * 90L)   // recompté à la fin de la phrase
         }
@@ -833,7 +834,8 @@ class VoiceService : Service(), CommandProcessor.Listener {
     override fun ask(q: Questions.Question) {
         main.post {
             if (stopping || Questions.current?.id != q.id) return@post
-            AskNotification.show(this, q, onScreen = askCard.show(q))
+            // L'écran de Daniel, s'il est ouvert, montre la question lui-même
+            AskNotification.show(this, q, onScreen = Replies.onScreen || askCard.show(q))
             var repeated = false
             lateinit var heard: (String) -> Unit
             heard = { said ->
@@ -854,11 +856,12 @@ class VoiceService : Service(), CommandProcessor.Listener {
     /** Réponse reçue (d'où qu'elle vienne) ou plus attendue : la carte et la notification s'effacent, l'écoute revient au mot « Daniel ». */
     private fun questionClosed() {
         askCard.hide()
+        Replies.answered()
         AskNotification.cancel(this)
         val mine = askFollowUp != null && followUp === askFollowUp
         askFollowUp = null
         if (!mine) return
-        followUp = null
+        followUp = null; writtenFollowUp = null
         commandMode = false
         main.removeCallbacks(endCommandMode)
         speaker.stop()

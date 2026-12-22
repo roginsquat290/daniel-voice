@@ -66,7 +66,7 @@ class CommandProcessor(
         Questions.current?.let { q -> if (q.accepts(text) && Questions.answer(q.id, q.choice(text) ?: text)) return }
         apps.cancel()   // une nouvelle demande remplace la recherche en cours dans une appli
         val n = norm(text)
-        // Édition play : « on y va » accepte la proposition de Daniel, toute autre demande la referme
+        // « On y va » accepte ce que Daniel propose ; toute autre demande referme sa question
         if (offer != 0L) { val id = offer; if (GO.matches(n) && Questions.answer(id, text)) return else Questions.close(id) }
         try {
             // « refais » : répète la dernière commande
@@ -580,7 +580,7 @@ class CommandProcessor(
         }
 
         // ---------------- texte
-        if (!Regex("^\\s*(écris|ecris) (à|a) ", RegexOption.IGNORE_CASE).containsMatchIn(raw)) {
+        if (!Regex("^\\s*(écris|ecris) (?:un (?:sms|message|texto) )?(à|a|au) ", RegexOption.IGNORE_CASE).containsMatchIn(raw)) {
             rawAfter(raw, "écris|ecris|écrit|ecrit|écrire|ecrire|tape le texte|saisis|dicte|marque")?.let { t ->
                 val a = needAcc() ?: return true
                 if (!a.typeText(t, append = true)) listener.say("Aucun champ de texte n'est sélectionné.") else ok()
@@ -597,33 +597,25 @@ class CommandProcessor(
         }
 
         // ---------------- appels et SMS
-        rawAfter(raw, "envoie un (?:sms|message|texto) à|envoie un (?:sms|message|texto) a|envoyer un (?:sms|message|texto) à|envoyer un (?:sms|message|texto) a|(?:sms|texto|message) (?:à|a)|écris à|ecris à|ecris a")?.let { rest ->
+        rawAfter(raw, "(?:envoie|envoyer|écris|ecris) un (?:sms|message|texto) (?:à|a|au)|(?:sms|texto|message) (?:à|a|au)|écris (?:à|au)|ecris (?:à|a|au)")?.let { rest ->
             val split = Regex("\\s+(?:disant|pour dire|qui dit|en disant|que|:)\\s+", RegexOption.IGNORE_CASE).split(rest, 2)
-            val who = split[0]
             val body = split.getOrNull(1)
-            val number = phone.asPhoneNumber(who) ?: phone.findContact(who)?.number
-            if (number == null) {
-                listener.say("Je ne trouve pas $who dans tes contacts."); return true
+            withContact(raw, split[0]) { c ->
+                if (body.isNullOrBlank()) listener.expectFollowUp("Que dois-je écrire à ${c.name} ?") { sendSms(c, it) } else sendSms(c, body)
             }
-            val sendIt = { msg: String ->
-                listener.say(when (phone.sendSms(number, msg)) {
-                    PhoneActions.Sms.SENT -> "Message envoyé à $who."
-                    PhoneActions.Sms.READY -> AiAgent.SMS_READY_SAID
-                    PhoneActions.Sms.FAILED -> "Je n'ai pas pu envoyer le message."
-                })
-            }
-            if (body.isNullOrBlank()) {
-                listener.expectFollowUp("Que dois-je écrire à $who ?") { sendIt(it) }
-            } else sendIt(body)
             return true
         }
-        m("(?:appelle|appeler|telephone a|telephoner a|passe un appel a|compose le|compose) (.+)")?.let {
-            val who = rawAfter(raw, "appelle|appeler|téléphone à|telephone a|téléphoner à|passe un appel à|compose le|compose") ?: it.groupValues[1]
-            val number = phone.asPhoneNumber(who) ?: phone.findContact(who)?.number
-            if (number == null) listener.say("Je ne trouve pas $who dans tes contacts.")
-            else {
-                listener.say("J'appelle $who."); main.postDelayed({ phone.call(number) }, 900)
+        m("(?:appelle|appeler|(?:telephone|telephoner|passe un appel) (?:a|au|aux)|compose le|compose) (.+)")?.let {
+            val who = rawAfter(raw, "appelle|appeler|téléphone (?:à|au)|telephone (?:a|au)|téléphoner (?:à|au)|passe un appel (?:à|au)|compose le|compose") ?: it.groupValues[1]
+            PhoneActions.emergency(it.groupValues[1])?.let { number ->
+                if (number == "114") {
+                    listener.say("Le 114 répond par SMS, pour les personnes qui ne peuvent pas parler ou entendre. J'ouvre un message.")
+                    phone.start(android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:114"))); return true
+                }
+                listener.say("Je prépare l'appel au $number, ${PhoneActions.EMERGENCY[number]}. Touche le bouton vert pour appeler.")
+                phone.call(number); return true
             }
+            withContact(raw, who) { c -> listener.say("J'appelle ${c.name}."); main.postDelayed({ phone.call(c.number) }, 900) }
             return true
         }
         if (has("^(decroche|reponds|repondre|accepte)( l| a l)?( appel)?$")) {
@@ -835,29 +827,72 @@ class CommandProcessor(
         }, guideMode = true)
     }
 
-    // ------------------------------------------------------------------ édition play : montrer au lieu de faire
+    // ------------------------------------------------------------------ questions de Daniel
 
-    /** Question de Daniel en attente (« Je peux te montrer où toucher. On y va ? »), 0 s'il n'y en a pas. */
+    /** Question de Daniel en attente (« J'envoie ce SMS à Paul ? »), 0 s'il n'y en a pas. */
     @Volatile
     private var offer = 0L
 
-    /** Action d'une automatisation en cours : personne n'est forcément devant l'écran, Daniel ne propose pas de montrer. */
+    /** Action d'une automatisation en cours : l'utilisateur l'a écrite d'avance, et n'est pas forcément devant l'écran. */
     @Volatile
     private var automatic = false
 
-    /** Propose quelque chose par oui ou non : à la voix, au doigt ou à l'écrit. Une autre demande, ou une minute sans réponse, referme la question. */
-    private fun propose(text: String, onAnswer: (Boolean) -> Unit) {
-        val q = Questions.open(text) { said ->
-            offer = 0L
-            if (said != null) main.post {
-                val a = AiAgent.classifyAnswer(said)
-                onAnswer(a == AiAgent.Companion.Answer.YES || (a != AiAgent.Companion.Answer.NO && GO.matches(norm(said))))
-            }
-        }
+    /** Pose une question, à la voix, au doigt ou à l'écrit. Une autre demande, ou une minute sans réponse, la referme : [onAnswer] reçoit null. */
+    private fun question(text: String, detail: String = "", choices: List<String> = Questions.YES_NO, onAnswer: (String?) -> Unit) {
+        val q = Questions.open(text, detail, choices) { said -> offer = 0L; main.post { onAnswer(said) } }
         offer = q.id
         listener.ask(q)
         main.postDelayed({ Questions.close(q.id) }, OFFER_MS)
     }
+
+    private fun isYes(said: String): Boolean {
+        val a = AiAgent.classifyAnswer(said)
+        return a == AiAgent.Companion.Answer.YES || (a != AiAgent.Companion.Answer.NO && GO.matches(norm(said)))
+    }
+
+    /** Propose quelque chose par oui ou non. */
+    private fun propose(text: String, onAnswer: (Boolean) -> Unit) = question(text) { said -> if (said != null) onAnswer(isYes(said)) }
+
+    // ------------------------------------------------------------------ appeler et écrire à quelqu'un
+
+    /** Le contact nommé, ou le numéro dicté. Deux « Paul » : Daniel demande lequel. Pas d'accès aux contacts : il le demande, puis reprend. */
+    private fun withContact(raw: String, who: String, then: (PhoneActions.Contact) -> Unit) {
+        phone.asPhoneNumber(who)?.let { then(PhoneActions.Contact(PhoneActions.spaced(it), it)); return }
+        if (!phone.canReadContacts) {
+            listener.say("Pour trouver $who, il me faut l'accès à tes contacts. Touche « Autoriser » et je continue.")
+            phone.start(PermissionActivity.intent(context, android.Manifest.permission.READ_CONTACTS, raw)); return
+        }
+        val found = phone.findContacts(who)
+        when {
+            found.isEmpty() -> listener.say("Je ne trouve pas $who dans tes contacts.")
+            found.size == 1 -> then(found.first())
+            automatic -> listener.say("Plusieurs de tes contacts s'appellent $who. Mets le nom complet dans cette règle.")
+            else -> question("Tu as plusieurs $who : ${found.take(4).joinToString(", ") { it.name }}. Lequel ?", choices = found.take(4).map { it.name }) { said ->
+                found.firstOrNull { it.name == said }?.let(then) ?: listener.status("D'accord, je n'appelle et n'écris à personne.")
+            }
+        }
+    }
+
+    /** Un SMS dicté se relit avant de partir : un mot ou un nom mal entendu ne se rattrape pas. Celui d'une automatisation a été relu à sa création. */
+    private fun sendSms(c: PhoneActions.Contact, text: String) {
+        val msg = text.trim().replaceFirstChar { it.uppercaseChar() }
+        fun send() = listener.say(when (phone.sendSms(c.number, msg)) {
+            PhoneActions.Sms.SENT -> "Message envoyé à ${c.name}."
+            PhoneActions.Sms.READY -> AiAgent.SMS_READY_SAID
+            PhoneActions.Sms.FAILED -> "Je n'ai pas pu envoyer le message."
+        })
+        if (automatic || !phone.canSendSms) { send(); return }
+        val need = ConsentGuard.check("sms", null, ConsentGuard.Sight("", ""), contact = c.name, text = msg) ?: return
+        question(need.question, need.content) { said ->
+            when {
+                said == null -> listener.status("Le message à ${c.name} n'est pas parti.")
+                isYes(said) -> send()
+                else -> listener.say("D'accord, je n'envoie rien.")
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ édition play : montrer au lieu de faire
 
     /** Daniel ne fait pas la tâche à la place de l'utilisateur, il propose de la montrer. [what] emporte la suite d'un enchaînement. */
     private fun offerGuide(what: String, lead: String = "") {
@@ -931,7 +966,7 @@ class CommandProcessor(
 
     /** Fait l'action d'une automatisation (« quand je branche mon casque, mets de la musique »). */
     fun runRule(command: String) {
-        automatic = !Edition.AUTONOMOUS_AI
+        automatic = true
         try { handle(command) } finally { automatic = false }
     }
 
@@ -943,7 +978,12 @@ class CommandProcessor(
         val launchers = context.packageManager.queryIntentActivities(home, 0).map { it.activityInfo.packageName }.toSet()
         val rec = TaskRecorder(context.packageName, launchers)
         ControlService.recorder = rec
-        listener.say("D'accord, je regarde. Fais la tâche normalement, puis dis : Daniel, c'est fini.")
+        listener.say("D'accord, je regarde. Fais la tâche normalement. Quand c'est fini, touche le bouton en haut de l'écran, ou dis : Daniel, c'est fini.")
+        ControlService.instance?.showPill("Daniel te regarde. C'est fini ?") {
+            finishWatching()
+            // Pour donner un nom à la tâche, à la voix ou par écrit
+            phone.start(android.content.Intent(context, TasksHubActivity::class.java))
+        }
         // Sécurité : l'observation s'arrête seule au bout de 5 minutes
         main.postDelayed({ if (ControlService.recorder === rec) finishWatching() }, 5 * 60_000L)
     }
@@ -953,6 +993,7 @@ class CommandProcessor(
     private fun finishWatching() {
         val rec = ControlService.recorder ?: return
         ControlService.recorder = null
+        ControlService.instance?.hidePill()
         val known = watchedName.also { watchedName = null }
         val steps = rec.steps()
         if (steps.isEmpty()) {
@@ -1096,14 +1137,14 @@ class CommandProcessor(
             if (Edition.AUTONOMOUS_AI) "Je n'ai pas compris « $raw ». Dis « aide » pour la liste des commandes."
             else "Je n'ai pas compris « $raw ». $NO_AI"
 
-        // ---- édition play
-        private const val NO_AI = "Dis « aide » pour voir tout ce que je sais faire. Avec une IA gratuite, je peux aussi te montrer où toucher : tu peux l'ajouter dans les paramètres."
-        private const val NO_TIDYING = "Je ne range pas les fichiers dans cette version. Voici l'écran de stockage d'Android : il montre ce qui prend de la place."
-        const val STORAGE_SCREEN = "Voici ce qui prend de la place. C'est toi qui choisis quoi supprimer sur cet écran."
         /** Réponses naturelles à « On y va ? », en plus de oui. */
         private val GO = Regex("^(?:on y va|allons y|c est parti|montre(?: moi)?|je veux bien)(?: s il te plait| merci)?$")
         private const val OFFER_MS = 60_000L
 
+        // ---- édition play
+        private const val NO_AI = "Dis « aide » pour voir tout ce que je sais faire. Avec une IA gratuite, je peux aussi te montrer où toucher : tu peux l'ajouter dans les paramètres."
+        private const val NO_TIDYING = "Je ne range pas les fichiers dans cette version. Voici l'écran de stockage d'Android : il montre ce qui prend de la place."
+        const val STORAGE_SCREEN = "Voici ce qui prend de la place. C'est toi qui choisis quoi supprimer sur cet écran."
         /** Question ou action ? L'IA répond à la question, ou écrit seulement TELEPHONE. */
         private val ANSWER_OR_ACTION = """
 Tu es Daniel, un assistant vocal français. Voici une phrase dite par l'utilisateur.

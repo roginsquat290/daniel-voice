@@ -44,6 +44,10 @@ object ConsentGuard {
         val content: String = "",
         /** La personne concernée (SMS ou appel direct). */
         val contact: String = "",
+        /** Le nom affiché en haut de la conversation ouverte : c'est là que partirait le message. */
+        val to: String = "",
+        /** Bouton d'une fenêtre « Supprimer ce message ? » : la confirmation d'une suppression, pas une nouvelle. */
+        val confirms: Boolean = false,
         /** Le montant affiché (« 23,90 € »). */
         val amount: String = "",
         /** Fenêtre d'Android (désinstaller, installer) : les noms qu'elle affiche, pour savoir de quelle appli elle parle. */
@@ -239,7 +243,26 @@ object ConsentGuard {
 
     private fun short(t: String, max: Int = 220) = t.trim().replace(Regex("\\s+"), " ").let { if (it.length <= max) it else it.take(max).substringBeforeLast(' ') + "…" }
 
-    private fun key(k: Kind, pkg: String, a: String, b: String) = "$k|$pkg|${flat(a).take(60)}|${flat(b).take(300)}"
+    private fun key(k: Kind, pkg: String, a: String, b: String) = "$k|$pkg|${flat(a).take(60)}|${flat(b)}"
+
+    /** Ce qui entoure le nom en haut d'une conversation, sans être le nom. */
+    private val NOT_A_RECIPIENT = Regex(
+        "^(?:retour|back|navigate up|remonter|revenir|precedent|fermer|close|menu|plus|more|options?|autres?|rechercher?|search|appels?|appeler|call|video|voice|audio|photo|image|avatar|profil|profile|" +
+            "infos?|details|en ligne|online|vu|vue|actif|active|hors ligne|offline|ecrit|est en train|typing|aujourd hui|hier|today|yesterday|messages?|discussions?|conversations?|nouveau message|new message|" +
+            "envoyer|send|camera|emoji|stickers?|gif|joindre|attach|piece jointe|message ephemere|epingle|muet)\\b|^[\\d ]+$|chiffres? de bout en bout|end to end"
+    )
+
+    /** À qui part le message : le premier nom affiché en haut de la conversation (les éléments sont dans l'ordre de lecture). Vide si on ne sait pas. */
+    fun recipient(s: Sight): String {
+        if (s.place != Place.CHAT) return ""
+        val before = s.items.indexOfFirst { it.editable }.let { if (it < 0) s.items.size else it }
+        val names = s.items.take(minOf(before, 7)).filter { i ->
+            val w = words(i.label)
+            w.length in 2..50 && w.any { it.isLetter() } && !NOT_A_RECIPIENT.containsMatchIn(w)
+        }.map { it.label.substringBefore(" – ").trim() }
+        // « Paul Martin en ligne » est la zone à toucher ; « Paul Martin », juste à côté, est le nom
+        return names.firstOrNull()?.let { first -> names.filter { first.startsWith(it) }.minByOrNull { it.length } }.orEmpty()
+    }
 
     /** Textes d'une fenêtre d'Android, hors boutons : ce qu'elle demande, et à propos de quelle appli. */
     private fun dialogTexts(s: Sight) = s.items.filter { !it.editable && !it.clickable && it.label.isNotBlank() }.map { it.label.trim() }.distinct()
@@ -269,10 +292,14 @@ object ConsentGuard {
             else -> installed
         }
         val price = if (kind == Kind.PAY) amount(label, s.items) else ""
+        val to = if (kind == Kind.SEND) recipient(s) else ""
         val asked = if (system && dialog.any { it.contains('?') }) short(dialog.joinToString(". ") { it.trimEnd('.') }, 200)
             else s.items.firstOrNull { !it.editable && !it.clickable && it.label.contains('?') && it.label.length <= 160 }?.label?.trim()
         val q = when (kind) {
-            Kind.SEND -> if (content.isNotEmpty()) "Dans $app, j'envoie : « ${short(content)} ». C'est d'accord ?" else "Dans $app, $touch. J'envoie ?"
+            // Dire à qui, ou dire qu'on ne le voit pas : celui qui écoute ne lit pas toujours le haut de l'écran
+            Kind.SEND -> (if (to.isNotEmpty()) "J'envoie à « $to », dans $app" else "Dans $app, j'envoie") +
+                (if (content.isNotEmpty()) " : « ${short(content)} »." else ".") +
+                (if (to.isEmpty() && s.place == Place.CHAT) " Je ne vois pas à qui : vérifie en haut de l'écran." else "") + " C'est d'accord ?"
             Kind.PUBLISH -> if (content.isNotEmpty()) "Dans $app, je publie : « ${short(content)} ». C'est d'accord ?" else "Dans $app, $touch. Je publie ?"
             Kind.CALL -> "Dans $app, $touch pour appeler. C'est d'accord ?"
             Kind.PAY -> "Dans $app, $touch" + (if (price.isNotEmpty() && !name.contains(price)) ", pour $price" else "") + ". C'est un paiement : tu es d'accord ?"
@@ -282,9 +309,10 @@ object ConsentGuard {
             Kind.ALLOW -> if (asked != null) "Le téléphone demande : « $asked » J'accepte ?" else "Dans $app, $touch. J'accorde cette autorisation ?"
         }
         // Un texte refusé reste refusé, qu'on passe par le bouton ou par la touche Entrée
+        val confirms = kind == Kind.DELETE && asked != null && DELETE_TEXT.containsMatchIn(words(asked))
         return Need(
-            kind, q, s.pkg, s.app, content, "", price, dialog.filter { it.length in 2..40 && !it.contains('?') },
-            key(kind, s.pkg, if (content.isEmpty()) label else "", "$content|$price|${if (kind == Kind.DELETE) asked.orEmpty() else ""}")
+            kind, q, s.pkg, s.app, content, to = to, confirms = confirms, amount = price, names = dialog.filter { it.length in 2..40 && !it.contains('?') },
+            key = key(kind, s.pkg, if (content.isEmpty()) label else "", "$content|$price|$to|${if (kind == Kind.DELETE) asked.orEmpty() else ""}")
         )
     }
 
@@ -386,11 +414,13 @@ object ConsentGuard {
     class Unsaid(val spoken: String, val content: String)
 
     fun unsaid(question: String, kinds: Set<Kind>, s: Sight): Unsaid {
+        val to = if (Kind.SEND in kinds) recipient(s) else ""
+        val who = if (to.isNotEmpty() && !flat(question).contains(flat(to))) " Conversation ouverte : « $to »." else ""
         val draft = if (Kind.SEND in kinds || Kind.PUBLISH in kinds) drafts(s.items) else ""
         val text = if (draft.isNotEmpty() && !flat(question).contains(flat(draft))) " Texte : « ${short(draft)} »." else ""
         val price = if (Kind.PAY in kinds) amount("", s.items) else ""
         val cost = if (price.isNotEmpty() && !sameAmount(price, question)) " Montant affiché : $price." else ""
-        return Unsaid(text + cost, if (text.isEmpty()) "" else draft)
+        return Unsaid(who + text + cost, if (text.isEmpty()) "" else draft)
     }
 
     private val OPEN_QUESTION = Regex(
@@ -403,12 +433,13 @@ object ConsentGuard {
     // ------------------------------------------------------------------ accords donnés
 
     /**
-     * Les accords d'une tâche. Un « oui » ne couvre que ce que la question disait : même genre de geste, même appli, même texte,
-     * même montant, pendant quelques étapes, et une seule fois (deux pour une suppression, qui se confirme souvent).
+     * Les accords d'une tâche. Un « oui » ne couvre que ce que la question disait : même genre de geste, même appli, même
+     * conversation, même texte, même montant, pendant quelques étapes, et une seule fois. Une suppression peut en plus passer
+     * sa fenêtre de confirmation, mais pas supprimer autre chose.
      */
     class Ledger(val goal: String, mission: Boolean) {
 
-        private class Grant(val kind: Kind, var uses: Int, val pkg: String, val said: String, val until: Int, val key: String = "")
+        private class Grant(val kind: Kind, var uses: Int, var confirmations: Int, val pkg: String, val said: String, val until: Int, val key: String = "")
 
         private val grants = mutableListOf<Grant>()
         private val refused = mutableSetOf<String>()
@@ -418,7 +449,7 @@ object ConsentGuard {
 
         fun nextStep() {
             step++
-            grants.removeAll { it.until < step || it.uses <= 0 }
+            grants.removeAll { it.until < step || it.uses + it.confirmations <= 0 }
         }
 
         /** « Oui » à la question [said], posée alors que l'appli [pkg] était à l'écran. */
@@ -426,8 +457,7 @@ object ConsentGuard {
             val n = howMany(said)
             for (k in kinds) {
                 grants.removeAll { it.kind == k }
-                val uses = when (k) { Kind.DELETE -> 2 * n; Kind.PAY -> 1; else -> n }
-                grants.add(Grant(k, uses, pkg, said, step + STEPS + (if (n > 1) 3 * n else 0)))
+                grants.add(Grant(k, if (k == Kind.PAY) 1 else n, if (k == Kind.DELETE) n else 0, pkg, said, step + STEPS + (if (n > 1) 3 * n else 0)))
             }
             // L'utilisateur a changé d'avis ou parle d'autre chose
             refused.clear()
@@ -437,7 +467,9 @@ object ConsentGuard {
         /** « Oui » à la question posée par Daniel lui-même pour ce geste précis. */
         fun yes(need: Need) {
             grants.removeAll { it.kind == need.kind }
-            grants.add(Grant(need.kind, if (need.kind == Kind.DELETE) 2 else 1, need.pkg, need.question + " " + need.content, step + STEPS, need.key))
+            grants.add(Grant(
+                need.kind, if (need.confirms) 0 else 1, if (need.kind == Kind.DELETE) 1 else 0, need.pkg, need.question + " " + need.content, step + STEPS, need.key
+            ))
             refused.clear()
             refusedQuestions.clear()
         }
@@ -451,7 +483,7 @@ object ConsentGuard {
         fun no(need: Need) { refused.add(need.key) }
 
         /** « Non » à une question posée par l'IA : le geste qu'elle nommait est refusé aussi. */
-        fun no(said: String, pkg: String, kinds: Set<Kind>) { kinds.forEach { refusedQuestions.add(Grant(it, 0, pkg, said, 0)) } }
+        fun no(said: String, pkg: String, kinds: Set<Kind>) { kinds.forEach { refusedQuestions.add(Grant(it, 0, 0, pkg, said, 0)) } }
 
         /** Déjà refusé : on ne repose pas la même question. */
         fun wasRefused(need: Need) = need.key in refused || refusedQuestions.any {
@@ -462,7 +494,7 @@ object ConsentGuard {
         fun covers(need: Need): Boolean = grant(need) != null || byRequest(need)
 
         private fun grant(need: Need) = grants.firstOrNull { g ->
-            g.kind == need.kind && g.uses > 0 && (g.key == need.key || fits(need, g.pkg, g.said))
+            g.kind == need.kind && (if (need.confirms) g.confirmations else g.uses) > 0 && (g.key == need.key || fits(need, g.pkg, g.said))
         }
 
         /** L'accord donné à la question [question] couvre-t-il bien ce geste ? */
@@ -475,7 +507,7 @@ object ConsentGuard {
                 need.pkg == pkg || (need.app.isNotBlank() && said.contains(flat(need.app))) -> true
                 else -> need.kind == Kind.DELETE && need.pkg == "android"
             }
-            return sameApp && (need.content.isBlank() || said.contains(flat(need.content))) &&
+            return sameApp && (need.content.isBlank() || said.contains(flat(need.content))) && (need.to.isBlank() || said.contains(flat(need.to))) &&
                 (need.contact.isBlank() || named(need.contact, question)) &&
                 (need.kind != Kind.PAY || need.amount.isEmpty() || sameAmount(need.amount, question)) &&
                 // « Je l'installe ? » : quelle appli ?
@@ -484,12 +516,14 @@ object ConsentGuard {
 
         /** Ce que l'utilisateur a demandé lui-même : le texte est le sien, et la personne celle qu'il a nommée. */
         private fun byRequest(need: Need): Boolean =
-            (asked[need.kind] ?: 0) > 0 && (need.content.isBlank() || dictated(need.content, goal)) && (need.contact.isBlank() || named(need.contact, goal))
+            (asked[need.kind] ?: 0) > 0 && (need.content.isBlank() || dictated(need.content, goal)) && (need.contact.isBlank() || named(need.contact, goal)) &&
+                // Message écrit dans une conversation : il faut avoir lu à qui, et que ce soit la bonne personne
+                (need.kind != Kind.SEND || need.contact.isNotBlank() || (need.to.isNotBlank() && named(need.to, goal)))
 
         /** Le geste a été fait : l'accord est consommé. */
         fun used(need: Need) {
             val g = grant(need)
-            if (g != null) g.uses-- else asked[need.kind]?.let { asked[need.kind] = it - 1 }
+            if (g != null) { if (need.confirms) g.confirmations-- else g.uses-- } else asked[need.kind]?.let { asked[need.kind] = it - 1 }
         }
     }
 

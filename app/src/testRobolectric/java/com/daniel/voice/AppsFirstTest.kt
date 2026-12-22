@@ -9,6 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -325,7 +326,7 @@ class AppsFirstTest {
             "ouvre mon profil Facebook", "ouvre Facebook et publie une photo"
         )) {
             dire(p).isApp(FACEBOOK)
-            assertTrue(said.single(), said.single().startsWith("J'ouvre Facebook. Pour le faire à ta place, il me faut une IA"))
+            assertTrue(said.single(), said.single().startsWith(if (Edition.AUTONOMOUS_AI) "J'ouvre Facebook. Pour le faire à ta place, il me faut une IA" else "J'ouvre Facebook. La suite est à toi."))
         }
         // Parler d'une appli n'est pas demander de l'ouvrir
         for (p in listOf(
@@ -357,6 +358,7 @@ class AppsFirstTest {
 
     @Test
     fun withAiReadyTheSentenceIsLeftToIt() {
+        assumeTrue("dans l'édition play, l'IA montre au lieu de faire", Edition.AUTONOMOUS_AI)
         Prefs(app).apiKey = "cle-de-test"
         assertTrue(AiRouter.anyReady(app))
         phone.facebook(); phone.install("Messages", "com.google.android.apps.messaging", system = true); phone.install("Galerie", "com.miui.gallery", system = true)

@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,6 +71,7 @@ class ParcoursUtilisateurTest {
 
     @Test
     fun missionSansIaExpliqueQuilFautUneIa() {
+        assumeTrue("pas de missions dans l'édition play", Edition.AUTONOMOUS_AI)
         val (s, opened) = dire("occupe-toi de retrouver mes factures du mois et fais-m'en un récapitulatif")
         assertEquals(1, s.size)
         assertTrue(s[0], s[0].contains("il me faut une IA"))
@@ -81,6 +83,7 @@ class ParcoursUtilisateurTest {
 
     @Test
     fun journalDesMissionsVideOuvreLecranEtDonneUnExemple() {
+        assumeTrue("pas de missions dans l'édition play", Edition.AUTONOMOUS_AI)
         val (s, opened) = dire("journal des missions")
         opened.screen(MissionsActivity::class.java)
         assertTrue(s.single(), s.single().startsWith("Le journal est vide"))
@@ -89,6 +92,7 @@ class ParcoursUtilisateurTest {
 
     @Test
     fun journalDesMissionsRempli() {
+        assumeTrue("pas de missions dans l'édition play", Edition.AUTONOMOUS_AI)
         val now = System.currentTimeMillis()
         Missions.save(app, Missions.Mission(now, "Retrouver mes factures", true, now, now + 1000, Missions.Status.DONE, report = "Trois factures.", verified = true))
         val (s, opened) = dire("montre-moi le journal")
@@ -98,6 +102,7 @@ class ParcoursUtilisateurTest {
 
     @Test
     fun ouEnEsTuSansMission() {
+        assumeTrue("pas de missions dans l'édition play", Edition.AUTONOMOUS_AI)
         val (s, opened) = dire("où en es-tu ?")
         assertEquals(listOf("Aucune mission en cours. Dis « journal des missions » pour voir les précédentes."), s)
         assertTrue(opened.isEmpty())

@@ -72,6 +72,61 @@ abstract class DanielScreen : Activity() {
     override fun onResume() {
         super.onResume()
         refreshAll()
+        if (showsReplies) { Replies.watch(replyWatcher); showReply(Replies.recent()) }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        Replies.unwatch(replyWatcher)
+    }
+
+    // ---------------------------------------------------------------- ce que dit Daniel, à l'écran
+
+    /** false = l'écran montre déjà les questions de Daniel à sa façon. */
+    protected open val showsReplies get() = true
+    private var replyBox: LinearLayout? = null
+    private val replyWatcher: (Replies.Reply?) -> Unit = { r -> ui.post { if (!isDestroyed) showReply(r) } }
+
+    /** Une carte en bas de l'écran : la réponse, et s'il attend la suite, « Oui » et « Non » à toucher ou un champ pour écrire. */
+    private fun showReply(r: Replies.Reply?) {
+        val box = replyBox ?: return
+        box.removeAllViews()
+        box.visibility = if (r == null) View.GONE else View.VISIBLE
+        if (r == null) return
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        head.addView(ImageView(this).apply { setImageResource(R.drawable.ic_daniel_emblem) }, LinearLayout.LayoutParams(dp(24), dp(24)))
+        head.addView(TextView(this).apply {
+            text = if (r.waiting) "Daniel te demande" else "Daniel"; textSize = 14f; setTextColor(CYAN); setTypeface(typeface, Typeface.BOLD)
+            setPadding(dp(10), 0, 0, 0)
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        head.addView(iconButton(R.drawable.ic_close, "Fermer la réponse de Daniel", DIM) {
+            if (r.question != 0L) Questions.close(r.question)
+            Replies.dismiss()
+        }.apply { tag = "reponse:fermer" }, LinearLayout.LayoutParams(dp(40), dp(40)))
+        box.addView(head)
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(TextView(this).apply {
+            text = r.text; tag = "reponse:texte"; textSize = 17f; setTextColor(Color.WHITE); setLineSpacing(0f, 1.1f); setTextIsSelectable(true)
+        })
+        if (r.detail.isNotBlank() && !r.text.contains(r.detail)) body.addView(TextView(this).apply {
+            text = r.detail; textSize = 15f; setTextColor(LILAC); setLineSpacing(0f, 1.1f)
+            background = round(FIELD, dp(12)); setPadding(dp(12), dp(10), dp(12), dp(10))
+        }, lpFull(dp(8)))
+        // Un long texte défile ; les boutons restent visibles
+        val max = resources.displayMetrics.heightPixels * 2 / 5
+        box.addView(object : ScrollView(this) {
+            override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST))
+        }.apply { addView(body) }, lpFull())
+        if (!r.waiting) return
+        fun answer(text: String) { if (r.question == 0L) sendToDaniel(text, feedback = null) else if (!Questions.answer(r.question, text)) Replies.dismiss() }
+        if (r.choices.isEmpty()) sendRow("Écris ta réponse", "Répondre à Daniel", "reponse", parent = box, submit = ::answer)
+        else if (r.choices == Questions.YES_NO) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            fun half(start: Int) = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = start }
+            row.addView(newButton("Non").apply { tag = "reponse:non"; setOnClickListener { answer("Non") } }, half(0))
+            row.addView(newButton("Oui", primary = true).apply { tag = "reponse:oui"; setOnClickListener { answer("Oui") } }, half(dp(10)))
+            box.addView(row, lpFull(dp(10)))
+        } else r.choices.forEachIndexed { i, c -> box.addView(newButton(c).apply { tag = "reponse:choix$i"; setOnClickListener { answer(c) } }, lpFull(dp(if (i == 0) 10 else 6))) }
     }
 
     // ---------------------------------------------------------------- bulles d'aide
@@ -104,44 +159,20 @@ abstract class DanielScreen : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQ_MIC) {
-            val p = pendingTyped.take()
-            if (p != null) {
-                if (hasMic()) sendToDaniel(p.command, p.feedback, p.onSent)
-                // Jamais perdue en silence : la phrase reste dans le champ (il n'est vidé qu'à l'envoi réel)
-                else toast("Sans le micro, Daniel ne peut pas recevoir ta demande : elle n'est pas partie. Autorise le micro pour l'envoyer.", true)
-            }
-        }
         refreshAll()
     }
 
     // ---------------------------------------------------------------- commandes écrites
 
-    private class Pending(val command: String, val feedback: String?, val onSent: (() -> Unit)?)
-
-    /** Commande en attente de l'autorisation du micro (le service de Daniel en a besoin pour démarrer). Une seule. */
-    private val pendingTyped = PendingSlot<Pending>()
-
     /**
      * Envoie à Daniel une phrase écrite ou touchée, exactement comme si elle avait été dite après « Daniel ».
-     * Tout ce qui se dit peut ainsi se faire au doigt. Retourne true seulement si la phrase est vraiment partie
-     * (alors [onSent] est appelé, par exemple pour vider le champ). Si le micro manque, la phrase attend la réponse
-     * d'Android et [onSent] sera appelé à l'envoi ; une seconde phrase est refusée tant que la première attend.
+     * Tout ce qui se dit peut ainsi se faire au doigt, même si Daniel est arrêté ou si le micro est refusé ([QuietDaniel]).
+     * Retourne true si la phrase est partie (alors [onSent] est appelé, par exemple pour vider le champ).
      */
-    protected fun sendToDaniel(command: String, feedback: String? = "Envoyé à Daniel", onSent: (() -> Unit)? = null): Boolean {
+    protected fun sendToDaniel(command: String, feedback: String? = null, onSent: (() -> Unit)? = null): Boolean {
         val cmd = ScreenAccess.typed(command) ?: return false
-        if (!hasMic()) {
-            // Le service de Daniel est déclaré « micro » : Android refuse de le démarrer sans cette autorisation
-            if (!pendingTyped.offer(Pending(cmd, feedback, onSent))) {
-                toast("Une demande attend déjà l'autorisation du micro. Réponds d'abord à Android, puis réessaie.", true)
-                return false
-            }
-            toast("Daniel a besoin du micro pour fonctionner, même à l'écrit. Autorise-le, puis la demande partira.", true)
-            requestMic()
-            return false
-        }
         return try {
-            VoiceService.sendTyped(this, cmd)
+            VoiceService.typed(this, cmd)
             if (feedback != null) toast(feedback)
             onSent?.invoke()
             true
@@ -154,11 +185,11 @@ abstract class DanielScreen : Activity() {
     /**
      * Champ + bouton « envoyer » sur une ligne. [build] transforme le texte saisi en phrase pour Daniel
      * (null = rien à envoyer). [tag] identifie la ligne (le champ porte « tag:champ », le bouton « tag:envoyer »)
-     * pour que les bulles d'aide puissent s'y ancrer.
+     * pour que les bulles d'aide puissent s'y ancrer. [submit] : ce qu'on fait de la phrase, au lieu de l'envoyer comme une demande.
      */
     protected fun sendRow(
         hint: String, sendLabel: String, tag: String,
-        parent: LinearLayout = container, build: (String) -> String? = { it }
+        parent: LinearLayout = container, submit: ((String) -> Unit)? = null, build: (String) -> String? = { it }
     ): EditText {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -171,8 +202,9 @@ abstract class DanielScreen : Activity() {
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
         }
         val send = {
-            val phrase = build(f.text.toString())
-            if (phrase == null) toast("Écris d'abord ta demande.")
+            val phrase = build(f.text.toString())?.takeIf { it.isNotBlank() }
+            if (phrase == null) toast(if (submit == null) "Écris d'abord ta demande." else "Écris d'abord ta réponse.")
+            else if (submit != null) submit(phrase)
             else sendToDaniel(phrase, onSent = { f.setText("") })
         }
         f.setOnEditorActionListener { _, _, _ -> send(); true }
@@ -216,7 +248,23 @@ abstract class DanielScreen : Activity() {
             isFillViewport = true
             addView(page)
         }
-        scroll.setOnApplyWindowInsetsListener { v, insets ->
+        // En bas, hors du défilement : la réponse de Daniel reste au-dessus du clavier
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            tag = "reponse"
+            visibility = View.GONE
+            setPadding(dp(16), dp(10), dp(8), dp(14))
+            background = GradientDrawable().apply { setColor(NAVY); setStroke(dp(1), CYAN); cornerRadius = dp(18).toFloat() }
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        replyBox = box
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(BG)
+            addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(box, lpFull().apply { setMargins(dp(8), dp(4), dp(8), dp(8)) })
+        }
+        root.setOnApplyWindowInsetsListener { v, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
                 val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
                 v.setPadding(b.left, b.top, b.right, b.bottom)
@@ -226,7 +274,7 @@ abstract class DanielScreen : Activity() {
             insets
         }
         container = page
-        setContentView(scroll)
+        setContentView(root)
     }
 
     /** Barre du haut des pages secondaires : retour + titre. */
@@ -516,21 +564,4 @@ abstract class DanielScreen : Activity() {
         })
         return box
     }
-
-}
-
-/** Une place pour une seule valeur en attente : une seconde offre est refusée tant que la première n'est pas reprise. */
-internal class PendingSlot<T : Any> {
-    var value: T? = null
-        private set
-
-    /** false si une valeur attend déjà (elle n'est pas écrasée). */
-    fun offer(v: T): Boolean {
-        if (value != null) return false
-        value = v
-        return true
-    }
-
-    /** Reprend la valeur en attente et libère la place. */
-    fun take(): T? = value.also { value = null }
 }

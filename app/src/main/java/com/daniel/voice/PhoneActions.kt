@@ -48,51 +48,58 @@ class PhoneActions(private val context: Context) {
 
     data class Contact(val name: String, val number: String)
 
-    fun findContact(spoken: String): Contact? {
-        if (!has(Manifest.permission.READ_CONTACTS)) return null
+    val canReadContacts: Boolean get() = has(Manifest.permission.READ_CONTACTS)
+    /** Un SMS part tout seul ; sinon il s'ouvre écrit dans l'appli de messages, et l'utilisateur touche « Envoyer ». */
+    val canSendSms: Boolean get() = has(Manifest.permission.SEND_SMS)
+
+    fun findContact(spoken: String): Contact? = findContacts(spoken).firstOrNull()
+
+    /** Les contacts qui répondent le mieux à ce nom : plusieurs quand on ne peut pas choisir (deux « Paul »). Un numéro par personne, le mobile d'abord. */
+    fun findContacts(spoken: String): List<Contact> {
+        if (!canReadContacts) return emptyList()
         val cr = context.contentResolver
         val c = cr.query(
             ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
             arrayOf(
                 ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-                ContactsContract.CommonDataKinds.Phone.NUMBER
+                ContactsContract.CommonDataKinds.Phone.NUMBER,
+                ContactsContract.CommonDataKinds.Phone.TYPE,
+                ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY
             ), null, null, null
-        ) ?: return null
-        var best: Contact? = null
-        var bestScore = 0
+        ) ?: return emptyList()
+        class Found(val contact: Contact, val score: Int, val rank: Int)
+        val found = mutableListOf<Found>()
         c.use {
             while (it.moveToNext()) {
                 val name = it.getString(0) ?: continue
                 val num = it.getString(1) ?: continue
                 val s = TextUtil.matchScore(spoken, name)
-                if (s > bestScore) {
-                    bestScore = s; best = Contact(name, num)
-                }
+                if (s >= 60) found.add(Found(Contact(name, num), s, if (it.getInt(3) != 0) 0 else if (it.getInt(2) == ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE) 1 else 2))
             }
         }
-        return if (bestScore >= 60) best else null
+        val best = found.maxOfOrNull { it.score } ?: return emptyList()
+        return found.filter { it.score == best }.sortedBy { it.rank }.distinctBy { it.contact.name }.map { it.contact }
     }
 
-    /** Renvoie un numéro si ce qui a été dit ressemble à un numéro de téléphone. */
+    /** Renvoie un numéro si ce qui a été dit ressemble à un numéro de téléphone (« le 15 » compris). */
     fun asPhoneNumber(spoken: String): String? {
         val digits = spoken.filter { it.isDigit() || it == '+' }
-        return if (digits.count { it.isDigit() } >= 3) digits else null
+        return if (digits.count { it.isDigit() } >= 3 || digits in EMERGENCY) digits else null
     }
 
+    /** Un numéro d'urgence s'affiche dans le téléphone, prêt à être composé : Android réserve à l'utilisateur le geste d'appeler. */
     fun call(number: String): Boolean {
         val uri = Uri.parse("tel:" + Uri.encode(number))
-        return if (has(Manifest.permission.CALL_PHONE)) start(Intent(Intent.ACTION_CALL, uri))
+        return if (has(Manifest.permission.CALL_PHONE) && number !in EMERGENCY) start(Intent(Intent.ACTION_CALL, uri))
         else start(Intent(Intent.ACTION_DIAL, uri))
     }
 
-    /** SMS parti ; seulement écrit dans l'appli de messages, sans l'autorisation d'envoi ; ou raté. */
+    /** SMS parti ; seulement écrit dans l'appli de messages (pas d'autorisation, ou envoi impossible) ; ou raté. */
     enum class Sms { SENT, READY, FAILED }
 
     fun sendSms(number: String, text: String): Sms {
-        if (!has(Manifest.permission.SEND_SMS)) {
-            val ready = start(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", text))
-            return if (ready) Sms.READY else Sms.FAILED
-        }
+        fun prepare() = if (start(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", text))) Sms.READY else Sms.FAILED
+        if (!canSendSms) return prepare()
         return try {
             val sms: SmsManager = if (Build.VERSION.SDK_INT >= 31)
                 context.getSystemService(SmsManager::class.java)
@@ -101,7 +108,7 @@ class PhoneActions(private val context: Context) {
             sms.sendMultipartTextMessage(number, null, parts, null, null)
             Sms.SENT
         } catch (_: Exception) {
-            Sms.FAILED
+            prepare()
         }
     }
 
@@ -369,4 +376,28 @@ class PhoneActions(private val context: Context) {
     fun shareText(text: String): Boolean = start(
         Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)
     )
+
+    companion object {
+        /** Un numéro s'affiche et se lit par groupes de deux chiffres. */
+        fun spaced(number: String) = if (number.length == 10 && number.startsWith("0")) number.chunked(2).joinToString(" ") else number
+
+        /** Les numéros d'urgence français, et le nom qu'on leur donne. */
+        val EMERGENCY = mapOf(
+            "15" to "le SAMU", "17" to "la police", "18" to "les pompiers", "112" to "les secours", "114" to "les secours par SMS",
+            "115" to "le SAMU social", "119" to "l'enfance en danger", "191" to "les secours en avion", "196" to "les secours en mer"
+        )
+
+        /** « Appelle les pompiers », « appelle le SAMU » : le numéro, sans passer par les contacts. [n] : sans accents ni majuscules. */
+        fun emergency(n: String): String? {
+            val w = n.trim().removePrefix("le ").removePrefix("la ").removePrefix("les ").removePrefix("l ").removePrefix("numero ").trim()
+            return when {
+                w in EMERGENCY -> w
+                Regex("^(?:samu|urgences? medicales?)$").matches(w) -> "15"
+                Regex("^(?:police|gendarmes?|gendarmerie|police secours)$").matches(w) -> "17"
+                Regex("^(?:pompiers?|sapeurs? pompiers?)$").matches(w) -> "18"
+                Regex("^(?:secours|urgences?|numero d urgence|ambulance|a l aide|de l aide)$").matches(w) -> "112"
+                else -> null
+            }
+        }
+    }
 }

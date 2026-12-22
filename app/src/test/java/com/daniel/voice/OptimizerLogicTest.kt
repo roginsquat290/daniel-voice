@@ -11,7 +11,7 @@ import org.junit.Test
 
 class OptimizerLogicTest {
 
-    private fun item(s: Snapshot, key: String) = OptimizerLogic.evaluate(s).first { it.key == key }
+    private fun item(s: Snapshot, key: String) = OptimizerLogic.evaluate(s, appUsage = true, files = true).first { it.key == key }
 
     private val good = Snapshot(
         usageAccess = true, saverSchedule = true, adaptiveBattery = true, exemptApps = emptyList(),

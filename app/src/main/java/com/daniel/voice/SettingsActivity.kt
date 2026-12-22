@@ -556,13 +556,7 @@ class SettingsActivity : DanielScreen() {
         button("Exécuter") {
             val t = testField.text.toString()
             if (t.isBlank()) return@button
-            if (!VoiceService.isRunning) {
-                if (!hasMic()) {
-                    requestMic(); return@button
-                }
-                VoiceService.start(this)
-            }
-            ui.postDelayed({ VoiceService.instance?.execute(t) }, 800)
+            sendToDaniel(t)
         }.icon(R.drawable.ic_play)
         label("Dernières commandes")
         val hist = para("", 13f)

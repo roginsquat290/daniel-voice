@@ -36,10 +36,11 @@ class TutorialBubblesUiTest {
         idle()
         val t = TutorialBubbles.current(a)
         assertNotNull(t)
-        assertEquals("Aide · 1 sur 4", t!!.shownCounter)
+        val n = if (Edition.AUTONOMOUS_AI) 4 else 3   // l'édition play n'a pas de missions
+        assertEquals("Aide · 1 sur $n", t!!.shownCounter)
         assertEquals(Tours.TASKS.steps[0].text, t.shownText)
-        repeat(3) { t.pressNext(); idle() }
-        assertEquals("Aide · 4 sur 4", t.shownCounter)
+        repeat(n - 1) { t.pressNext(); idle() }
+        assertEquals("Aide · $n sur $n", t.shownCounter)
         t.pressNext(); idle()
         assertNull(TutorialBubbles.current(a))
         assertTrue(Prefs(ctx).isTourSeen("taches"))

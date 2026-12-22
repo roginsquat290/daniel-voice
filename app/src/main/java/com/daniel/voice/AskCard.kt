@@ -187,9 +187,7 @@ object AskNotification {
             .setTimeoutAfter(AiAgent.WAIT_MISSION)
         if (onScreen) b.setGroup("daniel_question_affichee").setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
         q.choices.take(3).forEachIndexed { i, c ->
-            val pi = PendingIntent.getForegroundService(
-                ctx, 100 + i, VoiceService.answerIntent(ctx, q.id, c), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
+            val pi = PendingIntent.getBroadcast(ctx, 100 + i, AnswerReceiver.intent(ctx, q.id, c), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             b.addAction(Notification.Action.Builder(null, c, pi).also { if (Build.VERSION.SDK_INT >= 31) it.setAuthenticationRequired(true) }.build())
         }
         try {

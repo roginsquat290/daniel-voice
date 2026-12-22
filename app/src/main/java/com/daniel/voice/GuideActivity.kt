@@ -327,13 +327,7 @@ class GuideActivity : Activity() {
 
     private fun tryCommand(text: String) {
         Toast.makeText(this, "« $text »", Toast.LENGTH_SHORT).show()
-        val svc = VoiceService.instance
-        if (VoiceService.isRunning && svc != null) {
-            svc.execute(text)
-        } else {
-            try { VoiceService.start(this) } catch (_: Exception) {}
-            main.postDelayed({ VoiceService.instance?.execute(text) }, 900)
-        }
+        VoiceService.typed(this, text)
     }
 
     // ---------------------------------------------------------------- helpers

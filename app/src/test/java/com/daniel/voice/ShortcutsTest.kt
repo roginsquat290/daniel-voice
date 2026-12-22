@@ -23,7 +23,7 @@ class ShortcutsTest {
     fun setUp() {
         ctx = FakeContext()
         prefs = Prefs(ctx)
-        sc = Shortcuts(ctx)
+        sc = Shortcuts(ctx, onlyTaught = false)
     }
 
     @Test
@@ -105,13 +105,13 @@ class ShortcutsTest {
             .put(JSONObject().put("phrase", "ouvre la météo").put("actions", actions("A")).put("last", 5L))
             .put(JSONObject().put("phrase", "appelle maman").put("actions", actions("B")).put("pinned", true))
         fresh.getSharedPreferences("shortcuts", 0).edit().putString("learned", arr.toString()).apply()
-        val s = Shortcuts(fresh)
+        val s = Shortcuts(fresh, onlyTaught = false)
         assertEquals(listOf("appelle maman"), s.learned().map { it.phrase })
         assertEquals(listOf("ouvre la météo"), s.pendingLearned().map { it.phrase })
         assertNull(s.findLearned("ouvre la météo"))
         // La migration n'a lieu qu'une fois : une tâche validée ensuite le reste
         s.validateLearned("ouvre la météo")
-        assertNotNull(Shortcuts(fresh).findLearned("ouvre la météo"))
+        assertNotNull(Shortcuts(fresh, onlyTaught = false).findLearned("ouvre la météo"))
     }
 
     @Test

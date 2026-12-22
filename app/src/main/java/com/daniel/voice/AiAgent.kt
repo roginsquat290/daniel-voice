@@ -170,19 +170,27 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                         val e = acc.waitFor(a.optString("label"))
                         when {
                             e == null -> false
-                            // Le prix ou le contenu ont pu changer depuis la dernière fois : un achat ou une suppression se confirme toujours
-                            !confirmedForReplay(acc, a, e, cb) -> { refused = true; true }
-                            else -> (again(acc, e) ?: e).let { acc.clickElement(it, a.optString("type") == "long_press") }
+                            else -> confirmedForReplay(acc, a, e, cb).let { yes ->
+                                if (yes == false) refused = true
+                                if (yes == true) (again(acc, e) ?: e).let { acc.clickElement(it, a.optString("type") == "long_press") } else yes != null
+                            }
                         }
                     }
-                    a.optString("type") == "enter" -> if (confirmedForReplay(acc, a, null, cb)) acc.pressEnter() else { refused = true; true }
-                    a.optString("type") == "tap_xy" &&
-                        !confirmedForReplay(acc, a, under(acc.peek(), a.optDouble("x").toInt(), a.optDouble("y").toInt()), cb) -> { refused = true; true }
+                    a.optString("type") == "enter" -> confirmedForReplay(acc, a, null, cb).let { yes ->
+                        if (yes == false) refused = true
+                        if (yes == true) acc.pressEnter(canSend = true) else yes != null
+                    }
+                    a.optString("type") == "tap_xy" ->
+                        confirmedForReplay(acc, a, under(acc.peek(), a.optDouble("x").toInt(), a.optDouble("y").toInt()), cb).let { yes ->
+                            if (yes == false) refused = true
+                            if (yes == true) execute(acc, a) == "ok" else yes != null
+                        }
                     a.has("label") && a.optString("type") == "type" -> {
                         val e = acc.waitFor(a.optString("label"), editableOnly = true)
                         if (e != null) acc.setText(e.node, a.optString("text"), false) else acc.typeText(a.optString("text"), false)
                     }
-                    else -> execute(acc, a).also { toSend = it == SMS_READY }.let { it == "ok" || !it.contains("échec") && !it.contains("introuvable") }
+                    a.optString("type") in setOf("sms", "call") && !(contactNeed(a)?.let { agreed(it, cb) } ?: true) -> { refused = true; true }
+                    else -> execute(acc, a, agreed = true).also { toSend = it == SMS_READY }.let { it == "ok" || !it.contains("échec") && !it.contains("introuvable") }
                 }
             } catch (_: Exception) {
                 false
@@ -540,6 +548,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         val from = android.os.SystemClock.uptimeMillis()
         val until = android.os.SystemClock.uptimeMillis() + 90_000
         var done = false
+        acc.watchingScroll = type == "scroll"
         try {
             if (writes) done = waitForText(acc, wanted(a), from, until)
             else while (!cancelled && android.os.SystemClock.uptimeMillis() < until) {
@@ -551,6 +560,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             }
         } finally {
             ControlService.onUserClick = null
+            acc.watchingScroll = false
             acc.hideHighlight()
         }
         return if (done) "ok (l'utilisateur l'a fait)" else NOT_DONE
@@ -654,13 +664,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         if (a.optString("type") == "type") ledger.typed(a.optString("text"))
         var target = el
         val need = when (type) {
-            "sms", "call" -> {
-                val who = a.optString("contact")
-                // Un numéro s'affiche et se lit par groupes de deux chiffres
-                val name = phone.asPhoneNumber(who)?.let { if (it.length == 10 && it.startsWith("0")) it.chunked(2).joinToString(" ") else it }
-                    ?: phone.findContact(who)?.name ?: return Outcome("contact introuvable")
-                ConsentGuard.check(type, null, ConsentGuard.Sight("", ""), contact = name, text = a.optString("text"))
-            }
+            "sms", "call" -> contactNeed(a) ?: return Outcome("contact introuvable")
             "tap", "long_press", "tap_xy" -> {
                 val now = acc.peek()
                 val x = if (el != null) el.bounds.centerX() else a.optDouble("x").toInt()
@@ -723,18 +727,43 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         }
     }
 
-    /** Tâche apprise, rejouée sans IA : l'envoi et l'appel ont été validés par l'utilisateur ; un paiement ou une suppression se confirme à chaque fois. */
-    private fun confirmedForReplay(acc: ControlService, a: JSONObject, e: ControlService.UiElement?, cb: Callback): Boolean {
-        val now = acc.peek()
-        val need = ConsentGuard.check(a.optString("type"), e?.label, sight(acc, e ?: now.firstOrNull { it.editable && isFocused(it) }, now)) ?: return true
-        if (need.kind == ConsentGuard.Kind.SEND || need.kind == ConsentGuard.Kind.CALL || ledger.covers(need)) return true
-        val answer = ask(need.question, need.content, Questions.YES_NO, cb)
-        if (classifyAnswer(answer) != Answer.YES || cancelled) return false
-        ledger.yes(need)
+    /** Le SMS ou l'appel que demande cette action, avec le vrai nom du contact ; null si personne ne correspond. */
+    private fun contactNeed(a: JSONObject): ConsentGuard.Need? {
+        val who = a.optString("contact")
+        val name = phone.asPhoneNumber(who)?.let { PhoneActions.spaced(it) } ?: phone.findContact(who)?.name ?: return null
+        return ConsentGuard.check(a.optString("type"), null, ConsentGuard.Sight("", ""), contact = name, text = a.optString("text"))
+    }
+
+    /** L'accord existe déjà, ou l'utilisateur le donne maintenant. */
+    private fun agreed(need: ConsentGuard.Need, cb: Callback): Boolean {
+        if (!ledger.covers(need)) {
+            val answer = ask(need.question, need.content, Questions.YES_NO, cb)
+            if (classifyAnswer(answer) != Answer.YES || cancelled) return false
+            ledger.yes(need)
+        }
         ledger.used(need)
-        if (acc.frontPackage() == "com.android.systemui") acc.closeNotifications()
-        acc.waitIdle(250, 1500)
         return true
+    }
+
+    /**
+     * Tâche apprise, rejouée sans IA : elle demande les mêmes accords que la première fois, car le message, la personne ou le prix ont pu
+     * changer. true : on y va ; false : refusé ; null : l'écran a changé pendant la réponse, le bouton n'est plus là.
+     */
+    private fun confirmedForReplay(acc: ControlService, a: JSONObject, e: ControlService.UiElement?, cb: Callback): Boolean? {
+        val type = a.optString("type")
+        var here = e
+        repeat(3) {   // le prix ou le texte peuvent encore changer pendant la réponse : on redemande alors
+            val now = acc.peek()
+            val need = ConsentGuard.check(type, here?.label, sight(acc, here ?: now.firstOrNull { it.editable && isFocused(it) }, now)) ?: return true
+            if (ledger.covers(need)) { ledger.used(need); return true }
+            val answer = ask(need.question, need.content, Questions.YES_NO, cb)
+            if (classifyAnswer(answer) != Answer.YES || cancelled) return false
+            ledger.yes(need)
+            if (acc.frontPackage() == "com.android.systemui") acc.closeNotifications()
+            acc.waitIdle(250, 1500)
+            here = e?.let { again(acc, it) ?: return null }
+        }
+        return false
     }
 
     /** Question de l'IA à l'utilisateur. Un « oui » clair vaut accord pour ce que la question nomme, et pour rien d'autre. */

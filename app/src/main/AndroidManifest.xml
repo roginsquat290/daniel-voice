@@ -110,6 +110,14 @@
             android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
+        <!-- Demande une autorisation au moment où elle sert, puis reprend la demande. Transparent : on ne voit que la question d'Android. -->
+        <activity
+            android:name=".PermissionActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- Paramètres seuls (autorisations, voix, IA, mémoire), séparés des fonctionnalités de l'accueil -->
         <activity
             android:name=".SettingsActivity"
@@ -253,6 +261,11 @@
         <!-- Automatisations « Quand… alors… » à heure fixe -->
         <receiver
             android:name=".AutomationAlarmReceiver"
+            android:exported="false" />
+
+        <!-- « Oui » ou « Non » touché dans la notification d'une question -->
+        <receiver
+            android:name=".AnswerReceiver"
             android:exported="false" />
 
         <receiver

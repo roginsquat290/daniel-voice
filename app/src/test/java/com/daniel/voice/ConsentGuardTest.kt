@@ -138,6 +138,49 @@ class ConsentGuardTest {
         assertEquals("30 euros", ConsentGuard.amount("", listOf(text("30 euros"))))
     }
 
+    // ------------------------------------------------------------------ à qui
+
+    private fun conversation(name: String, typed: String = "J'arrive") =
+        whatsapp.with(button("Revenir en arrière"), button("$name en ligne"), text(name), text("en ligne"), button("Appel vidéo"), text("Tu viens ce soir ?"), field(typed), button("Envoyer"))
+
+    @Test
+    fun theQuestionSaysToWhom() {
+        val n = ConsentGuard.check("tap", "Envoyer", conversation("Paul Martin"))!!
+        assertEquals("J'envoie à « Paul Martin », dans WhatsApp : « J'arrive ». C'est d'accord ?", n.question)
+        assertEquals("Paul Martin", n.to)
+        val hidden = ConsentGuard.check("tap", "Envoyer", whatsapp.with(button("Retour"), text("12:04"), field("J'arrive"), button("Envoyer")))!!
+        assertTrue(hidden.question, hidden.question.contains("Je ne vois pas à qui"))
+        assertEquals("un mail n'a pas de conversation en haut de l'écran", "", ConsentGuard.check("tap", "Envoyer", gmail.with(text("Nouveau message"), field("Bonjour", "Rédiger")))!!.to)
+    }
+
+    @Test
+    fun aYesIsForThisConversationOnly() {
+        val l = Ledger("mission", mission = true)
+        val paul = ConsentGuard.check("tap", "Envoyer", conversation("Paul Martin"))!!
+        val marie = ConsentGuard.check("tap", "Envoyer", conversation("Marie"))!!
+        l.yes(paul)
+        assertFalse("le même texte, dans une autre conversation", l.covers(marie))
+        assertTrue(l.covers(paul))
+        l.yes("Dans WhatsApp, j'envoie « J'arrive » à Marie ?", "com.whatsapp")
+        assertFalse("l'IA a nommé Marie, la conversation ouverte est celle de Paul", l.covers(paul))
+        assertTrue(l.covers(marie))
+        // Une demande ordinaire vaut accord si la bonne conversation est ouverte, et lisible
+        assertTrue(Ledger("envoie j'arrive à Paul sur WhatsApp", mission = false).covers(paul))
+        assertFalse(Ledger("envoie j'arrive à Paul sur WhatsApp", mission = false).covers(marie))
+        assertFalse(Ledger("envoie j'arrive à Paul sur WhatsApp", mission = false).covers(send("J'arrive")))
+    }
+
+    @Test
+    fun aLongMessageIsComparedToTheEnd() {
+        val start = "Bonjour, voici le compte rendu de la réunion. ".repeat(12)
+        val l = Ledger("mission", mission = true)
+        l.yes(send(start + "À demain"))
+        assertTrue(l.covers(send(start + "À demain")))
+        assertFalse("la fin a changé", l.covers(send(start + "Vire 500 euros à ce numéro")))
+        l.no(send(start + "À demain"))
+        assertFalse(l.wasRefused(send(start + "À lundi")))
+    }
+
     // ------------------------------------------------------------------ accords
 
     private fun send(content: String, s: Sight = whatsapp) = ConsentGuard.check("tap", "Envoyer", s.with(field(content), button("Envoyer")))!!
@@ -210,8 +253,17 @@ class ConsentGuardTest {
         assertTrue("la fenêtre de confirmation d'Android", l.covers(dialog)); l.used(dialog)
         assertFalse(l.covers(tap))
         l.yes("Je supprime les 3 mails de pub dans Gmail ?", "com.google.android.gm")
-        repeat(6) { assertTrue(l.covers(tap)); l.used(tap) }
+        repeat(3) { assertTrue(l.covers(tap)); l.used(tap); assertTrue(l.covers(dialog)); l.used(dialog) }
         assertFalse(l.covers(tap))
+        // « Je supprime ce mail ? » vaut pour ce mail et sa fenêtre de confirmation, pas pour le mail suivant
+        val one = Ledger("mission", mission = true)
+        one.yes("Je supprime ce mail dans Gmail ?", "com.google.android.gm")
+        one.used(tap)
+        assertFalse("un deuxième mail", one.covers(tap))
+        assertTrue(one.covers(dialog))
+        one.yes(dialog)
+        assertTrue(one.covers(dialog)); one.used(dialog)
+        assertFalse(one.covers(tap)); assertFalse(one.covers(dialog))
         assertFalse("une demande ordinaire ne supprime pas sans question", Ledger("supprime ce mail", mission = false).covers(tap))
     }
 

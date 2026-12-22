@@ -101,6 +101,8 @@ class ControlService : AccessibilityService() {
     @Volatile private var lastScrollAt = 0L
     @Volatile private var lastWindowAt = 0L
     @Volatile private var lastTextAt = 0L
+    /** En guidage, l'utilisateur doit faire défiler la page : on regarde alors ce qui défile. */
+    @Volatile var watchingScroll = false
 
     /** En guidage : depuis [since], l'utilisateur a-t-il fait ce geste ([type] d'action de l'IA) ? Un contenu qui bouge seul ne compte pas. */
     fun movedSince(type: String, since: Long): Boolean = when (type) {
@@ -112,12 +114,19 @@ class ControlService : AccessibilityService() {
     /** En guidage : l'utilisateur a-t-il écrit depuis [since], sans rien ajouter depuis [quietMs] ? */
     fun typedSince(since: Long, quietMs: Long): Boolean = lastTextAt > since && SystemClock.uptimeMillis() - lastTextAt >= quietMs
 
+    /** Ce qui défile est la page (au moins un tiers de l'écran), et non une publicité ou un bandeau de photos qui tourne tout seul. */
+    private fun isPage(e: AccessibilityEvent): Boolean = try {
+        e.source?.let { n -> Rect().also { n.getBoundsInScreen(it) }.height() >= resources.displayMetrics.heightPixels / 3 } ?: true
+    } catch (_: Exception) {
+        true
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event != null && event.packageName?.toString() != packageName) {
             val now = SystemClock.uptimeMillis()
             lastEventAt = now
             when (event.eventType) {
-                AccessibilityEvent.TYPE_VIEW_SCROLLED -> lastScrollAt = now
+                AccessibilityEvent.TYPE_VIEW_SCROLLED -> if (!watchingScroll || isPage(event)) lastScrollAt = now
                 AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> lastWindowAt = now
                 AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> lastTextAt = now
             }
@@ -679,5 +688,38 @@ class ControlService : AccessibilityService() {
         highlightOverlay = null
     }
 
-    /** Dernier événement d'écran (pour savoir si l'utilisateur a agi). */
+    private var pill: View? = null
+
+    /** Petit bouton en haut de l'écran, par-dessus l'appli en cours (« Daniel te regarde : c'est fini »). */
+    fun showPill(text: String, onTap: () -> Unit) {
+        main.post {
+            hidePillNow()
+            val d = resources.displayMetrics.density
+            fun dp(v: Int) = (v * d).toInt()
+            val v = android.widget.Button(this).apply {
+                this.text = text; isAllCaps = false; textSize = 15f; setTextColor(Color.WHITE); stateListAnimator = null
+                setPadding(dp(18), dp(10), dp(18), dp(10)); minHeight = dp(48); minimumHeight = dp(48)
+                setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_check, 0, 0, 0)
+                compoundDrawableTintList = android.content.res.ColorStateList.valueOf(Color.WHITE); compoundDrawablePadding = dp(8)
+                background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 24 * d; setColor(DanielScreen.NAVY); setStroke(dp(2), DanielScreen.CYAN) }
+                filterTouchesWhenObscured = true
+                setOnClickListener { hidePillNow(); onTap() }
+            }
+            val p = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT
+            ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = dp(56); title = "Daniel" }
+            try {
+                (getSystemService(WINDOW_SERVICE) as WindowManager).addView(v, p); pill = v
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun hidePill() = main.post { hidePillNow() }
+
+    private fun hidePillNow() {
+        pill?.let { try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it) } catch (_: Exception) {} }
+        pill = null
+    }
 }

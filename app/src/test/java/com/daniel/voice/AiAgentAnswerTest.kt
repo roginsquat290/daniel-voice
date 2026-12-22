@@ -35,8 +35,11 @@ class AiAgentAnswerTest {
     @Test
     fun guideShowsGesturesAndLetsDanielTypeOrWait() {
         listOf("tap", "tap_xy", "long_press", "scroll", "swipe", "back", "home", "open_app", "enter").forEach {
-            assertTrue(it, AiAgent.guideShows(it))
+            assertTrue(it, AiAgent.guideShows(it, aiActs = true)); assertTrue(it, AiAgent.guideShows(it, aiActs = false))
         }
-        listOf("type", "clear", "wait", "sms", "call", "read_screen").forEach { assertFalse(it, AiAgent.guideShows(it)) }
+        listOf("type", "clear", "wait", "sms", "call", "read_screen").forEach { assertFalse(it, AiAgent.guideShows(it, aiActs = true)) }
+        // Édition Google Play : Daniel n'écrit pas non plus, il montre où écrire
+        listOf("type", "clear", "recents", "notifications", "quick_settings").forEach { assertTrue(it, AiAgent.guideShows(it, aiActs = false)) }
+        listOf("wait", "sms", "call", "open_url", "read_screen").forEach { assertFalse(it, AiAgent.guideShows(it, aiActs = false)) }
     }
 }
