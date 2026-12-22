@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit
  *
  * Ignoré par la suite normale. Pour produire les images :
  *   ./gradlew --no-daemon -Probolectric=true -Pcaptures=true :app:testDebugUnitTest --tests com.daniel.voice.ScreenCapturesTest
- * Dossier de sortie : propriété daniel.captures.dir (par défaut /mnt/project-files/daniel-app/captures-1.13.1).
+ * Dossier de sortie : -PcapturesDir=/chemin (par défaut app/build/captures).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -41,7 +41,7 @@ class ScreenCapturesTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
     private val outDir: File by lazy {
-        File(System.getProperty("daniel.captures.dir") ?: "/mnt/project-files/daniel-app/captures-1.13.1").apply { mkdirs() }
+        File(System.getProperty("daniel.captures.dir") ?: "build/captures").apply { mkdirs() }
     }
 
     @Before
@@ -189,6 +189,57 @@ class ScreenCapturesTest {
         sc.validateLearned("ouvre la radio")
         sc.setAlias("bonne nuit", "mode silencieux")
         capture(MemoryActivity::class.java, "07-memoire")
+    }
+
+    @Test fun mesApplications() {
+        FakeApps(ApplicationProvider.getApplicationContext()).run {
+            chrome(); youtube(); leboncoin(); facebook(); deezer()
+            install("WhatsApp", "com.whatsapp", category = android.content.pm.ApplicationInfo.CATEGORY_SOCIAL)
+            install("Belote", "com.exemple.belote", category = android.content.pm.ApplicationInfo.CATEGORY_GAME)
+            install("Mes Comptes", "fr.exemple.comptes"); install("SNCF Connect", "com.vsct.vsc.mobile.horaireetresa.android")
+        }
+        capture(AppsActivity::class.java, "09-mes-applications", scroll = false)
+    }
+
+    /** La carte « Daniel te demande », posée par-dessus une fausse conversation. */
+    private fun ask(q: Questions.Question, name: String) {
+        val c = Robolectric.buildActivity(Activity::class.java).setup()
+        val a = c.get()
+        val d = a.resources.displayMetrics.density
+        fun bubble(t: String, mine: Boolean) = android.widget.TextView(a).apply {
+            text = t; textSize = 17f; setTextColor(Color.BLACK); setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
+            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 14 * d; setColor(if (mine) 0xFFD9FDD3.toInt() else Color.WHITE) }
+        }
+        val chat = android.widget.LinearLayout(a).apply {
+            orientation = android.widget.LinearLayout.VERTICAL; setBackgroundColor(0xFFEDE6DC.toInt()); setPadding((12 * d).toInt(), (60 * d).toInt(), (12 * d).toInt(), 0)
+            listOf("Tu viens dimanche ?" to false, "Oui, avec plaisir" to true, "Parfait. Tu arrives vers quelle heure ?" to false).forEach { (t, mine) ->
+                addView(bubble(t, mine), android.widget.LinearLayout.LayoutParams(-2, -2).apply { topMargin = (10 * d).toInt(); gravity = if (mine) android.view.Gravity.END else android.view.Gravity.START })
+            }
+        }
+        a.setContentView(android.widget.FrameLayout(a).apply {
+            addView(chat, android.widget.FrameLayout.LayoutParams(-1, -1))
+            addView(AskCard(a, { _, _ -> }, {}).build(a, q), android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM).apply { bottomMargin = (16 * d).toInt() })
+        })
+        settle()
+        save(draw(a.window.decorView), name)
+        c.pause().stop().destroy()
+    }
+
+    @Test fun questionOuiNon() = ask(Questions.Question(1, "Dans WhatsApp, j'envoie : « J'arrive à 12 h 30 avec le dessert ». C'est d'accord ?"), "10-question")
+
+    @Test fun questionAuChoix() = ask(Questions.Question(2, "Le dentiste propose deux créneaux. Lequel préfères-tu ?", choices = listOf("Mardi à 9 h", "Jeudi à 14 h")), "10-question-choix")
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi", fontScale = 1.6f)
+    fun questionEnGrand() = ask(
+        Questions.Question(3, "Dans Gmail, j'envoie : « Bonjour Madame, je vous confirme notre rendez-vous… ». C'est d'accord ?",
+            "Bonjour Madame, je vous confirme notre rendez-vous de mardi à 10 heures. Pouvez-vous me dire quels papiers apporter ? Merci d'avance et bonne journée."), "10-question-grand")
+
+    @Test fun journalQuestion() {
+        sampleMissions()
+        val q = Questions.open("Dans WhatsApp, j'envoie : « J'arrive à 12 h 30 ». C'est d'accord ?") {}
+        capture(MissionsActivity::class.java, "04-journal-question", scroll = false)
+        Questions.close(q.id)
     }
 
     @Test fun automatisations() {

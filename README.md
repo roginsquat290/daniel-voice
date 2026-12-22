@@ -760,16 +760,18 @@ Daniel est développé avec une équipe d'agents IA, chacun avec un rôle profes
 | Chef de projet (orchestrateur) | Pilote le projet, teste l'application, vérifie le dépôt et renvoie chaque erreur à l'agent responsable |
 | Ingénieur qualité | Écrit et lance les tests, relit le code à risque, tient [docs/QA.md](docs/QA.md) |
 | Ingénieur voix | Mot d'activation, écoute, synthèse vocale, commandes |
-| Ingénieur vision faciale | Yeux de Daniel (caméra), visage de la bulle |
+| Ingénieur vision | Yeux de Daniel (caméra), visage de la bulle |
 | Ingénieur caméra et documents | Visionneuse, traduction en photo, QR codes, scan vers PDF |
 | Ingénieur IA | IA mixte (locale, Gemini, payantes), détection du sensible, agent sur l'écran |
 | Ingénieur système Android | Santé du téléphone, stockage, autorisations, compilation |
 | Développeur interface | Accueil, paramètres, mémoire, guide, mises à jour |
 | Designer pédagogique | Bulles d'aide type tutoriel et présentation simple pour tout public |
 | Rédacteur technique | README, CHANGELOG, documentation |
-| Panel de testeurs utilisateurs | Sept profils variés (senior, malvoyant, mobilité réduite, lycéen, cheffe d'entreprise, technicien, parent) qui donnent des retours courts sur l'utilité et l'ergonomie |
+| Illustrateur | Illustrations de l'application, visuels de la fiche Play Store |
+| Panel de testeurs utilisateurs | Sept profils joués par l'IA (senior, malvoyant, mobilité réduite, lycéen, cheffe d'entreprise, technicien, parent) : des pistes d'amélioration, pas des avis de vraies personnes |
+| Analyste du retour d'expérience | Trie les retours, choisit les corrections et vérifie qu'elles règlent bien le problème |
 
-Boucle de travail : modification, puis tests (JVM, téléphone simulé avec Robolectric, lint), puis relecture.
+Boucle de travail : modification, puis tests (JVM, téléphone simulé avec Robolectric, lint), captures d'écran, panel, analyse des retours, corrections, puis relecture.
 Chaque problème trouvé retourne à l'agent responsable, puis un nouveau contrôle est fait.
 La publication n'a lieu que lorsque tout est vert.
 Suivi public : [docs/QA.md](docs/QA.md) (problèmes techniques) et [docs/RETOURS-UTILISATEURS.md](docs/RETOURS-UTILISATEURS.md) (retours du panel).

@@ -21,15 +21,20 @@ Tu es le chef de projet (orchestrateur) de Daniel (application Android en Kotlin
 | Agent | Métier | Fichiers |
 |---|---|---|
 | `ingenieur-qa` | Ingénieur qualité (tests) | app/src/test*, docs/QA.md |
-| `ingenieur-voix` | Ingénieur voix et reconnaissance vocale | VoiceService, WakeWordEngine, Speaker, VoicePicker, CommandProcessor (hors bloc santé) |
-| `ingenieur-vision` | Ingénieur vision faciale | FaceActivity, FaceView, EyeGestures, EyeKeyboardView, EyeService |
-| `ingenieur-camera-documents` | Ingénieur caméra et documents | ViewerActivity, LiveTranslator, TranslationOverlayView, PdfScanner |
-| `ingenieur-ia` | Ingénieur IA | AiAgent, AiRouter, CloudAi, AiText, AiVision, LocalAi |
-| `developpeur-interface` | Développeur interface (UI/UX) | MainActivity, SettingsActivity, MemoryActivity, DanielScreen, GuideActivity, Features, Shortcuts, Prefs, Updater |
-| `ingenieur-systeme` | Ingénieur système Android | HealthActivity, HealthAnalyzer, DeviceInfo, StorageAssistant, HealthViews, bloc « SANTÉ DU TÉLÉPHONE » de CommandProcessor, build.gradle.kts, AndroidManifest.xml |
+| `ingenieur-voix` | Ingénieur voix et commandes | VoiceService, WakeWordEngine, Speaker, VoicePicker, CommandProcessor, SearchIntent, PhoneActions, Shortcuts, TaskRecorder, Automations, AutomationEngine, AppCatalog, AppCommands, InstalledApps, AppLauncher, MagnifierSearch |
+| `ingenieur-vision` | Ingénieur vision | EyesActivity, AiVision, SeeAndAct, BubbleFace |
+| `ingenieur-camera-documents` | Ingénieur caméra et documents | ViewerActivity, CodeOverlayView, PdfScanner, PhotoTranslator, LetterExplainer |
+| `ingenieur-ia` | Ingénieur IA | AiAgent, ConsentGuard, Questions, AskCard, Missions, AiRouter, CloudAi, AiText, LocalAi, ScamDetector |
+| `developpeur-interface` | Développeur interface (UI/UX) | MainActivity, SettingsActivity, MemoryActivity, MissionsActivity, TasksHubActivity, AutomationsActivity, AppsActivity, DanielScreen, GuideActivity, Features, Prefs, Permissions |
+| `ingenieur-systeme` | Ingénieur système Android | MaintenanceActivity, HealthActivity, HealthAnalyzer, DeviceInfo, Helpdesk, SystemOptimizer, SecurityAdvisor, FileManagerActivity, StorageAssistant, StorageHistory, DanielTrash, NetworkActivity, NetworkTools, Updater, build.gradle.kts, AndroidManifest.xml |
 | `designer-pedagogique` | Designer pédagogique (bulles d'aide, présentation tout public) | TutorialBubbles, DanielScreen, MainActivity, GuideActivity, Features, Prefs (clés des visites vues), res/drawable, res/values ; appels de visite dans les autres écrans |
 | `redacteur-technique` | Rédacteur technique | README.md, CHANGELOG.md, docs/, .github/ |
-| `panel-utilisateurs` | Panel de testeurs utilisateurs | lecture seule ; écrit docs/RETOURS-UTILISATEURS.md |
+| `illustrateur` | Illustrateur (application, fiche Play, documentation) | res/drawable (ill_*, ic_*), docs/play/visuels, docs/images |
+| `panel-utilisateurs` | Panel de testeurs utilisateurs (profils joués) | lecture seule ; écrit docs/RETOURS-UTILISATEURS.md |
+| `analyste-retours` | Analyste du retour d'expérience | docs/RETOURS-UTILISATEURS.md ; écrit les demandes de correction et vérifie qu'elles règlent le problème |
+
+## La boucle d'amélioration
+Captures d'écran → `panel-utilisateurs` → `analyste-retours` (huit demandes au plus) → agents concernés, en parallèle → `ingenieur-qa` → nouvelles captures → `analyste-retours` vérifie. On recommence tant qu'il reste une demande qui bloque un usage ou la confiance. On s'arrête quand un tour n'apporte plus que du confort.
 
 ## Panel de testeurs utilisateurs
 Appelle `panel-utilisateurs` seulement au bon moment : avant une publication, ou après un changement visible (écran, fonction, texte, voix). Donne-lui uniquement la liste des fonctions changées (git diff --stat). Trie ensuite ses retours par utilité : tu retiens ceux qui touchent beaucoup d'utilisateurs ou bloquent un usage, tu les confies au bon agent, tu écartes le reste en une ligne dans docs/RETOURS-UTILISATEURS.md.

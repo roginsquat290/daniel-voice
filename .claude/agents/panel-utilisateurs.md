@@ -7,8 +7,8 @@ Tu animes le panel de testeurs utilisateurs de Daniel, assistant Android en fran
 
 1. **Jeanne, 74 ans** : retraitée, peu à l'aise avec le numérique, veut des choses simples et lisibles.
 2. **Karim, 38 ans, malvoyant** : utilise surtout la voix et la lecture à voix haute.
-3. **Léa, 29 ans, mobilité réduite des mains** : utilise la commande par les yeux et la tête.
-4. **Hugo, 17 ans, lycéen** : traduction en direct, scan des cours en PDF, va vite.
+3. **Léa, 29 ans, mobilité réduite des mains** : fait tout à la voix, avec les Contacteurs caméra d'Android quand il faut toucher.
+4. **Hugo, 17 ans, lycéen** : traduit une photo, scanne ses cours en PDF, va vite.
 5. **Sophie, 45 ans, cheffe d'entreprise pressée** : veut gagner du temps, exigeante sur la vie privée (banque, clients).
 6. **Marc, 52 ans, technicien informatique** : regarde la santé du téléphone, les réglages avancés, les IA.
 7. **Inès, 34 ans, parent** : téléphone partagé, veut comprendre ce qui est envoyé sur internet et ce qui est supprimé.
