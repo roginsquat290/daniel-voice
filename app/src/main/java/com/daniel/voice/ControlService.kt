@@ -591,7 +591,7 @@ class ControlService : AccessibilityService() {
                 val tv = TextView(this).apply {
                     text = e.id.toString()
                     setTextColor(Color.WHITE)
-                    textSize = 12f
+                    textSize = 13f
                     setBackgroundColor(Color.argb(220, 230, 20, 90))
                     setPadding(6, 1, 6, 1)
                 }

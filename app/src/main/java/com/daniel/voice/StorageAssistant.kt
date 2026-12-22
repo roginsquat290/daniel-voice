@@ -467,7 +467,7 @@ Règles :
             val dls = build(Spec("move", "downloads", groupBy = "type"), index).steps.filter { it.item.relPath.trimEnd('/') == "Download" }
             val steps = shots + dls
             return Plan(
-                spec, "Ranger mon stockage",
+                spec, "Ranger mes fichiers",
                 if (steps.isEmpty()) "Ton stockage est déjà bien rangé : captures classées et téléchargements triés."
                 else "${shots.size} capture${s(shots.size)} rangée${s(shots.size)} par mois (${shots.firstOrNull()?.destRelPath?.trimEnd('/') ?: "Pictures/$DANIEL_FOLDER"}…) et " +
                     "${dls.size} téléchargement${s(dls.size)} trié${s(dls.size)} par type (Documents/$DANIEL_FOLDER/PDF, APK, Archives…). " +
@@ -546,7 +546,7 @@ Règles :
                 Plan(
                     spec, "Supprimer les $what$filters",
                     if (steps.isEmpty()) "Je n'en trouve aucun, il n'y a rien à supprimer."
-                    else "${steps.size} fichier${s(steps.size)} à supprimer, ${DeviceInfo.size(steps.sumOf { it.item.size })} libérés.$extra " +
+                    else "${steps.size} fichier${s(steps.size)} à mettre à la corbeille, ${DeviceInfo.size(steps.sumOf { it.item.size })} à récupérer en la vidant.$extra " +
                         "Décoche ce que tu veux garder.",
                     steps, note
                 )
@@ -643,42 +643,29 @@ Règles :
             (if (f.size > 8) "\n• … et ${f.size - 8} autres dossiers" else "") +
             (if (roots.any { it == "Pictures" || it == "Movies" }) "\nDans la Galerie : album" + (if (albums.size > 1) "s " else " ") +
                 albums.take(4).joinToString(", ") { "« $it »" } + (if (albums.size > 4) "…" else "") + "." else "") +
-            "\nOu dans Daniel : « Explorer mes fichiers » > « Rangés par Daniel »."
+            "\nOu dans Daniel : Entretien > ${FileManagerActivity.TITLE} > « Rangés par Daniel »."
     }
 
-    /**
-     * Suppression directe (accès à tous les fichiers, ou Android 10 et moins). Sur Android 11+ sans cet accès,
-     * l'écran passe par MediaStore.createDeleteRequest (fenêtre de confirmation du système).
-     */
-    fun deleteDirect(ctx: Context, items: List<FileItem>): Pair<Int, Int> =
-        deleteEach(ctx, items).let { r -> r.count { it.second } to r.count { !it.second } }
+    /** Ce qu'est devenu un fichier à supprimer. [binId] : son identifiant s'il est dans la « Corbeille de Daniel ». */
+    data class DeleteResult(val item: FileItem, val result: String, val binId: String? = null)
 
-    /** Suppression définitive, fichier par fichier (pour le journal). */
-    @Suppress("DEPRECATION")
-    fun deleteEach(ctx: Context, items: List<FileItem>): List<Pair<FileItem, Boolean>> {
-        val out = ArrayList<Pair<FileItem, Boolean>>()
-        val scan = ArrayList<String>()
-        for (f in items) {
-            var done = false
-            try {
-                done = ctx.contentResolver.delete(f.uri, null, null) > 0
-            } catch (_: Exception) {
-            }
-            if (f.path != null) try {
-                val file = File(f.path)
-                if (file.exists()) {
-                    if (file.delete()) { done = true; scan.add(file.absolutePath) } else done = false
-                }
-            } catch (_: Exception) {
-            }
-            out.add(f to done)
+    /**
+     * Met chaque fichier dans la « Corbeille de Daniel », où il reste 30 jours. Un fichier qui ne peut pas y entrer
+     * n'est pas touché : Daniel n'efface rien pour de bon ici, cela ne se fait que depuis l'onglet Corbeille.
+     */
+    fun trashEach(ctx: Context, items: List<FileItem>): List<DeleteResult> {
+        val dir = try { DanielTrash.dir(ctx) } catch (_: Exception) { null }
+        val moved = ArrayList<String>()
+        val out = items.map { f ->
+            val bin = if (dir == null || f.path == null) null else try { DanielTrash.moveToTrash(dir, File(f.path)) } catch (_: Exception) { null }
+            if (bin != null) moved.add(bin.originalPath)
+            DeleteResult(f, if (bin != null) StorageHistory.TRASHED else StorageHistory.FAILED, bin?.id)
         }
-        if (scan.isNotEmpty()) try {
-            MediaScannerConnection.scanFile(ctx, scan.toTypedArray(), null, null)
+        // Android oublie l'ancien emplacement ; le dossier de la corbeille est caché à la galerie (.nomedia)
+        if (moved.isNotEmpty()) try {
+            MediaScannerConnection.scanFile(ctx, moved.toTypedArray(), null, null)
         } catch (_: Exception) {
         }
         return out
     }
-
-    fun canDeleteDirect(ctx: Context): Boolean = Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()
 }

@@ -34,13 +34,13 @@ class MaintenanceActivity : DanielScreen() {
         entry(R.drawable.ic_document, "Expliquer un courrier", "Une lettre à comprendre : qui écrit, quoi faire, avant quand. Avec l'IA", "entretien_courrier") {
             EyesActivity.open(this, EyesActivity.ACT_LETTER)
         }
-        entry(R.drawable.ic_smartphone, "Bilan de santé", "Une note sur 100 : batterie, mémoire, stockage, température", "entretien_sante") {
+        entry(R.drawable.ic_smartphone, HealthActivity.Page.CHECKUP.title, "Une note sur 100 : batterie, mémoire, stockage, température", "entretien_sante") {
             HealthActivity.open(this)
         }
-        entry(R.drawable.ic_bolt, "Accélérer le téléphone", "Les réglages qui le rendent plus rapide, du plus utile au moins utile", "entretien_accelerer") {
+        entry(R.drawable.ic_bolt, HealthActivity.Page.SPEED.title, "Les réglages qui le rendent plus rapide, du plus utile au moins utile", "entretien_accelerer") {
             HealthActivity.open(this, section = HealthActivity.SECTION_OPTIMIZE)
         }
-        if (Edition.ALL_FILES) entry(R.drawable.ic_folder, "Fichiers et espace libre", "Voir ce qui prend de la place, ranger, corbeille, annuler un rangement", "entretien_fichiers") {
+        if (Edition.ALL_FILES) entry(R.drawable.ic_folder, FileManagerActivity.TITLE, "Voir ce qui prend de la place, ranger, corbeille, annuler un rangement", "entretien_fichiers") {
             FileManagerActivity.open(this)
         }
         // Édition play : pas d'accès aux fichiers, l'écran de stockage d'Android fait ce travail
@@ -48,7 +48,7 @@ class MaintenanceActivity : DanielScreen() {
             PhoneActions(this).openSettings("stockage")
         }
         entry(
-            R.drawable.ic_network, "Tester internet",
+            R.drawable.ic_network, NetworkActivity.TITLE,
             if (Edition.APP_USAGE) "Vérifier la connexion, le débit et les données de chaque appli" else "Vérifier la connexion et le débit", "entretien_internet"
         ) {
             NetworkActivity.open(this, "test")

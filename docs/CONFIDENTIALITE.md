@@ -122,7 +122,7 @@ Tout est rangé dans l'espace privé de Daniel, que les autres applis ne peuvent
 | Les PDF scannés | Dossier Téléchargements > Daniel |
 | Des images temporaires du scanner | Réglages d'Android > Applications > Daniel > Stockage > Vider le cache |
 | L'IA du téléphone | Paramètres > Supprimer l'IA |
-| Le journal des 30 dernières missions, l'historique des rangements et la corbeille de 30 jours (édition complète) | Journal des missions, et Mes fichiers |
+| Le journal des 30 dernières missions, l'historique des rangements et la corbeille de 30 jours (édition complète) | Journal des missions, et Entretien > Fichiers et espace libre |
 
 Tes dernières demandes sont affichées dans « Essayer et historique ». Elles ne sont pas enregistrées : elles disparaissent quand Android ferme l'appli.
 

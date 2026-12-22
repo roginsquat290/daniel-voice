@@ -166,10 +166,10 @@ class MissionsActivity : DanielScreen() {
         all.forEachIndexed { i, m ->
             val kind = if (m.mission) "Mission" else "Tâche"
             section(m.goal.take(90), R.drawable.ic_history) {
-                para("$kind ${m.status.label.lowercase()} · ${date(m.started)} · ${Missions.duration(m)}", 12.5f)
-                Missions.checkText(m).takeIf { it.isNotBlank() }?.let { para(it, 12.5f) }
+                para("$kind ${m.status.label.lowercase()} · ${date(m.started)} · ${Missions.duration(m)}", 13f)
+                Missions.checkText(m).takeIf { it.isNotBlank() }?.let { para(it, 13f) }
                 if (m.status == Missions.Status.RUNNING) {
-                    if (m.plan.isNotEmpty()) para("Plan en ${m.plan.size} parties : ${m.plan.joinToString(", ").take(160)}", 12.5f)
+                    if (m.plan.isNotEmpty()) para("Plan en ${m.plan.size} parties : ${m.plan.joinToString(", ").take(160)}", 13f)
                     m.steps.lastOrNull()?.let { para("Dernière étape : ${it.text}", 13.5f) }
                     stopButton()
                 }
@@ -203,7 +203,7 @@ class MissionsActivity : DanielScreen() {
             para("Cette mission n'est plus dans le journal.", 14f); return
         }
         section(m.goal, R.drawable.ic_history) {
-            para("${if (m.mission) "Mission" else "Tâche"} ${m.status.label.lowercase()} · ${date(m.started)} · ${Missions.duration(m)}", 12.5f)
+            para("${if (m.mission) "Mission" else "Tâche"} ${m.status.label.lowercase()} · ${date(m.started)} · ${Missions.duration(m)}", 13f)
             Missions.checkText(m).takeIf { it.isNotBlank() }?.let { para(it, 13f) }
             if (m.status == Missions.Status.RUNNING) stopButton()
         }

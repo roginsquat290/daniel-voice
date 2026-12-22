@@ -3,7 +3,6 @@ package com.daniel.voice
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
-import android.provider.Settings
 
 /**
  * Le bilan de santé du téléphone : un score sur 100, six sous-scores et des optimisations concrètes,
@@ -279,15 +278,6 @@ object HealthAnalyzer {
                 "Allumé depuis ${os.uptimeMs / 86_400_000} jours",
                 "Un redémarrage par semaine vide la mémoire, relance les services bloqués et applique certaines mises à jour.",
                 "Redémarrer"
-            )
-        )
-        val anim = try { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) } catch (_: Exception) { 1f }
-        if (anim > 0.5f) out.add(
-            Proposal(
-                Action.ANIMATIONS, R.drawable.ic_bolt, 0, "Rends le téléphone plus vif",
-                "Astuce cachée : dans les Options pour les développeurs, mets les trois « Échelle d'animation » sur 0,5x. " +
-                    "Tout s'ouvre deux fois plus vite. (Pour les activer : Paramètres > À propos > touche 7 fois « Numéro de build ».)",
-                "Ouvrir"
             )
         )
 

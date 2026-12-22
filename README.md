@@ -38,10 +38,11 @@ Daniel est le copilote de ton téléphone. Tu parles ou tu écris, il fait les c
   - [Anti-arnaque et courrier expliqué](#anti-arnaque-et-courrier-expliqué)
   - [Dépannage et réglages à la voix](#dépannage-et-réglages-à-la-voix)
   - [La visionneuse](#la-visionneuse)
-  - [Santé du téléphone](#santé-du-téléphone)
-    - [Optimiser le système et le matériel](#optimiser-le-système-et-le-matériel)
-  - [Mes fichiers et historique des rangements](#mes-fichiers-et-historique-des-rangements)
-  - [Gestionnaire de réseau](#gestionnaire-de-réseau)
+  - [Bilan de santé du téléphone](#bilan-de-santé-du-téléphone)
+    - [Accélérer le téléphone](#accélérer-le-téléphone)
+    - [Ranger mes fichiers](#ranger-mes-fichiers)
+  - [Fichiers et espace libre](#fichiers-et-espace-libre)
+  - [Tester internet](#tester-internet)
   - [Mémoire et tâches apprises](#mémoire-et-tâches-apprises)
   - [Contrôler l'écran (accessibilité)](#contrôler-lécran-accessibilité)
 - [Installation](#installation)
@@ -196,9 +197,9 @@ Daniel **traduit un texte en photo**, **scanne en PDF** et **lit les codes**. Po
 | **QR codes et codes-barres** | Bouton **QR** de la visionneuse, ou à la voix : ouvre un lien, appelle un numéro ou récupère le mot de passe Wi-Fi d'un QR code. | « scanne le QR code » | Caméra |
 | **Lampe, zoom et mise au point** | Lampe pour lire dans le noir, pince pour zoomer, touche l'écran pour faire la mise au point. | | Caméra |
 
-### Santé du téléphone
+### Bilan de santé du téléphone
 
-Un **tableau de bord** qui fait le point sur tout ton téléphone et propose **mieux que les réglages d'origine**. Ouvre-le avec la tuile **« Entretien »** de l'accueil (« Bilan de santé »), ou à la voix. **Toute l'analyse se fait sur le téléphone. Daniel ne supprime, ne déplace et ne désinstalle rien sans ta confirmation.**
+Une page qui fait le point sur tout ton téléphone et propose **mieux que les réglages d'origine**. Ouvre-la avec la tuile **« Entretien »** de l'accueil (« Bilan de santé »), ou à la voix. La note et les conseils d'abord ; les détails techniques sont repliés, à ouvrir si tu veux. Deux boutons mènent aux pages **Accélérer le téléphone** et **Ranger mes fichiers**. **Toute l'analyse se fait sur le téléphone. Daniel ne supprime, ne déplace et ne désinstalle rien sans ta confirmation.**
 
 | Partie | Ce que tu y trouves |
 |---|---|
@@ -211,11 +212,9 @@ Un **tableau de bord** qui fait le point sur tout ton téléphone et propose **m
 | **Applis** | Nombre d'applis, applis pas ouvertes depuis 30 jours, cache total, les plus lourdes, celles qui échappent à l'économie de batterie ou utilisent ta position en arrière-plan. |
 | **Écran et réseau** | Définition, densité, fréquence d'affichage, connexion, débit estimé, réseau facturé à l'usage. |
 
-**Optimisations proposées**, classées par importance, chacune avec son bouton : vieux APK, doublons, gros fichiers oubliés, vieilles captures, vieux médias de messageries, téléchargements oubliés, applis inutilisées (Android demande confirmation pour chaque désinstallation), caches énormes, applis sans économie de batterie, position toujours active, correctif de sécurité trop vieux, redémarrage conseillé, animations accélérées (astuce des options pour les développeurs). Chaque action montre d'abord **la liste exacte** de ce qu'elle va faire.
+**Optimisations proposées**, classées par importance, chacune avec son bouton : vieux APK, doublons, gros fichiers oubliés, vieilles captures, vieux médias de messageries, téléchargements oubliés, applis inutilisées (Android demande confirmation pour chaque désinstallation), caches énormes, applis sans économie de batterie, position toujours active, correctif de sécurité trop vieux, redémarrage conseillé. Chaque action montre d'abord **la liste exacte** de ce qu'elle va faire.
 
 **Téléphone plus mis à jour par le fabricant** : Daniel le dit honnêtement (il ne peut pas installer un correctif Android lui-même) et te guide pas à pas vers les gestes qui protègent quand même : mise à jour système Google Play, Play Protect, applis, Chrome et WebView, sources inconnues, verrouillage, analyse de sécurité Xiaomi. Les étapes faites sont mémorisées.
-
-**Ranger mon stockage** : uniquement **à ta demande**. Dis ou écris ce que tu veux, Daniel prépare un plan (chaque fichier, sa nouvelle place ou sa suppression, la place gagnée), tu décoches ce que tu veux garder, puis tu confirmes. Les fichiers rangés vont dans des dossiers **« Rangé par Daniel »** (dans Pictures, Movies, Music et Documents), et chaque rangement est noté dans l'[historique](#mes-fichiers-et-historique-des-rangements), d'où tu peux l'annuler. **L'IA analyse toute la demande, même complexe** (plusieurs actions, exceptions comme « sauf WhatsApp », dates, tailles, extensions, dossier) et affiche « J'ai compris : … ». Une demande qui range puis supprime est faite **en deux étapes, chacune confirmée à part**. Si la demande est ambiguë, Daniel pose une question. L'IA ne reçoit que des chiffres, jamais tes noms de fichiers. Sans IA, des règles locales comprennent les demandes simples.
 
 | Quoi | Exemples |
 |---|---|
@@ -225,9 +224,9 @@ Un **tableau de bord** qui fait le point sur tout ton téléphone et propose **m
 
 Accès demandés **seulement quand tu touches le bouton qui en a besoin** : photos et fichiers (doublons, gros fichiers, captures), accès à tous les fichiers (APK et documents, facultatif) et données d'utilisation (applis inutilisées et leur taille).
 
-#### Optimiser le système et le matériel
+#### Accélérer le téléphone
 
-Dans **Santé du téléphone**, la liste « Optimiser le système et le matériel » passe en revue **34 points**, **triés par gain estimé** (fort, moyen, faible). **L'essentiel s'affiche d'abord** : au plus 8 points à améliorer, ceux qui rapportent le plus ; les autres restent accessibles avec « Voir tous les points ». Chaque point a un état : **Bon**, **À améliorer** ou **Non mesurable** (Daniel ne devine jamais une valeur qu'il ne peut pas lire).
+Entretien > « Accélérer le téléphone », ou « accélère mon téléphone ». La page passe en revue **34 points**, **triés par gain estimé** (fort, moyen, faible). **L'essentiel s'affiche d'abord** : au plus 8 points à améliorer, ceux qui rapportent le plus ; les autres restent accessibles avec « Voir tous les points ». Chaque point a un état : **Bon**, **À améliorer** ou **Non mesurable** (Daniel ne devine jamais une valeur qu'il ne peut pas lire).
 
 | Groupe | Exemples de points |
 |---|---|
@@ -245,7 +244,13 @@ Dans **Santé du téléphone**, la liste « Optimiser le système et le matérie
 
 **Daniel ne change aucun réglage lui-même** : chaque bouton ouvre l'écran exact d'Android (ou une liste dans Daniel), et c'est toi qui décides.
 
-### Mes fichiers et historique des rangements
+#### Ranger mes fichiers
+
+Entretien > « Bilan de santé » > « Ranger mes fichiers », ou à la voix. Uniquement **à ta demande**. Dis ou écris ce que tu veux, Daniel prépare un plan (chaque fichier, sa nouvelle place ou sa suppression, la place gagnée), tu décoches ce que tu veux garder, puis tu confirmes. Les fichiers rangés vont dans des dossiers **« Rangé par Daniel »** (dans Pictures, Movies, Music et Documents), et chaque rangement est noté dans l'[historique](#fichiers-et-espace-libre), d'où tu peux l'annuler. **L'IA analyse toute la demande, même complexe** (plusieurs actions, exceptions comme « sauf WhatsApp », dates, tailles, extensions, dossier) et affiche « J'ai compris : … ». Une demande qui range puis supprime est faite **en deux étapes, chacune confirmée à part**. Si la demande est ambiguë, Daniel pose une question. L'IA ne reçoit que des chiffres, jamais tes noms de fichiers. Sans IA, des règles locales comprennent les demandes simples.
+
+**Rien n'est effacé pour de bon** : tout ce qui est supprimé part à la corbeille, celle d'Android pour les photos et les vidéos (Android 11 et plus), celle de Daniel pour le reste. L'historique permet de tout remettre en place pendant 30 jours. La place se libère quand tu vides la corbeille.
+
+### Fichiers et espace libre
 
 Tuile **« Entretien »** de l'accueil, puis « Fichiers et espace libre », ou dis « ouvre mes fichiers ».
 
@@ -258,7 +263,7 @@ Tuile **« Entretien »** de l'accueil, puis « Fichiers et espace libre », ou 
 
 Exemples : « ouvre mes fichiers », « historique des rangements », « annule le dernier rangement ».
 
-### Gestionnaire de réseau
+### Tester internet
 
 Tuile **« Entretien »** de l'accueil, puis « Tester internet » : connexion, tests, consommation et réglages au même endroit.
 
@@ -507,7 +512,7 @@ Le détail complet est dans la **[politique de confidentialité](docs/CONFIDENTI
 - **Le PDF scanné** est mis en forme par l'IA choisie pour le scan : avec l'IA locale, rien ne sort du téléphone ; avec une IA en ligne, les images des pages sont envoyées au fournisseur (sauf page sensible). Le PDF est enregistré sur le téléphone, dans Téléchargements › Daniel.
 - **La santé du téléphone** est analysée entièrement sur le téléphone. Pour une demande de rangement libre, l'IA reçoit seulement ta phrase et un résumé (nombre de photos, vidéos, captures…), jamais tes fichiers.
 - **La description de la caméra** : avant tout envoi, le texte de l'image est lu sur le téléphone ; si l'image paraît sensible, elle ne part pas sur internet, ni vers l'IA en ligne, ni vers la recherche web.
-- **Mes fichiers et l'historique des rangements** restent sur le téléphone. Rien n'est supprimé directement : tout passe d'abord par la corbeille de 30 jours.
+- **Tes fichiers et l'historique des rangements** restent sur le téléphone. Rien n'est supprimé directement : tout passe d'abord par la corbeille de 30 jours.
 - **Le gestionnaire de réseau** mesure ta connexion depuis le téléphone. Le test de débit télécharge un fichier de test depuis Cloudflare (speed.cloudflare.com), sans envoyer tes données. La localisation n'est demandée que pour afficher le nom du Wi-Fi et les réseaux voisins.
 - **La mémoire** (tâches apprises, raccourcis) est enregistrée sur le téléphone, et tu ne gardes que les tâches que tu as validées.
 - **Les contacts** sont cherchés sur le téléphone pour appeler ou envoyer un SMS.
@@ -767,14 +772,14 @@ Code dans [`app/src/main/java/com/daniel/voice/`](app/src/main/java/com/daniel/v
 | `CodeOverlayView` | Cadres des codes QR dans la visionneuse |
 | `PdfScanner` | Scan en PDF organisé (pages en parallèle, contrôle de complétude, correction des mots mal lus) |
 | `MaintenanceActivity` | Entretien : vérifier un message, courrier, applications, santé, fichiers, connexion, dépannage |
-| `HealthActivity`, `HealthAnalyzer`, `HealthViews` | Tableau de bord santé, score et optimisations, graphiques |
+| `HealthActivity`, `HealthAnalyzer`, `HealthViews`, `PanelViews` | Pages Bilan de santé, Accélérer le téléphone et Ranger mes fichiers ; note, conseils, graphiques ; titre et boutons communs |
 | `DeviceInfo` | Lecture du stockage, des applis, du système, de la RAM, du CPU, du GPU, de la batterie, de l'écran et du réseau |
 | `StorageAssistant` | Plans de rangement du stockage (vérifiés puis confirmés), dossiers « Rangé par Daniel » |
 | `StorageHistory` | Historique des rangements et annulation |
-| `FileManagerActivity`, `DanielTrash` | Explorateur « Mes fichiers », corbeille de 30 jours |
-| `SystemOptimizer` | Liste « Optimiser le système et le matériel » (`OptimizerLogic` : états, gains, tri) |
+| `FileManagerActivity`, `DanielTrash` | Explorateur « Fichiers et espace libre », corbeille de 30 jours |
+| `SystemOptimizer` | Points de la page « Accélérer le téléphone » (`OptimizerLogic` : états, gains, tri) |
 | `SecurityAdvisor` | Conseils pour un téléphone que le fabricant ne met plus à jour |
-| `NetworkActivity`, `NetworkInfo`, `NetworkTools` | Gestionnaire de réseau : connexion, débit, latence, DNS, données par appli, Wi-Fi voisins |
+| `NetworkActivity`, `NetworkInfo`, `NetworkTools` | Page « Tester internet » : connexion, débit, latence, DNS, données par appli, Wi-Fi voisins |
 | `GuideActivity`, `Features` | Guide « Tout ce que Daniel sait faire » (`Features` = liste des fonctions) |
 | `MainActivity` | Accueil : exemples et champ pour écrire, étape de réglage, 6 tuiles, carte de mise à jour |
 | `Edition`, `ConsentActivity`, `GuideSteps`, `AiReportActivity` | Ce qui sépare les deux éditions ; écran d'accord, guidage sans geste de l'IA et signalement d'une réponse (édition Google Play) |

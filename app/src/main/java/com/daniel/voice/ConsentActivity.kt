@@ -67,7 +67,7 @@ class ConsentActivity : DanielScreen() {
         }
         section("Ce qu'il lit, et où ça va", R.drawable.ic_shield) {
             para("Daniel lit le texte affiché à l'écran et les notifications. Tout est traité sur ton téléphone.", 16f)
-            para("Une exception : si tu as ajouté une IA en ligne et que tu demandes « montre-moi comment », ou si un message est une arnaque, le texte et l'image de l'écran lui sont envoyés pour te répondre.", 16f)
+            para("Une exception, si tu as ajouté une IA en ligne. Quand tu demandes « montre-moi comment », elle reçoit le texte et l'image de l'écran. Quand tu demandes « c'est une arnaque ? », elle reçoit seulement le texte.", 16f)
             para("L'IA ne touche jamais l'écran à ta place. Rien n'est vendu.", 16f)
         }
         choices("J'accepte, ouvrir le réglage", "Non, continuer sans") {

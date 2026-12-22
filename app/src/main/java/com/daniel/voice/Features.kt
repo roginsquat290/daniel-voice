@@ -378,12 +378,12 @@ object Features {
             )
         ),
         Section(
-            R.drawable.ic_health, "Santé du téléphone",
-            "Daniel ausculte tout ton téléphone et propose mieux que les réglages d'origine. Rien n'est supprimé sans ton accord.",
+            R.drawable.ic_health, "Santé et rangement du téléphone",
+            "Daniel ausculte ton téléphone et propose mieux que les réglages d'origine. Rien n'est supprimé sans ton accord.",
             listOfNotNull(
                 Item(
-                    "Le bilan complet",
-                    "Un score sur 100 et six notes : stockage, mémoire, batterie, sécurité, applis et température. " +
+                    "Bilan de santé",
+                    "Accueil > Entretien > Bilan de santé. Un score sur 100 et six notes : stockage, mémoire, batterie, sécurité, applis et température. " +
                         "La fiche détaillée montre la place ${if (Edition.ALL_FILES) "prise par type de fichier" else "libre"}, la mémoire, le processeur, la batterie (état, température), " +
                         "la version d'Android et l'âge du correctif de sécurité, l'écran et le réseau.",
                     listOf("santé du téléphone", "analyse mon téléphone", "état du téléphone")
@@ -398,14 +398,21 @@ object Features {
                         "Il signale aussi ce qui use la batterie et les mises à jour de sécurité en retard. " +
                         "Chaque proposition a son bouton : Daniel te montre la liste exacte avant de faire quoi que ce soit."
                 ),
+                Item(
+                    "Accélérer le téléphone",
+                    "Accueil > Entretien > Accélérer le téléphone. Les réglages qui rendent ton téléphone plus rapide et qui ménagent la batterie, l'essentiel d'abord. " +
+                        "Daniel ne change rien lui-même : chaque bouton ouvre le bon réglage d'Android.",
+                    listOf("accélère mon téléphone")
+                ),
                 if (!Edition.ALL_FILES) Item(
                     "Libérer de la place",
                     "Daniel ouvre l'écran de stockage d'Android, qui montre ce qui prend de la place et ce que tu peux supprimer. Au doigt : Accueil > Entretien > Espace libre.",
                     listOf("mon téléphone est plein", "ce qui prend de la place")
                 ) else Item(
-                    "Ranger mon stockage",
+                    "Ranger mes fichiers",
                     "Dis ou écris ce que tu veux : Daniel prépare un plan (chaque fichier, sa nouvelle place ou sa suppression, la place gagnée). " +
-                        "Tu décoches ce que tu veux garder, puis tu confirmes. Les demandes libres sont comprises par l'IA, sans jamais lui montrer tes fichiers.",
+                        "Tu décoches ce que tu veux garder, puis tu confirmes. Ce qui est supprimé part à la corbeille et peut revenir pendant 30 jours. " +
+                        "Les demandes libres sont comprises par l'IA, sans jamais lui montrer tes fichiers.",
                     listOf("range mes captures d'écran par mois", "trouve les gros fichiers", "supprime les doublons de photos")
                 ),
                 if (!Edition.ALL_FILES) null else Item(
@@ -415,8 +422,8 @@ object Features {
                     listOf("historique des rangements", "annule le dernier rangement")
                 ),
                 if (!Edition.ALL_FILES) null else Item(
-                    "Explorer mes fichiers",
-                    "Tuile « Entretien » de l'accueil, puis « Fichiers et espace libre » : un explorateur clair pour parcourir tes dossiers, voir les tailles et ouvrir tes fichiers, " +
+                    "Fichiers et espace libre",
+                    "Accueil > Entretien > Fichiers et espace libre. Un explorateur clair pour parcourir tes dossiers, voir les tailles et ouvrir tes fichiers, " +
                         "y compris le dossier « Rangé par Daniel ».",
                     listOf("ouvre mes fichiers")
                 ),

@@ -350,7 +350,7 @@ class CommandProcessor(
             has("^optimiser? (le )?systeme et (le )?materiel$")
         ) {
             HealthActivity.open(context, section = HealthActivity.SECTION_OPTIMIZE)
-            listener.say("Voici les optimisations du système et du matériel. Chaque point est mesuré ; touche un bouton pour ouvrir le bon réglage, je ne change rien à ta place."); return true
+            listener.say("Voici ce qui peut accélérer ton téléphone, du plus utile au moins utile. Touche un bouton pour ouvrir le bon réglage, je ne change rien à ta place."); return true
         }
         // Rangement du stockage : ouvre l'assistant avec la demande. Rien n'est fait sans confirmation à l'écran.
         val storageWords = "stockage|fichiers?|photos?|images?|captures?|telechargements?|documents?|videos?|doublons?|apk|musiques?|audios?|espace|place|memoire|pdf"
@@ -402,7 +402,7 @@ class CommandProcessor(
         // ================= RÉSEAU (NetworkActivity, NetworkInfo, NetworkTools) — début
         NetworkTools.voiceIntent(n)?.let { v ->
             when (v) {
-                NetworkTools.Voice.OPEN -> { NetworkActivity.open(context); listener.say("Voici le gestionnaire de réseau.") }
+                NetworkTools.Voice.OPEN -> { NetworkActivity.open(context); listener.say("Voici ta connexion. Touche « Tester la connexion » pour la vérifier.") }
                 NetworkTools.Voice.STATUS -> { NetworkActivity.open(context); listener.say(NetworkInfo.sentence(context)) }
                 NetworkTools.Voice.WIFI -> {
                     val c = NetworkInfo.read(context)

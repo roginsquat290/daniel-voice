@@ -184,8 +184,8 @@ class ScreenCapturesTest {
 
     @Test fun memoire() {
         val sc = Shortcuts(ctx)
-        sc.saveLearned("ouvre la météo", org.json.JSONArray().put(org.json.JSONObject().put("type", "open_app").put("app", "Météo")))
-        sc.saveLearned("ouvre la radio", org.json.JSONArray().put(org.json.JSONObject().put("type", "open_app").put("app", "Radio")))
+        sc.saveLearned("ouvre la météo", org.json.JSONArray().put(org.json.JSONObject().put("type", "open_app").put("name", "Météo")))
+        sc.saveLearned("ouvre la radio", org.json.JSONArray().put(org.json.JSONObject().put("type", "open_app").put("name", "Radio")))
         sc.validateLearned("ouvre la radio")
         sc.setAlias("bonne nuit", "mode silencieux")
         capture(MemoryActivity::class.java, "07-memoire")
@@ -263,6 +263,23 @@ class ScreenCapturesTest {
         capture(ScamActivity::class.java, "11-verifier-attention", shared("Coucou maman, mon téléphone est cassé, c'est mon nouveau numéro. Tu peux me faire un virement ?"), scroll = false)
         capture(ScamActivity::class.java, "11-verifier-rien", shared("Votre code de confirmation est 483920. Ne le communiquez à personne."), scroll = false)
         capture(ScamActivity::class.java, "11-verifier-vide", scroll = false)
+    }
+
+    // Écrans propres à un sujet : la caméra (absente du téléphone simulé), le téléphone, internet, les fichiers, les accords
+    @Test fun voirEtLire() { capture(EyesActivity::class.java, "12-voir-et-lire", scroll = false) }
+
+    @Test fun sante() { capture(HealthActivity::class.java, "13-sante", delay = 6000) }
+
+    @Test fun accelerer() { capture(HealthActivity::class.java, "13-accelerer", Intent(ctx, HealthActivity::class.java).putExtra(HealthActivity.EXTRA_SECTION, HealthActivity.SECTION_OPTIMIZE), scroll = false, delay = 6000) }
+
+    @Test fun reseau() { capture(NetworkActivity::class.java, "14-internet", delay = 4000) }
+
+    @Test fun fichiers() { capture(FileManagerActivity::class.java, "15-fichiers", delay = 4000) }
+
+    @Test fun accords() {
+        fun ask(kind: String) = Intent(ctx, ConsentActivity::class.java).putExtra("accord", kind)
+        capture(ConsentActivity::class.java, "16-accord-micro", ask(ConsentActivity.MIC), scroll = false)
+        capture(ConsentActivity::class.java, "16-accord-ecran", ask(ConsentActivity.ACCESS), scroll = false)
     }
 
     @Test fun automatisations() {

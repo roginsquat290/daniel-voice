@@ -236,7 +236,7 @@ class ViewerActivity : ComponentActivity() {
     private fun glass(active: Boolean = false, radius: Int = 22) = GradientDrawable().apply {
         cornerRadius = dp(radius).toFloat()
         if (active) {
-            colors = intArrayOf(Color.argb(230, 91, 91, 247), Color.argb(230, 34, 211, 238))
+            colors = intArrayOf(DanielScreen.INDIGO, DanielScreen.BLUE)   // le texte blanc y reste lisible
             orientation = GradientDrawable.Orientation.LEFT_RIGHT
             setStroke(dp(1), Color.argb(200, 34, 211, 238))
         } else {
@@ -259,7 +259,7 @@ class ViewerActivity : ComponentActivity() {
         text = label
         contentDescription = label
         setTextColor(Color.WHITE)
-        textSize = 11f
+        textSize = 13f
         gravity = Gravity.CENTER
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
@@ -401,7 +401,7 @@ class ViewerActivity : ComponentActivity() {
         }
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         cardTitle = TextView(this).apply {
-            setTextColor(cyan); textSize = 12f
+            setTextColor(cyan); textSize = 13f
             setIcon(this, R.drawable.ic_qr, false)
             compoundDrawablePadding = dp(6)
         }

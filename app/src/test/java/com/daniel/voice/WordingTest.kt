@@ -98,6 +98,23 @@ class WordingTest {
         assertTrue(bad.joinToString("\n", prefix = "Textes à corriger :\n"), bad.isEmpty())
     }
 
+    private fun screens(): List<File> = File(main(), "java").walkTopDown().filter { it.extension == "kt" }.toList()
+
+    /** Sous 13 sp, un texte ne se lit pas sans lunettes. Le PDF et la bulle, dessinés point par point, ont leurs propres tailles. */
+    @Test
+    fun noTextIsTooSmall() {
+        val small = Regex("\\btextSize = (?:\\d|1[0-2])(?:\\.\\d+)?f\\b|\\bpara\\(.*, (?:\\d|1[0-2])(?:\\.\\d+)?f\\)")
+        val bad = screens().flatMap { f -> f.readLines().mapIndexedNotNull { i, l -> "${f.name}:${i + 1} ${l.trim().take(120)}".takeIf { small.containsMatchIn(l) } } }
+        assertTrue(bad.joinToString("\n", prefix = "Textes trop petits :\n"), bad.isEmpty())
+    }
+
+    /** Du blanc sur du cyan ne se lit pas : les fonds qui portent un texte finissent sur DanielScreen.BLUE. */
+    @Test
+    fun whiteTextNeverSitsOnCyan() {
+        val bad = screens().flatMap { f -> f.readLines().mapIndexedNotNull { i, l -> "${f.name}:${i + 1}".takeIf { l.contains("GradientDrawable(") && l.contains("INDIGO, CYAN") } } }
+        assertTrue(bad.joinToString("\n", prefix = "Dégradés à corriger :\n"), bad.isEmpty())
+    }
+
     @Test
     fun theDetectorCatchesFaultyTexts() {
         assertEquals(listOf("vouvoiement"), faults("Touchez le bouton."))

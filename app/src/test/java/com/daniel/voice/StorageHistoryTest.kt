@@ -56,6 +56,16 @@ class StorageHistoryTest {
         assertEquals(setOf(StorageHistory.key("Pictures/Rangé par Daniel/Captures 2026-12/", "Screenshot_2 (1).png")), touched.keys)
     }
 
+    /** Un document supprimé garde le numéro sous lequel la Corbeille de Daniel le connaît, une photo l'adresse qu'Android lui donne. */
+    @Test
+    fun aDeletedFileIsFoundInTheRightTrash() {
+        fun rec(uri: String, media: Boolean) = StorageHistory.FileRecord(uri, "a", "Download/", null, null, 1, "", media, StorageHistory.TRASHED)
+        val e = StorageHistory.Entry("op4", 0L, "", "Supprimer", "delete", listOf(rec("corbeille:t12_3", false), rec("content://media/external/images/media/9", true)))
+        val back = StorageHistory.fromJson(StorageHistory.toJson(listOf(e))).single()
+        assertEquals(listOf("t12_3", null), back.files.map { StorageHistory.binId(it) })
+        assertEquals("les deux peuvent revenir", listOf(0, 1), StorageHistory.restorePlan(back, now = day))
+    }
+
     @Test
     fun restorePlanOnlyWithin30Days() {
         val e = StorageHistory.Entry(

@@ -112,7 +112,7 @@ class GuideActivity : Activity() {
         val version = try { Updater.currentVersion(this) } catch (_: Exception) { "" }
         content.addView(TextView(this).apply {
             text = "Daniel $version".trim()
-            setTextColor(DIM); textSize = 12f; gravity = Gravity.CENTER
+            setTextColor(DIM); textSize = 13f; gravity = Gravity.CENTER
             setPadding(0, dp(18), 0, dp(6))
         })
 
@@ -286,7 +286,7 @@ class GuideActivity : Activity() {
         if (item.needs.isNotBlank()) {
             box.addView(TextView(this).apply {
                 text = "Nécessite : ${item.needs}"
-                setTextColor(CYAN); textSize = 12f
+                setTextColor(CYAN); textSize = 13f
                 setPadding(0, dp(4), 0, 0)
             })
         }

@@ -56,7 +56,7 @@ class AutomationsActivity : DanielScreen() {
             }
             rules.forEach { r ->
                 section(Automations.describe(r), R.drawable.ic_bolt) {
-                    para("Tu as dit : « ${r.phrase} »", 12.5f)
+                    para("Tu as dit : « ${r.phrase} »", 13f)
                     switch("Active", r.enabled) { on -> Automations.setEnabled(this, r.id, on) }
                     button("Supprimer") {
                         AlertDialog.Builder(this)

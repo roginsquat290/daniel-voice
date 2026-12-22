@@ -175,7 +175,7 @@ class MemoryActivity : DanielScreen() {
         val left = if (l.created > 0) Shortcuts.PENDING_DAYS - ((System.currentTimeMillis() - l.created) / 86_400_000L).toInt() else Shortcuts.PENDING_DAYS
         box.addView(TextView(this).apply {
             text = if (left <= 1) "Oubliée demain sans réponse" else "Oubliée dans $left jours sans réponse"
-            textSize = 12f; setTextColor(DIM)
+            textSize = 13f; setTextColor(DIM)
         })
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val ok = newButton("Valider", primary = true).apply {
@@ -232,7 +232,7 @@ class MemoryActivity : DanielScreen() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             gravity = Gravity.TOP or Gravity.START
         }
-        para("Autres exemples : « garde seulement les tâches de messages », « oublie ce que je n'utilise jamais ».", 12.5f)
+        para("Autres exemples : « garde seulement les tâches de messages », « oublie ce que je n'utilise jamais ».", 13f)
         para(
             "Traité par l'IA du téléphone si tes tâches contiennent des données sensibles, sinon par Gemini ou ton IA payante " +
                 "selon tes réglages (Paramètres > Intelligence artificielle, usage « Questions et réponses »). Sans IA, tri par mots-clés.", 12.5f
@@ -340,7 +340,7 @@ class MemoryActivity : DanielScreen() {
         if (protected.isNotEmpty()) text(
             "${protected.size} élément${if (protected.size > 1) "s" else ""} marqué${if (protected.size > 1) "s" else ""} « Gardé » " +
                 "ne ser${if (protected.size > 1) "ont" else "a"} pas oublié${if (protected.size > 1) "s" else ""}. Retire « Gardé » d'abord si tu veux vraiment l'oublier.",
-            12.5f, AMBER
+            13f, AMBER
         )
         val checks = mutableListOf<Pair<CheckBox, Item>>()
         text(if (toForget.isEmpty()) "Rien à oublier." else "À oublier (décoche ce que tu veux garder) :", 13.5f, Color.WHITE, true)
@@ -355,7 +355,7 @@ class MemoryActivity : DanielScreen() {
         val keptNames = toKeep.take(6).joinToString(", ") { it.title.take(40) } + (if (toKeep.size > 6) "…" else "")
         text(
             "Gardé : ${toKeep.size} élément${if (toKeep.size > 1) "s" else ""}" + (if (toKeep.isNotEmpty()) " ($keptNames)" else ""),
-            12.5f, DIM
+            13f, DIM
         )
         @Suppress("DEPRECATION")
         val pinKept = android.widget.Switch(this).apply {
@@ -483,8 +483,8 @@ class MemoryActivity : DanielScreen() {
         box.addView(cb, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(4), 0, dp(4), 0) }
         col.addView(TextView(this).apply {
-            text = if (it.kind == "task") "TÂCHE APPRISE" else "RACCOURCI"
-            textSize = 10.5f; letterSpacing = 0.08f; setTypeface(typeface, Typeface.BOLD)
+            text = if (it.kind == "task") "Tâche apprise" else "Raccourci"
+            textSize = 13f; setTypeface(typeface, Typeface.BOLD)
             setTextColor(if (it.kind == "task") CYAN else 0xFFA5B4FC.toInt())
         })
         col.addView(TextView(this).apply {
@@ -500,7 +500,7 @@ class MemoryActivity : DanielScreen() {
                 if (it.uses > 0) append("${it.uses} fois · ")
                 append(ago(it.lastUsed))
             }
-            textSize = 12f; setTextColor(if (it.pinned) CYAN else DIM); setPadding(0, dp(2), 0, 0)
+            textSize = 13f; setTextColor(if (it.pinned) CYAN else DIM); setPadding(0, dp(2), 0, 0)
         })
         box.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val actions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
