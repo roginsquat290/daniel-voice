@@ -7,13 +7,13 @@
 
 ### Le copilote de ton téléphone : il écoute, voit, agit et veille sur ton Android.
 
-Daniel est le copilote de ton téléphone. À la voix ou au doigt, il fait les choses à ta place dans toutes tes applications, et peut mener seul une mission longue jusqu'au compte rendu. Sa caméra lit, traduit ce que tu prends en photo et transforme un tableau en PDF propre. Il analyse la santé de ton téléphone, range tes fichiers, vérifie ton internet et propose de l'optimiser, sans rien toucher sans ton accord. Son IA mixte garde le sensible sur le téléphone et utilise le cloud pour le reste.
+Daniel est le copilote de ton téléphone. Tu parles ou tu écris, il fait les choses à ta place dans les applis que tu as installées, et il te demande un « oui » avant d'envoyer, de payer ou de supprimer. Il vérifie si un message est une arnaque, et peut mener seul une mission longue jusqu'au compte rendu. Sa caméra lit, traduit ce que tu prends en photo et transforme un tableau en PDF propre. Il analyse la santé de ton téléphone, range tes fichiers, vérifie ton internet et propose de l'optimiser, sans rien toucher sans ton accord. Son IA mixte garde le sensible sur le téléphone et utilise le cloud pour le reste.
 
-![Version 1.13.1](https://img.shields.io/badge/version-1.13.1-5B5BF7)
+![Version 1.14](https://img.shields.io/badge/version-1.14-5B5BF7)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-22D3EE?logo=android&logoColor=white)
 ![Langue : français](https://img.shields.io/badge/langue-fran%C3%A7ais-0E1133)
 
-[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.13.1-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
+[![Télécharger Daniel](https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20Daniel-APK%201.14-5B5BF7?style=for-the-badge&logo=android&logoColor=white)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)
 
 **[Télécharger Daniel (APK)](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** · [Installation](#installation) · [Ce que Daniel sait faire](#ce-que-daniel-sait-faire) · [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes) · [Clé Gemini gratuite](#obtenir-une-clé-gemini-gratuite) · [FAQ](#faq--dépannage) · [Notes de version](CHANGELOG.md)
 
@@ -27,6 +27,8 @@ Daniel est le copilote de ton téléphone. À la voix ou au doigt, il fait les c
 - [Ce que Daniel sait faire](#ce-que-daniel-sait-faire)
   - [Parler à Daniel](#parler-à-daniel)
   - [Le visage dans la bulle](#le-visage-dans-la-bulle)
+  - [Tes applis avant les sites](#tes-applis-avant-les-sites)
+  - [Un « oui » avant ce qui compte](#un--oui--avant-ce-qui-compte)
   - [Sans parler ni toucher](#sans-parler-ni-toucher)
   - [Les yeux de Daniel (caméra arrière)](#les-yeux-de-daniel-caméra-arrière)
   - [Missions longues et journal des missions](#missions-longues-et-journal-des-missions)
@@ -86,6 +88,25 @@ La bulle flottante a **le visage de Daniel** : tu vois d'un coup d'œil ce qu'il
 - **Il écrit ce qu'il fait** : pendant une tâche, la bulle affiche chaque étape (« J'ouvre WhatsApp », « Je touche Paul »…).
 - L'ancien écran visage plein écran a été retiré en 1.8.5 : il sortait de l'appli que Daniel pilotait.
 
+### Tes applis avant les sites
+
+Daniel connaît les applis installées sur ton téléphone et tient la liste à jour à chaque installation ou suppression. Il les préfère toujours aux sites.
+
+| Quoi | Exemples |
+|---|---|
+| Ouvrir l'appli installée | « va sur Facebook », « ouvre Leboncoin » |
+| Chercher dans l'appli | « cherche vélo sur Leboncoin », « cherche une recette de crêpes sur YouTube », « mets Stromae sur Deezer », « navigue vers Lyon avec Waze » |
+| Savoir ce qui est installé | « est-ce que j'ai Spotify ? », « quelles applis sont installées ? », ou l'écran **Mes applications** (Entretien) |
+| Aller quand même sur le site | « va sur le site de Leboncoin », « ouvre Facebook avec Chrome » |
+
+Si l'appli n'est pas installée, Daniel te le dit et ouvre le site. Pour chercher dans une appli qui ne le permet pas directement, il touche sa loupe pour toi (Accessibilité).
+
+### Un « oui » avant ce qui compte
+
+Avant d'**envoyer, publier, payer, supprimer, installer** ou **accorder une autorisation**, Daniel s'arrête et te pose la question, à voix haute et sur une carte à toucher. Il nomme le geste et la personne : « J'envoie ce message à Marie ? ». Ton « oui » ne vaut que pour ce geste-là ; si la conversation ouverte n'est pas la bonne, rien ne part.
+
+Cette règle est écrite dans le code de l'appli, pas seulement dans la consigne donnée à l'IA. Elle reste une protection automatique : garde un œil sur ce que Daniel fait dans tes applis de banque et d'achat.
+
 ### Sans parler ni toucher
 
 Daniel s'utilise d'abord **à la voix**, ce qui laisse déjà les mains libres. Pour piloter le téléphone **sans parler ni toucher**, Android propose les **contacteurs caméra** (Accessibilité › Switch Access) : tu choisis un geste du visage (sourire, hausser les sourcils, ouvrir la bouche) pour avancer et un autre pour valider. C'est plus fiable que des clignements. Dis « contacteurs caméra » : Daniel t'ouvre les réglages. Le bouton est aussi dans **Paramètres › Écoute et voix**.
@@ -107,19 +128,19 @@ Daniel ne cherche **jamais** à reconnaître qui sont les personnes qu'il voit. 
 
 Confie à Daniel une tâche qui demande du temps, comme à un assistant qui travaille seul (l'idée vient des boîtiers IA autonomes). Besoin : Accessibilité, IA.
 
-- **Lancer une mission** : « occupe-toi de… », « mission : compare les prix de trois aspirateurs », « prends ton temps pour… », ou une demande en plusieurs temps (un récapitulatif, un tableau, une liste). Au doigt : écran **Confier une tâche** ou champ **Nouvelle mission** du journal.
+- **Lancer une mission** : « occupe-toi de… », « mission : compare les prix de trois aspirateurs », « prends ton temps pour… », ou une demande en plusieurs temps (un récapitulatif, un tableau, une liste). Au doigt : écran **Confier une tâche** ou champ **Nouvelle mission** du journal. Daniel se sert du téléphone à ta place : pose-le pendant ce temps.
 - **Daniel travaille seul** : il fait un plan, avance jusqu'à 60 étapes et note ce qu'il trouve. Avant tout envoi, paiement ou suppression, il s'arrête et **demande ton accord à voix haute**.
 - **Il relit son travail** : s'il manque quelque chose, il reprend une fois, puis fait un **compte rendu**, aussi affiché en notification.
-- **Pendant la mission** : « où en es-tu ? » donne l'avancement, « stop » annule.
+- **Pendant la mission** : « où en es-tu ? » donne l'avancement, « stop » ou le bouton **Arrêter la mission** du journal l'arrête.
 - **Journal des missions** : chaque tâche confiée à l'IA, avec son plan, les étapes horodatées, les notes, la relecture et le compte rendu à copier ou partager. À la voix : « journal des missions », « qu'est-ce que tu as fait ? ».
 
 ### Tout au doigt et bulles d'aide
 
 Tout ce que Daniel fait à la voix se fait aussi en touchant l'écran.
 
-- **Écrire à Daniel** : un champ sur l'accueil. Écris n'importe quelle commande, ou ta réponse quand Daniel te pose une question.
+- **Écrire à Daniel** : un champ sur l'accueil, avec des exemples à toucher. Il marche même si Daniel est arrêté ou si tu n'as pas autorisé le micro. La réponse s'affiche à l'écran, avec « Oui », « Non » ou un champ quand Daniel te pose une question.
 - **Confier une tâche** : un écran qui réunit les missions, « Montre-moi comment », « Regarde-moi faire » et les automatisations.
-- **Entretien** : **Dépannage** (les problèmes courants, à toucher), **Est-ce une arnaque ?** (colle un message, l'analyse se fait sur le téléphone) et **Expliquer un courrier papier**.
+- **Entretien** : **Dépannage** (les problèmes courants, à toucher), **Vérifier un message** (colle un SMS ou un mail, l'analyse se fait sur le téléphone), **Expliquer un courrier** et **Mes applications**.
 - **Bulles d'aide** : une courte visite guidée s'affiche une seule fois sur l'accueil, Confier une tâche, Entretien, le Journal des missions, la caméra et les Paramètres. Le point d'interrogation **Revoir l'aide** la relance ; **Paramètres > Revoir toutes les aides** les remet toutes ; à la voix, « revoir l'aide ».
 - **Lisible par tous** : titres en mots simples, textes plus grands et plus contrastés, boutons d'au moins 48 dp.
 
@@ -145,8 +166,9 @@ L'action peut être « préviens-moi », « lis-moi son message » ou n'importe 
 
 ### Anti-arnaque et courrier expliqué
 
-- **Alerte anti-arnaque** : quand un SMS, un mail ou un message reçu ressemble fort à une arnaque (faux colis, fausse amende, faux conseiller bancaire, « maman, j'ai changé de numéro », lien piégé ou adresse qui imite un organisme officiel), Daniel te prévient à voix haute et te dit pourquoi. L'analyse se fait sur le téléphone, sans internet. À la demande, sur ce qui est affiché : « est-ce que c'est une arnaque ? », « ce lien est fiable ? », « vérifie ce message » (avec une IA, son avis s'ajoute aux règles). Pour un appel, Daniel rappelle les bons réflexes. Réglage : Paramètres > Écoute et voix. Besoin : Accessibilité.
-- **Courrier expliqué** : « explique-moi ce courrier ». Daniel photographie la lettre (impôts, banque, assurance, facture, administration) et dit en mots simples qui écrit, ce que ça dit, ce qu'il faut faire, avant quand et le montant. Il propose ensuite un rappel trois jours avant l'échéance (tu confirmes dans l'agenda). Un courrier qui ressemble à une arnaque est signalé. Le bouton **Agir** de l'écran caméra le fait aussi pour un long texte. Besoin : Caméra, IA (un courrier sensible reste sur l'IA intégrée).
+- **Vérifier un message** : l'écran le plus simple de Daniel, sans IA, sans internet et sans aucune autorisation. Colle le message, ou garde le doigt dessus dans ton appli de messages, puis **Partager** et **Vérifier avec Daniel** (une capture d'écran marche aussi). Daniel dit ce qui est louche et pourquoi. Tu peux ensuite signaler le SMS au **33700** (gratuit). Trop tard ? **J'ai déjà cliqué ou payé** donne la marche à suivre dans l'ordre : banque, mots de passe, preuves, Info Escroqueries. Daniel ne dit jamais qu'un message est sûr : s'il ne reconnaît rien, il te donne les bons réflexes.
+- **Alerte anti-arnaque** : quand un SMS, un mail ou un message reçu ressemble fort à une arnaque (faux colis, fausse amende, faux conseiller bancaire, « maman, j'ai changé de numéro », lien piégé ou adresse qui imite un organisme officiel), Daniel te prévient à voix haute et te dit pourquoi. L'analyse se fait sur le téléphone, sans internet. À la demande, sur ce qui est affiché : « est-ce que c'est une arnaque ? », « ce lien est fiable ? », « vérifie ce message » (avec une IA, son avis s'ajoute : elle peut rendre Daniel plus méfiant, jamais moins). Pour un appel, Daniel rappelle les bons réflexes. Réglage : Paramètres > Écoute et voix. Besoin : Accessibilité.
+- **Courrier expliqué** : « explique-moi ce courrier ». Daniel photographie la lettre (impôts, banque, assurance, facture, administration) et dit en mots simples qui écrit, ce que ça dit, ce qu'il faut faire, avant quand et le montant. Il propose ensuite un rappel trois jours avant l'échéance (tu confirmes dans l'agenda). Un courrier qui ressemble à une arnaque est signalé. Le bouton **Agir** de l'écran caméra le fait aussi pour un long texte. Besoin : Caméra, IA. Un courrier qui parle d'argent ou de santé reste sur l'IA intégrée ; si tu n'as qu'une IA en ligne, Daniel te demande d'abord, et cache les numéros (compte, carte, dossier).
 
 ### Dépannage et réglages à la voix
 
@@ -289,7 +311,9 @@ Quand l'IA réussit une tâche, Daniel peut retenir les gestes et la **rejouer e
 Les contacts sont cherchés sur ton téléphone, rien n'est envoyé ailleurs.
 
 - « appelle Marie », « appelle le 06… » (en disant le numéro)
-- « envoie un SMS à Paul disant j'arrive » (sans le texte, Daniel te demande quoi écrire)
+- « envoie un SMS à Paul disant j'arrive » (sans le texte, Daniel te demande quoi écrire). Il relit le message et attend ton « oui » avant de l'envoyer.
+- Deux contacts portent le même nom ? Daniel demande lequel.
+- « appelle les pompiers », « appelle le 15 » : le numéro s'affiche, prêt à composer.
 - « décroche », « raccroche »
 
 ### Son, écran et connexions
@@ -311,7 +335,7 @@ Les contacts sont cherchés sur ton téléphone, rien n'est envoyé ailleurs.
 
 ### Web, cartes et applis
 
-- « ouvre WhatsApp », « ouvre les paramètres », « ouvre l'appareil photo »
+- « ouvre WhatsApp », « ouvre les paramètres », « ouvre l'appareil photo » (l'appli installée d'abord, voir [Tes applis avant les sites](#tes-applis-avant-les-sites))
 - « recherche recette de crêpes », « qui est Victor Hugo »
 - « itinéraire vers la gare », « où est la tour Eiffel »
 
@@ -322,7 +346,7 @@ Pour tout le reste, l'IA regarde l'écran et enchaîne les gestes toute seule :
 
 Si l'écran devient sensible en cours de tâche (appli de banque, champ de mot de passe…), Daniel **bascule sur l'IA locale** pour continuer sans rien envoyer sur internet, ou s'arrête si elle n'est pas installée. Voir [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes).
 
-**Prudence** : avant un paiement, un achat ou une suppression définitive, Daniel s'arrête et te demande confirmation.
+**Prudence** : avant un envoi, un paiement ou une suppression, Daniel s'arrête et te demande confirmation (voir [Un « oui » avant ce qui compte](#un--oui--avant-ce-qui-compte)).
 
 ---
 
@@ -334,10 +358,8 @@ Daniel n'est pas sur le Play Store : tu l'installes à partir de son fichier APK
 2. **Ouvre le fichier** (depuis la notification de téléchargement ou l'appli Fichiers).
 3. Si Android bloque : autorise **« Installer des applis inconnues »** pour ton navigateur (ou l'appli Fichiers), puis reviens en arrière.
 4. Si **Play Protect** affiche un avertissement : touche **« Plus de détails » → « Installer quand même »**. C'est normal pour une appli qui ne vient pas du Play Store.
-5. **Ouvre Daniel** et suis la carte de configuration : elle te propose **une seule chose à la fois** et le bouton ouvre directement le bon réglage :
-   - **Micro** — pour t'entendre ;
-   - **Contrôle de l'écran** (service d'accessibilité) — pour toucher l'écran à ta place ;
-   - **Notifications** — pour l'écoute en continu et les alertes.
+5. **Ouvre Daniel** : tu peux écrire une demande ou toucher un exemple **tout de suite, sans rien régler**.
+6. Suis ensuite la carte des réglages : **une seule étape à la fois**, et le bouton ouvre directement le bon réglage. D'abord le **micro** (pour t'entendre), les **notifications** (pour l'écoute en continu et les alertes) et le **contrôle de l'écran** (service d'accessibilité, pour toucher l'écran à ta place). Tu peux aussi démarrer Daniel sans le contrôle de l'écran et y revenir plus tard.
 
 > **Android 13 et plus** : si le service d'accessibilité est grisé avec « **Paramètre restreint** », va dans
 > **Paramètres › Applications › Daniel (Infos sur l'appli) › ⋮ (en haut à droite) › Autoriser les paramètres restreints**, puis réessaie.
@@ -352,17 +374,17 @@ Daniel a deux écrans bien séparés.
 
 **L'accueil** sert à utiliser Daniel :
 
-- en haut, la carte de version et de mise à jour, puis la carte de configuration tant qu'il manque un réglage, et le bouton **Démarrer / Arrêter Daniel** ;
-- le champ **Écrire à Daniel**, pour taper une commande au lieu de la dire ;
-- **6 tuiles** : Parler, Voir et lire (décrire, lire et traduire), Confier une tâche (missions, montre-moi comment, regarde-moi faire, automatisations), Scanner, Entretien (santé, fichiers, connexion, dépannage, arnaques, courrier), Guide ;
-- une tuile pleine largeur **Paramètres**.
+- tant qu'il manque un réglage : le champ pour **écrire à Daniel** et trois exemples à toucher (ils marchent sans rien régler), puis la carte de l'étape suivante ;
+- quand tout est prêt : le bouton **Démarrer / Arrêter Daniel**, puis le champ et les exemples ;
+- **6 tuiles** : Parler, Voir et lire (décrire, lire et traduire), Confier une tâche (missions, montre-moi comment, regarde-moi faire, automatisations), Scanner, Entretien (vérifier un message, courrier, applications, santé, fichiers, connexion, dépannage), Guide ;
+- une tuile pleine largeur **Paramètres**, puis la version et la recherche de mise à jour (elles remontent en haut quand une mise à jour t'attend).
 
 **Les paramètres** réunissent tout le reste :
 
 | Section | Contenu |
 |---|---|
 | Autorisations | Chaque autorisation avec un statut clair (« Autorisé », « À autoriser (indispensable) », « Facultatif · à autoriser ») et le bouton qui ouvre le bon réglage : micro et notifications, accessibilité, contacts/appels/SMS, batterie, luminosité, Ne pas déranger, bulle flottante, démarrage automatique (Xiaomi), assistant par défaut. |
-| Écoute et voix | Mot d'activation, langue de reconnaissance, réponses à voix haute, **Voix de Daniel** (voix et vitesse), bip du micro, bulle flottante, démarrage avec le téléphone, commande par les yeux et la tête. |
+| Écoute et voix | Mot d'activation, langue de reconnaissance, réponses à voix haute, **Voix de Daniel** (voix et vitesse), bip du micro, bulle flottante, démarrage avec le téléphone. |
 | Intelligence artificielle | Activer l'IA, mode (Automatique, Local seulement, Gemini seulement, IA payante d'abord), données sensibles et liste perso, clé Gemini (avec le guide [« Obtenir ma clé Gemini gratuite »](#obtenir-une-clé-gemini-gratuite), « Coller la clé » et « Tester la clé »), IA payante (fournisseur, clé, modèle), capture d'écran envoyée à l'IA en ligne, réglages avancés par usage. |
 | IA intégrée | Installer, mettre à jour, changer ou supprimer l'IA locale. |
 | Mémoire et tâches apprises | Apprentissage automatique, accès à la [mémoire sélective](#mémoire-et-tâches-apprises). |
@@ -375,7 +397,7 @@ Daniel a deux écrans bien séparés.
 
 Pas besoin de revenir ici : **Daniel se met à jour tout seul**.
 
-- En haut de l'accueil, une carte affiche **ta version**, le bouton **« Rechercher une mise à jour »** et, quand une nouvelle version existe, le bouton pour **l'installer**.
+- En bas de l'accueil, une carte affiche **ta version** et le bouton **« Rechercher une mise à jour »**. Quand une nouvelle version existe, elle remonte en haut avec le bouton pour **l'installer**.
 - Après la mise à jour, Daniel **redémarre tout seul** et **revérifie ses autorisations** (Android en retire parfois une) : s'il en manque une, il te le dit et t'emmène au bon endroit.
 - Les mises à jour doivent être signées avec la même clé : si tu as installé une version compilée par quelqu'un d'autre, désinstalle-la d'abord.
 
@@ -383,8 +405,8 @@ Pas besoin de revenir ici : **Daniel se met à jour tout seul**.
 
 ## Premiers pas
 
-1. **Termine la carte de configuration** (micro, contrôle de l'écran, notifications). Elle disparaît quand tout est prêt.
-2. **Dis « Daniel, ouvre YouTube »** — ou touche la bulle flottante et dis « ouvre YouTube ».
+1. **Essaie tout de suite** : écris « mets un réveil à 7 heures » ou touche un exemple, aucun réglage n'est nécessaire.
+2. **Termine les réglages**, une étape à la fois. La carte disparaît quand tout est prêt. Puis **dis « Daniel, ouvre YouTube »** — ou touche la bulle flottante et dis « ouvre YouTube ».
 3. **Suis les bulles d'aide** : chaque écran se présente en quelques bulles la première fois (point d'interrogation pour les revoir).
 4. **Explore** : touche « Tout ce que Daniel sait faire » pour voir toutes les fonctions et essayer les exemples d'un toucher. Montre-lui une affiche (« Daniel, agis ») et ouvre la santé du téléphone (« Daniel, santé du téléphone »).
 
@@ -471,12 +493,15 @@ Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voi
 
 ## Confidentialité
 
+Le détail complet est dans la **[politique de confidentialité](docs/CONFIDENTIALITE.md)**. L'essentiel :
+
 - **Pas de compte, pas de publicité, pas de statistiques.** Daniel n'a pas de serveur.
 - **Le mot « Daniel » est écouté sur le téléphone**, sans internet (Vosk).
 - **Tes commandes** passent par la reconnaissance vocale d'Android (sur le téléphone quand le français hors ligne est installé, sinon par les services de Google selon ton téléphone).
 - **Les yeux de Daniel** lisent le texte de l'image sur le téléphone avant tout envoi en ligne. Daniel ne reconnaît pas l'identité des personnes.
-- **La commande par les yeux et la tête** fonctionne de la même façon : les images de la caméra avant sont analysées sur le téléphone, rien n'est enregistré ni envoyé.
-- **Rien ne part sur internet sauf si tu ajoutes une clé Gemini ou une clé d'IA payante.** Dans ce cas, pour les demandes non sensibles, le contenu de l'écran (texte et captures, que tu peux couper dans les paramètres), les photos de la caméra pour « décris » / « trouve », les pages scannées et les questions sont envoyés au fournisseur choisi (Google, Anthropic, OpenAI ou Mistral). **Ce qui est sensible reste sur le téléphone** (voir [IA mixte](#le-sensible-détecté-tout-seul)).
+- **Rien ne part sur internet sauf si tu ajoutes une clé Gemini ou une clé d'IA payante.** Dans ce cas, pour les demandes non sensibles, le contenu de l'écran (texte et captures, que tu peux couper dans les paramètres), les photos de la caméra pour « décris » / « trouve », les pages scannées et les questions sont envoyés au fournisseur choisi (Google, Anthropic, OpenAI ou Mistral). **Ce qui paraît sensible reste sur le téléphone** (voir [IA mixte](#le-sensible-détecté-tout-seul)) ; cette détection peut se tromper, relis ce que tu montres à une IA en ligne.
+- **Vérifier un message** se fait sur le téléphone. Dans cet écran, le message ne part vers une IA que si tu touches « Demander aussi l'avis de l'IA ».
+- **Un courrier privé** ne part vers une IA en ligne qu'après ton « oui », et les numéros de compte, de carte et de dossier sont cachés avant l'envoi.
 - **Les clés API** sont enregistrées en privé sur le téléphone et envoyées uniquement au fournisseur concerné.
 - **La visionneuse** traduit et lit le texte (OCR) **sur le téléphone** : les modèles de traduction et de lecture sont téléchargés une seule fois depuis Google, puis tout marche sans internet. Les codes QR sont lus sur le téléphone.
 - **Le PDF scanné** est mis en forme par l'IA choisie pour le scan : avec l'IA locale, rien ne sort du téléphone ; avec une IA en ligne, les images des pages sont envoyées au fournisseur (sauf page sensible). Le PDF est enregistré sur le téléphone, dans Téléchargements › Daniel.
@@ -611,6 +636,8 @@ Ouvre une [issue](../../issues/new/choose) : indique le modèle de ton télépho
 
 Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 
+**Daniel 1.14** — tes applis installées avant les sites, avec la recherche dans l'appli (« cherche vélo sur Leboncoin »). Un « oui » qui nomme le geste et la personne avant tout envoi, paiement ou suppression. « Vérifier un message » sans IA ni autorisation, écrire à Daniel sans micro, accueil utile dès la première minute.
+
 **Daniel 1.13.1** — missions longues (Daniel fait un plan, travaille seul, demande ton accord avant tout envoi, paiement ou suppression, puis fait un compte rendu) et journal des missions. Tout se fait aussi au doigt (Écrire à Daniel, Confier une tâche, Dépannage, Est-ce une arnaque ?), avec des bulles d'aide sur chaque écran et un accueil à 6 tuiles.
 
 **Daniel 1.12** — « Regarde-moi faire » (Daniel apprend une tâche en te regardant) et « Montre-moi comment » (il entoure l'endroit à toucher, tu fais le geste).
@@ -676,7 +703,7 @@ Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 |---|---|
 | Langage | Kotlin 2.4.21 |
 | Build | Gradle 8.14.3, Android Gradle Plugin 8.13.2, JDK 17 |
-| SDK | compileSdk 36, targetSdk 35, minSdk 26 |
+| SDK | compileSdk 36, targetSdk 36, minSdk 26 |
 | Caméra | CameraX 1.7.0 |
 | Vision | ML Kit (Play services) : reconnaissance de texte (latin, chinois, japonais, coréen, devanagari), traduction sur l'appareil, scanner de documents, lecture de codes-barres |
 | IA locale | LiteRT-LM 0.21.0 |
@@ -690,6 +717,15 @@ Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 echo "sdk.dir=/chemin/vers/android-sdk" > local.properties
 ./gradlew assembleCompletRelease   # → app/build/outputs/apk/complet/release/app-complet-release.apk
 ```
+
+Le même code donne **deux éditions** :
+
+| Édition | Pour qui | Différence |
+|---|---|---|
+| `complet` | GitHub (l'APK de cette page) | Tout ce qui est décrit ici |
+| `play` | Google Play (pas encore publiée) | L'IA répond et montre où toucher, mais ne touche jamais l'écran elle-même : les règles de Google l'interdisent. Pas de missions, ni de rangement des fichiers, ni de SMS envoyé directement |
+
+Ce qui les sépare est écrit dans l'objet `Edition` (`app/src/complet`, `app/src/play`). Les tests communs passent dans les deux : `./gradlew -Probolectric=true testCompletDebugUnitTest testPlayDebugUnitTest`.
 
 La clé de signature de publication (`keystore/daniel.jks`) **n'est pas dans le dépôt** : sans elle, l'APK est signé avec la clé de debug. Il s'installe, mais ne peut pas mettre à jour l'APK officiel (et inversement).
 
@@ -707,7 +743,10 @@ Code dans [`app/src/main/java/com/daniel/voice/`](app/src/main/java/com/daniel/v
 | `TutorialBubbles` | Bulles d'aide (visites guidées, une fois par écran, « Revoir l'aide ») |
 | `TaskRecorder` | « Regarde-moi faire » : gestes observés transformés en tâche apprise |
 | `Automations`, `AutomationEngine`, `AutomationsActivity` | « Quand… alors… » : analyse de la phrase, déclencheurs, liste des automatisations |
-| `ScamDetector` | Anti-arnaque : règles locales sur les messages, avis de l'IA à la demande |
+| `ScamDetector`, `ScamActivity` | Anti-arnaque : règles locales sur les messages, écran « Vérifier un message », avis de l'IA à la demande |
+| `AppCatalog`, `InstalledApps`, `AppCommands`, `MagnifierSearch`, `AppsActivity` | Applis installées : catalogue de services, index tenu à jour, « va sur… », « cherche… sur… », recherche par la loupe, écran « Mes applications » |
+| `ConsentGuard`, `Questions`, `AskCard`, `AnswerReceiver` | Accord obligatoire avant d'envoyer, publier, payer, supprimer, installer ou autoriser ; question à voix haute, sur une carte et en notification |
+| `QuietDaniel`, `Replies` | Demandes écrites ou touchées sans micro, réponses affichées à l'écran |
 | `LetterExplainer` | Courrier expliqué : résumé simple, action, échéance et rappel |
 | `PhotoTranslator` | Traduction en mode photo : lecture du texte dans l'ordre, langue, traduction (IA ou hors ligne) |
 | `SearchIntent` | Distingue recherche internet demandée, question à voix haute, caméra et action sur le téléphone |
@@ -724,11 +763,10 @@ Code dans [`app/src/main/java/com/daniel/voice/`](app/src/main/java/com/daniel/v
 | `TaskStatus` | Étapes en cours et temps restant estimé |
 | `EyesActivity`, `SeeAndAct` | Les yeux de Daniel (décrire, lire, trouver) et Voir puis agir (agenda, contact, rappel) |
 | `Bubble`, `BubbleFace` | Bulle flottante et son visage expressif |
-| `EyeText`, `EyeContacts` | Mots proposés et appris du clavier, page Contacts (appel ou message) |
 | `ViewerActivity` | Visionneuse : traduction, scan PDF, QR codes |
 | `CodeOverlayView` | Cadres des codes QR dans la visionneuse |
 | `PdfScanner` | Scan en PDF organisé (pages en parallèle, contrôle de complétude, correction des mots mal lus) |
-| `MaintenanceActivity` | Entretien : santé, fichiers, connexion, dépannage, « Est-ce une arnaque ? », courrier papier |
+| `MaintenanceActivity` | Entretien : vérifier un message, courrier, applications, santé, fichiers, connexion, dépannage |
 | `HealthActivity`, `HealthAnalyzer`, `HealthViews` | Tableau de bord santé, score et optimisations, graphiques |
 | `DeviceInfo` | Lecture du stockage, des applis, du système, de la RAM, du CPU, du GPU, de la batterie, de l'écran et du réseau |
 | `StorageAssistant` | Plans de rangement du stockage (vérifiés puis confirmés), dossiers « Rangé par Daniel » |
@@ -738,7 +776,8 @@ Code dans [`app/src/main/java/com/daniel/voice/`](app/src/main/java/com/daniel/v
 | `SecurityAdvisor` | Conseils pour un téléphone que le fabricant ne met plus à jour |
 | `NetworkActivity`, `NetworkInfo`, `NetworkTools` | Gestionnaire de réseau : connexion, débit, latence, DNS, données par appli, Wi-Fi voisins |
 | `GuideActivity`, `Features` | Guide « Tout ce que Daniel sait faire » (`Features` = liste des fonctions) |
-| `MainActivity` | Accueil : 6 tuiles, champ « Écrire à Daniel », carte de configuration, carte de mise à jour |
+| `MainActivity` | Accueil : exemples et champ pour écrire, étape de réglage, 6 tuiles, carte de mise à jour |
+| `Edition`, `ConsentActivity`, `GuideSteps`, `AiReportActivity` | Ce qui sépare les deux éditions ; écran d'accord, guidage sans geste de l'IA et signalement d'une réponse (édition Google Play) |
 | `SettingsActivity` | Paramètres : autorisations, écoute et voix, IA, mémoire, historique |
 | `DanielScreen` | Base commune des écrans (thème, cartes, boutons, interrupteurs) |
 | `Prefs` | Réglages enregistrés sur le téléphone |

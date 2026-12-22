@@ -5,6 +5,42 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
 
+## [1.14] - 2026-12-22
+
+Tes applis avant les sites, un accord qui dit à qui part le message, et des écrans qui servent dès la première minute.
+
+### Ajouté
+- **Tes applis d'abord** : « va sur Facebook », « ouvre Leboncoin » ou un lien ouvrent l'appli installée. Le site ne s'ouvre que si l'appli manque (Daniel le dit) ou si tu le demandes (« va sur le site de… »).
+- **Chercher dans une appli** : « cherche vélo sur Leboncoin », « mets Stromae sur Deezer », « navigue vers Lyon avec Waze ».
+- **Mes applications** (Entretien) : la liste de ce qui est installé, avec « Chercher dedans ». Daniel la tient à jour à chaque installation ou suppression. À la voix : « est-ce que j'ai Spotify ? », « quelles applis sont installées ? ».
+- **Vérifier un message** : colle un SMS ou un mail, ou partage-le avec « Vérifier avec Daniel » (une capture d'écran marche aussi). L'analyse se fait sur le téléphone, sans IA et sans aucune autorisation. Tu peux signaler le SMS au 33700, et « J'ai déjà cliqué ou payé » donne la marche à suivre.
+- **Écrire à Daniel sans micro** : les demandes écrites marchent même si Daniel est arrêté ou le micro refusé. Sa réponse s'affiche à l'écran, avec « Oui », « Non » ou un champ pour répondre.
+- **Arrêter la mission** : un bouton dans le journal des missions.
+- **Dessins** pour expliquer « Montre-moi comment », « Regarde-moi faire », « Quand… alors… » et les écrans encore vides.
+
+### Modifié
+- **Un accord plus sûr** : avant d'envoyer, de publier, de payer, de supprimer, d'installer ou d'accorder une autorisation, Daniel demande un « oui » qui nomme le geste et la personne. Ce « oui » ne vaut que pour ce geste. La règle est dans le code de l'appli, pas seulement dans la consigne donnée à l'IA.
+- **SMS dicté** : Daniel le relit avant de l'envoyer. Si deux contacts portent le même nom, il demande lequel.
+- **Accueil** : trois exemples à essayer sans rien régler, puis une étape à la fois.
+- **Voir et lire** : aucune photo n'est prise toute seule depuis l'accueil, et ce qui demande une IA est dit avant.
+- **Expliquer un courrier** : un courrier privé ne part vers une IA en ligne qu'après ton « oui », avec les numéros de compte et de dossier cachés.
+- **Anti-arnaque** refait : plus de signes reconnus, moins de fausses alertes. Daniel ne dit jamais qu'un message est sûr.
+- **Numéros d'urgence** : « appelle les pompiers », « appelle le 15 » affichent le numéro, prêt à composer.
+- **Mes automatisations** : l'écran dit quand Daniel est arrêté, car les règles ne marchent que s'il est démarré.
+
+### Corrigé
+- Un message ne peut plus partir vers une autre conversation que celle annoncée dans la question.
+- Un SMS que le téléphone refuse d'envoyer s'ouvre déjà écrit dans ton appli de messages.
+- « Regarde-moi faire » se termine en touchant un bouton, sans parler.
+- « Montre-moi comment » attend vraiment ton geste : une publicité qui défile ne compte plus.
+- Retour en arrière adapté à Android 16, champs qui ne passent plus sous le clavier, textes relus un par un.
+
+### Projet
+- **Deux éditions du même code** : l'édition complète (GitHub, celle-ci) et une édition préparée pour Google Play, où l'IA répond et montre où toucher sans jamais toucher l'écran elle-même. L'édition Google Play n'est pas encore publiée.
+- Politique de confidentialité, textes et images de la fiche Google Play : [docs/play](docs/play).
+- Deux nouveaux agents : illustrateur et analyste du retour d'expérience.
+- 423 tests automatiques dans l'édition complète, 433 dans l'édition Google Play. Rien n'a encore été essayé sur un vrai téléphone.
+
 ## [1.13.1] - 2026-12-21
 
 ### Corrigé
