@@ -249,7 +249,9 @@ class FileManagerActivity : Activity() {
         return true
     }
 
+    /** Jusqu'à Android 15 ; Android 16 passe par le rappel posé dans [onCreate]. */
     @Deprecated("Deprecated in Java")
+    @android.annotation.SuppressLint("GestureBackNavigation")
     override fun onBackPressed() {
         @Suppress("DEPRECATION")
         if (!goBack()) super.onBackPressed()

@@ -64,7 +64,7 @@ class MissionsTest {
     fun texts() {
         val m = Missions.Mission(1, "Faire le point", true, 0, 125_000, Missions.Status.DONE, verified = true)
         assertEquals("2 min 5 s", Missions.duration(m))
-        assertEquals("Relue et vérifiée", Missions.checkText(m))
+        assertEquals("Relue par Daniel", Missions.checkText(m))
         assertTrue(Missions.statusSpeech(null).startsWith("Aucune mission en cours"))
         val running = Missions.Mission(2, "Trier", true, System.currentTimeMillis())
         running.steps += Missions.Step(0, "J'ouvre Photos")

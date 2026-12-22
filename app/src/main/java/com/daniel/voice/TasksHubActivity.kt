@@ -35,9 +35,9 @@ class TasksHubActivity : DanielScreen() {
         topBar(TITLE, if (Edition.AUTONOMOUS_AI) "Daniel fait à ta place, ou te montre" else PLAY_SUBTITLE)
 
         // ---- missions longues
-        if (Edition.AUTONOMOUS_AI) section("Confier une longue tâche", R.drawable.ic_history) {
+        if (Edition.AUTONOMOUS_AI) section("Confier une longue tâche", ill = R.drawable.ill_liste) {
             container.tag = "taches_missions"
-            para("Daniel fait un plan et avance seul pendant que tu fais autre chose. Il te demande ton accord avant d'envoyer ou de supprimer.")
+            para("Daniel fait un plan et se sert du téléphone à ta place : pose-le pendant ce temps. Il te demande ton accord avant d'envoyer, de payer ou de supprimer.")
             button("Confier une tâche à Daniel", primary = true) { MissionsActivity.open(this) }
                 .icon(R.drawable.ic_history).apply {
                     tag = "taches_missions:ouvrir"
@@ -46,17 +46,17 @@ class TasksHubActivity : DanielScreen() {
         }
 
         // ---- montre-moi comment
-        section("Montre-moi comment", R.drawable.ic_guide) {
+        section("Montre-moi comment", ill = R.drawable.ill_montre) {
             container.tag = "taches_montre"
             para("Écris ce que tu veux apprendre. Daniel entoure l'endroit à toucher et explique chaque étape. C'est toi qui fais le geste.")
             sendRow("Ex. : envoyer une photo sur WhatsApp", "Me montrer comment faire", "taches_montre") { ScreenAccess.howTo(it) }
         }
 
         // ---- regarde-moi faire
-        section("Regarde-moi faire", R.drawable.ic_eye) {
+        section("Regarde-moi faire", ill = R.drawable.ill_regarde) {
             container.tag = "taches_regarde"
             para(
-                "Daniel apprend une tâche en te regardant. Touche « Commencer », fais la tâche une fois, puis dis « c'est fini ». " +
+                "Daniel apprend une tâche en te regardant. Touche « Commencer », fais la tâche une fois, puis touche le bouton affiché en haut de l'écran. " +
                     "Il la refera quand tu le lui demanderas. Il ne retient jamais les mots de passe."
             )
             button("Commencer à me regarder") {
@@ -73,9 +73,9 @@ class TasksHubActivity : DanielScreen() {
         }
 
         // ---- automatisations
-        section("Automatiser : quand… alors…", R.drawable.ic_bolt) {
+        section("Automatiser : quand… alors…", ill = R.drawable.ill_quand_alors) {
             container.tag = "taches_automatisations"
-            para("Des règles qui marchent toutes seules, par exemple « quand la batterie est pleine, préviens-moi ». Daniel te relit la règle : réponds « oui » à la voix, ou écris « oui » ici.")
+            para("Des règles qui marchent toutes seules, par exemple « quand la batterie est pleine, préviens-moi ». Daniel te relit la règle, et tu touches « Oui » si elle est bonne. Elles marchent tant que Daniel est démarré.")
             sendRow("Ex. : quand je branche mon casque, mets de la musique", "Créer la règle", "taches_automatisations")
             button("Mes automatisations") { AutomationsActivity.open(this) }.icon(R.drawable.ic_bolt).apply {
                 tag = "taches_automatisations:liste"

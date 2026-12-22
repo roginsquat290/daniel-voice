@@ -48,6 +48,7 @@ class MissionsActivity : DanielScreen() {
     }
 
     override val tour get() = if (missionId > 0) null else Tours.MISSIONS
+    override val showsQuestions get() = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -161,7 +162,7 @@ class MissionsActivity : DanielScreen() {
     private fun renderList() {
         val all = Missions.all(this)
         if (all.isEmpty()) {
-            para("Le journal est vide pour l'instant. Tes missions apparaîtront ici.", 14f).tag = "missions_journal"; return
+            emptyState(R.drawable.ill_journal_vide, 104, "Le journal est vide pour l'instant. Tes missions apparaîtront ici.").tag = "missions_journal"; return
         }
         all.forEachIndexed { i, m ->
             val kind = if (m.mission) "Mission" else "Tâche"
@@ -171,6 +172,7 @@ class MissionsActivity : DanielScreen() {
                 if (m.status == Missions.Status.RUNNING) {
                     if (m.plan.isNotEmpty()) para("Plan en ${m.plan.size} parties : ${m.plan.joinToString(", ").take(160)}", 12.5f)
                     m.steps.lastOrNull()?.let { para("Dernière étape : ${it.text}", 13.5f) }
+                    stopButton()
                 }
                 if (m.report.isNotBlank()) para(m.report.take(220) + if (m.report.length > 220) "…" else "", 14f)
                 button("Voir le détail") { open(this, m.id) }.icon(R.drawable.ic_chevron_right)
@@ -191,6 +193,11 @@ class MissionsActivity : DanielScreen() {
         }
     }
 
+    private fun stopButton() = button("Arrêter la mission") {
+        sendToDaniel("stop", feedback = "Daniel s'arrête")
+        main.postDelayed({ render() }, 800)
+    }.icon(R.drawable.ic_stop).apply { tag = "missions_arreter" }
+
     private fun renderDetail() {
         val m = Missions.get(this, missionId)
         if (m == null) {
@@ -199,6 +206,7 @@ class MissionsActivity : DanielScreen() {
         section(m.goal, if (m.mission) R.drawable.ic_bolt else R.drawable.ic_history) {
             para("${if (m.mission) "Mission" else "Tâche"} ${m.status.label.lowercase()} · ${date(m.started)} · ${Missions.duration(m)}", 12.5f)
             Missions.checkText(m).takeIf { it.isNotBlank() }?.let { para(it, 13f) }
+            if (m.status == Missions.Status.RUNNING) stopButton()
         }
         if (m.report.isNotBlank()) section("Compte rendu", R.drawable.ic_document) {
             para(m.report, 15f).setTextIsSelectable(true)

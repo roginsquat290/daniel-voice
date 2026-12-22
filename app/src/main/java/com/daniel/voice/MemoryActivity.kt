@@ -450,12 +450,14 @@ class MemoryActivity : DanielScreen() {
         else "${v.size} résultat${if (v.size > 1) "s" else ""}"
         bulkBar.visibility = if (selected.isEmpty()) View.GONE else View.VISIBLE
         bulkBtn.text = "Oublier la sélection (${selected.size})"
+        if (items.isEmpty()) {
+            emptyState(R.drawable.ill_memoire_vide, 104, "La mémoire est vide. Daniel retient ici les tâches qu'${if (Edition.AUTONOMOUS_AI) "il a réussies avec l'IA" else "il a apprises en te regardant faire"}, " +
+                "et tes raccourcis (« quand je dis bonne nuit, fais mode silencieux »).", list)
+            return
+        }
         if (v.isEmpty()) {
             list.addView(TextView(this).apply {
-                text = if (items.isEmpty())
-                    "La mémoire est vide. Daniel retient ici les tâches qu'${if (Edition.AUTONOMOUS_AI) "il a réussies avec l'IA" else "il a apprises en te regardant faire"}, " +
-                        "et tes raccourcis (« quand je dis bonne nuit, fais mode silencieux »)."
-                else "Rien ne correspond à ta recherche."
+                text = "Rien ne correspond à ta recherche."
                 textSize = 14f; setTextColor(LILAC); gravity = Gravity.CENTER
                 setPadding(dp(8), dp(24), dp(8), dp(24))
             }, lpFull())

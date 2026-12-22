@@ -84,12 +84,15 @@ abstract class DanielScreen : Activity() {
 
     /** false = l'écran montre déjà les questions de Daniel à sa façon. */
     protected open val showsReplies get() = true
+    /** Faux si l'écran montre déjà lui-même la question d'une tâche. */
+    protected open val showsQuestions get() = true
     private var replyBox: LinearLayout? = null
     private val replyWatcher: (Replies.Reply?) -> Unit = { r -> ui.post { if (!isDestroyed) showReply(r) } }
 
     /** Une carte en bas de l'écran : la réponse, et s'il attend la suite, « Oui » et « Non » à toucher ou un champ pour écrire. */
     private fun showReply(r: Replies.Reply?) {
         val box = replyBox ?: return
+        if (r != null && r.question != 0L && !showsQuestions) return
         box.removeAllViews()
         box.visibility = if (r == null) View.GONE else View.VISIBLE
         if (r == null) return
@@ -328,14 +331,27 @@ abstract class DanielScreen : Activity() {
         layoutParams = lpFull(dp(12))
     }
 
-    /** Section : titre (avec icône) puis une carte dans laquelle [body] ajoute ses vues. */
-    protected fun section(t: String, iconRes: Int = 0, body: () -> Unit): LinearLayout {
+    /**
+     * Section : titre (avec icône) puis une carte dans laquelle [body] ajoute ses vues.
+     * [ill] : dessin à droite du titre, posé sur le bord de la carte. Il redit le titre : il est décoratif.
+     */
+    protected fun section(t: String, iconRes: Int = 0, ill: Int = 0, body: () -> Unit): LinearLayout {
         val parent = container
-        parent.addView(TextView(this).apply {
+        val head = TextView(this).apply {
             text = t; textSize = 17f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
             setPadding(dp(4), dp(22), 0, 0)
-        }.icon(iconRes, CYAN))
+        }.icon(iconRes, CYAN)
         val c = card()
+        if (ill == 0) parent.addView(head)
+        else {
+            head.setPadding(dp(4), dp(22), dp(8), dp(12))
+            parent.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM
+                addView(head, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(illustration(ill, 60).apply { (layoutParams as LinearLayout.LayoutParams).apply { topMargin = dp(10); marginEnd = dp(20) } })
+            }, lpFull())
+            (c.layoutParams as LinearLayout.LayoutParams).topMargin = 0
+        }
         parent.addView(c)
         container = c
         try {
@@ -384,6 +400,29 @@ abstract class DanielScreen : Activity() {
         text = t; textSize = size; setTextColor(if (size < 14f) DIM else LILAC)
         setPadding(0, dp(2), 0, dp(6)); setLineSpacing(0f, 1.1f)
     }.also { container.addView(it) }
+
+    /**
+     * Illustration (res/drawable/ill_*), haute de [heightDp] et large selon ses proportions.
+     * [description] : ce qu'elle montre, pour les lecteurs d'écran ; null si le texte voisin le dit déjà (décorative).
+     */
+    protected fun illustration(res: Int, heightDp: Int, description: String? = null) = ImageView(this).apply {
+        val d = getDrawable(res)!!
+        setImageDrawable(d)
+        contentDescription = description
+        importantForAccessibility = if (description == null) View.IMPORTANT_FOR_ACCESSIBILITY_NO else View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        layoutParams = LinearLayout.LayoutParams(dp(heightDp) * d.intrinsicWidth / d.intrinsicHeight, dp(heightDp))
+    }
+
+    /** Rien à montrer pour l'instant : un dessin de ce qui viendra ici, et une phrase, au centre. */
+    protected fun emptyState(ill: Int, heightDp: Int, t: String, into: LinearLayout = container) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+        setPadding(dp(8), dp(28), dp(8), dp(16))
+        addView(illustration(ill, heightDp))
+        addView(TextView(this@DanielScreen).apply {
+            text = t; textSize = 15f; setTextColor(LILAC); gravity = Gravity.CENTER; setLineSpacing(0f, 1.1f)
+            setPadding(0, dp(16), 0, 0)
+        }, lpFull())
+    }.also { into.addView(it, lpFull()) }
 
     protected fun styleButton(b: Button, primary: Boolean) {
         b.isAllCaps = false

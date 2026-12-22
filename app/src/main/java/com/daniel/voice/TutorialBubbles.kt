@@ -159,7 +159,7 @@ object Tours {
     val MISSIONS = Tutorial.Tour(
         "missions", listOf(
             s("missions_nouvelle:champ", "Écris ici la tâche à confier, avec tes mots. Par exemple : retrouve mes factures du mois."),
-            s("missions_nouvelle:lancer", "Touche ici pour lancer. Tu peux faire autre chose pendant que Daniel avance."),
+            s("missions_nouvelle:lancer", "Touche ici pour lancer, puis pose le téléphone : Daniel s'en sert pendant qu'il avance."),
             s("missions_journal", "Chaque mission arrive ici avec son compte rendu. Touche « Voir le détail » pour tout relire."),
         )
     )

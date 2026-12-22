@@ -191,6 +191,14 @@ class ScreenCapturesTest {
         capture(MemoryActivity::class.java, "07-memoire")
     }
 
+    // ---- premières minutes avec Daniel : rien à montrer encore
+
+    @Test fun journalVide() { capture(MissionsActivity::class.java, "04-journal-vide", scroll = false) }
+
+    @Test fun memoireVide() { capture(MemoryActivity::class.java, "07-memoire-vide", scroll = false) }
+
+    @Test fun automatisationsVides() { capture(AutomationsActivity::class.java, "08-automatisations-vide", scroll = false) }
+
     @Test fun mesApplications() {
         FakeApps(ApplicationProvider.getApplicationContext()).run {
             chrome(); youtube(); leboncoin(); facebook(); deezer()

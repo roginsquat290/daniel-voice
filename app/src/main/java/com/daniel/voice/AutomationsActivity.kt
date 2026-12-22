@@ -44,8 +44,15 @@ class AutomationsActivity : DanielScreen() {
         container = list
         try {
             if (rules.isEmpty()) {
-                para("Aucune automatisation pour l'instant.", 14f)
+                emptyState(R.drawable.ill_quand_alors, 76, "Aucune automatisation pour l'instant.")
                 return
+            }
+            if (!VoiceService.isRunning) section("Daniel est arrêté", R.drawable.ic_warning) {
+                container.tag = "automatisations_arret"
+                para("Tes règles ne marchent que quand il est démarré.")
+                button("Démarrer Daniel", primary = true) {
+                    if (hasMic()) { VoiceService.start(this); ui.postDelayed({ render() }, 900) } else requestMic()
+                }.icon(R.drawable.ic_play)
             }
             rules.forEach { r ->
                 section(Automations.describe(r), R.drawable.ic_bolt) {

@@ -5,13 +5,13 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- SMS : réservés aux applis de messages. Le message s'ouvre tout écrit, l'utilisateur touche « Envoyer ». -->
-    <uses-permission android:name="android.permission.SEND_SMS" tools:node="remove" />
+    <uses-permission android:name="android.permission.SEND_SMS" tools:node="remove" tools:ignore="PermissionImpliesUnsupportedChromeOsHardware" />
     <!-- Mises à jour : par le Play Store, jamais par un fichier téléchargé. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
     <!-- Batterie : Daniel ouvre la liste d'Android au lieu de demander directement. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:node="remove" />
     <!-- Données d'utilisation des applis. -->
-    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:node="remove" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:node="remove" tools:ignore="ProtectedPermissions" />
     <!-- Fichiers, photos, vidéos et musique du téléphone : pas de rangement ni d'explorateur dans cette édition. -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />

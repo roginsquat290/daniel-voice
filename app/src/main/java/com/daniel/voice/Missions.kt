@@ -222,7 +222,7 @@ Réponds UNIQUEMENT en JSON : {"ok": true, "missing": "", "report": ""}
     }
 
     fun checkText(m: Mission): String = when (m.verified) {
-        true -> "Relue et vérifiée"
+        true -> "Relue par Daniel"
         false -> "Relue : incomplète" + (m.check.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "")
         null -> if (m.mission && m.status == Status.DONE) "Pas de relecture possible" else ""
     }

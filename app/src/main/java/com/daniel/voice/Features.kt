@@ -182,7 +182,7 @@ object Features {
         ),
         if (!ACTS) null else Section(
             R.drawable.ic_history, "Missions longues",
-            "Confie à Daniel une tâche en plusieurs étapes pendant que tu fais autre chose. Il fait un plan, avance seul, note ce qu'il trouve, te demande ton accord avant tout envoi ou suppression, puis relit son travail avant de te rendre compte.",
+            "Confie à Daniel une tâche en plusieurs étapes. Il fait un plan, se sert du téléphone à ta place, note ce qu'il trouve, te demande ton accord avant tout envoi ou suppression, puis relit son travail avant de te rendre compte.",
             listOf(
                 Item(
                     "Lancer une mission",
