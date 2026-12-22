@@ -135,7 +135,7 @@ class AppsFirstTest {
 
     @Test
     fun openAGameShowsTheList() {
-        assertTrue(dire("ouvre un jeu").all { it.component?.className == AppsActivity::class.java.name })
+        assertEquals(listOf(AppsActivity::class.java.name), dire("ouvre un jeu").map { it.component?.className })
         assertEquals(listOf("Je ne vois pas de jeu sur ton téléphone."), said)
         phone.install("Candy Crush Saga", "com.king.candycrushsaga", category = android.content.pm.ApplicationInfo.CATEGORY_GAME)
         phone.install("Belote", "com.exemple.belote", category = android.content.pm.ApplicationInfo.CATEGORY_GAME)

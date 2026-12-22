@@ -27,7 +27,11 @@ object ConsentGuard {
     )
 
     /** Ce que l'IA a sous les yeux au moment d'agir. [app] : le nom de l'appli, comme sous son icône. */
-    data class Sight(val pkg: String, val app: String, val place: Place = Place.OTHER, val items: List<Item> = emptyList())
+    data class Sight(
+        val pkg: String, val app: String, val place: Place = Place.OTHER, val items: List<Item> = emptyList(),
+        /** Rang de l'élément visé dans [items] (-1 : inconnu). Plusieurs « Installer » peuvent être à l'écran. */
+        val target: Int = -1
+    )
 
     /** Un geste sensible, et la question exacte à poser avant de le faire. */
     data class Need(
@@ -42,7 +46,9 @@ object ConsentGuard {
         val contact: String = "",
         /** Le montant affiché (« 23,90 € »). */
         val amount: String = "",
-        /** Repère du geste : un refus n'est pas redemandé pour le même. */
+        /** Fenêtre d'Android (désinstaller, installer) : les noms qu'elle affiche, pour savoir de quelle appli elle parle. */
+        val names: List<String> = emptyList(),
+        /** Repère du geste exact, texte et montant compris : un refus n'est pas redemandé, et un accord vaut pour ce même geste. */
         val key: String = ""
     )
 
@@ -233,26 +239,53 @@ object ConsentGuard {
 
     private fun short(t: String, max: Int = 220) = t.trim().replace(Regex("\\s+"), " ").let { if (it.length <= max) it else it.take(max).substringBeforeLast(' ') + "…" }
 
-    private fun key(k: Kind, pkg: String, a: String, b: String) = "$k|$pkg|${flat(a).take(60)}|${flat(b).take(80)}"
+    private fun key(k: Kind, pkg: String, a: String, b: String) = "$k|$pkg|${flat(a).take(60)}|${flat(b).take(300)}"
+
+    /** Textes d'une fenêtre d'Android, hors boutons : ce qu'elle demande, et à propos de quelle appli. */
+    private fun dialogTexts(s: Sight) = s.items.filter { !it.editable && !it.clickable && it.label.isNotBlank() }.map { it.label.trim() }.distinct()
+
+    private val NOT_A_NAME = Regex("^(?:sponsorise\\w*|annonces?|publicite|retour|rechercher?|install\\w*|ouvrir|telecharg\\w*|gratuit|avis|top|nouveau)\\b|^[\\d ]*$|\\b(?:etoiles?|avis|telechargements?|millions?|achats integres)\\b")
+
+    /** Le nom de l'appli au-dessus de ce bouton « Installer » : le premier texte depuis le bouton du même nom qui précède. */
+    private fun nameAbove(s: Sight, label: String): String {
+        val at = if (s.target in s.items.indices) s.target else s.items.indexOfFirst { it.label == label }
+        if (at <= 0) return ""
+        val from = (at - 1 downTo 0).firstOrNull { s.items[it].label == s.items[at].label }?.plus(1) ?: 0
+        val texts = s.items.subList(from, at).filter { !it.editable && it.label.trim().length >= 2 && !NOT_A_NAME.containsMatchIn(words(it.label)) }
+        return (texts.firstOrNull { !it.clickable } ?: texts.firstOrNull())?.label?.trim().orEmpty()
+    }
 
     private fun need(kind: Kind, label: String, s: Sight): Need {
         val app = s.app.ifBlank { "cette appli" }
         val name = short(label.substringBefore(" – "), 60)
         val touch = if (name.isEmpty()) "je valide" else "je touche « $name »"
-        val content = if (kind == Kind.SEND || kind == Kind.PUBLISH) drafts(s.items) else ""
+        val system = s.place == Place.PERMISSION
+        val dialog = if (system) dialogTexts(s) else emptyList()
+        val installed = if (kind == Kind.INSTALL && !system) nameAbove(s, label) else ""
+        val content = when {
+            kind == Kind.SEND || kind == Kind.PUBLISH -> drafts(s.items)
+            // Accorder une autorisation ne vaut que pour celle que la fenêtre d'Android demande
+            kind == Kind.ALLOW -> dialog.joinToString(" ")
+            else -> installed
+        }
         val price = if (kind == Kind.PAY) amount(label, s.items) else ""
-        val asked = s.items.firstOrNull { !it.editable && !it.clickable && it.label.contains('?') && it.label.length <= 160 }?.label?.trim()
+        val asked = if (system && dialog.any { it.contains('?') }) short(dialog.joinToString(". ") { it.trimEnd('.') }, 200)
+            else s.items.firstOrNull { !it.editable && !it.clickable && it.label.contains('?') && it.label.length <= 160 }?.label?.trim()
         val q = when (kind) {
             Kind.SEND -> if (content.isNotEmpty()) "Dans $app, j'envoie : « ${short(content)} ». C'est d'accord ?" else "Dans $app, $touch. J'envoie ?"
             Kind.PUBLISH -> if (content.isNotEmpty()) "Dans $app, je publie : « ${short(content)} ». C'est d'accord ?" else "Dans $app, $touch. Je publie ?"
             Kind.CALL -> "Dans $app, $touch pour appeler. C'est d'accord ?"
             Kind.PAY -> "Dans $app, $touch" + (if (price.isNotEmpty() && !name.contains(price)) ", pour $price" else "") + ". C'est un paiement : tu es d'accord ?"
             Kind.DELETE -> if (asked != null) "$app demande : « $asked » Je confirme ?" else "Dans $app, $touch. Je supprime vraiment ?"
-            Kind.INSTALL -> "J'installe cette application depuis $app. C'est d'accord ?"
+            Kind.INSTALL -> if (asked != null && system) "Le téléphone demande : « $asked » J'accepte ?"
+                else "J'installe ${if (installed.isEmpty()) "cette application" else "« ${short(installed, 60)} »"} depuis $app. C'est d'accord ?"
             Kind.ALLOW -> if (asked != null) "Le téléphone demande : « $asked » J'accepte ?" else "Dans $app, $touch. J'accorde cette autorisation ?"
         }
         // Un texte refusé reste refusé, qu'on passe par le bouton ou par la touche Entrée
-        return Need(kind, q, s.pkg, s.app, content, "", price, key(kind, s.pkg, if (content.isEmpty()) label else "", content))
+        return Need(
+            kind, q, s.pkg, s.app, content, "", price, dialog.filter { it.length in 2..40 && !it.contains('?') },
+            key(kind, s.pkg, if (content.isEmpty()) label else "", "$content|$price|${if (kind == Kind.DELETE) asked.orEmpty() else ""}")
+        )
     }
 
     private val ADDRESS = Regex("^(?:https?://)?[\\w-]+(?:\\.[\\w-]+)*\\.[a-z]{2,}(?::\\d+)?[/?#]\\S*$", RegexOption.IGNORE_CASE)
@@ -293,8 +326,11 @@ object ConsentGuard {
     /** Les gestes sensibles nommés dans une phrase. */
     fun kindsIn(text: String): Set<Kind> = words(text).let { w -> VERBS.filterValues { it.containsMatchIn(w) }.keys }
 
-    /** « sans rien envoyer ni publier », « n'envoie pas » : ce que la demande interdit n'est pas demandé. */
-    private fun wanted(goal: String): String = words(goal)
+    /** « sans rien envoyer ni publier », « n'envoie pas » : ce que la demande interdit n'est pas demandé. Proposition par proposition. */
+    private fun wanted(goal: String): String =
+        goal.split(Regex("[,;:.!?](?!\\d)|\\b(?:mais|puis|et ensuite)\\b", RegexOption.IGNORE_CASE)).joinToString(" ") { wantedPart(it) }
+
+    private fun wantedPart(part: String): String = words(part)
         .replace(Regex("\\bsans (?:rien |jamais |le |la |les )?.*?(?= puis | et ensuite |$)"), " ")
         .replace(Regex("\\b(?:ne|n) \\w+(?: \\w+)?? (?:pas|rien|jamais)\\b(?: \\w+)*"), " ")
         // « rappelle-moi de… » est un rappel, pas un appel ; « ma commande » se suit, elle ne se passe pas
@@ -303,13 +339,13 @@ object ConsentGuard {
     private val MANY = Regex("\\b(?:tous|toutes|chacun\\w*|chaque|et (?:a|au|aux) |plusieurs|les (?:deux|trois|quatre|cinq|six|\\d+))\\b")
 
     /**
-     * Une demande ordinaire (« envoie à Paul que j'arrive », « installe Waze ») vaut accord pour l'envoi, l'appel ou l'installation demandés.
-     * Jamais pour payer, publier ou supprimer : là, Daniel confirme toujours.
+     * Une demande ordinaire (« envoie à Paul que j'arrive », « appelle Paul ») vaut accord pour l'envoi ou l'appel demandés.
+     * Jamais pour payer, publier, supprimer ou installer : là, Daniel confirme toujours, en disant quoi.
      */
     fun requested(goal: String): Map<Kind, Int> {
         val w = wanted(goal)
         val uses = if (MANY.containsMatchIn(w)) 6 else 1
-        return kindsIn(w).filter { it == Kind.SEND || it == Kind.CALL || it == Kind.INSTALL }.associateWith { uses }
+        return kindsIn(w).filter { it == Kind.SEND || it == Kind.CALL }.associateWith { uses }
     }
 
     private val SMALL = setOf(
@@ -328,13 +364,22 @@ object ConsentGuard {
         return c.count(::known) >= c.size * 0.6
     }
 
-    /** La personne visée est bien celle que l'utilisateur a nommée. */
+    /** Après un prénom, ces mots commencent la suite de la phrase ; tout autre mot est sans doute un nom de famille. */
+    private val AFTER_NAME = setOf(
+        "a", "au", "aux", "avec", "ce", "cet", "cette", "ca", "car", "chez", "comme", "dans", "de", "demain", "des", "dire", "du", "elle", "en", "est", "et", "hier", "il", "ils", "j", "je", "l", "la",
+        "le", "les", "lui", "ma", "maintenant", "mais", "me", "mes", "mon", "n", "ne", "nous", "on", "ou", "par", "pour", "puis", "qu", "quand", "que", "qui", "s", "sa", "ses", "si", "son", "sur", "tu",
+        "un", "une", "via", "whatsapp", "vite", "stp", "merci", "bonjour", "salut", "aujourd", "ce soir", "tout"
+    )
+
+    /** La personne visée est bien celle que l'utilisateur a nommée : « Paul » peut être Paul Martin, « Paul Durand » non. */
     fun named(contact: String, goal: String): Boolean {
         val digits = contact.filter { it.isDigit() }
         if (digits.length >= 3) return goal.filter { it.isDigit() }.contains(digits.takeLast(9))
-        val g = words(goal).split(' ').toSet()
+        val g = words(goal).split(' ')
         val c = words(contact).split(' ').filter { it.length >= 2 }
-        return c.isNotEmpty() && c.any { it in g }
+        if (c.isEmpty()) return false
+        if (c.all { it in g }) return true
+        return g.indices.any { i -> g[i] in c && g.getOrNull(i + 1).let { next -> next == null || next in c || next in AFTER_NAME } }
     }
 
     /** Ce que la question de l'IA ne dit pas et qu'il faut savoir avant de dire oui : le texte écrit à l'écran, le montant affiché. */
@@ -363,7 +408,7 @@ object ConsentGuard {
      */
     class Ledger(val goal: String, mission: Boolean) {
 
-        private class Grant(val kind: Kind, var uses: Int, val pkg: String, val said: String, val until: Int)
+        private class Grant(val kind: Kind, var uses: Int, val pkg: String, val said: String, val until: Int, val key: String = "")
 
         private val grants = mutableListOf<Grant>()
         private val refused = mutableSetOf<String>()
@@ -389,6 +434,14 @@ object ConsentGuard {
             refusedQuestions.clear()
         }
 
+        /** « Oui » à la question posée par Daniel lui-même pour ce geste précis. */
+        fun yes(need: Need) {
+            grants.removeAll { it.kind == need.kind }
+            grants.add(Grant(need.kind, if (need.kind == Kind.DELETE) 2 else 1, need.pkg, need.question + " " + need.content, step + STEPS, need.key))
+            refused.clear()
+            refusedQuestions.clear()
+        }
+
         /** Le texte a changé depuis l'accord : il ne vaut plus pour ce qui serait envoyé. */
         fun typed(text: String) {
             val t = flat(text)
@@ -409,14 +462,24 @@ object ConsentGuard {
         fun covers(need: Need): Boolean = grant(need) != null || byRequest(need)
 
         private fun grant(need: Need) = grants.firstOrNull { g ->
-            val said = flat(g.said)
-            g.kind == need.kind && g.uses > 0 &&
-                // La fenêtre « Voulez-vous désinstaller ? » appartient à Android, pas à l'appli où l'accord a été donné
-                (need.pkg.isEmpty() || g.pkg == need.pkg || need.pkg == "android" || PERMISSION_PKG.containsMatchIn(need.pkg) ||
-                    (need.app.isNotBlank() && said.contains(flat(need.app)))) &&
-                (need.content.isBlank() || said.contains(flat(need.content))) &&
-                (need.contact.isBlank() || named(need.contact, g.said)) &&
-                (need.kind != Kind.PAY || need.amount.isEmpty() || sameAmount(need.amount, g.said))
+            g.kind == need.kind && g.uses > 0 && (g.key == need.key || fits(need, g.pkg, g.said))
+        }
+
+        /** L'accord donné à la question [question] couvre-t-il bien ce geste ? */
+        private fun fits(need: Need, pkg: String, question: String): Boolean {
+            val said = flat(question)
+            val sameApp = when {
+                need.pkg.isEmpty() -> true
+                // La fenêtre « Voulez-vous désinstaller ? » appartient à Android : elle doit nommer l'appli dont on a parlé
+                PERMISSION_PKG.containsMatchIn(need.pkg) -> need.names.any { said.contains(flat(it)) }
+                need.pkg == pkg || (need.app.isNotBlank() && said.contains(flat(need.app))) -> true
+                else -> need.kind == Kind.DELETE && need.pkg == "android"
+            }
+            return sameApp && (need.content.isBlank() || said.contains(flat(need.content))) &&
+                (need.contact.isBlank() || named(need.contact, question)) &&
+                (need.kind != Kind.PAY || need.amount.isEmpty() || sameAmount(need.amount, question)) &&
+                // « Je l'installe ? » : quelle appli ?
+                (need.kind != Kind.INSTALL || need.content.isNotBlank() || need.names.isNotEmpty())
         }
 
         /** Ce que l'utilisateur a demandé lui-même : le texte est le sien, et la personne celle qu'il a nommée. */

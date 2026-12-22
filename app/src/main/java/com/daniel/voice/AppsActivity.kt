@@ -160,7 +160,8 @@ class AppsActivity : DanielScreen() {
     private fun reload() {
         if (worker.isShutdown) return
         worker.execute {
-            val read = try { InstalledApps.of(this).all() } catch (_: Exception) { emptyList() }
+            // Lecture impossible à cet instant : la liste déjà affichée reste
+            val read = try { InstalledApps.of(this).all() } catch (_: Exception) { apps ?: emptyList() }
             read.forEach { it.searchBy }   // calculé ici plutôt que pendant le défilement
             ui.post { if (!isDestroyed && read != apps) { apps = read; render() } }
         }

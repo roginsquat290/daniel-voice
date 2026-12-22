@@ -98,9 +98,27 @@ class ControlService : AccessibilityService() {
     /** Heure du dernier changement à l'écran (sert à attendre que l'écran soit stable). */
     @Volatile
     private var lastEventAt = 0L
+    @Volatile private var lastScrollAt = 0L
+    @Volatile private var lastWindowAt = 0L
+    @Volatile private var lastTextAt = 0L
+
+    /** En guidage : depuis [since], l'utilisateur a-t-il fait ce geste ([type] d'action de l'IA) ? Un contenu qui bouge seul ne compte pas. */
+    fun movedSince(type: String, since: Long): Boolean = when (type) {
+        "scroll", "swipe" -> lastScrollAt > since || lastWindowAt > since
+        "enter" -> lastTextAt > since || lastWindowAt > since
+        else -> lastWindowAt > since
+    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event != null && event.packageName?.toString() != packageName) lastEventAt = SystemClock.uptimeMillis()
+        if (event != null && event.packageName?.toString() != packageName) {
+            val now = SystemClock.uptimeMillis()
+            lastEventAt = now
+            when (event.eventType) {
+                AccessibilityEvent.TYPE_VIEW_SCROLLED -> lastScrollAt = now
+                AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> lastWindowAt = now
+                AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> lastTextAt = now
+            }
+        }
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.toString()?.let { if (it != packageName) currentPackage = it }
         }
@@ -659,5 +677,4 @@ class ControlService : AccessibilityService() {
     }
 
     /** Dernier événement d'écran (pour savoir si l'utilisateur a agi). */
-    val lastEventTime: Long get() = lastEventAt
 }

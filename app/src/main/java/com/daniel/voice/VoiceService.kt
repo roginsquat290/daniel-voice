@@ -163,8 +163,11 @@ class VoiceService : Service(), CommandProcessor.Listener {
             ACTION_ANSWER -> {
                 goForeground()
                 if (!started) startup()
-                val answered = Questions.answer(intent.getLongExtra(EXTRA_QUESTION, 0), intent.getStringExtra(EXTRA_COMMAND))
-                if (!answered) { AskNotification.cancel(this); say("Cette question n'attend plus de réponse.") }
+                val text = intent.getStringExtra(EXTRA_COMMAND)
+                if (!AskNotification.mayAnswer(this, text)) say("Déverrouille le téléphone pour répondre.")
+                else if (!Questions.answer(intent.getLongExtra(EXTRA_QUESTION, 0), text)) {
+                    AskNotification.cancel(this); say("Cette question n'attend plus de réponse.")
+                }
             }
             ACTION_TOGGLE_PAUSE -> {
                 goForeground(); togglePause()

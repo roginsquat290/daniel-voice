@@ -228,8 +228,70 @@ class ConsentGuardTest {
         assertFalse(Ledger("réponds au dernier message", mission = false).covers(send("Avec plaisir, à samedi")))
         assertTrue(Ledger("appelle Paul", mission = false).covers(ConsentGuard.check("call", null, Sight("", ""), "Paul Martin")!!))
         assertFalse(Ledger("appelle Paul", mission = false).covers(ConsentGuard.check("call", null, Sight("", ""), "Service client")!!))
-        assertTrue(Ledger("installe Waze", mission = false).covers(ConsentGuard.check("tap", "Installer", Sight("com.android.vending", "Play Store", Place.STORE))!!))
-        assertFalse(Ledger("ouvre Waze", mission = false).covers(ConsentGuard.check("tap", "Installer", Sight("com.android.vending", "Play Store", Place.STORE))!!))
+    }
+
+    @Test
+    fun theRequestedPersonIsTheOnlyOne() {
+        assertTrue(ConsentGuard.named("Paul Martin", "envoie à Paul que j'arrive"))
+        assertTrue(ConsentGuard.named("Paul Martin", "envoie un message à Paul Martin"))
+        assertTrue(ConsentGuard.named("Docteur Lefèvre", "appelle le docteur Lefèvre"))
+        assertTrue(ConsentGuard.named("Maman", "appelle maman"))
+        assertFalse("même prénom, autre personne", ConsentGuard.named("Paul Martin", "envoie un message à Paul Durand pour dire que j'arrive"))
+        assertFalse("sans majuscule non plus", ConsentGuard.named("Paul Martin", "envoie un message à paul durand"))
+        assertTrue(ConsentGuard.named("06 00 00 00 00", "appelle le 0600000000"))
+        assertFalse(ConsentGuard.named("06 11 11 11 11", "appelle le 06 00 00 00 00"))
+    }
+
+    /** Une appli s'installe toujours après un « oui » qui la nomme : le bouton d'une publicité est souvent juste au-dessus du bon. */
+    @Test
+    fun anInstallNamesTheApp() {
+        val results = Sight("com.android.vending", "Play Store", Place.STORE, listOf(
+            field("waze", "Rechercher des applis et des jeux"), text("Sponsorisé"), text("Super Cartes GPS"), text("4,1 étoiles"), button("Installer"),
+            text("Waze Navigation et trafic"), text("Waze"), text("4,4 étoiles"), button("Installer")
+        ))
+        val ad = ConsentGuard.check("tap", "Installer", results.copy(target = 4))!!
+        val waze = ConsentGuard.check("tap", "Installer", results.copy(target = 8))!!
+        assertEquals("J'installe « Super Cartes GPS » depuis Play Store. C'est d'accord ?", ad.question)
+        assertEquals("J'installe « Waze Navigation et trafic » depuis Play Store. C'est d'accord ?", waze.question)
+        val l = Ledger("installe Waze", mission = false)
+        assertFalse(l.covers(ad)); assertFalse(l.covers(waze))
+        l.yes(waze)
+        assertFalse("une autre appli", l.covers(ad))
+        assertTrue(l.covers(waze))
+        // « Je l'installe ? » ne dit pas quoi
+        val vague = Ledger("installe Waze", mission = false).apply { yes("Je l'installe ?", "com.android.vending") }
+        assertFalse(vague.covers(waze))
+        assertFalse(vague.covers(ConsentGuard.check("tap", "Installer", Sight("com.android.vending", "Play Store", Place.STORE))!!))
+    }
+
+    @Test
+    fun aPermissionIsGrantedOneByOne() {
+        fun dialog(q: String) = ConsentGuard.check(
+            "tap", "Autoriser", Sight("com.android.permissioncontroller", "Autorisations", Place.PERMISSION).with(text(q), button("Autoriser"), button("Ne pas autoriser"))
+        )!!
+        val contacts = dialog("Autoriser WhatsApp à accéder à tes contacts ?")
+        val position = dialog("Autoriser WhatsApp à accéder à la position de cet appareil ?")
+        assertTrue(contacts.question, contacts.question.contains("Autoriser WhatsApp à accéder à tes contacts ?"))
+        val l = Ledger("mission", mission = true)
+        l.yes("J'autorise l'accès aux contacts ?", "com.whatsapp")
+        assertFalse("une question vague ne vaut pas pour la fenêtre d'Android", l.covers(position)); assertFalse(l.covers(contacts))
+        l.yes(contacts)
+        assertTrue(l.covers(contacts)); assertFalse("une autre autorisation", l.covers(position))
+        l.used(contacts)
+        assertFalse(l.covers(contacts))
+    }
+
+    @Test
+    fun uninstallingChecksTheNameInTheDialog() {
+        fun dialog(app: String) = ConsentGuard.check("tap", "OK", Sight("com.google.android.packageinstaller", "Programme d'installation", Place.PERMISSION)
+            .with(text(app), text("Voulez-vous désinstaller cette application ?"), button("Annuler"), button("OK")))!!
+        val l = Ledger("mission", mission = true)
+        l.yes("Je désinstalle Candy Crush ?", "com.miui.home")
+        assertTrue(l.covers(dialog("Candy Crush")))
+        assertFalse("une autre appli", l.covers(dialog("WhatsApp")))
+        assertTrue(dialog("WhatsApp").question, dialog("WhatsApp").question.contains("WhatsApp. Voulez-vous désinstaller"))
+        l.yes(dialog("WhatsApp"))
+        assertFalse(l.covers(dialog("Candy Crush")))
     }
 
     @Test
@@ -237,7 +299,9 @@ class ConsentGuardTest {
         assertTrue(ConsentGuard.requested("Dans l'application Facebook déjà ouverte, cherche « vélo » avec sa loupe. Arrête-toi sur la liste des résultats, sans rien envoyer ni publier.").isEmpty())
         assertTrue(ConsentGuard.requested("prépare un mail pour Paul mais ne l'envoie pas").isEmpty())
         assertTrue("un rappel n'est pas un appel", ConsentGuard.requested("rappelle-moi de sortir le chien").isEmpty())
-        assertTrue("payer, publier, supprimer : jamais d'avance", ConsentGuard.requested("achète un livre, publie la photo et supprime le mail").isEmpty())
+        assertTrue("payer, publier, supprimer, installer : jamais d'avance", ConsentGuard.requested("achète un livre, publie la photo, supprime le mail et installe Waze").isEmpty())
+        assertEquals("ce qui suit l'interdiction reste demandé", setOf(Kind.SEND), ConsentGuard.requested("n'envoie pas la photo à Marie, envoie plutôt le texte à Paul").keys)
+        assertEquals(setOf(Kind.CALL), ConsentGuard.requested("ne préviens pas Marie mais appelle Paul").keys)
         assertEquals(setOf(Kind.SEND), ConsentGuard.requested("réponds à Marie que c'est d'accord").keys)
         assertEquals(setOf(Kind.CALL), ConsentGuard.requested("appelle le dentiste").keys)
     }
@@ -249,7 +313,7 @@ class ConsentGuardTest {
         l.no(n)
         assertTrue(l.wasRefused(n))
         assertFalse(l.wasRefused(send("Autre chose")))
-        l.yes("J'envoie « J'arrive » sur WhatsApp ?", "com.whatsapp")
+        l.yes(n)
         assertFalse("l'utilisateur a changé d'avis", l.wasRefused(n))
         assertTrue(l.covers(n))
     }

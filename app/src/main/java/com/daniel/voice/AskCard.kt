@@ -198,4 +198,8 @@ object AskNotification {
 
     fun cancel(ctx: Context) { ctx.getSystemService(NotificationManager::class.java)?.cancel(ID) }
 
+    /** Téléphone verrouillé : on peut refuser, pas accepter (avant Android 12, les boutons d'une notification marchent sans déverrouiller). */
+    fun mayAnswer(ctx: Context, answer: String?): Boolean =
+        ctx.getSystemService(KeyguardManager::class.java)?.isDeviceLocked != true || AiAgent.classifyAnswer(answer) == AiAgent.Companion.Answer.NO
+
 }

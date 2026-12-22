@@ -501,13 +501,14 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         val clicked = java.util.concurrent.CountDownLatch(1)
         ControlService.onUserClick = { _, _ -> clicked.countDown() }
         val before = acc.currentPackage
+        val from = android.os.SystemClock.uptimeMillis()
         val until = android.os.SystemClock.uptimeMillis() + 90_000
         var done = false
         try {
             while (!cancelled && android.os.SystemClock.uptimeMillis() < until) {
                 if (clicked.await(300, java.util.concurrent.TimeUnit.MILLISECONDS)) { done = true; break }
-                // Défilement, retour, nouvelle appli : l'écran a changé
-                if (type != "tap" && type != "tap_xy" && type != "long_press" && (acc.currentPackage != before || android.os.SystemClock.uptimeMillis() - acc.lastEventTime < 300)) {
+                // Défilement, retour, nouvelle appli : le geste demandé a eu lieu (et pas seulement l'horloge ou une pub qui bouge)
+                if (type != "tap" && type != "tap_xy" && type != "long_press" && (acc.currentPackage != before || acc.movedSince(type, from))) {
                     Thread.sleep(600); done = true; break
                 }
             }
@@ -615,7 +616,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             ledger.no(need)
             return Outcome(askResult(answer), stop = true, refused = true)
         }
-        ledger.yes(need.question + " " + need.content, need.pkg, setOf(need.kind))
+        ledger.yes(need)
         val r = afterYes(acc, a, type, target)
         if (failed(r)) return Outcome("accord donné par l'utilisateur, mais l'écran a changé pendant ce temps : regarde-le à nouveau avant de continuer", stop = true)
         ledger.used(need)
@@ -653,7 +654,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         if (need.kind == ConsentGuard.Kind.SEND || need.kind == ConsentGuard.Kind.CALL || ledger.covers(need)) return true
         val answer = ask(need.question, need.content, Questions.YES_NO, cb)
         if (classifyAnswer(answer) != Answer.YES || cancelled) return false
-        ledger.yes(need.question + " " + need.content, need.pkg, setOf(need.kind))
+        ledger.yes(need)
         ledger.used(need)
         if (acc.frontPackage() == "com.android.systemui") acc.closeNotifications()
         acc.waitIdle(250, 1500)
@@ -713,13 +714,15 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
     private fun sight(acc: ControlService, e: ControlService.UiElement?, now: List<ControlService.UiElement>): ConsentGuard.Sight {
         val pkg = e?.pkg?.takeIf { it.isNotBlank() } ?: acc.frontPackage()
         val app = index.byPackage(pkg)
-        val items = now.filter { it.pkg == pkg }.map {
+        val here = now.filter { it.pkg == pkg }
+        val items = here.map {
             val field = it.editable
             val hint = if (field) try { listOfNotNull(it.node.hintText, it.node.viewIdResourceName?.substringAfter('/')?.replace('_', ' ')).joinToString(" ") } catch (_: Exception) { "" } else ""
             val typed = if (field) try { if (it.node.isShowingHintText) "" else it.node.text?.toString().orEmpty() } catch (_: Exception) { "" } else ""
             ConsentGuard.Item(it.label, it.clickable, field, if (typed == it.node.hintText?.toString()) "" else typed, hint, field && isFocused(it))
         }
-        return ConsentGuard.Sight(pkg, app?.label ?: appName(pkg), ConsentGuard.placeOf(pkg, AppCatalog.byPackage(pkg)?.kind, app?.roles.orEmpty()), items)
+        return ConsentGuard.Sight(pkg, app?.label ?: appName(pkg), ConsentGuard.placeOf(pkg, AppCatalog.byPackage(pkg)?.kind, app?.roles.orEmpty()), items,
+            target = if (e == null) -1 else here.indexOfFirst { it.label == e.label && it.bounds == e.bounds })
     }
 
     private fun appName(pkg: String): String = try {

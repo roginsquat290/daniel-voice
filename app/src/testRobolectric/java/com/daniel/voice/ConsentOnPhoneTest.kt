@@ -1,12 +1,14 @@
 package com.daniel.voice
 
 import android.app.Application
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.graphics.Rect
 import android.os.Bundle
 import android.telephony.SmsManager
 import android.view.View
+import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.Button
@@ -272,6 +274,24 @@ class ConsentOnPhoneTest {
         assertEquals(listOf("écrit Avec plaisir", "touche Envoyer"), done)
     }
 
+    /** « Montre-moi comment » attend le geste demandé, pas la première chose qui bouge à l'écran. */
+    @Test
+    fun aGuidedStepWaitsForTheRightGesture() {
+        screen(text("Actualités"), text("Paul a publié une photo"))
+        ai({ _ -> step(act("type" to "scroll", "direction" to "down")) })
+        fun event(type: Int) = service.get().onAccessibilityEvent(AccessibilityEvent(type).apply { packageName = WHATSAPP })
+        cp.agent.run("montre-moi comment voir la suite", cp.agentCallback(), guideMode = true)
+        until("consigne") { said.any { it.contains("Fais défiler vers le bas") } }
+        repeat(12) {   // une vidéo, une pub, une notification
+            event(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED); event(AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED)
+            ShadowLooper.idleMainLooper(300, TimeUnit.MILLISECONDS); Thread.sleep(20)
+        }
+        assertTrue("l'étape attend encore", cp.agent.running); assertEquals(1, seen.size)
+        event(AccessibilityEvent.TYPE_VIEW_SCROLLED)
+        end()
+        assertTrue(seen.last(), seen.last().contains("l'utilisateur l'a fait"))
+    }
+
     // ------------------------------------------------------------------ la carte et la notification
 
     private fun find(v: View, tag: String): View? = v.findViewWithTag(tag)
@@ -313,6 +333,16 @@ class ConsentOnPhoneTest {
         assertEquals("Non", i.getStringExtra(VoiceService.EXTRA_COMMAND))
         AskNotification.cancel(app)
         assertTrue(shadowOf(nm).allNotifications.none { it.channelId == "daniel_questions" })
+    }
+
+    /** Avant Android 12, un bouton de notification répond sans déverrouiller : on n'accepte alors qu'un refus. */
+    @Test
+    fun aLockedPhoneCannotAgree() {
+        assertTrue(AskNotification.mayAnswer(app, "Oui"))
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).run { setIsDeviceLocked(true); setKeyguardLocked(true) }
+        assertFalse(AskNotification.mayAnswer(app, "Oui")); assertFalse(AskNotification.mayAnswer(app, "14 h"))
+        assertTrue(AskNotification.mayAnswer(app, "Non"))
+        assertFalse("la carte n'est jamais montrée", AskCard(app, { _, _ -> }, {}).show(Questions.Question(1, "J'envoie ?")))
     }
 
     /** La question restée ouverte est écrite en haut du journal, avec les mêmes boutons. */
