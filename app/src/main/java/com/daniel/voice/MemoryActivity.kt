@@ -137,8 +137,8 @@ class MemoryActivity : DanielScreen() {
         container = pendingCard
         try {
             para(
-                "Daniel a réussi ces tâches. Valide celles qu'il doit refaire tout seul, sans IA. Tant qu'elles ne sont pas validées, " +
-                    "il ne les rejoue jamais. Sans réponse, elles sont oubliées au bout de ${Shortcuts.PENDING_DAYS} jours.", 13f
+                "Daniel a réussi ces tâches. Valide celles qu'il doit retenir pour les refaire sans IA. Même validées, il te demande ton accord " +
+                    "avant d'envoyer, de payer ou de supprimer. Tant qu'elles ne sont pas validées, il ne les rejoue jamais. Sans réponse, elles sont oubliées au bout de ${Shortcuts.PENDING_DAYS} jours.", 13f
             )
             pending.forEach { l -> pendingCard.addView(pendingView(l), lpFull(dp(10))) }
             if (pending.size > 1) button("Tout refuser") {
@@ -208,7 +208,7 @@ class MemoryActivity : DanielScreen() {
         }
         if (Edition.AUTONOMOUS_AI) para(
             "Quand l'IA réussit une tâche claire, Daniel te demande s'il doit la retenir pour la refaire en quelques secondes, sans IA. " +
-                "Seules les tâches validées sont rejouées. Coupe ceci pour qu'il n'apprenne plus rien de nouveau : ce qui est déjà en mémoire est conservé.", 13f
+                "Seules les tâches validées sont rejouées, et il te demande toujours ton accord avant d'envoyer, de payer ou de supprimer. Coupe ceci pour qu'il n'apprenne plus rien de nouveau : ce qui est déjà en mémoire est conservé.", 13f
         )
         title("Oublier automatiquement ce qui ne sert plus")
         val choices = listOf(0 to "Jamais", 30 to "Après 30 jours sans utilisation", 90 to "Après 90 jours sans utilisation", 180 to "Après 180 jours sans utilisation")

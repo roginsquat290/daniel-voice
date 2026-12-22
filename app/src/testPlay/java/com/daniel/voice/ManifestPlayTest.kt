@@ -21,9 +21,9 @@ class ManifestPlayTest {
         "android.permission.READ_CONTACTS", "android.permission.CALL_PHONE", // « appelle Maman »
         "android.permission.CAMERA", // les yeux de Daniel, les scans
         "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.ACCESS_WIFI_STATE",
-        "android.permission.MODIFY_AUDIO_SETTINGS", "android.permission.ACCESS_NOTIFICATION_POLICY", // volume, Ne pas déranger
+        "android.permission.ACCESS_NOTIFICATION_POLICY", // Ne pas déranger
         "android.permission.WRITE_SETTINGS", // luminosité
-        "android.permission.VIBRATE", "android.permission.WAKE_LOCK",
+        "android.permission.VIBRATE",
         "android.permission.RECEIVE_BOOT_COMPLETED", // démarrer avec le téléphone
         "com.android.alarm.permission.SET_ALARM", // réveil, minuteur
         "android.permission.READ_SYNC_SETTINGS", // bilan de santé : état de la synchronisation, en lecture

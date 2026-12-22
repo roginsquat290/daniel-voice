@@ -110,10 +110,13 @@ object Automations {
         return Rule(0, phrase.trim(), kind, param, act, if (act == Act.COMMAND) rest else "")
     }
 
+    /** Espace insécable : « 8 h 30 » ne se coupe jamais en fin de ligne. */
+    private const val NBSP = '\u00A0'
+
     /** « 08:30 » -> « 8 h 30 », « 08:00 » -> « 8 h ». */
     fun clock(hhmm: String, unit: String): String {
         val (h, m) = hhmm.split(':').map { it.toIntOrNull() ?: 0 }.let { it[0] to it.getOrElse(1) { 0 } }
-        return if (m == 0) "$h $unit" else "$h $unit ${"%02d".format(m)}"
+        return if (m == 0) "$h$NBSP$unit" else "$h$NBSP$unit$NBSP${"%02d".format(m)}"
     }
 
     private fun cap(s: String) = s.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercaseChar() } }
@@ -121,7 +124,7 @@ object Automations {
     /** La condition, en français lisible. */
     fun whenText(r: Rule): String = when (r.kind) {
         Kind.BATTERY_FULL -> "quand la batterie est pleine"
-        Kind.BATTERY_LOW -> "quand la batterie passe sous ${r.param} %"
+        Kind.BATTERY_LOW -> "quand la batterie passe sous ${r.param}$NBSP%"
         Kind.CHARGER_ON -> "quand tu branches le téléphone"
         Kind.CHARGER_OFF -> "quand tu débranches le téléphone"
         Kind.HEADPHONES -> "quand tu branches un casque ou des écouteurs"

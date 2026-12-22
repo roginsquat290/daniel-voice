@@ -98,7 +98,9 @@ class MissionsActivity : DanielScreen() {
 
     private fun renderQuestion() {
         askBox.removeAllViews()
-        val q = Questions.current ?: return
+        val q = Questions.current
+        askBox.setPadding(0, 0, 0, if (q == null) 0 else dp(14))   // la carte ne touche pas le texte qui la suit
+        q ?: return
         val saved = container
         container = askBox
         try {
@@ -138,7 +140,7 @@ class MissionsActivity : DanielScreen() {
 
     /** Aussi au doigt : écrire la mission au lieu de la dire. Construit une seule fois (jamais par render()). */
     private fun newMissionSection() {
-        section("Nouvelle mission", R.drawable.ic_bolt) {
+        section("Nouvelle mission", R.drawable.ic_edit) {
             container.tag = "missions_nouvelle"
             val f = field("Ex. : retrouve mes factures du mois et fais-m'en un récapitulatif", "").apply {
                 tag = "missions_nouvelle:champ"
@@ -146,10 +148,7 @@ class MissionsActivity : DanielScreen() {
                 isSingleLine = false; maxLines = 4
             }
             button("Lancer la mission", primary = true) {
-                val goal = f.text.toString().trim()
-                if (goal.split(Regex("\\s+")).size < 2) { toast("Décris la tâche en quelques mots."); return@button }
-                if (!AiRouter.anyReady(this)) { toast("Il faut une IA : Gemini gratuit ou l'IA intégrée (Paramètres)."); return@button }
-                sendToDaniel("mission : $goal", feedback = "Mission confiée à Daniel") {
+                sendMission(f.text.toString()) {
                     f.setText("")
                     main.postDelayed({ render() }, 800)
                     main.removeCallbacks(ticker)
@@ -166,7 +165,7 @@ class MissionsActivity : DanielScreen() {
         }
         all.forEachIndexed { i, m ->
             val kind = if (m.mission) "Mission" else "Tâche"
-            section(m.goal.take(90), if (m.mission) R.drawable.ic_bolt else R.drawable.ic_history) {
+            section(m.goal.take(90), R.drawable.ic_history) {
                 para("$kind ${m.status.label.lowercase()} · ${date(m.started)} · ${Missions.duration(m)}", 12.5f)
                 Missions.checkText(m).takeIf { it.isNotBlank() }?.let { para(it, 12.5f) }
                 if (m.status == Missions.Status.RUNNING) {
@@ -203,7 +202,7 @@ class MissionsActivity : DanielScreen() {
         if (m == null) {
             para("Cette mission n'est plus dans le journal.", 14f); return
         }
-        section(m.goal, if (m.mission) R.drawable.ic_bolt else R.drawable.ic_history) {
+        section(m.goal, R.drawable.ic_history) {
             para("${if (m.mission) "Mission" else "Tâche"} ${m.status.label.lowercase()} · ${date(m.started)} · ${Missions.duration(m)}", 12.5f)
             Missions.checkText(m).takeIf { it.isNotBlank() }?.let { para(it, 13f) }
             if (m.status == Missions.Status.RUNNING) stopButton()

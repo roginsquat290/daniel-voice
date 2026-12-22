@@ -43,8 +43,8 @@ class AutomationsTest {
     fun wordingAndSender() {
         val r = p("quand la batterie est pleine, préviens-moi")!!
         assertEquals("Quand la batterie est pleine, je te préviens.", Automations.describe(r))
-        assertEquals("tous les jours à 8 h 30", Automations.whenText(p("tous les jours à 8h30 dis moi la date")!!))
-        assertEquals("Il est 7 heures.", Automations.notifyText(p("chaque matin à 7 heures, préviens-moi")!!))
+        assertEquals("tous les jours à 8\u00A0h\u00A030", Automations.whenText(p("tous les jours à 8h30 dis moi la date")!!))
+        assertEquals("Il est 7\u00A0heures.", Automations.notifyText(p("chaque matin à 7 heures, préviens-moi")!!))
         assertTrue(Automations.matchesSender("paul", "Paul Martin : tu viens ce soir ?"))
         assertTrue(!Automations.matchesSender("paul", "Pauline : coucou"))
     }

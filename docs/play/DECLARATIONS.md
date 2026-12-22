@@ -177,8 +177,6 @@ Ce sont toutes les permissions de l'édition Google Play. Un test du projet (`Ma
 | `READ_SYNC_SETTINGS` | Dire, dans le bilan de santé, si la synchronisation est active, sans jamais la changer | Tell, in the phone check-up, whether sync is on, without ever changing it |
 | `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | Permission interne d'AndroidX : elle empêche les autres applis d'envoyer des messages à Daniel | Internal AndroidX permission: it stops other apps from sending messages to Daniel |
 
-Deux permissions sont encore dans l'appli sans servir dans le code actuel : `WAKE_LOCK` et `MODIFY_AUDIO_SETTINGS`. Google ne demande rien pour elles, mais elles seront retirées avant l'envoi.
-
 **Contacts, pour plus tard.** Une déclaration sera demandée aux applis qui visent l'API 37 ou plus, au 27 janvier 2027 ([page de Google](https://support.google.com/googleplay/android-developer/answer/16935362?hl=en), lue le 22 décembre 2026). Cette édition vise l'API 36 : rien à faire aujourd'hui. Texte à garder :
 
 ```text

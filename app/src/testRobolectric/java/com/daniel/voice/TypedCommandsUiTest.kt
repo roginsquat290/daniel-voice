@@ -2,7 +2,9 @@ package com.daniel.voice
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.Application
+import android.content.ComponentName
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Intent
@@ -11,6 +13,7 @@ import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
 import android.provider.ContactsContract
+import android.provider.Settings
 import android.view.View
 import android.widget.EditText
 import android.widget.TextView
@@ -29,6 +32,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
+import org.robolectric.shadows.ShadowAlertDialog
 import org.robolectric.shadows.ShadowLooper
 import java.util.concurrent.TimeUnit
 
@@ -198,6 +202,41 @@ class TypedCommandsUiTest {
         }
         a.write("appelle le 114")
         assertEquals("smsto:114", started().single().dataString)
+    }
+
+    // ------------------------------------------------------------------ confier une tâche
+
+    /** La mission s'écrit dans « Confier une tâche ». S'il manque une IA ou l'accessibilité, Daniel y mène et le texte n'est pas perdu. */
+    @Test
+    fun aMissionIsWrittenInTheHub() {
+        assumeTrue("pas de missions dans l'édition play", Edition.AUTONOMOUS_AI)
+        val goal = "retrouve mes factures du mois"
+        val a = Robolectric.buildActivity(TasksHubActivity::class.java).also { screens.add(it) }.setup().get()
+        val field = a.tagged<EditText>("taches_missions:champ")!!
+        a.write("factures", row = "taches_missions")
+        assertNull("un seul mot : rien ne part", ShadowAlertDialog.getLatestDialog())
+
+        a.write(goal, row = "taches_missions")
+        val d = ShadowAlertDialog.getLatestDialog() as AlertDialog
+        assertEquals("Il me faut une IA pour ça", shadowOf(d).title.toString())
+        assertEquals("le texte reste", goal, field.text.toString())
+        d.getButton(AlertDialog.BUTTON_POSITIVE).performClick(); idle()
+        started().single().let {
+            assertEquals(SettingsActivity::class.java.name, it.component!!.className)
+            assertTrue("directement sur le guide de la clé", it.getBooleanExtra(SettingsActivity.EXTRA_GEMINI_GUIDE, false))
+        }
+
+        Prefs(app).apiKey = "cle-d-essai"
+        a.write(goal, row = "taches_missions")
+        assertEquals("sans accessibilité, le texte reste", goal, field.text.toString())
+        assertTrue("et le réglage s'ouvre", started().isNotEmpty())
+
+        val me = ComponentName(app, ControlService::class.java).flattenToString()
+        Settings.Secure.putString(app.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, me)
+        a.write(goal, row = "taches_missions")
+        assertEquals("la mission est partie", "", field.text.toString())
+        assertEquals("mission : $goal", synchronized(VoiceService.history) { VoiceService.history.first() })
+        assertTrue("le journal s'ouvre pour la suivre", started().any { it.component?.className == MissionsActivity::class.java.name })
     }
 
     // ------------------------------------------------------------------ journal

@@ -122,7 +122,7 @@ class Speaker(context: Context, private val prefs: Prefs) {
             pending.add(text to onDone)
             return
         }
-        val parts = chunks(text)
+        val parts = chunks(text.replace('\u00A0', ' '))   // l'espace insécable ne sert qu'à l'affichage
         val ids = parts.map { UUID.randomUUID().toString() }
         val last = ids.last()
         synchronized(callbacks) {

@@ -3,6 +3,7 @@ package com.daniel.voice
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.widget.EditText
 
 /**
  * « Confier une tâche » : au doigt, tout ce que Daniel fait à ta place ou t'apprend
@@ -37,12 +38,16 @@ class TasksHubActivity : DanielScreen() {
         // ---- missions longues
         if (Edition.AUTONOMOUS_AI) section("Confier une longue tâche", ill = R.drawable.ill_liste) {
             container.tag = "taches_missions"
-            para("Daniel fait un plan et se sert du téléphone à ta place : pose-le pendant ce temps. Il te demande ton accord avant d'envoyer, de payer ou de supprimer.")
-            button("Confier une tâche à Daniel", primary = true) { MissionsActivity.open(this) }
-                .icon(R.drawable.ic_history).apply {
-                    tag = "taches_missions:ouvrir"
-                    contentDescription = "Confier une tâche à Daniel et voir le journal des missions"
-                }
+            para("Écris-la : Daniel fait un plan et se sert du téléphone à ta place, pose-le pendant ce temps. Il te demande ton accord avant d'envoyer, de payer ou de supprimer.")
+            lateinit var goal: EditText
+            goal = sendRow("Ex. : retrouve mes factures du mois", "Confier cette tâche", "taches_missions", submit = { text ->
+                // Le journal s'ouvre : on y suit la mission, et on peut l'arrêter
+                sendMission(text) { goal.setText(""); MissionsActivity.open(this) }
+            })
+            button("Journal des missions") { MissionsActivity.open(this) }.icon(R.drawable.ic_history).apply {
+                tag = "taches_missions:ouvrir"
+                contentDescription = "Journal des missions : suivre, arrêter ou relire ce que Daniel a fait"
+            }
         }
 
         // ---- montre-moi comment

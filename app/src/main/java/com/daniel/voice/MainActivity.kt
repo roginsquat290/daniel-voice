@@ -444,7 +444,7 @@ class MainActivity : DanielScreen() {
                 "ai" -> if (!LocalAi.supported) {
                     head.text = step(3, "ajouter Gemini, l'IA gratuite (conseillé)"); head.icon(R.drawable.ic_ai, CYAN)
                     why.text = "Pour que Daniel $aiUse. L'IA intégrée ne fonctionne pas sur ce téléphone, Gemini la remplace."
-                    how.text = "Clé gratuite, sans carte bancaire. Le guide t'explique où la prendre et où la mettre, en six étapes."
+                    how.text = "Clé gratuite, sans carte bancaire, à partir de 18 ans. Le guide t'explique où la prendre et où la mettre, en six étapes."
                     main.text = "Obtenir ma clé Gemini gratuite"; main.icon(R.drawable.ic_key)
                     main.setOnClickListener { openGeminiGuide() }
                 } else {

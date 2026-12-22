@@ -9,8 +9,6 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -46,7 +44,6 @@ class GuideActivity : Activity() {
         }
     }
 
-    private val main = Handler(Looper.getMainLooper())
     private lateinit var list: LinearLayout
     private lateinit var empty: TextView
     private val expanded = HashSet<Int>()
@@ -158,7 +155,7 @@ class GuideActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(18), dp(16), dp(18))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(INDIGO, CYAN)).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(INDIGO, DanielScreen.BLUE)).apply {
                 cornerRadius = dp(18).toFloat()
             }
         }

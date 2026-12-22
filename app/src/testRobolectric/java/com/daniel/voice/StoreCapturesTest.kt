@@ -135,6 +135,8 @@ class StoreCapturesTest {
     /** Accueil : tout ce que Daniel sait faire. */
     @Test
     fun accueil() = onScreen(MainActivity::class.java) { a, decor ->
+        // Le numéro de version change à chaque mise à jour : il n'a rien à faire sur une image de la fiche
+        (decor.findViewWithTag<View>("accueil_play_store")?.parent as? View)?.visibility = View.GONE
         a.bringUp(a.text("Que veux-tu faire"))
         save(draw(decor, Color.BLACK), "fiche-accueil")
     }
@@ -182,6 +184,13 @@ class StoreCapturesTest {
         rule("Quand je branche mon casque, mets de la musique", Automations.Kind.HEADPHONES, "", Automations.Act.COMMAND, "mets de la musique")
         onScreen(AutomationsActivity::class.java) { a, decor ->
             scroll(decor)?.isVerticalScrollBarEnabled = false
+            // Comme quand Daniel est démarré : le service ne tourne pas dans ce téléphone simulé
+            decor.findViewWithTag<View>("automatisations_arret")?.let { card ->
+                val list = card.parent as ViewGroup
+                list.getChildAt(list.indexOfChild(card) - 1).visibility = View.GONE
+                card.visibility = View.GONE
+            }
+            settle(300)
             val screen = draw(decor, Color.BLACK)
             save(screen, "fiche-regles")
             val title = a.text("Quand la batterie")

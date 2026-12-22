@@ -347,7 +347,7 @@ object Features {
                 ),
                 Item(
                     "IA intégrée (gratuite, sans internet)",
-                    "Se télécharge dans l'appli (Qwen3 0,6 Go ou Gemma 4 2,6 Go selon ton téléphone). Gemma 4 voit aussi les images. Téléphones 64 bits. " +
+                    "Se télécharge dans l'appli (Qwen3, environ 330 Mo, ou Gemma 4, environ 2,6 Go, selon ton téléphone). Gemma 4 voit aussi les images. Téléphones 64 bits. " +
                         "Indispensable pour garder le sensible sur le téléphone."
                 ),
                 Item(
@@ -356,9 +356,9 @@ object Features {
                 ),
                 Item(
                     "Obtenir ma clé Gemini",
-                    "Paramètres > Intelligence artificielle > « Obtenir ma clé Gemini gratuite » : ouvre Google AI Studio, connecte-toi avec ton compte Google, " +
+                    "Il faut avoir 18 ans ou plus. Paramètres > Intelligence artificielle > « Obtenir ma clé Gemini gratuite » : ouvre Google AI Studio, connecte-toi avec ton compte Google, " +
                         "touche « Create API key », copie la clé (elle commence par AIza), reviens dans Daniel et touche « Coller la clé », " +
-                        "puis « Tester la clé » et « Enregistrer ». Il faut avoir 18 ans ou plus. La clé reste sur ton téléphone, ne la partage pas."
+                        "puis « Tester la clé » et « Enregistrer ». La clé reste sur ton téléphone, ne la partage pas."
                 ),
                 Item(
                     "IA payante (facultative)",

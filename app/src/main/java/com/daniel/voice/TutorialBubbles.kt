@@ -140,7 +140,7 @@ object Tours {
 
     val TASKS = Tutorial.Tour(
         "taches", listOfNotNull(
-            s("taches_missions:ouvrir", "Décris une longue tâche : Daniel fait un plan, avance seul et te demande ton accord avant d'envoyer ou de supprimer.")
+            s("taches_missions:champ", "Écris une longue tâche : Daniel fait un plan, avance seul et te demande ton accord avant d'envoyer ou de supprimer.")
                 .takeIf { Edition.AUTONOMOUS_AI },
             s("taches_montre:champ", "Écris ce que tu veux apprendre. Daniel te montre où toucher, et c'est toi qui fais le geste."),
             s("taches_regarde:commencer", "Fais une tâche une fois devant Daniel : il la retient et la refera quand tu le lui demanderas."),
@@ -301,7 +301,7 @@ class TutorialBubbles private constructor(
         setPadding(dp(18), 0, dp(18), 0)
         background = RippleDrawable(
             ColorStateList.valueOf(0x40FFFFFF),
-            GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(INDIGO, 0xFF3B82F6.toInt())).apply { cornerRadius = dpf(14f) },
+            GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(INDIGO, DanielScreen.BLUE)).apply { cornerRadius = dpf(14f) },
             null
         )
         setOnClickListener { advance() }

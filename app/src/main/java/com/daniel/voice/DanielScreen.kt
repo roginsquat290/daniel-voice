@@ -2,6 +2,7 @@ package com.daniel.voice
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -47,6 +48,8 @@ abstract class DanielScreen : Activity() {
         const val STROKE = 0xFF20256A.toInt()
         const val FIELD = 0xFF151A4A.toInt()
         const val INDIGO = 0xFF5B5BF7.toInt()
+        /** Fin du dégradé des boutons bleus : assez foncé pour que le texte blanc reste lisible (contraste de 4,5 ou plus partout). */
+        const val BLUE = 0xFF2F6BE0.toInt()
         const val CYAN = 0xFF22D3EE.toInt()
         const val LILAC = 0xFFC9CDFB.toInt()
         const val DIM = 0xFF8A90C9.toInt()
@@ -192,6 +195,35 @@ abstract class DanielScreen : Activity() {
     }
 
     /**
+     * Confie une longue tâche écrite (mission). S'il manque des mots, une IA ou l'accessibilité, dit quoi faire et garde le texte saisi.
+     * Retourne true si elle est partie (alors [onSent] est appelé).
+     */
+    protected fun sendMission(text: String, onSent: () -> Unit): Boolean {
+        val goal = text.trim()
+        if (goal.split(Regex("\\s+")).size < 2) { toast("Décris la tâche en quelques mots."); return false }
+        if (!AiRouter.anyReady(this)) { askForAi(); return false }
+        if (!accessibilityEnabled()) {
+            toast("Pour le faire à ta place, Daniel a besoin du contrôle de l'écran (accessibilité). Ton texte reste ici.", true)
+            openAccessibility()
+            return false
+        }
+        return sendToDaniel("mission : $goal", feedback = "Mission confiée à Daniel", onSent = onSent)
+    }
+
+    /** Aucune IA n'est prête : dire ce qu'il faut et y mener, au lieu de laisser la personne chercher dans les paramètres. */
+    protected fun askForAi() {
+        val local = if (LocalAi.supported) " Tu peux aussi installer une IA sur ton téléphone, sans internet." else ""
+        AlertDialog.Builder(this)
+            .setTitle("Il me faut une IA pour ça")
+            .setMessage("Gemini est gratuite : il faut un compte Google et avoir 18 ans ou plus.$local Ce que tu as écrit reste ici.")
+            .setPositiveButton("Choisir mon IA") { _, _ ->
+                startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_GEMINI_GUIDE, true))
+            }
+            .setNegativeButton("Plus tard", null)
+            .show()
+    }
+
+    /**
      * Champ + bouton « envoyer » sur une ligne. [build] transforme le texte saisi en phrase pour Daniel
      * (null = rien à envoyer). [tag] identifie la ligne (le champ porte « tag:champ », le bouton « tag:envoyer »)
      * pour que les bulles d'aide puissent s'y ancrer. [submit] : ce qu'on fait de la phrase, au lieu de l'envoyer comme une demande.
@@ -212,7 +244,7 @@ abstract class DanielScreen : Activity() {
         }
         val send = {
             val phrase = build(f.text.toString())?.takeIf { it.isNotBlank() }
-            if (phrase == null) toast(if (submit == null) "Écris d'abord ta demande." else "Écris d'abord ta réponse.")
+            if (phrase == null) toast("Écris d'abord quelques mots.")
             else if (submit != null) submit(phrase)
             else sendToDaniel(phrase, onSent = { f.setText("") })
         }
@@ -226,7 +258,7 @@ abstract class DanielScreen : Activity() {
             this.tag = "$tag:envoyer"
             background = RippleDrawable(
                 ColorStateList.valueOf(0x40FFFFFF),
-                GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(INDIGO, 0xFF3B82F6.toInt())).apply { cornerRadius = dp(14).toFloat() },
+                GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(INDIGO, BLUE)).apply { cornerRadius = dp(14).toFloat() },
                 null
             )
             isClickable = true; isFocusable = true
@@ -433,7 +465,7 @@ abstract class DanielScreen : Activity() {
         b.setPadding(dp(16), dp(10), dp(16), dp(10))
         b.background = RippleDrawable(
             ColorStateList.valueOf(0x40FFFFFF),
-            if (primary) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(INDIGO, 0xFF3B82F6.toInt())).apply { cornerRadius = dp(14).toFloat() }
+            if (primary) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(INDIGO, BLUE)).apply { cornerRadius = dp(14).toFloat() }
             else round(FIELD, dp(14), STROKE),
             null
         )

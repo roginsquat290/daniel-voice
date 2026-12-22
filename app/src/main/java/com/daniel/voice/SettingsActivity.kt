@@ -567,7 +567,7 @@ class SettingsActivity : DanielScreen() {
         }.icon(R.drawable.ic_close).apply { tag = "param_retirer" }
     }
 
-    private fun buildTest() = section("Essayer et historique", R.drawable.ic_bolt) {
+    private fun buildTest() = section("Essayer et historique", R.drawable.ic_history) {
         label("Tester une commande au clavier")
         val testField = field("ex. ouvre les paramètres", "")
         button("Exécuter") {

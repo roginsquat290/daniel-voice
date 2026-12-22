@@ -120,7 +120,7 @@ class AskCard(private val appContext: Context, private val onAnswer: (Questions.
             filterTouchesWhenObscured = true
             background = RippleDrawable(
                 ColorStateList.valueOf(0x40FFFFFF),
-                if (primary) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(DanielScreen.INDIGO, 0xFF3B82F6.toInt())).apply { cornerRadius = dp(ctx, 14).toFloat() }
+                if (primary) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(DanielScreen.INDIGO, DanielScreen.BLUE)).apply { cornerRadius = dp(ctx, 14).toFloat() }
                 else rect(DanielScreen.FIELD, 14, DanielScreen.STROKE), null
             )
             if (icon != 0) {

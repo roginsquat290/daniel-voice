@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Daniel</string>
-    <string name="app_tagline">Le copilote de ton téléphone : dis ou écris ce que tu veux, il s\'en occupe.</string>
+    <string name="app_tagline">Le copilote de ton téléphone : il écoute, voit, agit et veille sur ton Android.</string>
     <string name="app_description">Daniel est le copilote de ton téléphone. À la voix, il fait les choses à ta place dans toutes tes applications. Sa caméra lit, traduit ce que tu prends en photo et transforme un tableau en PDF propre. Il analyse la santé de ton téléphone et propose de l\'optimiser, sans rien toucher sans ton accord. Son IA mixte garde le sensible sur le téléphone et utilise le cloud pour le reste.</string>
     <string name="scam_check">Vérifier avec Daniel</string>
     <string name="accessibility_label">Daniel – contrôle vocal</string>
