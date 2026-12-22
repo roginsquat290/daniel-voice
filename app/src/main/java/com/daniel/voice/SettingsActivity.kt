@@ -142,17 +142,16 @@ class SettingsActivity : DanielScreen() {
             button("Infos sur l'appli") { open(Permissions.appInfoIntent(this)) }.icon(R.drawable.ic_settings)
         }
         divider()
-        step("Contacts, appels et SMS", false, "autoriser", {
-            granted(Manifest.permission.READ_CONTACTS) && granted(Manifest.permission.CALL_PHONE) && granted(Manifest.permission.SEND_SMS)
-        }) {
-            requestPermissions(
-                arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.SEND_SMS),
-                REQ_OPTIONAL
-            )
+        // Sans l'autorisation SMS (édition play), un message s'ouvre tout écrit et c'est toi qui l'envoies
+        val people = listOfNotNull(
+            Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.SEND_SMS.takeIf { Edition.DIRECT_SMS }
+        )
+        step(if (Edition.DIRECT_SMS) "Contacts, appels et SMS" else "Contacts et appels", false, "autoriser", { people.all { granted(it) } }) {
+            requestPermissions(people.toTypedArray(), REQ_OPTIONAL)
         }
         step("Ne pas être coupé par l'économie de batterie", false, "autoriser", { ignoringBattery() }) {
-            @Suppress("BatteryLife")
-            open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+            open(Permissions.batteryIntent(this))
+            if (!Edition.ASK_BATTERY) toast(Permissions.BATTERY_HOW, true)
         }
         step("Modifier la luminosité", false, "autoriser", { Settings.System.canWrite(this) }) {
             open(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName")))
@@ -539,14 +538,14 @@ class SettingsActivity : DanielScreen() {
             val s = Shortcuts(this)
             val l = s.learned(); val a = s.aliasList()
             info.text = "${l.size} tâche${if (l.size > 1) "s" else ""} apprise${if (l.size > 1) "s" else ""}, " +
-                "${a.size} raccourci${if (a.size > 1) "s" else ""} personnel${if (a.size > 1) "s" else ""}. " +
-                (if (prefs.learnTasks) "Apprentissage automatique activé." else "Apprentissage automatique en pause.")
+                "${a.size} raccourci${if (a.size > 1) "s" else ""} personnel${if (a.size > 1) "s" else ""}." +
+                (if (!Edition.AUTONOMOUS_AI) "" else if (prefs.learnTasks) " Apprentissage automatique activé." else " Apprentissage automatique en pause.")
         }
         button("Ouvrir la mémoire : chercher, garder, oublier", primary = true) {
             startActivity(Intent(this, MemoryActivity::class.java))
         }.icon(R.drawable.ic_memory)
         button("Mes automatisations (Quand… alors…)") { AutomationsActivity.open(this) }.icon(R.drawable.ic_bolt)
-        button("Journal des missions") { MissionsActivity.open(this) }.icon(R.drawable.ic_history)
+        if (Edition.AUTONOMOUS_AI) button("Journal des missions") { MissionsActivity.open(this) }.icon(R.drawable.ic_history)
     }
 
     // ---------------------------------------------------------------- essais

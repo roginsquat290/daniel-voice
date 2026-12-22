@@ -32,7 +32,7 @@ object AiRouter {
 
     /** Usages réglables séparément dans les paramètres. */
     val USAGES = listOf(
-        "tasks" to "Actions sur l'écran",
+        "tasks" to if (Edition.AUTONOMOUS_AI) "Actions sur l'écran" else "Te montrer où toucher",
         "vision" to "Caméra (décrire, lire, chercher)",
         "pdf" to "Scan vers PDF (mise en forme des notes)",
         "chat" to "Questions et réponses"

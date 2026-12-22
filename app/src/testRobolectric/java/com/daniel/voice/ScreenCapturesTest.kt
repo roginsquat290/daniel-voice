@@ -30,7 +30,7 @@ import java.util.concurrent.TimeUnit
  * Format proche d'un Xiaomi récent : 411 x 891 dp, xxhdpi (1233 x 2673 px).
  *
  * Ignoré par la suite normale. Pour produire les images :
- *   ./gradlew --no-daemon -Probolectric=true -Pcaptures=true :app:testDebugUnitTest --tests com.daniel.voice.ScreenCapturesTest
+ *   ./gradlew --no-daemon -Probolectric=true -Pcaptures=true :app:testCompletDebugUnitTest --tests com.daniel.voice.ScreenCapturesTest
  * Dossier de sortie : -PcapturesDir=/chemin (par défaut app/build/captures).
  */
 @RunWith(RobolectricTestRunner::class)

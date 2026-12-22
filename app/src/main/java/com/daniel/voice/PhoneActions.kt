@@ -85,9 +85,13 @@ class PhoneActions(private val context: Context) {
         else start(Intent(Intent.ACTION_DIAL, uri))
     }
 
-    fun sendSms(number: String, text: String): Boolean {
+    /** SMS parti ; seulement écrit dans l'appli de messages, sans l'autorisation d'envoi ; ou raté. */
+    enum class Sms { SENT, READY, FAILED }
+
+    fun sendSms(number: String, text: String): Sms {
         if (!has(Manifest.permission.SEND_SMS)) {
-            return start(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", text))
+            val ready = start(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", text))
+            return if (ready) Sms.READY else Sms.FAILED
         }
         return try {
             val sms: SmsManager = if (Build.VERSION.SDK_INT >= 31)
@@ -95,9 +99,9 @@ class PhoneActions(private val context: Context) {
             else @Suppress("DEPRECATION") SmsManager.getDefault()
             val parts = sms.divideMessage(text)
             sms.sendMultipartTextMessage(number, null, parts, null, null)
-            true
+            Sms.SENT
         } catch (_: Exception) {
-            false
+            Sms.FAILED
         }
     }
 
@@ -241,6 +245,12 @@ class PhoneActions(private val context: Context) {
         }
         return start(i) || start(Intent(Settings.ACTION_SETTINGS))
     }
+
+    /** L'appli de fichiers du téléphone. false avant Android 10, ou s'il n'y en a pas. */
+    fun openFiles(): Boolean = Build.VERSION.SDK_INT >= 29 && start(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_FILES))
+
+    /** L'écran d'Android qui compte les données de chaque appli. */
+    fun dataUsage(): Boolean = (Build.VERSION.SDK_INT >= 28 && start(Intent(Settings.ACTION_DATA_USAGE_SETTINGS))) || start(Intent(Settings.ACTION_WIRELESS_SETTINGS))
 
     // ------------------------------------------------------------- horloge
 

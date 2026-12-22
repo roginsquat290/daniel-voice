@@ -130,7 +130,10 @@ class MainActivity : DanielScreen() {
                 if (hasMic()) VoiceService.start(this, VoiceService.ACTION_LISTEN_NOW) else requestMic()
             },
             Tile(R.drawable.ic_eye, "Voir et lire", "La caméra décrit, lit ou traduit pour toi", "accueil_voir") { EyesActivity.open(this) },
-            Tile(R.drawable.ic_history, "Confier une tâche", "Daniel le fait à ta place, ou te montre comment", "accueil_taches") {
+            Tile(
+                if (Edition.AUTONOMOUS_AI) R.drawable.ic_history else R.drawable.ic_bolt, TasksHubActivity.TITLE,
+                if (Edition.AUTONOMOUS_AI) "Daniel le fait à ta place, ou te montre comment" else TasksHubActivity.PLAY_SUBTITLE, "accueil_taches"
+            ) {
                 TasksHubActivity.open(this)
             },
             Tile(R.drawable.ic_pdf, "Scanner en PDF", "Une feuille devient un PDF. Lit aussi les QR codes", "accueil_scanner") { ViewerActivity.open(this, "pdf") },
@@ -186,6 +189,20 @@ class MainActivity : DanielScreen() {
         val c = card().apply { visibility = View.GONE }
         page.addView(c)
         val t = TextView(this).apply { textSize = 14f; setTextColor(LILAC); setPadding(0, 0, 0, dp(4)) }
+        if (!Edition.SELF_UPDATE) {
+            // Édition play : c'est le Play Store qui met Daniel à jour
+            t.text = "Daniel ${Updater.currentVersion(this)}. Les mises à jour arrivent par le Play Store."
+            c.addView(t)
+            c.addView(newButton("Voir Daniel dans le Play Store").apply {
+                icon(R.drawable.ic_download)
+                tag = "accueil_play_store"
+                setOnClickListener {
+                    if (!Permissions.openFirst(this@MainActivity, Updater.storeIntents(this@MainActivity))) toast("Le Play Store ne s'ouvre pas sur ce téléphone.", true)
+                }
+            }, lpFull(dp(6)))
+            c.visibility = View.VISIBLE
+            return
+        }
         val b = newButton("")
         val notes = newButton("Toutes les notes de version").apply {
             icon(R.drawable.ic_notes)
@@ -380,10 +397,11 @@ class MainActivity : DanielScreen() {
             guideShowsStart = next == "start"
             skip.visibility = if (next == "start") View.GONE else View.VISIBLE
             skip.setOnClickListener { skipped = skipped + next; refreshAll() }
+            val aiUse = if (Edition.AUTONOMOUS_AI) "comprenne les demandes libres" else "réponde à tes questions et te montre où toucher"
             when (next) {
                 "ai" -> if (!LocalAi.supported) {
                     head.text = "Ajouter Gemini, l'IA gratuite (conseillé)"; head.icon(R.drawable.ic_ai, CYAN)
-                    why.text = "Pour que Daniel comprenne les demandes libres. L'IA intégrée ne fonctionne pas sur ce téléphone, Gemini la remplace."
+                    why.text = "Pour que Daniel $aiUse. L'IA intégrée ne fonctionne pas sur ce téléphone, Gemini la remplace."
                     how.text = "Clé gratuite, sans carte bancaire. Le guide t'explique où la prendre et où la mettre, en six étapes."
                     main.text = "Obtenir ma clé Gemini gratuite"; main.icon(R.drawable.ic_key)
                     main.setOnClickListener { openGeminiGuide() }
@@ -393,7 +411,7 @@ class MainActivity : DanielScreen() {
                     extra.setOnClickListener { openGeminiGuide() }
                     val rec = LocalAi.recommended(this)
                     head.text = "Installer l'IA intégrée (conseillé)"; head.icon(R.drawable.ic_ai, CYAN)
-                    why.text = "Pour que Daniel comprenne les demandes libres, sans internet ni compte, et garde le sensible sur le téléphone."
+                    why.text = "Pour que Daniel $aiUse, sans internet ni compte, et garde le sensible sur le téléphone."
                     how.text = "Recommandée pour ton téléphone : ${rec.name}. ${rec.description} Utilise de préférence le Wi-Fi."
                     main.icon(R.drawable.ic_download)
                     main.text = "Installer (${if (rec.sizeMb >= 1000) "%.1f Go".format(rec.sizeMb / 1000.0) else "${rec.sizeMb} Mo"})"
@@ -402,12 +420,9 @@ class MainActivity : DanielScreen() {
                 "battery" -> {
                     head.text = "Éviter que Daniel soit coupé (conseillé)"; head.icon(R.drawable.ic_battery, CYAN)
                     why.text = "Sinon, l'économie de batterie peut arrêter Daniel au bout d'un moment."
-                    how.text = "Touche le bouton puis « Autoriser »."
-                    main.text = "Autoriser"; main.icon(R.drawable.ic_battery)
-                    main.setOnClickListener {
-                        @Suppress("BatteryLife")
-                        open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
-                    }
+                    how.text = Permissions.BATTERY_HOW
+                    main.text = if (Edition.ASK_BATTERY) "Autoriser" else "Ouvrir la liste"; main.icon(R.drawable.ic_battery)
+                    main.setOnClickListener { open(Permissions.batteryIntent(this)) }
                 }
                 "start" -> {
                     head.text = "Tout est réglé"; head.icon(R.drawable.ic_check, CYAN)

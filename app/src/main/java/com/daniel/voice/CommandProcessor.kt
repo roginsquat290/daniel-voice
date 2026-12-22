@@ -9,6 +9,7 @@ import android.view.KeyEvent
 /**
  * Comprend une phrase en français et l'exécute.
  * Les commandes fixes marchent sans internet. Ce qui n'est pas reconnu part au mode IA (si une clé est configurée).
+ * Édition play : l'IA répond aux questions et montre où toucher, elle ne fait jamais les gestes (voir [showInstead]).
  */
 class CommandProcessor(
     private val context: Context,
@@ -40,7 +41,8 @@ class CommandProcessor(
     private val apps by lazy {
         AppCommands(
             context, phone, launcher, listener,
-            aiReady = { aiReady() && acc != null }, aiBusy = { agent.running }, askAi = { fallback(it, null) }, again = { handle(it) }
+            aiReady = { Edition.AUTONOMOUS_AI && aiReady() && acc != null }, aiBusy = { agent.running },
+            askAi = { if (Edition.AUTONOMOUS_AI) fallback(it, null) else offerGuide(it) }, again = { handle(it) }
         )
     }
 
@@ -64,6 +66,8 @@ class CommandProcessor(
         Questions.current?.let { q -> if (q.accepts(text) && Questions.answer(q.id, q.choice(text) ?: text)) return }
         apps.cancel()   // une nouvelle demande remplace la recherche en cours dans une appli
         val n = norm(text)
+        // Édition play : « on y va » accepte la proposition de Daniel, toute autre demande la referme
+        if (offer != 0L) { val id = offer; if (GO.matches(n) && Questions.answer(id, text)) return else Questions.close(id) }
         try {
             // « refais » : répète la dernière commande
             if (Regex("^(refais( le| la| ca| cela)?|recommence|encore une fois|une nouvelle fois|refais la meme chose|repete l action)$").containsMatchIn(n)) {
@@ -84,7 +88,7 @@ class CommandProcessor(
                 }
             }
             val parts = splitChain(text)
-            if (parts.size > 1 && aiReady() && acc != null && Missions.looksLikeMission(n)) {
+            if (Edition.AUTONOMOUS_AI && parts.size > 1 && aiReady() && acc != null && Missions.looksLikeMission(n)) {
                 startMission(text); return
             }
             if (parts.size > 1) {
@@ -124,6 +128,9 @@ class CommandProcessor(
 
     @Volatile
     private var chainRunning = false
+    /** Édition play : ce qui reste à faire après l'étape en cours. Une étape à montrer emporte la suite avec elle, et arrête l'enchaînement. */
+    private var chainRest = emptyList<String>()
+    private var chainCut = false
 
     private fun runChain(goal: String, parts: List<String>, onNotUnderstood: (() -> Unit)?) {
         if (parts.size == 1) {
@@ -131,14 +138,18 @@ class CommandProcessor(
         }
         chainRunning = true
         TaskStatus.start(goal, TaskStatus.Mode.DIRECT, parts.size * 1200L)
+        chainCut = false
+        val byRule = automatic
         fun next(i: Int) {
-            if (i >= parts.size) {
+            if (i >= parts.size || chainCut) {
                 chainRunning = false
                 if (TaskStatus.mode == TaskStatus.Mode.DIRECT) TaskStatus.finish()
                 return
             }
             if (TaskStatus.mode == TaskStatus.Mode.DIRECT) TaskStatus.step("« ${parts[i]} »", (parts.size - i) * 1200L)
+            chainRest = parts.drop(i + 1); automatic = byRule
             single(parts[i], null)
+            chainRest = emptyList(); automatic = false
             // on attend que l'appli s'ouvre (ou que l'IA ait fini) avant la suite
             val waitStep = object : Runnable {
                 override fun run() {
@@ -260,6 +271,17 @@ class CommandProcessor(
         }
 
         // ---------------- missions longues : journal et avancement
+        if (!Edition.AUTONOMOUS_AI && Missions.isStatusRequest(n)) {
+            listener.say(when {
+                agent.guiding -> "Je te montre où toucher. " + (TaskStatus.steps.lastOrNull()?.text ?: "")
+                agent.running -> "Je refais « ${TaskStatus.goal} »."
+                else -> "Je n'ai rien en cours."
+            }.trim()); return true
+        }
+        if (!Edition.AUTONOMOUS_AI && Missions.isJournalRequest(n)) {
+            listener.say("Dans cette version, c'est toi qui fais les gestes : je n'ai pas de missions, donc pas de journal. Tes dernières demandes sont dans les paramètres, à « Essayer et historique ».")
+            return true
+        }
         if (Missions.isStatusRequest(n)) {
             listener.say(Missions.statusSpeech(agent.current?.takeIf { it.mission } ?: agent.current)); return true
         }
@@ -296,18 +318,22 @@ class CommandProcessor(
         if (helpdesk.handle(n)) return true
 
         // ================= SANTÉ DU TÉLÉPHONE (HealthActivity, DeviceInfo, StorageAssistant) — début
+        /** Édition play : sans accès aux fichiers, Daniel ne range rien ; l'écran de stockage d'Android montre ce qui prend de la place. */
+        fun files(said: String, justLook: Boolean = false, open: () -> Unit): Boolean {
+            if (Edition.ALL_FILES) { open(); listener.say(said) }
+            else { phone.openSettings("stockage"); listener.say(if (justLook) STORAGE_SCREEN else NO_TIDYING) }
+            return true
+        }
         // Historique des rangements : l'annulation est toujours confirmée à l'écran, jamais faite en silence.
         if (has("^(annule|annuler|defais|defaire)\\b.*\\b(rangement|tri)\\b|^remets? (mes fichiers|tout|les fichiers) (en place|comme avant)$")) {
-            FileManagerActivity.openHistory(context, undoLast = true)
-            listener.say("Voici ton dernier rangement. Confirme à l'écran pour remettre les fichiers à leur place."); return true
+            return files("Voici ton dernier rangement. Confirme à l'écran pour remettre les fichiers à leur place.") { FileManagerActivity.openHistory(context, undoLast = true) }
         }
         if (has("historique (des |de mes |du |de |de mon )?(rangements?|stockage)|^qu est ce que tu as range|^qu as tu range")) {
-            FileManagerActivity.openHistory(context)
-            listener.say("Voici l'historique de tes rangements."); return true
+            return files("Voici l'historique de tes rangements.") { FileManagerActivity.openHistory(context) }
         }
         if (has("^((ouvre|affiche|montre|lance)( moi)? )?(mes fichiers|le gestionnaire de fichiers|gestionnaire de fichiers|l explorateur de fichiers|explorateur de fichiers)$|^ou sont (mes fichiers|mes fichiers ranges|les fichiers ranges)$")) {
-            FileManagerActivity.open(context)
-            listener.say("Voici tes fichiers."); return true
+            if (!Edition.ALL_FILES && phone.openFiles()) { listener.say("Voici tes fichiers."); return true }
+            return files("Voici tes fichiers.") { FileManagerActivity.open(context) }
         }
         // Optimisation du système et du matériel : ouvre la liste à l'écran, Daniel ne change jamais un réglage seul.
         if (has("^(optimise|optimiser|accelere|accelerer|booste|booster|ameliore|ameliorer)( moi)? (mon |le |ton |l |la )?(telephone|smartphone|portable|appareil|mobile|systeme|materiel|performances?|autonomie)$") ||
@@ -323,8 +349,10 @@ class CommandProcessor(
             has("^(supprime|efface|vire|enleve)( moi)? (les |mes |tous les |toutes les )?(doublons|fichiers en double|photos en double|captures|vieilles captures|apk|vieux apk|gros fichiers|vieux fichiers|vieux telechargements|telechargements)") ||
             has("^(trouve|montre|cherche|liste|affiche|quels sont)( moi)? (les |mes )?(plus )?(gros fichiers|fichiers (volumineux|lourds|en double)|doublons|apk|fichiers apk)|ce qui prend (le plus de |de la )?place")
         ) {
-            HealthActivity.open(context, raw)
-            listener.say("Je prépare un plan de rangement. Vérifie-le à l'écran : rien ne bouge sans ton accord."); return true
+            return files(
+                "Je prépare un plan de rangement. Vérifie-le à l'écran : rien ne bouge sans ton accord.",
+                justLook = has("^(trouve|montre|cherche|liste|affiche|quels sont)\\b|ce qui prend\\b")
+            ) { HealthActivity.open(context, raw) }
         }
         if (has("^((montre|affiche|ouvre|fais|donne|lance)( moi)? )?(la |le |l |un |une )?(sante|etat|bilan|diagnostic|analyse|check ?up|point)( de sante)?( global| globale| complet| complete)?( (de|du|sur|d))?( (mon|ma|le|la|l|ton))? ?(telephone|smartphone|portable|appareil|mobile|tel)$") ||
             has("^(optimise|optimiser|nettoie|nettoyer|accelere|accelerer|analyse|analyser|ausculte|soigne)( moi)? (mon |le |ton )?(telephone|smartphone|portable|appareil|mobile)$") ||
@@ -369,6 +397,11 @@ class CommandProcessor(
                 NetworkTools.Voice.STATUS -> { NetworkActivity.open(context); listener.say(NetworkInfo.sentence(context)) }
                 NetworkTools.Voice.WIFI -> {
                     val c = NetworkInfo.read(context)
+                    if (!Edition.LOCATION && c.kind == NetworkTools.Kind.WIFI) {
+                        // Édition play : pas de localisation, donc pas de nom de réseau ; l'écran du Wi-Fi d'Android l'affiche
+                        phone.wifiPanel()
+                        listener.say("Tu es en Wi-Fi. Le nom du réseau est sur cet écran."); return true
+                    }
                     NetworkActivity.open(context)
                     listener.say(when {
                         c.kind != NetworkTools.Kind.WIFI -> "Tu n'es pas connecté en Wi-Fi. " + NetworkInfo.sentence(context, c)
@@ -393,6 +426,10 @@ class CommandProcessor(
                     listener.say("Je lance le test de débit à l'écran. Sur données mobiles, je te demande d'abord confirmation.")
                 }
                 NetworkTools.Voice.DATA -> {
+                    if (!Edition.APP_USAGE) {
+                        phone.dataUsage()
+                        listener.say("Android compte tes données sur cet écran."); return true
+                    }
                     NetworkActivity.open(context, "data")
                     Thread {
                         val u = try { NetworkInfo.monthUsage(context) } catch (_: Exception) { null }
@@ -569,8 +606,11 @@ class CommandProcessor(
                 listener.say("Je ne trouve pas $who dans tes contacts."); return true
             }
             val sendIt = { msg: String ->
-                if (phone.sendSms(number, msg)) listener.say("Message envoyé à $who.")
-                else listener.say("Je n'ai pas pu envoyer le message.")
+                listener.say(when (phone.sendSms(number, msg)) {
+                    PhoneActions.Sms.SENT -> "Message envoyé à $who."
+                    PhoneActions.Sms.READY -> AiAgent.SMS_READY_SAID
+                    PhoneActions.Sms.FAILED -> "Je n'ai pas pu envoyer le message."
+                })
             }
             if (body.isNullOrBlank()) {
                 listener.expectFollowUp("Que dois-je écrire à $who ?") { sendIt(it) }
@@ -766,6 +806,7 @@ class CommandProcessor(
         }
         override fun onAsk(q: Questions.Question) = main.post { listener.ask(q) }.let { }
         override fun onRemind(q: Questions.Question) = main.post { if (Questions.current?.id == q.id) listener.ask(q) }.let { }
+        override fun onReplayFailed(goal: String, missing: String) = main.post { offerRewatch(goal, missing) }.let { }
         override fun onDone(summary: String) = main.post {
             val goal = candidate
             if (goal == null) listener.say(summary) else askToLearn(summary, goal)
@@ -774,6 +815,7 @@ class CommandProcessor(
 
     /** Mission longue : plan, gestes en autonomie, accord avant tout envoi ou suppression, relecture, compte rendu. */
     private fun startMission(goal: String) {
+        if (!Edition.AUTONOMOUS_AI) { showInstead(goal, "Dans cette version, je ne mène pas de mission tout seul : c'est toi qui fais les gestes."); return }
         if (!aiReady()) {
             listener.say("Pour mener une mission, il me faut une IA : Gemini gratuit ou l'IA intégrée. Tu peux l'activer dans les réglages."); return
         }
@@ -783,8 +825,9 @@ class CommandProcessor(
         agent.run(goal, agentCallback(), mission = true)
     }
 
-    private fun guide(what: String) {
-        listener.say("D'accord, je te montre. Fais chaque geste toi-même, j'entoure l'endroit à toucher.")
+    private fun guide(what: String, said: String = "D'accord, je te montre. Fais chaque geste toi-même, j'entoure l'endroit à toucher.") {
+        if (!Edition.AUTONOMOUS_AI && agent.running) { listener.say("Je suis déjà en train de te montrer quelque chose. Dis « stop » pour arrêter."); return }
+        listener.say(said)
         agent.run(what, object : AiAgent.Callback {
             override fun onProgress(text: String) {}
             override fun onSay(text: String) = main.post { listener.say(text) }.let { }
@@ -792,8 +835,110 @@ class CommandProcessor(
         }, guideMode = true)
     }
 
-    private fun startWatching() {
+    // ------------------------------------------------------------------ édition play : montrer au lieu de faire
+
+    /** Question de Daniel en attente (« Je peux te montrer où toucher. On y va ? »), 0 s'il n'y en a pas. */
+    @Volatile
+    private var offer = 0L
+
+    /** Action d'une automatisation en cours : personne n'est forcément devant l'écran, Daniel ne propose pas de montrer. */
+    @Volatile
+    private var automatic = false
+
+    /** Propose quelque chose par oui ou non : à la voix, au doigt ou à l'écrit. Une autre demande, ou une minute sans réponse, referme la question. */
+    private fun propose(text: String, onAnswer: (Boolean) -> Unit) {
+        val q = Questions.open(text) { said ->
+            offer = 0L
+            if (said != null) main.post {
+                val a = AiAgent.classifyAnswer(said)
+                onAnswer(a == AiAgent.Companion.Answer.YES || (a != AiAgent.Companion.Answer.NO && GO.matches(norm(said))))
+            }
+        }
+        offer = q.id
+        listener.ask(q)
+        main.postDelayed({ Questions.close(q.id) }, OFFER_MS)
+    }
+
+    /** Daniel ne fait pas la tâche à la place de l'utilisateur, il propose de la montrer. [what] emporte la suite d'un enchaînement. */
+    private fun offerGuide(what: String, lead: String = "") {
+        val goal = (listOf(what) + chainRest).joinToString(" puis ")
+        chainCut = true
+        when {
+            automatic -> listener.say(notByRule(what))
+            acc == null -> listener.needAccessibility()
+            else -> propose("$lead Je peux te montrer où toucher. On y va ?".trim()) { yes -> if (yes) guide(goal) else listener.say("D'accord.") }
+        }
+    }
+
+    /** Ce que Daniel ne fait pas seul : il le dit, puis propose de le montrer s'il a une IA pour cela. */
+    private fun showInstead(goal: String, why: String) {
+        if (aiReady() || automatic) offerGuide(goal, why) else { chainCut = true; listener.say("$why $NO_AI") }
+    }
+
+    private fun notByRule(command: String) = "Je n'ai pas su faire « $command » tout seul. Tu peux changer cette règle dans « Mes automatisations »."
+
+    /** Un geste d'une tâche montrée ne marche plus : la tâche est gardée, et Daniel propose de la regarder à nouveau. */
+    private fun offerRewatch(name: String, missing: String) {
+        val why = if (missing.isBlank()) "l'écran a changé" else "je ne trouve plus « ${missing.take(40)} »"
+        propose("Je n'ai pas pu refaire « $name » : $why. Tu me remontres ?") { yes ->
+            if (yes) startWatching(name) else listener.say("D'accord. Tu peux me la remontrer plus tard, ou l'oublier dans Mémoire.")
+        }
+    }
+
+    /**
+     * Demande que les commandes fixes ne connaissent pas. Une tâche que l'utilisateur a montrée se refait à l'identique, sans IA. Une
+     * question reçoit la réponse de l'IA. Le reste se montre : Daniel ne touche jamais l'écran de lui-même.
+     */
+    private fun answerOrShow(raw: String, onNotUnderstood: (() -> Unit)?) {
+        if (agent.running) { listener.say("Je suis déjà occupé. Dis « stop » pour arrêter."); return }
+        if (shortcuts.findLearned(raw) != null) {
+            if (acc == null) listener.needAccessibility() else agent.run(raw, agentCallback())
+            return
+        }
+        // Le nom d'un bouton ou d'une appli dit tout seul (« Suivant », « Paramètres »)
+        acc?.let { a -> a.findBest(raw)?.let { if (TextUtil.matchScore(raw, it.label) >= 80 && a.clickElement(it)) return } }
+        if (raw.trim().split(Regex("\\s+")).size <= 3) launcher.find(raw)?.let { if (launcher.launch(it)) return }
+        // L'enchaînement s'arrête ici : la suite dépend de la réponse
+        val goal = (listOf(raw) + chainRest).joinToString(" puis ")
+        chainRest = emptyList()
+        chainCut = true
+        when {
+            automatic -> listener.say(notByRule(raw))
+            !aiReady() -> if (onNotUnderstood != null) onNotUnderstood() else listener.say(notUnderstood(raw))
+            !AiText.ready(context) -> offerGuide(goal)
+            else -> {
+                listener.status("Je réfléchis…")
+                Thread {
+                    val answer = try { Result.success(AiText.ask(context, ANSWER_OR_ACTION, raw).trim()) } catch (e: Exception) { Result.failure(e) }
+                    main.post {
+                        val text = answer.getOrNull()
+                        when {
+                            text == null -> listener.say(noAnswer(raw, answer.exceptionOrNull()))
+                            text.isBlank() || isAction(text) -> offerGuide(goal)
+                            else -> listener.say(text)
+                        }
+                    }
+                }.start()
+            }
+        }
+    }
+
+    private fun noAnswer(raw: String, e: Throwable?): String {
+        if (AiRouter.isSensitive(context, raw) && AiRouter.order(context, true, false, "chat").isEmpty()) return AiRouter.sensitiveBlockedMessage(context)
+        val why = e?.message?.trim()?.trimEnd('.').orEmpty()
+        return "L'IA n'a pas répondu" + (if (why.isEmpty()) "" else " : $why") + ". Dis « aide » pour voir ce que je sais faire sans elle."
+    }
+
+    /** Fait l'action d'une automatisation (« quand je branche mon casque, mets de la musique »). */
+    fun runRule(command: String) {
+        automatic = !Edition.AUTONOMOUS_AI
+        try { handle(command) } finally { automatic = false }
+    }
+
+    /** [rewatch] : la tâche déjà nommée que l'utilisateur montre à nouveau. */
+    private fun startWatching(rewatch: String? = null) {
         needAcc() ?: return
+        watchedName = rewatch
         val home = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
         val launchers = context.packageManager.queryIntentActivities(home, 0).map { it.activityInfo.packageName }.toSet()
         val rec = TaskRecorder(context.packageName, launchers)
@@ -803,24 +948,31 @@ class CommandProcessor(
         main.postDelayed({ if (ControlService.recorder === rec) finishWatching() }, 5 * 60_000L)
     }
 
+    private var watchedName: String? = null
+
     private fun finishWatching() {
         val rec = ControlService.recorder ?: return
         ControlService.recorder = null
+        val known = watchedName.also { watchedName = null }
         val steps = rec.steps()
         if (steps.isEmpty()) {
             listener.say("Je n'ai vu aucun geste. Dis « regarde-moi faire » et recommence."); return
         }
         val pwd = if (rec.sawPassword) " Je n'ai pas retenu le mot de passe que tu as tapé." else ""
+        fun learn(name: String) {
+            shortcuts.saveLearned(name, TaskRecorder.toActions(steps), taught = true)
+            if (!shortcuts.validateLearned(name) && shortcuts.findLearned(name) == null) {
+                listener.say("Je n'ai pas pu retenir cette tâche : certains gestes n'avaient pas de nom à l'écran."); return
+            }
+            listener.say("C'est appris. Dis « ${Shortcuts.cleanPhrase(name)} » et je le refais. Tu la retrouves dans la mémoire.")
+        }
+        if (known != null) { learn(known); return }
         fun askName(prompt: String) {
             listener.expectFollowUp(prompt) { name ->
                 if (!Shortcuts.isClearGoal(name)) {
                     askName("Donne-lui un nom d'au moins deux mots, par exemple : commande ma pizza."); return@expectFollowUp
                 }
-                shortcuts.saveLearned(name, TaskRecorder.toActions(steps), taught = true)
-                if (!shortcuts.validateLearned(name) && shortcuts.findLearned(name) == null) {
-                    listener.say("Je n'ai pas pu retenir cette tâche : certains gestes n'avaient pas de nom à l'écran."); return@expectFollowUp
-                }
-                listener.say("C'est appris. Dis « ${Shortcuts.cleanPhrase(name)} » et je le refais. Tu la retrouves dans la mémoire.")
+                learn(name)
             }
         }
         askName("J'ai retenu ${steps.size} étape${if (steps.size > 1) "s" else ""} : ${TaskRecorder.summary(steps)}.$pwd Comment j'appelle cette tâche ?")
@@ -884,7 +1036,12 @@ class CommandProcessor(
     /** Réglage inconnu : l'IA va le chercher dans les Paramètres ; sans IA, Daniel ouvre les Paramètres et explique. */
     private fun findSetting(what: String) {
         phone.start(android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
-        if (aiReady() && acc != null) {
+        if (!Edition.AUTONOMOUS_AI && aiReady() && acc != null) {
+            main.postDelayed({
+                guide("Dans les Paramètres d'Android déjà ouverts, trouver le réglage « $what » (la loupe des Paramètres aide). S'arrêter sur l'écran de ce réglage, sans rien changer.",
+                    "Je t'ouvre les Paramètres et je te montre où est « $what ». Fais chaque geste toi-même, j'entoure l'endroit à toucher.")
+            }, 700)
+        } else if (aiReady() && acc != null) {
             listener.status("Je cherche « $what » dans les Paramètres")
             main.postDelayed({
                 fallback(
@@ -914,6 +1071,7 @@ class CommandProcessor(
     }
 
     private fun fallback(raw: String, onNotUnderstood: (() -> Unit)?) {
+        if (!Edition.AUTONOMOUS_AI) { answerOrShow(raw, onNotUnderstood); return }
         // 1) Mode IA : il voit l'écran et enchaîne les actions tout seul.
         if (aiReady()) {
             if (acc == null) {
@@ -929,10 +1087,33 @@ class CommandProcessor(
         if (onNotUnderstood != null) {
             onNotUnderstood(); return
         }
-        listener.say("Je n'ai pas compris « $raw ». Dis « aide » pour la liste des commandes.")
+        listener.say(notUnderstood(raw))
     }
 
     companion object {
+        /** Demande inconnue, et pas d'IA : Daniel le dit et renvoie au guide. */
+        fun notUnderstood(raw: String) =
+            if (Edition.AUTONOMOUS_AI) "Je n'ai pas compris « $raw ». Dis « aide » pour la liste des commandes."
+            else "Je n'ai pas compris « $raw ». $NO_AI"
+
+        // ---- édition play
+        private const val NO_AI = "Dis « aide » pour voir tout ce que je sais faire. Avec une IA gratuite, je peux aussi te montrer où toucher : tu peux l'ajouter dans les paramètres."
+        private const val NO_TIDYING = "Je ne range pas les fichiers dans cette version. Voici l'écran de stockage d'Android : il montre ce qui prend de la place."
+        const val STORAGE_SCREEN = "Voici ce qui prend de la place. C'est toi qui choisis quoi supprimer sur cet écran."
+        /** Réponses naturelles à « On y va ? », en plus de oui. */
+        private val GO = Regex("^(?:on y va|allons y|c est parti|montre(?: moi)?|je veux bien)(?: s il te plait| merci)?$")
+        private const val OFFER_MS = 60_000L
+
+        /** Question ou action ? L'IA répond à la question, ou écrit seulement TELEPHONE. */
+        private val ANSWER_OR_ACTION = """
+Tu es Daniel, un assistant vocal français. Voici une phrase dite par l'utilisateur.
+Si c'est une question ou une demande d'information, réponds-y en deux ou trois phrases courtes, faciles à écouter, sans liste ni mise en forme.
+Si tu ne sais pas, dis-le simplement.
+Si c'est une action à faire sur le téléphone ou dans une application (ouvrir, régler, envoyer, trouver un message…), n'y réponds pas : écris seulement TELEPHONE.
+""".trimIndent()
+
+        internal fun isAction(answer: String) = Regex("^\\W*T[EÉ]L[EÉ]PHONE\\b").containsMatchIn(answer)
+
         const val HELP_SHORT =
             "Tu peux dire par exemple : ouvre WhatsApp, appelle Marie, envoie un SMS à Paul disant j'arrive, " +
                 "retour, accueil, notifications, descends, clique sur Envoyer, montre les numéros, " +

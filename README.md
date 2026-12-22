@@ -688,7 +688,7 @@ Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 
 ```bash
 echo "sdk.dir=/chemin/vers/android-sdk" > local.properties
-./gradlew assembleRelease   # → app/build/outputs/apk/release/app-release.apk
+./gradlew assembleCompletRelease   # → app/build/outputs/apk/complet/release/app-complet-release.apk
 ```
 
 La clé de signature de publication (`keystore/daniel.jks`) **n'est pas dans le dépôt** : sans elle, l'APK est signé avec la clé de debug. Il s'installe, mais ne peut pas mettre à jour l'APK officiel (et inversement).

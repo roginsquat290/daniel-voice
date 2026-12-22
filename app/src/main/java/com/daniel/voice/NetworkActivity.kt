@@ -169,7 +169,7 @@ class NetworkActivity : Activity() {
             content.addView(tipsCard(), lp(dp(12)))
         }
         content.addView(usageCard().also { dataCard = it }, lp(dp(12)))
-        content.addView(nearbyCard(), lp(dp(12)))
+        if (Edition.LOCATION) content.addView(nearbyCard(), lp(dp(12)))
         content.addView(actionsCard(), lp(dp(12)))
         scroll.post { scroll.scrollTo(0, y) }
     }
@@ -262,7 +262,10 @@ class NetworkActivity : Activity() {
             if (c.metered) "Facturé à l'usage" to LILAC else if (c.kind != Kind.NONE) "Illimité" to LILAC else null,
         )))
         if (c.kind == Kind.WIFI) {
-            if (c.ssid == null) {
+            if (c.ssid == null && !Edition.LOCATION) {
+                line(card, "Android affiche le nom de ton réseau dans ses réglages Wi-Fi.", DIM)
+                card.addView(button("Voir mon réseau Wi-Fi", false) { openPanel(Panel.WIFI) }, lp(dp(8)))
+            } else if (c.ssid == null) {
                 val why = if (!NetworkInfo.hasLocation(this)) "Android cache le nom du Wi-Fi sans l'autorisation de localisation."
                 else if (!NetworkInfo.locationEnabled(this)) "La localisation est coupée : Android cache alors le nom du Wi-Fi."
                 else "Le nom du réseau est masqué."
@@ -359,6 +362,11 @@ class NetworkActivity : Activity() {
 
     private fun usageCard(): LinearLayout {
         val card = detailCard(R.drawable.ic_storage, "Consommation de données")
+        if (!Edition.APP_USAGE) {
+            line(card, "Android compte les données de chaque appli, en Wi-Fi et en données mobiles.", DIM)
+            card.addView(button("Voir ma consommation", false) { openPanel(Panel.MOBILE_DATA) }.apply { tag = "reseau_donnees" }, lp(dp(10)))
+            return card
+        }
         if (!NetworkInfo.hasUsageAccess(this)) {
             line(card, "Pour compter les données par appli, Android demande l'« accès aux données d'utilisation ». Les chiffres restent sur ton téléphone.", DIM)
             card.addView(button("Autoriser l'accès", true) { openUsageAccess() }, lp(dp(10)))

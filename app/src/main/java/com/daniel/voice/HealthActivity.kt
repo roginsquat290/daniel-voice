@@ -171,7 +171,7 @@ class HealthActivity : Activity() {
             optExpanded = true
             if (optItems != null) { render(); main.postDelayed({ optAnchor?.let { scrollTo(it) } }, 300) } else optScrollPending = true
         }
-        val req = i?.getStringExtra(EXTRA_REQUEST)?.trim()
+        val req = i?.getStringExtra(EXTRA_REQUEST)?.trim()?.takeIf { Edition.ALL_FILES }
         if (!req.isNullOrBlank()) {
             i.removeExtra(EXTRA_REQUEST)
             requestField.setText(req)
@@ -243,6 +243,30 @@ class HealthActivity : Activity() {
             r.proposals.forEach { content.addView(proposalCard(it), lp(top = dp(10))) }
         }
         optimizerSection()
+        if (Edition.ALL_FILES) tidySection()
+        else {
+            // Édition play : pas d'accès aux fichiers, l'écran de stockage d'Android fait ce travail
+            content.addView(sectionTitle("Libérer de la place", "Android te montre ce qui prend de la place : applis, photos, vidéos, fichiers. C'est toi qui choisis quoi supprimer."), lp(top = dp(22)))
+            content.addView(button("Voir le stockage", true) { openStorage() }.apply { tag = "sante_stockage" }, lp(top = dp(8)))
+        }
+        if (r != null) {
+            content.addView(sectionTitle("Fiche détaillée", "Tout ce que Daniel lit de ton téléphone."), lp(top = dp(22)))
+            grid(
+                listOf(storageCard(r), ramCard(r), cpuCard(r), batteryCard(r), systemCard(r), appsCard(r), screenCard(r)),
+                if (landscape) 2 else 1
+            )
+        }
+        content.addView(TextView(this).apply {
+            text = if (Edition.ALL_FILES) "Toute l'analyse se fait sur le téléphone. Daniel ne supprime, ne déplace et ne désinstalle rien sans ta confirmation."
+            else "Toute l'analyse se fait sur le téléphone. Daniel ne supprime et ne désinstalle rien : il te montre où le faire."
+            setTextColor(DIM); textSize = 12f; gravity = Gravity.CENTER
+            setPadding(dp(8), dp(22), dp(8), dp(4))
+        })
+        scroll.post { scroll.scrollTo(0, y) }
+    }
+
+    /** Ranger les fichiers : la demande, le plan à vérifier, l'historique et l'explorateur. */
+    private fun tidySection() {
         (assistantCard.parent as? ViewGroup)?.removeView(assistantCard)
         content.addView(sectionTitle("Ranger mon stockage", "Dis ou écris ce que tu veux : je prépare un plan que tu vérifies, rien ne bouge sans ton accord, " +
             "et si une IA m'aide, elle ne reçoit que ta phrase, jamais le nom de tes fichiers."), lp(top = dp(22)))
@@ -254,19 +278,6 @@ class HealthActivity : Activity() {
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f))
         }, lp(top = dp(8)))
         content.addView(assistantCard, lp(top = dp(8)))
-        if (r != null) {
-            content.addView(sectionTitle("Fiche détaillée", "Tout ce que Daniel lit de ton téléphone."), lp(top = dp(22)))
-            grid(
-                listOf(storageCard(r), ramCard(r), cpuCard(r), batteryCard(r), systemCard(r), appsCard(r), screenCard(r)),
-                if (landscape) 2 else 1
-            )
-        }
-        content.addView(TextView(this).apply {
-            text = "Toute l'analyse se fait sur le téléphone. Daniel ne supprime, ne déplace et ne désinstalle rien sans ta confirmation."
-            setTextColor(DIM); textSize = 12f; gravity = Gravity.CENTER
-            setPadding(dp(8), dp(22), dp(8), dp(4))
-        })
-        scroll.post { scroll.scrollTo(0, y) }
     }
 
     private fun header(): View {
@@ -553,7 +564,7 @@ class HealthActivity : Activity() {
         val saver = Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
         val display = Intent(Settings.ACTION_DISPLAY_SETTINGS)
         val location = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
-        val usage = r.apps.usageAccess
+        val usage = r.apps.usageAccess || !Edition.APP_USAGE
         when (it.key) {
             "adaptive_battery" -> openFirst("Cherche « Batterie adaptative » (parfois dans « Préférences adaptatives »).", battery, saver)
             "saver_schedule" -> openFirst("Choisis « Définir un planning » ou « Activer automatiquement », par exemple à 20 %.", saver, battery)
@@ -659,7 +670,7 @@ class HealthActivity : Activity() {
             kv(card, "Gros fichiers (100 Mo et +)", "${f.large.size} · ${DeviceInfo.size(f.large.sumOf { it.size })}")
             kv(card, "Messageries", DeviceInfo.size(f.messaging.sumOf { it.size }))
             if (!f.complete) note(card, "Analyse limitée aux médias : autorise l'accès à tous les fichiers pour voir aussi APK et documents.")
-        } ?: note(card, "Autorise l'accès aux photos et fichiers pour le détail (doublons, gros fichiers, captures).")
+        } ?: if (Edition.ALL_FILES) note(card, "Autorise l'accès aux photos et fichiers pour le détail (doublons, gros fichiers, captures).") else Unit
         return card
     }
 
@@ -739,7 +750,7 @@ class HealthActivity : Activity() {
                     top.forEach { kv(card, it.label, DeviceInfo.size(it.totalBytes)) }
                 }
             }
-        } else note(card, "Accès aux données d'utilisation requis pour les tailles et les applis inutilisées.")
+        } else if (Edition.APP_USAGE) note(card, "Accès aux données d'utilisation requis pour les tailles et les applis inutilisées.")
         kv(card, "Sans économie de batterie", a.exempt.size.toString())
         kv(card, "Position en arrière-plan", a.bgLocation.size.toString())
         return card
@@ -805,7 +816,7 @@ class HealthActivity : Activity() {
             ) { app -> openAppDetails(app.pkg) }
             Action.SECURITY_UPDATE -> securityUpdate()
             Action.SECURITY_PROTECT -> securityPlan()
-            Action.STORAGE_SETTINGS -> if (!start(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))) start(Intent(Settings.ACTION_SETTINGS))
+            Action.STORAGE_SETTINGS -> openStorage()
             Action.RESTART -> {
                 val acc = ControlService.instance
                 if (acc == null || !acc.powerDialog()) toast("Appuie longuement sur le bouton marche, puis « Redémarrer ».")
@@ -919,6 +930,11 @@ class HealthActivity : Activity() {
         if (t <= 0) return "jamais ouverte récemment"
         val days = (System.currentTimeMillis() - t) / 86_400_000
         return "ouverte il y a $days jours"
+    }
+
+    /** L'écran de stockage d'Android. */
+    private fun openStorage() {
+        if (!start(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))) start(Intent(Settings.ACTION_SETTINGS))
     }
 
     private fun openAppDetails(pkg: String) {

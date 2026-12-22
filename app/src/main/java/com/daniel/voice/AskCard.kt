@@ -6,6 +6,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -171,13 +172,15 @@ object AskNotification {
                 enableVibration(true)
             })
         }
+        // Sans missions (édition play), pas de journal : un appui ouvre l'accueil
+        val screen = if (Edition.AUTONOMOUS_AI) MissionsActivity.intent(ctx, 0) else Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val b = Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_help)
             .setColor(DanielScreen.INDIGO)
             .setContentTitle("Daniel te demande")
             .setContentText(q.text)
             .setStyle(Notification.BigTextStyle().bigText(q.text))
-            .setContentIntent(PendingIntent.getActivity(ctx, ID, MissionsActivity.intent(ctx, 0), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            .setContentIntent(PendingIntent.getActivity(ctx, ID, screen, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)

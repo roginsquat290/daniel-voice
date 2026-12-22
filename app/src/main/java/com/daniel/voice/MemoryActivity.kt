@@ -203,10 +203,10 @@ class MemoryActivity : DanielScreen() {
     // ---------------------------------------------------------------- réglages de la mémoire
 
     private fun buildOptions() = section("Réglages de la mémoire", R.drawable.ic_settings) {
-        switch("Apprendre tout seul les nouvelles tâches réussies", prefs.learnTasks) {
+        if (Edition.AUTONOMOUS_AI) switch("Apprendre tout seul les nouvelles tâches réussies", prefs.learnTasks) {
             prefs.learnTasks = it
         }
-        para(
+        if (Edition.AUTONOMOUS_AI) para(
             "Quand l'IA réussit une tâche claire, Daniel te demande s'il doit la retenir pour la refaire en quelques secondes, sans IA. " +
                 "Seules les tâches validées sont rejouées. Coupe ceci pour qu'il n'apprenne plus rien de nouveau : ce qui est déjà en mémoire est conservé.", 13f
         )
@@ -453,7 +453,8 @@ class MemoryActivity : DanielScreen() {
         if (v.isEmpty()) {
             list.addView(TextView(this).apply {
                 text = if (items.isEmpty())
-                    "La mémoire est vide. Daniel retient ici les tâches qu'il a réussies avec l'IA, et tes raccourcis (« quand je dis bonne nuit, fais mode silencieux »)."
+                    "La mémoire est vide. Daniel retient ici les tâches qu'${if (Edition.AUTONOMOUS_AI) "il a réussies avec l'IA" else "il a apprises en te regardant faire"}, " +
+                        "et tes raccourcis (« quand je dis bonne nuit, fais mode silencieux »)."
                 else "Rien ne correspond à ta recherche."
                 textSize = 14f; setTextColor(LILAC); gravity = Gravity.CENTER
                 setPadding(dp(8), dp(24), dp(8), dp(24))

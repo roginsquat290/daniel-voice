@@ -29,12 +29,27 @@ android {
     defaultConfig {
         applicationId = "com.daniel.voice"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 23
         versionName = "1.13.1"
         ndk {
             // 64 bits (IA locale) + 32 bits (anciens téléphones, sans IA locale)
             abiFilters += setOf("arm64-v8a", "armeabi-v7a")
+        }
+    }
+
+    // Deux éditions du même code, avec la même identité (com.daniel.voice) :
+    //  - complet : distribuée par GitHub, où l'IA fait elle-même les gestes et mène des missions ;
+    //  - play : pour Google Play, dont les règles interdisent à une IA d'enchaîner seule des gestes par l'accessibilité.
+    // Ce qui les sépare est écrit dans l'objet Edition (src/complet/java, src/play/java) et dans src/play/AndroidManifest.xml.
+    flavorDimensions += "edition"
+    productFlavors {
+        create("complet") {
+            dimension = "edition"
+            isDefault = true
+        }
+        create("play") {
+            dimension = "edition"
         }
     }
 
@@ -94,9 +109,26 @@ android {
     // Tests d'écran Robolectric (src/testRobolectric) : ils téléchargent les images Android
     // (android-all, plusieurs centaines de Mo) depuis Maven Central. Activés avec -Probolectric=true
     // (ou robolectric=true dans gradle.properties) là où le réseau le permet.
+    // Communs aux deux éditions : src/test et src/testRobolectric. Propres à une édition : src/testComplet et src/testPlay (JVM),
+    // src/testRobolectricComplet et src/testRobolectricPlay (écrans).
     if (robolectric) {
         sourceSets.getByName("test").java.srcDir("src/testRobolectric/java")
         sourceSets.getByName("test").resources.srcDir("src/testRobolectric/resources")
+        sourceSets.getByName("testComplet").java.srcDir("src/testRobolectricComplet/java")
+        sourceSets.getByName("testPlay").java.srcDir("src/testRobolectricPlay/java")
+    }
+}
+
+// Le manifeste livré (fusionné, bibliothèques comprises) est relu par les tests de chaque édition : ManifestPlayTest et ManifestCompletTest.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { v ->
+        val manifest = v.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
+        tasks.withType<Test>().configureEach {
+            if (name.equals("test${v.flavorName}DebugUnitTest", ignoreCase = true)) {
+                inputs.file(manifest).withPropertyName("manifesteLivre")
+                jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Ddaniel.manifest=" + manifest.get().asFile.path) })
+            }
+        }
     }
 }
 
@@ -112,16 +144,16 @@ dependencies {
     // Détection du mot « Daniel » hors ligne, sans les bips de la reconnaissance Google
     implementation("com.alphacephei:vosk-android:0.3.75")
     implementation("net.java.dev.jna:jna:5.18.1@aar")
-    // Visage : caméras (CameraX) + détection de visage et lecture de texte sur l'appareil (ML Kit)
+    // Les yeux de Daniel : caméra (CameraX) et lecture de texte sur l'appareil (ML Kit)
     implementation("androidx.activity:activity-ktx:1.13.1")
     implementation("androidx.camera:camera-camera2:1.7.0")
     implementation("androidx.camera:camera-lifecycle:1.7.0")
     implementation("androidx.camera:camera-view:1.7.0")
-    // Service lié au cycle de vie (caméra frontale en arrière-plan pour la lecture mains libres)
+    // Service lié au cycle de vie
     implementation("androidx.lifecycle:lifecycle-service:2.9.4")
     // Versions « légères » : les modèles sont fournis par les services Google du téléphone (APK plus petit)
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.2")
-    // Visionneuse : traduction en direct (sur l'appareil), langues non latines, QR codes, scanner de documents
+    // Traduction d'une photo (sur l'appareil), langues non latines, QR codes, scanner de documents
     implementation("com.google.mlkit:translate:17.0.3")
     implementation("com.google.android.gms:play-services-mlkit-language-id:17.0.0")
     implementation("com.google.android.gms:play-services-mlkit-text-recognition-chinese:16.0.2")

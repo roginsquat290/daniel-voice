@@ -22,7 +22,7 @@ class AutomationsActivity : DanielScreen() {
         setupScreen()
         topBar("Mes automatisations", "Quand… alors…, à la voix ou à l'écrit")
         para(
-            "Dis à Daniel une condition et ce qu'il doit faire, ou écris-la dans « Confier une tâche ». " +
+            "Dis à Daniel une condition et ce qu'il doit faire, ou écris-la dans « ${TasksHubActivity.TITLE} ». " +
                 "Exemples : « quand la batterie est pleine, préviens-moi », " +
                 "« quand Paul m'écrit, lis-moi son message », « quand je branche mon casque, mets de la musique », " +
                 "« tous les jours à 8 heures, dis-moi la date ». Elles fonctionnent tant que Daniel est démarré.", 13.5f

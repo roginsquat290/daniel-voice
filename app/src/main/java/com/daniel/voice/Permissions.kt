@@ -101,6 +101,15 @@ object Permissions {
 
     fun isXiaomi() = Build.MANUFACTURER.lowercase().let { it.contains("xiaomi") || it.contains("redmi") || it.contains("poco") }
 
+    /** Ne pas être mis en veille : une demande directe à Android ou, dans l'édition play, sa liste où l'utilisateur choisit Daniel. */
+    fun batteryIntent(ctx: Context): Intent =
+        if (Edition.ASK_BATTERY) @Suppress("BatteryLife") Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}"))
+        else Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+
+    /** Le geste à faire sur l'écran ouvert par [batteryIntent]. */
+    val BATTERY_HOW = if (Edition.ASK_BATTERY) "Touche le bouton puis « Autoriser »."
+    else "Dans la liste, affiche toutes les applis (menu en haut), touche Daniel, puis choisis « Ne pas optimiser »."
+
     /**
      * Réglage qui empêche le fabricant d'arrêter Daniel en arrière-plan :
      * démarrage automatique (Xiaomi, Huawei, Oppo, Vivo…), sinon l'optimisation de batterie, sinon les infos de l'appli.
@@ -121,8 +130,7 @@ object Permissions {
         }
         val pmgr = ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
         if (!pmgr.isIgnoringBatteryOptimizations(ctx.packageName)) {
-            @Suppress("BatteryLife")
-            val i = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${ctx.packageName}"))
+            val i = batteryIntent(ctx)
             if (i.resolveActivity(pm) != null) return i
         }
         return appInfoIntent(ctx)

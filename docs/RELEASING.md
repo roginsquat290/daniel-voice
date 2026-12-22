@@ -23,16 +23,22 @@ Les notes de version complètes vivent dans [`CHANGELOG.md`](../CHANGELOG.md) ; 
 
 ## 2. Compiler l'APK signé
 
+Le même code donne deux éditions : `complet` (celle de la branche `updates`, décrite ici) et `play` (celle de Google Play).
+
 ```bash
 # JDK 17, local.properties avec sdk.dir=…
-./gradlew assembleRelease
-# → app/build/outputs/apk/release/app-release.apk
+./gradlew assembleCompletRelease
+# → app/build/outputs/apk/complet/release/app-complet-release.apk
+
+# Édition Google Play : un AAB, à envoyer dans la Play Console (jamais sur la branche updates)
+./gradlew bundlePlayRelease
+# → app/build/outputs/bundle/playRelease/app-play-release.aab
 ```
 
 **Attention :** L'APK **doit être signé avec la clé de publication** `keystore/daniel.jks` (conservée hors du dépôt). Sans elle, Gradle signe avec la clé de debug et **la mise à jour échouera** chez tous les utilisateurs (« Application non installée »). Vérifie :
 
 ```bash
-apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+apksigner verify --print-certs app/build/outputs/apk/complet/release/app-complet-release.apk
 ```
 
 Les mots de passe de signature **ne sont pas dans `build.gradle.kts`**. Gradle les lit dans `local.properties` (non suivi par git) :
@@ -51,7 +57,7 @@ Teste l'APK sur un vrai téléphone, idéalement par-dessus la version précéde
 
 ```bash
 git switch updates
-cp app/build/outputs/apk/release/app-release.apk Daniel.apk
+cp app/build/outputs/apk/complet/release/app-complet-release.apk Daniel.apk
 # édite latest.json (voir le format ci-dessous)
 git add Daniel.apk latest.json
 git commit -m "Daniel 1.8"

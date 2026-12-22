@@ -18,7 +18,7 @@ class AppCommands(
     private val aiReady: () -> Boolean,
     /** L'IA est en train de toucher l'écran. */
     private val aiBusy: () -> Boolean,
-    /** Confie une tâche à l'IA. */
+    /** Confie une tâche à l'IA (édition play : propose de la montrer). */
     private val askAi: (String) -> Unit,
     /** Traite une phrase comme une nouvelle commande. */
     private val again: (String) -> Unit
@@ -29,6 +29,9 @@ class AppCommands(
     }
 
     private val main = Handler(Looper.getMainLooper())
+
+    /** Une IA prête fera mieux que ces règles. Édition play : jamais, elle n'a pas le droit de toucher l'écran. */
+    private val aiActs: Boolean get() = Edition.AUTONOMOUS_AI && AiRouter.anyReady(context)
 
     // ------------------------------------------------------------------ « cherche … sur … »
 
@@ -248,7 +251,7 @@ class AppCommands(
      * entendu et c'est l'appli qui n'est pas là : il le dit.
      */
     fun notFound(raw: String): Boolean {
-        if (AiRouter.anyReady(context)) return false
+        if (aiActs) return false
         if (openAtLeast(raw)) return true
         val a = AppCatalog.Aligned(AppCatalog.withoutPolite(raw))
         val name = a.raw((openRule.find(a.text)?.takeIf { it.groups[1] != null } ?: return false).groups[4]!!.range)
@@ -265,7 +268,7 @@ class AppCommands(
 
     private fun openNamed(name: String, how: How): Boolean {
         // L'IA ou le bouton de ce nom d'abord ; l'appli seulement faute de mieux
-        if (ITEM.matches(AppCatalog.words(name)) && (AiRouter.anyReady(context) || ControlService.instance?.findBest(name) != null)) return false
+        if (ITEM.matches(AppCatalog.words(name)) && (aiActs || ControlService.instance?.findBest(name) != null)) return false
         val m = launcher.match(name)
         // Nom entier d'une appli ou d'un grand service (pas seulement ressemblant)
         val clear = AppCatalog.byName(name) != null || AppNames.exact(name, launcher.apps()) != null
@@ -330,7 +333,7 @@ class AppCommands(
             return true
         }
         // « Photos », « Paramètres » peuvent être un bouton de l'écran ; l'IA, elle, saura lire ou répondre
-        if (AiRouter.anyReady(context) || control?.findBest(raw) != null) return false
+        if (aiActs || control?.findBest(raw) != null) return false
         return if (AppFamily.named(raw) != null) openNamed(raw, How.OPEN) else openAtLeast(raw)
     }
 
@@ -384,7 +387,7 @@ class AppCommands(
         thenRule.find(n)?.let { m ->
             val (app, service) = named(m.groupValues[1]) ?: (((launcher.match(m.groupValues[1]) as? AppMatch.One)?.app ?: return@let) to null)
             if (app == null) { openSite(service!!); return true }
-            if (insideRule.containsMatchIn(m.groupValues[2])) return openAndExplain(app)
+            if (insideRule.containsMatchIn(m.groupValues[2])) return openAndExplain(app, raw)
             if (!launcher.launch(app)) return false
             justOpened(app); listener.status("J'ouvre ${app.label}")
             val rest = a.raw(m.groups[2]!!.range)
@@ -395,7 +398,7 @@ class AppCommands(
         val found = what?.let { namedAtEnd(it) ?: sendOne.find(it)?.let { m -> named(m.groupValues[1]) } }
         if (found != null) {
             val (app, service) = found
-            if (app != null) return openAndExplain(app)
+            if (app != null) return openAndExplain(app, raw)
             openSite(service!!)
             return true
         }
@@ -408,10 +411,15 @@ class AppCommands(
         return false
     }
 
-    private fun openAndExplain(app: InstalledApp): Boolean {
+    private fun openAndExplain(app: InstalledApp, raw: String): Boolean {
         if (!launcher.launch(app)) return false
         justOpened(app)
-        listener.say("J'ouvre ${app.label}. Pour le faire à ta place, il me faut une IA : Gemini gratuit ou l'IA intégrée.")
+        when {
+            Edition.AUTONOMOUS_AI -> listener.say("J'ouvre ${app.label}. Pour le faire à ta place, il me faut une IA : Gemini gratuit ou l'IA intégrée.")
+            // Édition play : la suite se montre
+            AiRouter.anyReady(context) && ControlService.isRunning -> { listener.status("J'ouvre ${app.label}"); askAi(raw) }
+            else -> listener.say("J'ouvre ${app.label}. La suite est à toi." + if (AiRouter.anyReady(context)) "" else " Avec une IA gratuite, je peux te montrer où toucher : tu peux l'ajouter dans les paramètres.")
+        }
         return true
     }
 
@@ -494,7 +502,7 @@ class AppCommands(
             Regex("^(?:la |le )?(?:musique|chanson|morceau|titre) (?:precedente?|d avant)$").containsMatchIn(w) -> { phone.mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS); return true }
             // « joue la vidéo » : celle de l'écran. L'IA saura la toucher ; sans elle, la touche « lecture ».
             Regex("^(?:la |le |cette |ce |l )?(?:video|film|episode|serie)$").containsMatchIn(w) -> {
-                if (AiRouter.anyReady(context)) return false
+                if (aiActs) return false
                 phone.mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY); return true
             }
             // « mets la musique en boucle » : un réglage du lecteur
@@ -502,7 +510,7 @@ class AppCommands(
         }
         // « écoute Deezer », « mets la radio » : le nom d'une appli, pas d'un titre
         val radio = AppFamily.named(said)?.key == "radio"
-        if (radio && launcher.match(said) is AppMatch.Empty && AiRouter.anyReady(context)) return false   // l'IA trouvera une radio en ligne
+        if (radio && launcher.match(said) is AppMatch.Empty && aiActs) return false   // l'IA trouvera une radio en ligne
         if (openNamed(said, if (radio) How.OPEN else How.LISTEN)) return true
         val q = AppCatalog.clean(said, AppCatalog.Kind.MUSIC)
         withPlayer(none = { phone.youtube(q); listener.status("Je cherche « $q » sur YouTube") }) { playIn(it, q) }

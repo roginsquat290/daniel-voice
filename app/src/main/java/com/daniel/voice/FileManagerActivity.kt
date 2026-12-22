@@ -37,6 +37,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import android.window.OnBackInvokedDispatcher
 import com.daniel.voice.HealthColors.CARD
 import com.daniel.voice.HealthColors.CARD2
 import com.daniel.voice.HealthColors.CYAN
@@ -196,6 +197,10 @@ class FileManagerActivity : Activity() {
             insets
         }
         setContentView(page)
+        // Android 16 n'appelle plus onBackPressed : le retour arrive ici. Android 13 à 15 ignore ce rappel et garde onBackPressed.
+        if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
+            if (!goBack()) finish()
+        }
         handleIntent(intent)
         reload()
     }
@@ -233,14 +238,21 @@ class FileManagerActivity : Activity() {
         thumbs.shutdownNow()
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
+    /** Remonte d'un cran dans l'explorateur ; false s'il est déjà à l'accueil (l'écran peut se fermer). */
+    private fun goBack(): Boolean {
         when {
             mode == Mode.FOLDER && path.isNotEmpty() -> { path = path.substringBeforeLast('/', ""); shown = PAGE; renderAll() }
             mode == Mode.SEARCH -> searchField.setText("")
             mode != Mode.HOME -> { mode = Mode.HOME; shown = PAGE; renderAll() }
-            else -> @Suppress("DEPRECATION") super.onBackPressed()
+            else -> return false
         }
+        return true
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        @Suppress("DEPRECATION")
+        if (!goBack()) super.onBackPressed()
     }
 
     private fun norm(p: String) = p.trim().trim('/')
@@ -1104,8 +1116,7 @@ class FileManagerActivity : Activity() {
             imageTintList = ColorStateList.valueOf(Color.WHITE)
             setPadding(dp(10), dp(10), dp(10), dp(10))
             contentDescription = "Retour"
-            @Suppress("DEPRECATION")
-            setOnClickListener { onBackPressed() }
+            setOnClickListener { if (!goBack()) finish() }
         }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { rightMargin = dp(6) })
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         texts.addView(TextView(this).apply { text = "Mes fichiers"; setTextColor(Color.WHITE); textSize = 20f; setTypeface(typeface, Typeface.BOLD) })

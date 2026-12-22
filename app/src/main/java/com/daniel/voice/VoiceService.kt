@@ -138,7 +138,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
         createChannel()
         // La bulle écrit ce que fait Daniel pendant une tâche (étape + temps restant)
         TaskStatus.onChange = { line ->
-            if (TaskStatus.active && (TaskStatus.mode == TaskStatus.Mode.AI || TaskStatus.mode == TaskStatus.Mode.SHORTCUT)) {
+            if (TaskStatus.active && (TaskStatus.mode == TaskStatus.Mode.AI || TaskStatus.mode == TaskStatus.Mode.SHORTCUT || TaskStatus.mode == TaskStatus.Mode.GUIDE)) {
                 bubble.message(line, 6000)
             }
         }
@@ -697,9 +697,9 @@ class VoiceService : Service(), CommandProcessor.Listener {
             // Pas compris (et pas d'IA) : on le dit en deux mots et on réécoute aussitôt
             missed = true
             notUnderstoodCount++
-            if (notUnderstoodCount >= 3) {
+            if (notUnderstoodCount >= (if (Edition.AUTONOMOUS_AI) 3 else 2)) {
                 notUnderstoodCount = 0
-                say("Je n'ai pas compris. Dis « aide » pour des exemples.")
+                say(if (Edition.AUTONOMOUS_AI) "Je n'ai pas compris. Dis « aide » pour des exemples." else CommandProcessor.notUnderstood(cmd))
             } else enterCommandMode("Pardon, répète ?")
         }
         if (!missed) notUnderstoodCount = 0
@@ -715,6 +715,8 @@ class VoiceService : Service(), CommandProcessor.Listener {
      */
     private fun onTaskStarted(cmd: String) {
         if (!processor.agentRunning) return
+        // Édition play : pendant un guidage, c'est l'utilisateur qui agit
+        if (!Edition.AUTONOMOUS_AI && processor.agent.guiding) return
         if (!TaskStatus.active) TaskStatus.start(cmd, TaskStatus.Mode.AI, 0)
         if (!speaker.speaking) say("Je m'en occupe.")
     }
@@ -909,7 +911,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
             Automations.Act.READ -> say(Automations.notifyText(r) + (text?.let { " $it" } ?: ""))
             Automations.Act.COMMAND -> {
                 bubble.message(Automations.whenText(r).replaceFirstChar { it.uppercaseChar() }, 3000)
-                processor.handle(r.command)
+                processor.runRule(r.command)
             }
         }
     }

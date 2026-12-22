@@ -36,10 +36,17 @@ class MaintenanceActivity : DanielScreen() {
         entry(R.drawable.ic_bolt, "Accélérer le téléphone", "Les réglages qui le rendent plus rapide, du plus utile au moins utile", "entretien_accelerer") {
             HealthActivity.open(this, section = HealthActivity.SECTION_OPTIMIZE)
         }
-        entry(R.drawable.ic_folder, "Fichiers et espace libre", "Voir ce qui prend de la place, ranger, corbeille, annuler un rangement", "entretien_fichiers") {
+        if (Edition.ALL_FILES) entry(R.drawable.ic_folder, "Fichiers et espace libre", "Voir ce qui prend de la place, ranger, corbeille, annuler un rangement", "entretien_fichiers") {
             FileManagerActivity.open(this)
         }
-        entry(R.drawable.ic_network, "Tester internet", "Vérifier la connexion, le débit et les données de chaque appli", "entretien_internet") {
+        // Édition play : pas d'accès aux fichiers, l'écran de stockage d'Android fait ce travail
+        else entry(R.drawable.ic_storage, "Espace libre", "Voir ce qui prend de la place et le supprimer, dans l'écran de stockage d'Android", "entretien_stockage") {
+            PhoneActions(this).openSettings("stockage")
+        }
+        entry(
+            R.drawable.ic_network, "Tester internet",
+            if (Edition.APP_USAGE) "Vérifier la connexion, le débit et les données de chaque appli" else "Vérifier la connexion et le débit", "entretien_internet"
+        ) {
             NetworkActivity.open(this, "test")
         }
         entry(R.drawable.ic_apps, "Mes applications", "Voir ce qui est installé, ouvrir une appli ou chercher dedans", "entretien_applis") {

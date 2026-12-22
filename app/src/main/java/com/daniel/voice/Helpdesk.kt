@@ -552,9 +552,12 @@ class Helpdesk(
                 HealthActivity.open(context, section = HealthActivity.SECTION_OPTIMIZE)
                 listener.say("Je regarde ce qui ralentit ton téléphone. Voici les points qui comptent, triés par gain ; touche-les pour corriger.")
             }
-            Troubleshoot.Issue.STORAGE -> {
+            Troubleshoot.Issue.STORAGE -> if (Edition.ALL_FILES) {
                 HealthActivity.open(context, "ce qui prend de la place")
                 listener.say("Voici ce qui prend le plus de place. Rien n'est supprimé sans ton accord, et tout passe par la corbeille.")
+            } else {
+                phone.openSettings("stockage")
+                listener.say(CommandProcessor.STORAGE_SCREEN)
             }
             Troubleshoot.Issue.INTERNET -> {
                 NetworkActivity.open(context, "test")

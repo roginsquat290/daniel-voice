@@ -3,6 +3,7 @@ package com.daniel.voice
 /**
  * Toutes les fonctionnalités de Daniel, expliquées simplement. Sert au guide (écran « Tout ce que Daniel sait faire »).
  * [examples] : phrases à dire. Celles qui commencent par « ! » ne sont pas essayables d'un toucher.
+ * Le guide ne parle que de ce que fait l'édition installée ([Edition]) : FeaturesPlayTest le vérifie pour l'édition play.
  */
 object Features {
 
@@ -15,7 +16,12 @@ object Features {
     const val NEEDS_VISION = "Gemma 4 (IA locale) ou clé Gemini gratuite"
     const val NEEDS_CAM = "Caméra"
 
-    val sections = listOf(
+    /** L'IA fait elle-même les gestes (édition complet) ; sinon elle répond et montre où toucher. */
+    private const val ACTS = Edition.AUTONOMOUS_AI
+    /** « Confier une tâche » ou, dans l'édition play, « Apprendre une tâche ». */
+    private val TASKS = TasksHubActivity.TITLE
+
+    val sections = listOfNotNull(
         Section(
             R.drawable.ic_mic, "Parler à Daniel",
             "Quatre façons de lui parler, choisis celle qui te va.",
@@ -110,11 +116,16 @@ object Features {
                     "Commandes directes",
                     "Les commandes connues (ouvrir une appli, appeler, le son, la lampe…) s'exécutent tout de suite, sans internet ni IA."
                 ),
-                Item(
+                if (ACTS) Item(
                     "Tâches apprises",
                     "Quand l'IA réussit une tâche, Daniel retient les gestes. La fois suivante, la même phrase est rejouée en quelques secondes, sans réfléchir. " +
                         "Si l'écran a changé, l'IA reprend la main toute seule.",
                     needs = NEEDS_AI
+                ) else Item(
+                    "Tâches apprises",
+                    "Montre une tâche à Daniel une seule fois : il la refait à l'identique en quelques secondes, sans IA. " +
+                        "Si un geste ne marche plus, il te le dit et te propose de la lui remontrer.",
+                    needs = NEEDS_ACC
                 ),
                 Item("Enchaîner", "Relie plusieurs commandes avec « puis » ou « ensuite ».", listOf("ouvre YouTube puis monte le son", "mode silencieux puis éteins la lampe")),
                 Item(
@@ -143,7 +154,12 @@ object Features {
             "Les contacts sont cherchés sur ton téléphone, rien n'est envoyé ailleurs.",
             listOf(
                 Item("Appeler", "", listOf("!appelle Marie", "!appelle le 06…")),
-                Item("Envoyer un SMS", "Sans le texte, Daniel te demande quoi écrire.", listOf("!envoie un SMS à Paul disant j'arrive")),
+                Item(
+                    "Envoyer un SMS",
+                    (if (Edition.DIRECT_SMS) "" else "Le message s'ouvre tout écrit dans ton appli de messages, tu n'as plus qu'à toucher « Envoyer ». ") +
+                        "Sans le texte, Daniel te demande quoi écrire.",
+                    listOf("!envoie un SMS à Paul disant j'arrive")
+                ),
                 Item("Répondre / raccrocher", "", listOf("!décroche", "!raccroche")),
             )
         ),
@@ -154,17 +170,17 @@ object Features {
                 Item(
                     "Regarde-moi faire",
                     "Dis « regarde-moi faire », fais la tâche une fois normalement, puis « c'est fini ». Daniel retient les gestes, te demande un nom, " +
-                        "et refait la tâche quand tu dis ce nom, sans IA. Les mots de passe ne sont jamais retenus. Au doigt : Accueil > Confier une tâche > Commencer à me regarder.",
+                        "et refait la tâche quand tu dis ce nom, sans IA. Les mots de passe ne sont jamais retenus. Au doigt : Accueil > $TASKS > Commencer à me regarder.",
                     listOf("regarde-moi faire", "!c'est fini"), NEEDS_ACC
                 ),
                 Item(
                     "Montre-moi comment",
-                    "Daniel trouve chaque étape, entoure l'endroit à toucher et explique ; c'est toi qui fais le geste. Idéal pour apprendre, ou pour aider un proche. Au doigt : Accueil > Confier une tâche.",
+                    "Daniel trouve chaque étape, entoure l'endroit à toucher et explique ; c'est toi qui fais le geste. Idéal pour apprendre, ou pour aider un proche. Au doigt : Accueil > $TASKS.",
                     listOf("montre-moi comment envoyer une photo sur WhatsApp", "apprends-moi à bloquer un numéro"), NEEDS_AI
                 ),
             )
         ),
-        Section(
+        if (!ACTS) null else Section(
             R.drawable.ic_history, "Missions longues",
             "Confie à Daniel une tâche en plusieurs étapes pendant que tu fais autre chose. Il fait un plan, avance seul, note ce qu'il trouve, te demande ton accord avant tout envoi ou suppression, puis relit son travail avant de te rendre compte.",
             listOf(
@@ -183,7 +199,7 @@ object Features {
         ),
         Section(
             R.drawable.ic_bolt, "Quand… alors…",
-            "Des règles qui marchent toutes seules. Dis-les à Daniel, ou écris-les dans « Confier une tâche ». Il te redit la règle et ne la garde qu'après ton « oui ». Daniel doit être démarré.",
+            "Des règles qui marchent toutes seules. Dis-les à Daniel, ou écris-les dans « $TASKS ». Il te redit la règle et ne la garde qu'après ton « oui ». Daniel doit être démarré.",
             listOf(
                 Item(
                     "Conditions possibles",
@@ -191,7 +207,7 @@ object Features {
                         "Wi-Fi connecté ou perdu, message d'un contact, notification d'une appli, tous les jours à une heure fixe.",
                     listOf("quand la batterie est pleine, préviens-moi", "quand Paul m'écrit, lis-moi son message", "quand je branche mon casque, mets de la musique", "tous les jours à 8 heures, dis-moi la date")
                 ),
-                Item("Les gérer", "Accueil > Confier une tâche > Mes automatisations (ou Paramètres > Mémoire) : mettre en pause ou supprimer. Tu peux aussi y écrire une nouvelle règle.", listOf("mes automatisations")),
+                Item("Les gérer", "Accueil > $TASKS > Mes automatisations (ou Paramètres > Mémoire) : mettre en pause ou supprimer. Tu peux aussi y écrire une nouvelle règle.", listOf("mes automatisations")),
             )
         ),
         Section(
@@ -288,11 +304,17 @@ object Features {
         ),
         Section(
             R.drawable.ic_ai, "Le mode IA",
-            "Pour tout le reste, une IA (intelligence artificielle) regarde l'écran et fait les gestes à ta place. Daniel en connaît plusieurs et choisit la bonne.",
+            if (ACTS) "Pour tout le reste, une IA (intelligence artificielle) regarde l'écran et fait les gestes à ta place. Daniel en connaît plusieurs et choisit la bonne."
+            else "Pour tout le reste, une IA (intelligence artificielle) répond à tes questions et te montre où toucher : c'est toujours toi qui fais les gestes. Daniel en connaît plusieurs et choisit la bonne.",
             listOf(
-                Item(
+                if (ACTS) Item(
                     "Demandes libres",
                     "Exemples : « ouvre Gmail et lis-moi le dernier mail », « réponds à Paul sur WhatsApp que j'arrive », « active le mode sombre ».",
+                    needs = NEEDS_AI
+                ) else Item(
+                    "Questions et demandes libres",
+                    "Pose une question (« pourquoi le ciel est bleu ? ») : Daniel te répond. Demande-lui autre chose (« réponds à Paul sur WhatsApp que j'arrive ») : " +
+                        "s'il ne sait pas le faire, il te propose de te montrer où toucher, étape par étape.",
                     needs = NEEDS_AI
                 ),
                 Item(
@@ -333,42 +355,54 @@ object Features {
                 ),
                 Item(
                     "Réglages par usage",
-                    "Dans Paramètres > Intelligence artificielle > Réglages avancés par usage, choisis une IA différente pour les actions sur l'écran, " +
+                    "Dans Paramètres > Intelligence artificielle > Réglages avancés par usage, choisis une IA différente pour ${if (ACTS) "les actions sur l'écran" else "te montrer où toucher"}, " +
                         "la caméra, le scan vers PDF et les questions. Par défaut, chaque usage suit le mode général."
                 ),
-                Item("Prudence", "Avant un paiement, un achat ou une suppression définitive, Daniel s'arrête et te demande confirmation."),
+                Item(
+                    "Prudence",
+                    if (ACTS) "Avant un paiement, un achat ou une suppression définitive, Daniel s'arrête et te demande confirmation."
+                    else "Quand Daniel refait une tâche que tu lui as montrée, il te demande ton accord avant d'envoyer, de payer ou de supprimer."
+                ),
             )
         ),
         Section(
             R.drawable.ic_health, "Santé du téléphone",
             "Daniel ausculte tout ton téléphone et propose mieux que les réglages d'origine. Rien n'est supprimé sans ton accord.",
-            listOf(
+            listOfNotNull(
                 Item(
                     "Le bilan complet",
                     "Un score sur 100 et six notes : stockage, mémoire, batterie, sécurité, applis et température. " +
-                        "La fiche détaillée montre la place prise par type de fichier, la mémoire, le processeur, la batterie (état, température), " +
+                        "La fiche détaillée montre la place ${if (Edition.ALL_FILES) "prise par type de fichier" else "libre"}, la mémoire, le processeur, la batterie (état, température), " +
                         "la version d'Android et l'âge du correctif de sécurité, l'écran et le réseau.",
                     listOf("santé du téléphone", "analyse mon téléphone", "état du téléphone")
                 ),
-                Item(
+                if (!Edition.ALL_FILES) Item(
+                    "Des conseils pour aller mieux",
+                    "Daniel signale ce qui use la batterie, le manque de place et les mises à jour de sécurité en retard. " +
+                        "Chaque conseil a son bouton, qui ouvre le bon écran d'Android : c'est toi qui fais le changement."
+                ) else Item(
                     "Des conseils pour aller mieux",
                     "Daniel repère les fichiers en double, les gros fichiers oubliés, les vieilles captures et les applis que tu n'ouvres plus. " +
                         "Il signale aussi ce qui use la batterie et les mises à jour de sécurité en retard. " +
                         "Chaque proposition a son bouton : Daniel te montre la liste exacte avant de faire quoi que ce soit."
                 ),
-                Item(
+                if (!Edition.ALL_FILES) Item(
+                    "Libérer de la place",
+                    "Daniel ouvre l'écran de stockage d'Android, qui montre ce qui prend de la place et ce que tu peux supprimer. Au doigt : Accueil > Entretien > Espace libre.",
+                    listOf("mon téléphone est plein", "ce qui prend de la place")
+                ) else Item(
                     "Ranger mon stockage",
                     "Dis ou écris ce que tu veux : Daniel prépare un plan (chaque fichier, sa nouvelle place ou sa suppression, la place gagnée). " +
                         "Tu décoches ce que tu veux garder, puis tu confirmes. Les demandes libres sont comprises par l'IA, sans jamais lui montrer tes fichiers.",
                     listOf("range mes captures d'écran par mois", "trouve les gros fichiers", "supprime les doublons de photos")
                 ),
-                Item(
+                if (!Edition.ALL_FILES) null else Item(
                     "Historique des rangements",
                     "Chaque rangement est noté : quand, quels fichiers, d'où vers où. Tu retrouves ainsi tout ce qui a été déplacé, " +
                         "et tu peux annuler un rangement (toujours avec confirmation).",
                     listOf("historique des rangements", "annule le dernier rangement")
                 ),
-                Item(
+                if (!Edition.ALL_FILES) null else Item(
                     "Explorer mes fichiers",
                     "Tuile « Entretien » de l'accueil, puis « Fichiers et espace libre » : un explorateur clair pour parcourir tes dossiers, voir les tailles et ouvrir tes fichiers, " +
                         "y compris le dossier « Rangé par Daniel ».",
@@ -379,7 +413,7 @@ object Features {
                     "Demande ce que tu veux savoir sur ton téléphone, Daniel répond tout de suite, sans internet.",
                     listOf("combien de stockage libre", "combien de RAM", "quel processeur", "quelle version d'Android")
                 ),
-                Item(
+                if (!Edition.ALL_FILES) null else Item(
                     "Accès demandés",
                     "Photos et fichiers (pour les doublons et gros fichiers), accès à tous les fichiers (APK et documents, facultatif) et " +
                         "données d'utilisation (applis inutilisées et leur taille). Chacun n'est demandé que lorsque tu touches le bouton qui en a besoin."
@@ -388,8 +422,8 @@ object Features {
         ),
         Section(
             R.drawable.ic_memory, "La mémoire",
-            "Tout ce que Daniel a appris (tâches rejouées et tes raccourcis), et toi qui choisis ce qu'il garde. Paramètres > Mémoire et tâches apprises.",
-            listOf(
+            "Tout ce que Daniel a appris (${if (ACTS) "tâches rejouées" else "tâches que tu lui as montrées"} et tes raccourcis), et toi qui choisis ce qu'il garde. Paramètres > Mémoire et tâches apprises.",
+            listOfNotNull(
                 Item("Chercher", "Le champ de recherche en haut retrouve une tâche ou un raccourci par un mot (une appli, un contact, une phrase)."),
                 Item(
                     "Garder ou oublier",
@@ -403,13 +437,13 @@ object Features {
                         "Le tri se fait avec l'IA intégrée si ta mémoire contient des données sensibles, sinon avec Gemini ou ton IA payante selon tes réglages (usage « Questions et réponses »).",
                     needs = NEEDS_AI
                 ),
-                Item(
+                if (!ACTS) null else Item(
                     "Tâches à valider",
                     "Daniel ne retient que les tâches claires et réussies, et seulement si tu les valides. Après une tâche réussie, il te demande " +
                         "« Je retiens cette tâche pour la refaire plus vite ? » : dis oui ou non. Sinon, la section « À valider » en haut de l'écran Mémoire " +
                         "montre chaque tâche et ses étapes, avec Valider, Refuser ou Tout refuser. Une tâche non validée n'est jamais rejouée et s'oublie au bout de 7 jours."
                 ),
-                Item("Apprentissage", "Dans « Réglages de la mémoire », tu peux mettre en pause l'apprentissage automatique des nouvelles tâches."),
+                if (!ACTS) null else Item("Apprentissage", "Dans « Réglages de la mémoire », tu peux mettre en pause l'apprentissage automatique des nouvelles tâches."),
             )
         ),
         Section(
@@ -433,8 +467,8 @@ object Features {
                 Item(
                     "L'accueil",
                     "Le bouton « Démarrer Daniel », la carte qui t'aide à finir les réglages, puis les tuiles des fonctionnalités : " +
-                        "Parler, Voir et lire (décrire, lire, traduire), Confier une tâche (missions, montre-moi comment, regarde-moi faire, automatisations), " +
-                        "Scanner en PDF, Entretien (bilan de santé, accélérer, fichiers, internet, mes applications, dépannage, anti-arnaque, courrier) et ce guide."
+                        "Parler, Voir et lire (décrire, lire, traduire), $TASKS (${if (ACTS) "missions, " else ""}montre-moi comment, regarde-moi faire, automatisations), " +
+                        "Scanner en PDF, Entretien (bilan de santé, accélérer, ${if (Edition.ALL_FILES) "fichiers" else "espace libre"}, internet, mes applications, dépannage, anti-arnaque, courrier) et ce guide."
                 ),
                 Item(
                     "Les bulles d'aide",
@@ -457,7 +491,11 @@ object Features {
             R.drawable.ic_refresh, "Mises à jour et réglages",
             "Garde Daniel à jour, et arrête l'écoute quand tu veux.",
             listOf(
-                Item("Mises à jour", "Sur l'accueil, une carte montre la version de Daniel, le bouton pour chercher une mise à jour, celui pour l'installer et les notes de version."),
+                Item(
+                    "Mises à jour",
+                    if (Edition.SELF_UPDATE) "Sur l'accueil, une carte montre la version de Daniel, le bouton pour chercher une mise à jour, celui pour l'installer et les notes de version."
+                    else "Le Play Store met Daniel à jour, comme tes autres applis. Sur l'accueil, une carte montre ta version et ouvre la fiche de Daniel dans le Play Store."
+                ),
                 Item(
                     "Autorisations",
                     "Après chaque mise à jour, Daniel revérifie ses autorisations et t'emmène directement au bon réglage s'il en manque une."

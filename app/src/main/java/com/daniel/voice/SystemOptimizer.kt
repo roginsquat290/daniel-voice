@@ -118,7 +118,8 @@ object OptimizerLogic {
     private fun pl(n: Int) = if (n > 1) "s" else ""
     private fun fmtHz(v: Float) = "${Math.round(v)} Hz"
 
-    fun evaluate(s: Snapshot): List<Item> {
+    /** [appUsage], [files] : l'édition peut demander l'accès aux données d'utilisation des applis, aux fichiers. */
+    fun evaluate(s: Snapshot, appUsage: Boolean = Edition.APP_USAGE, files: Boolean = Edition.ALL_FILES): List<Item> {
         val out = ArrayList<Item>()
         val G = Group.BATTERY
 
@@ -329,7 +330,16 @@ object OptimizerLogic {
             "À garder pour sauvegarder contacts et photos ; retire seulement les comptes que tu n'utilises plus.",
             when (s.masterSync) { null -> "Illisible"; true -> "Activée"; false -> "Désactivée : rien n'est sauvegardé" },
             st(s.masterSync, true), Gain.LOW, "Ouvrir")
-        return out
+        return out.mapNotNull { withoutAccess(it, appUsage, files) }
+    }
+
+    /** Ce que l'édition ne peut pas mesurer : à regarder soi-même sur l'écran d'Android, ou retiré s'il n'y a pas d'écran pour cela. */
+    private fun withoutAccess(it: Item, appUsage: Boolean, files: Boolean): Item? = when (it.key) {
+        "top_consumers" -> if (appUsage) it else it.copy(measure = "À vérifier toi-même", button = "Consommation")
+        "bg_apps", "app_cache" -> it.takeIf { appUsage }
+        "trash" -> if (files) it else it.copy(measure = "À vérifier toi-même")
+        "large_files" -> it.takeIf { files }
+        else -> it
     }
 
     /** Une marque « fait » ne compte que pour un point non mesurable et pendant [MARK_VALID_MS]. */

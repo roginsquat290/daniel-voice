@@ -85,7 +85,8 @@ object HealthAnalyzer {
         if (os.sdk < 29) sSystem -= 15
         if (os.uptimeMs > 14L * 86_400_000) sSystem -= 8
         sSystem = sSystem.coerceIn(5, 100)
-        val sApps = if (!apps.usageAccess) (100 - apps.exempt.size * 3 - apps.bgLocation.size * 2).coerceIn(50, 90)
+        // Sans accès aux données d'utilisation, la note reste sous 90 pour ne rien promettre ; édition play : rien à débloquer, la note est entière
+        val sApps = if (!apps.usageAccess) (100 - apps.exempt.size * 3 - apps.bgLocation.size * 2).coerceIn(50, if (Edition.APP_USAGE) 90 else 100)
         else (100 - apps.unused.size * 3 - apps.exempt.size * 3 - apps.bgLocation.size * 2 - (apps.totalCache / (1024L * 1024 * 1024)).toInt() * 3).coerceIn(10, 100)
         val temp = listOfNotNull(battery?.tempC, cpu.tempC?.minus(8)).maxOrNull()
         var sTemp = if (temp == null) 85 else lerp(temp, 34f, 100, 48f, 15)
@@ -105,7 +106,11 @@ object HealthAnalyzer {
                 os.patchAgeMonths >= 0 -> "Correctif : ${os.patchAgeMonths} mois"
                 else -> "Correctif inconnu"
             }),
-            Sub("apps", "Applis", R.drawable.ic_apps, sApps, if (apps.usageAccess) "${apps.unused.size} inutilisée${if (apps.unused.size > 1) "s" else ""}" else "Analyse partielle", !apps.usageAccess),
+            Sub("apps", "Applis", R.drawable.ic_apps, sApps, when {
+                apps.usageAccess -> "${apps.unused.size} inutilisée${if (apps.unused.size > 1) "s" else ""}"
+                Edition.APP_USAGE -> "Analyse partielle"
+                else -> "${apps.user} installée${if (apps.user > 1) "s" else ""}"
+            }, Edition.APP_USAGE && !apps.usageAccess),
             Sub("temp", "Température", R.drawable.ic_thermo, sTemp, temp?.let { String.format(java.util.Locale.FRANCE, "%.0f °C", battery?.tempC ?: it) } ?: "Inconnue"),
         )
         val weights = mapOf("storage" to 22, "ram" to 14, "battery" to 18, "system" to 18, "apps" to 14, "temp" to 14)
@@ -124,15 +129,15 @@ object HealthAnalyzer {
         val now = System.currentTimeMillis()
         val full = storage.usedPct >= 85
 
-        // ---------------- autorisations qui débloquent l'analyse
-        if (files == null) out.add(
+        // ---------------- autorisations qui débloquent l'analyse (absentes de l'édition play)
+        if (Edition.ALL_FILES && files == null) out.add(
             Proposal(
                 Action.GRANT_MEDIA, R.drawable.ic_folder, 1, "Laisse-moi voir tes photos et fichiers",
                 "Pour trouver les doublons, les gros fichiers et les vieilles captures, j'ai besoin de lire la liste de tes médias. Rien ne quitte le téléphone.",
                 "Autoriser"
             )
         )
-        else if (Build.VERSION.SDK_INT >= 30 && !files.complete) out.add(
+        else if (Edition.ALL_FILES && Build.VERSION.SDK_INT >= 30 && files?.complete == false) out.add(
             Proposal(
                 Action.GRANT_ALL_FILES, R.drawable.ic_folder, 0, "Analyse aussi les APK et documents",
                 "Android cache les téléchargements des autres applis. Avec l'accès à tous les fichiers, je trouve aussi les vieux APK et documents oubliés. " +
@@ -140,7 +145,7 @@ object HealthAnalyzer {
                 "Autoriser"
             )
         )
-        if (!apps.usageAccess) out.add(
+        if (Edition.APP_USAGE && !apps.usageAccess) out.add(
             Proposal(
                 Action.GRANT_USAGE, R.drawable.ic_apps, 1, "Débloque l'analyse des applications",
                 "L'accès aux données d'utilisation me dit quelles applis tu n'ouvres plus, combien elles pèsent et leur cache. Tout reste sur le téléphone.",
@@ -153,7 +158,8 @@ object HealthAnalyzer {
             Proposal(
                 Action.STORAGE_SETTINGS, R.drawable.ic_storage, 2, "Stockage presque plein (${storage.usedPct} %)",
                 "Au-delà de 85 %, Android ralentit (moins de place pour la mémoire virtuelle et les mises à jour). " +
-                    "Commence par les propositions de nettoyage ci-dessous, puis vérifie le détail du stockage.",
+                    if (Edition.ALL_FILES) "Commence par les propositions de nettoyage ci-dessous, puis vérifie le détail du stockage."
+                    else "L'écran de stockage d'Android te montre ce qui prend de la place et ce que tu peux supprimer.",
                 "Voir le stockage"
             )
         )

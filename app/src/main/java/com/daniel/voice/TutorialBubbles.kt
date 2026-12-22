@@ -24,6 +24,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 
 /**
  * Visites guidées : logique pure (testable en JVM). Une visite est une suite d'étapes ancrées à des vues ;
@@ -130,14 +132,16 @@ object Tours {
             s("accueil_etape", "Commence ici. Cette carte te dit la prochaine chose à faire, une seule à la fois."),
             s("accueil_parler", "Touche ici pour parler à Daniel. Tu peux aussi dire « Daniel », puis ta demande."),
             s("accueil_ecrire", "Tu préfères écrire ? Tape ta demande ici : Daniel la fait comme si tu l'avais dite."),
-            s("accueil_taches", "Ici, confie une longue tâche à Daniel, ou demande-lui de te montrer comment faire."),
+            s("accueil_taches", if (Edition.AUTONOMOUS_AI) "Ici, confie une longue tâche à Daniel, ou demande-lui de te montrer comment faire."
+                else "Ici, Daniel te montre comment faire, ou apprend une tâche en te regardant."),
             s("aide", "Besoin d'un rappel ? Touche ce point d'interrogation pour revoir ces bulles."),
         )
     )
 
     val TASKS = Tutorial.Tour(
-        "taches", listOf(
-            s("taches_missions:ouvrir", "Décris une longue tâche : Daniel fait un plan, avance seul et te demande ton accord avant d'envoyer ou de supprimer."),
+        "taches", listOfNotNull(
+            s("taches_missions:ouvrir", "Décris une longue tâche : Daniel fait un plan, avance seul et te demande ton accord avant d'envoyer ou de supprimer.")
+                .takeIf { Edition.AUTONOMOUS_AI },
             s("taches_montre:champ", "Écris ce que tu veux apprendre. Daniel te montre où toucher, et c'est toi qui fais le geste."),
             s("taches_regarde:commencer", "Fais une tâche une fois devant Daniel : il la retient et la refera quand tu le lui demanderas."),
             s("taches_automatisations:champ", "Crée une règle qui marche toute seule, par exemple : quand la batterie est pleine, préviens-moi."),
@@ -173,12 +177,13 @@ object Tours {
         "parametres", listOf(
             s("param_autorisations", "Ce que Daniel a le droit de faire. Si tu vois « À autoriser », touche le bouton à côté."),
             s("param_voix", "Choisis le mot qui réveille Daniel, sa voix et s'il te répond à voix haute."),
-            s("param_ia", "L'intelligence artificielle aide Daniel à comprendre les demandes libres. Gemini est gratuit."),
+            s("param_ia", if (Edition.AUTONOMOUS_AI) "L'intelligence artificielle aide Daniel à comprendre les demandes libres. Gemini est gratuit."
+                else "L'intelligence artificielle répond à tes questions et te montre où toucher. Gemini est gratuit."),
             s("param_aide", "Pour revoir toutes les bulles d'aide, touche ici. Elles reviendront sur chaque écran."),
         )
     )
 
-    val ALL = listOf(HOME, TASKS, MAINTENANCE, MISSIONS, EYES, SETTINGS)
+    val ALL = listOfNotNull(HOME, TASKS, MAINTENANCE, MISSIONS.takeIf { Edition.AUTONOMOUS_AI }, EYES, SETTINGS)
 
     fun byKey(key: String?) = ALL.firstOrNull { it.key == key }
 }
@@ -319,6 +324,9 @@ class TutorialBubbles private constructor(
 
     private val relayout = ViewTreeObserver.OnGlobalLayoutListener { place() }
 
+    /** Retire le rappel du bouton retour posé par [catchBack]. */
+    private var releaseBack: (() -> Unit)? = null
+
     init {
         tag = OVERLAY_TAG
         setWillNotDraw(false)
@@ -344,7 +352,19 @@ class TutorialBubbles private constructor(
         }
         root.viewTreeObserver.addOnGlobalLayoutListener(relayout)
         requestFocus()
+        catchBack()
         showStep(announce = true)
+    }
+
+    /**
+     * Android 16 n'envoie plus la touche retour aux vues : tant que la visite est affichée, le retour arrive ici.
+     * Android 13 à 15 ignore ce rappel et passe par la touche (voir init).
+     */
+    private fun catchBack() {
+        if (Build.VERSION.SDK_INT < 33) return
+        val back = OnBackInvokedCallback { close() }
+        activity.onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, back)
+        releaseBack = { activity.onBackInvokedDispatcher.unregisterOnBackInvokedCallback(back) }
     }
 
     private fun showStep(announce: Boolean) {
@@ -473,6 +493,8 @@ class TutorialBubbles private constructor(
         run.finish()
         val root = content ?: return
         content = null
+        releaseBack?.invoke()
+        releaseBack = null
         root.viewTreeObserver.removeOnGlobalLayoutListener(relayout)
         hidden.forEach { (v, mode) -> v.importantForAccessibility = mode }
         hidden.clear()

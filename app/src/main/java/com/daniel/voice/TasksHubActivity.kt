@@ -12,6 +12,10 @@ import android.os.Bundle
 class TasksHubActivity : DanielScreen() {
 
     companion object {
+        /** Nom de cet écran, repris sur l'accueil, dans le guide et les automatisations. Édition play : pas de missions, l'IA montre seulement. */
+        val TITLE = if (Edition.AUTONOMOUS_AI) "Confier une tâche" else "Apprendre une tâche"
+        const val PLAY_SUBTITLE = "Daniel te montre, apprend de toi ou suit tes règles"
+
         fun open(ctx: Context) {
             try {
                 ctx.startActivity(
@@ -28,10 +32,10 @@ class TasksHubActivity : DanielScreen() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setupScreen()
-        topBar("Confier une tâche", "Daniel fait à ta place, ou te montre")
+        topBar(TITLE, if (Edition.AUTONOMOUS_AI) "Daniel fait à ta place, ou te montre" else PLAY_SUBTITLE)
 
         // ---- missions longues
-        section("Confier une longue tâche", R.drawable.ic_history) {
+        if (Edition.AUTONOMOUS_AI) section("Confier une longue tâche", R.drawable.ic_history) {
             container.tag = "taches_missions"
             para("Daniel fait un plan et avance seul pendant que tu fais autre chose. Il te demande ton accord avant d'envoyer ou de supprimer.")
             button("Confier une tâche à Daniel", primary = true) { MissionsActivity.open(this) }

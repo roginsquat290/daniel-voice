@@ -14,6 +14,8 @@ object TaskStatus {
         DIRECT("Commande directe"),
         SHORTCUT("Raccourci appris"),
         AI("IA"),
+        /** Guidage de l'édition play : la durée dépend de l'utilisateur. */
+        GUIDE("Je te montre"),
         CAMERA("Caméra")
     }
 
@@ -68,7 +70,7 @@ object TaskStatus {
         finishedAt = 0L
         result = ""
         active = true
-        notifyChange("${mode.label} · ${estimateText(estimateMs)}")
+        notifyChange(if (mode == Mode.GUIDE) mode.label else "${mode.label} · ${estimateText(estimateMs)}")
     }
 
     /** Nouvelle étape en cours ; [remainingMs] = temps restant estimé (0 = inconnu, -1 = inchangé). */

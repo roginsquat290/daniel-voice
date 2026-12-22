@@ -24,6 +24,8 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         fun onAsk(q: Questions.Question) = Questions.close(q.id)
         /** Toujours pas de réponse au bout d'une minute : la redire une fois. */
         fun onRemind(q: Questions.Question) {}
+        /** Édition play : un geste d'une tâche montrée ne marche plus ([missing] : le bouton introuvable). La tâche est gardée. */
+        fun onReplayFailed(goal: String, missing: String) = onDone("Je n'ai pas pu refaire « $goal » : l'écran a changé.")
     }
 
     private val executor = Executors.newSingleThreadExecutor()
@@ -51,7 +53,10 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
     private var guide = false
     private var guideSay: String? = null
 
-    /** Tâche en cours, inscrite au journal (null en guidage). */
+    /** Un guidage est en cours : c'est l'utilisateur qui fait les gestes. */
+    val guiding: Boolean get() = running && guide
+
+    /** Tâche en cours, inscrite au journal (null en guidage, et toujours dans l'édition play : l'IA n'y fait rien seule). */
     @Volatile
     var current: Missions.Mission? = null
         private set
@@ -88,9 +93,9 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         cancelled = false
         succeeded = false
         guide = guideMode
-        missionMode = mission && !guideMode
+        missionMode = mission && !guideMode && Edition.AUTONOMOUS_AI
         ledger = ConsentGuard.Ledger(goal, missionMode)
-        val record = if (guideMode) null else Missions.Mission(System.currentTimeMillis(), goal, missionMode, System.currentTimeMillis())
+        val record = if (guideMode || !Edition.AUTONOMOUS_AI) null else Missions.Mission(System.currentTimeMillis(), goal, missionMode, System.currentTimeMillis())
         current = record
         record?.let { Missions.closeStale(context, it.id); Missions.save(context, it) }
         // Le journal se ferme quoi qu'il arrive (réussite, arrêt, erreur, annulation)
@@ -115,7 +120,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             try {
                 val learned = if (guideMode || missionMode) null else shortcuts.findLearned(goal)
                 if (learned == null || !replay(goal, learned, cbx)) loop(
-                    if (guideMode) "$goal (MODE GUIDAGE : l'utilisateur fait lui-même chaque geste pour apprendre. Une seule action par réponse, " +
+                    if (guideMode && Edition.AUTONOMOUS_AI) "$goal (MODE GUIDAGE : l'utilisateur fait lui-même chaque geste pour apprendre. Une seule action par réponse, " +
                         "et dans \"say\", explique en une phrase courte ce qu'il doit toucher et pourquoi.)" else goal, cbx
                 )
             } catch (e: Throwable) {
@@ -139,14 +144,18 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
 
     /**
      * Rejoue un raccourci appris : mêmes gestes que la dernière fois, sans demander à l'IA.
-     * Renvoie false si un geste ne marche plus (l'IA prend alors le relais).
+     * Renvoie false si un geste ne marche plus (l'IA prend alors le relais ; dans l'édition play, Daniel propose de remontrer la tâche).
      */
     private fun replay(goal: String, l: Shortcuts.Learned, cb: Callback): Boolean {
-        val acc = ControlService.instance ?: return false
+        val acc = ControlService.instance ?: run {
+            if (Edition.AUTONOMOUS_AI) return false
+            cb.onDone("Le service d'accessibilité est désactivé."); return true
+        }
         val n = l.actions.length()
         val perStep = if (l.avgMs > 0) l.avgMs / n else 700L
         TaskStatus.start(goal, TaskStatus.Mode.SHORTCUT, perStep * n)
         val t0 = android.os.SystemClock.uptimeMillis()
+        var toSend = false   // un SMS écrit, que l'utilisateur doit envoyer lui-même
         for (i in 0 until n) {
             if (cancelled) {
                 TaskStatus.finish(); cb.onDone("Tâche annulée."); return true
@@ -173,7 +182,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                         val e = acc.waitFor(a.optString("label"), editableOnly = true)
                         if (e != null) acc.setText(e.node, a.optString("text"), false) else acc.typeText(a.optString("text"), false)
                     }
-                    else -> execute(acc, a).let { it == "ok" || !it.contains("échec") && !it.contains("introuvable") }
+                    else -> execute(acc, a).also { toSend = it == SMS_READY }.let { it == "ok" || !it.contains("échec") && !it.contains("introuvable") }
                 }
             } catch (_: Exception) {
                 false
@@ -183,6 +192,12 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                 cb.onDone(if (cancelled) "Tâche annulée." else "D'accord, je m'arrête là, sans le faire.")
                 return true
             }
+            if (!ok && !Edition.AUTONOMOUS_AI) {
+                // Pas d'IA pour prendre le relais : la tâche reste en mémoire, l'utilisateur peut la remontrer
+                TaskStatus.finish()
+                cb.onReplayFailed(l.phrase, a.optString("label").ifBlank { a.optString("name") })
+                return true
+            }
             if (!ok) {
                 // L'écran a changé depuis la dernière fois : on oublie ce raccourci et l'IA reprend.
                 shortcuts.forgetLearned(goal)
@@ -190,19 +205,23 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                 cb.onProgress("Le raccourci ne marche plus, je réfléchis…")
                 return false
             }
+            if (toSend) break
             acc.waitIdle(200, 1200)
         }
         val ms = android.os.SystemClock.uptimeMillis() - t0
         shortcuts.recordUse(goal, ms)
         TaskStatus.finish()
         succeeded = true
-        cb.onDone("C'est fait.")
+        cb.onDone(if (toSend) SMS_READY_SAID else "C'est fait.")
         return true
     }
 
     fun describe(a: JSONObject, label: String? = null): String = describeStep(a, label)
 
     private fun loop(goal: String, cb: Callback) {
+        // Le verrou de l'édition play : l'IA ne touche jamais l'écran, elle montre seulement où toucher
+        val showing = guide && !Edition.AUTONOMOUS_AI
+        if (!guide && !Edition.AUTONOMOUS_AI) { cb.onDone(NOT_ALONE); return }
         // Mode mixte : la demande est-elle sensible dès le départ ?
         var sensitive = AiRouter.isSensitive(context, goal)
         val failed = mutableSetOf<String>()
@@ -222,12 +241,14 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         var verifications = 0
         var blocked = 0   // gestes refusés par l'utilisateur
         var stepMs = shortcuts.avgAiStepMs(engine.statKey)
-        if (!TaskStatus.active || TaskStatus.mode != TaskStatus.Mode.SHORTCUT) TaskStatus.start(goal, TaskStatus.Mode.AI, stepMs * 3)
+        if (showing) TaskStatus.start(goal, TaskStatus.Mode.GUIDE, 0)
+        else if (!TaskStatus.active || TaskStatus.mode != TaskStatus.Mode.SHORTCUT) TaskStatus.start(goal, TaskStatus.Mode.AI, stepMs * 3)
         if (sensitive && engine.local) cb.onProgress("Données sensibles : tout reste sur le téléphone (IA locale)")
         val recorded = JSONArray()   // gestes faits, pour créer un raccourci si la tâche réussit
         var replayable = true
         var lastFailed = false
         var anyFailed = false // une étape a échoué : la tâche n'est pas assez sûre pour être apprise
+        var missed = 0        // gestes montrés que l'utilisateur n'a pas faits, d'affilée
         val contents = JSONArray()            // historique complet (Gemini)
         val history = mutableListOf<String>() // historique résumé (IA locale et IA payantes)
         var lastResults = "Aucune action encore."
@@ -275,7 +296,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                     fake != null -> fake(summaryPrompt(goal, history, lastResults, screen))
                     engine.local -> {
                         val prompt = summaryPrompt(goal, history, lastResults, screen.take(LOCAL_SCREEN_CHARS), local = true)
-                        LocalAi.generate(context, if (missionMode) LOCAL_SYSTEM_PROMPT + "\n" + LOCAL_MISSION_ADDON else LOCAL_SYSTEM_PROMPT, prompt, jpeg)
+                        LocalAi.generate(context, localPrompt(), prompt, jpeg)
                     }
                     engine.paid -> {
                         val prompt = "Étape $step/$maxSteps.\n" + summaryPrompt(goal, history, lastResults, screen)
@@ -349,7 +370,8 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             }
             val thought = obj.optString("thought")
             val remaining = obj.optInt("remaining", -1)
-            val remainingMs = if (remaining >= 0) remaining * stepMs else -1L
+            // En guidage play, la durée dépend de l'utilisateur : on n'en annonce pas
+            val remainingMs = if (remaining >= 0 && !showing) remaining * stepMs else -1L
             if (thought.isNotBlank()) {
                 TaskStatus.step(thought.take(90), remainingMs)
                 cb.onProgress(thought + (TaskStatus.remainingText()?.let { " · $it" } ?: ""))
@@ -364,7 +386,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                 val a = actions.optJSONObject(i) ?: continue
                 val type = a.optString("type")
                 val el = if (a.has("id")) acc.lastElements.firstOrNull { it.id == a.optInt("id") } else null
-                TaskStatus.step(describe(a, el?.label), remainingMs)
+                TaskStatus.step(if (showing) GuideSteps.text(a, el?.label, el?.password == true) else describe(a, el?.label), remainingMs)
                 val o = try {
                     when {
                         type == "note" -> Outcome(note(a.optString("text")))
@@ -402,7 +424,14 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                     if (skipped > 0) results.add("$skipped action${if (skipped > 1) "s" else ""} suivante${if (skipped > 1) "s" else ""} non faite${if (skipped > 1) "s" else ""} : décide à nouveau avec la réponse")
                     break
                 }
+                // Un geste montré à la fois : l'écran vient de changer, les numéros suivants ne valent plus rien
+                if (showing && guideShows(type)) { missed = if (r == NOT_DONE) missed + 1 else 0; break }
                 acc.waitIdle(150, 900)
+            }
+            if (missed >= MAX_MISSED && !cancelled) {
+                TaskStatus.finish()
+                cb.onDone("Je m'arrête là. Redemande-moi quand tu veux que je te montre.")
+                return
             }
             lastResults = if (results.isEmpty()) "Aucune action." else results.joinToString("; ")
             history.add("étape $step : ${thought.take(120)} → $lastResults".take(if (missionMode) 600 else 400))
@@ -459,10 +488,13 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
      * glissement, retour, accueil, ouverture d'appli, et « enter » (valider au clavier).
      * Gestes faits par Daniel : écrire et vider un champ (plus simple que de dicter lettre par lettre),
      * attendre (sans danger). Jamais d'envoi de SMS ni d'appel à la place de l'utilisateur. 90 s au plus par geste.
+     * Édition play : écrire et vider un champ sont montrés aussi (voir [GuideSteps]), Daniel ne touche à rien.
      */
     private fun guideStep(acc: ControlService, a: JSONObject, el: ControlService.UiElement?, cb: Callback): String {
         val type = a.optString("type")
         val label = el?.label?.takeIf { it.isNotBlank() }
+        if (!Edition.AUTONOMOUS_AI && type !in setOf("sms", "call") && type !in GuideSteps.LOOK_ONLY && !guideShows(type)) return GuideSteps.NOT_SHOWN
+        if (!Edition.AUTONOMOUS_AI && type == "open_app" && launcher.find(a.optString("name")) == null) return "application introuvable"
         if (!guideShows(type) && type != "sms" && type != "call") {
             // type, clear, wait, liens et recherches : Daniel le fait (voir guideShows)
             guideSay?.let { cb.onSay(it); guideSay = null }
@@ -496,16 +528,21 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             val y = a.optDouble("y").toInt()
             android.graphics.Rect(x - r, y - r, x + r, y + r)
         } else el?.bounds
-        zone?.let { acc.showHighlight(it) }
-        cb.onSay(guideSay?.also { guideSay = null } ?: instruction)
+        val writes = type == "type" || type == "clear"
+        if (writes && GuideSteps.written(wanted(a), textIn(el?.node?.takeIf { el.editable } ?: activeField(acc)?.node) ?: "-")) return "ok (c'est déjà le cas)"
+        (zone ?: if (writes) activeField(acc)?.bounds else null)?.let { acc.showHighlight(it) }
+        val said = guideSay.also { guideSay = null }
+        cb.onSay(if (Edition.AUTONOMOUS_AI) said ?: instruction else GuideSteps.speech(a, said, label, el?.password == true))
         val clicked = java.util.concurrent.CountDownLatch(1)
-        ControlService.onUserClick = { _, _ -> clicked.countDown() }
+        // Le clavier déplace le champ : l'anneau s'efface dès qu'il est touché
+        ControlService.onUserClick = { _, _ -> clicked.countDown(); if (writes) acc.hideHighlight() }
         val before = acc.currentPackage
         val from = android.os.SystemClock.uptimeMillis()
         val until = android.os.SystemClock.uptimeMillis() + 90_000
         var done = false
         try {
-            while (!cancelled && android.os.SystemClock.uptimeMillis() < until) {
+            if (writes) done = waitForText(acc, wanted(a), from, until)
+            else while (!cancelled && android.os.SystemClock.uptimeMillis() < until) {
                 if (clicked.await(300, java.util.concurrent.TimeUnit.MILLISECONDS)) { done = true; break }
                 // Défilement, retour, nouvelle appli : le geste demandé a eu lieu (et pas seulement l'horloge ou une pub qui bouge)
                 if (type != "tap" && type != "tap_xy" && type != "long_press" && (acc.currentPackage != before || acc.movedSince(type, from))) {
@@ -516,7 +553,35 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             ControlService.onUserClick = null
             acc.hideHighlight()
         }
-        return if (done) "ok (l'utilisateur l'a fait)" else "échec : l'utilisateur ne l'a pas fait"
+        return if (done) "ok (l'utilisateur l'a fait)" else NOT_DONE
+    }
+
+    // ------------------------------------------------------------------ guidage play : l'utilisateur écrit lui-même
+
+    private fun wanted(a: JSONObject) = if (a.optString("type") == "type") a.optString("text") else ""
+
+    private fun activeField(acc: ControlService): ControlService.UiElement? = acc.peek().firstOrNull { it.editable && isFocused(it) }
+
+    /** Ce qui est écrit dans ce champ (vide s'il n'affiche que son indication), ou null s'il n'y a pas de champ. */
+    private fun textIn(n: android.view.accessibility.AccessibilityNodeInfo?): String? = try {
+        if (n == null) null else if (n.isShowingHintText) "" else n.text?.toString().orEmpty()
+    } catch (_: Exception) {
+        null
+    }
+
+    /**
+     * Écrire prend du temps, et toucher le champ ne suffit pas : l'étape finit quand le texte est là, quand l'utilisateur n'écrit plus
+     * depuis un moment (il a mis autre chose), ou quand il quitte l'appli.
+     */
+    private fun waitForText(acc: ControlService, expected: String, from: Long, until: Long): Boolean {
+        val app = acc.frontPackage()
+        while (!cancelled && android.os.SystemClock.uptimeMillis() < until) {
+            Thread.sleep(300)
+            if (acc.typedSince(from, PAUSE_MS)) return true
+            if (acc.typedSince(from, 500) && GuideSteps.written(expected, textIn(activeField(acc)?.node) ?: "-")) return true
+            if (acc.frontPackage() != app) return acc.typedSince(from, 0)
+        }
+        return false
     }
 
     /** Demande + étapes déjà faites + écran, en un seul message (IA locale et IA payantes). */
@@ -540,7 +605,18 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         ""
     }
 
-    private fun systemPrompt() = if (missionMode) SYSTEM_PROMPT + "\n\n" + MISSION_ADDON else SYSTEM_PROMPT
+    /** Sans IA autonome, l'IA ne connaît que des gestes à montrer. */
+    private fun systemPrompt() = when {
+        !Edition.AUTONOMOUS_AI -> GuideSteps.PROMPT
+        missionMode -> SYSTEM_PROMPT + "\n\n" + MISSION_ADDON
+        else -> SYSTEM_PROMPT
+    }
+
+    private fun localPrompt() = when {
+        !Edition.AUTONOMOUS_AI -> GuideSteps.LOCAL_PROMPT
+        missionMode -> LOCAL_SYSTEM_PROMPT + "\n" + LOCAL_MISSION_ADDON
+        else -> LOCAL_SYSTEM_PROMPT
+    }
 
     /** Plan et informations notées, rappelés à l'IA à chaque étape d'une mission. */
     private fun missionContext(): String {
@@ -833,7 +909,11 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             "sms" -> {
                 val who = a.optString("contact")
                 val num = phone.asPhoneNumber(who) ?: phone.findContact(who)?.number
-                if (num == null) "contact introuvable" else b(phone.sendSms(num, a.optString("text")))
+                if (num == null) "contact introuvable" else when (phone.sendSms(num, a.optString("text"))) {
+                    PhoneActions.Sms.SENT -> "ok"
+                    PhoneActions.Sms.READY -> SMS_READY
+                    PhoneActions.Sms.FAILED -> "échec"
+                }
             }
             "set_alarm" -> b(phone.setAlarm(a.optInt("hour"), a.optInt("minute")))
             "set_timer" -> b(phone.setTimer(a.optInt("seconds")))
@@ -950,8 +1030,19 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
          * Les autres sont faits par Daniel : écrire (« type ») et vider un champ (« clear ») pour éviter de dicter
          * lettre par lettre, attendre (« wait ») qui est sans danger, et les ouvertures directes (lien, recherche…).
          * « sms » et « call » ne sont jamais faits à la place de l'utilisateur.
+         * [aiActs] = false (édition play) : l'IA n'a le droit de rien toucher, écrire et vider un champ sont montrés aussi.
          */
-        fun guideShows(type: String) = type in setOf("tap", "tap_xy", "long_press", "scroll", "swipe", "back", "home", "open_app", "enter")
+        fun guideShows(type: String, aiActs: Boolean = Edition.AUTONOMOUS_AI) =
+            type in setOf("tap", "tap_xy", "long_press", "scroll", "swipe", "back", "home", "open_app", "enter") ||
+                (!aiActs && type in setOf("type", "clear", "recents", "notifications", "quick_settings"))
+
+        const val SMS_READY_SAID = "Ton message est prêt, touche Envoyer."
+        /** Sans l'autorisation d'envoyer des SMS, le message est seulement écrit : l'IA ne doit pas dire qu'il est parti. */
+        private const val SMS_READY = "pas envoyé : le message est écrit, c'est à l'utilisateur de toucher Envoyer. " +
+            "Termine maintenant, avec ce résumé : « $SMS_READY_SAID »"
+
+        /** Édition play : ce que répond Daniel si une tâche arrive ici sans passer par le guidage. */
+        const val NOT_ALONE = "Je ne fais pas cette tâche tout seul. Dis « montre-moi comment », et je te montre où toucher."
 
         /** Phrase courte et claire pour l'écran : ce que Daniel fait. */
         fun describeStep(a: JSONObject, label: String? = null): String {
@@ -1001,6 +1092,12 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         const val REMIND_AFTER = 60_000L
         /** Après autant de refus, l'IA insiste pour rien : la tâche s'arrête. */
         const val MAX_REFUSALS = 4
+
+        private const val NOT_DONE = "échec : l'utilisateur ne l'a pas fait"
+        /** Guidage play : après deux gestes montrés et pas faits, l'utilisateur est parti. */
+        const val MAX_MISSED = 2
+        /** Guidage play : l'utilisateur n'écrit plus depuis ce temps, il a fini (ou mis autre chose). */
+        const val PAUSE_MS = 4_000L
 
         /** Ajouté au prompt en mode mission (tâche longue, en plusieurs parties). */
         val MISSION_ADDON = """

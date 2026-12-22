@@ -109,6 +109,9 @@ class ControlService : AccessibilityService() {
         else -> lastWindowAt > since
     }
 
+    /** En guidage : l'utilisateur a-t-il écrit depuis [since], sans rien ajouter depuis [quietMs] ? */
+    fun typedSince(since: Long, quietMs: Long): Boolean = lastTextAt > since && SystemClock.uptimeMillis() - lastTextAt >= quietMs
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event != null && event.packageName?.toString() != packageName) {
             val now = SystemClock.uptimeMillis()

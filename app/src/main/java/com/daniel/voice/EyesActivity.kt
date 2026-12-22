@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Matrix
@@ -274,6 +275,12 @@ class EyesActivity : ComponentActivity() {
         provider?.unbindAll()
         capture = null
         if (instance === this) instance = null
+    }
+
+    /** Tablette tournée : l'écran reste en place, la photo suit le sens de l'écran. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        preview.display?.let { capture?.targetRotation = it.rotation }
     }
 
     override fun onDestroy() {

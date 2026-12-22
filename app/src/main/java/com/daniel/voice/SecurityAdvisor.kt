@@ -107,7 +107,8 @@ object SecurityAdvisor {
                 "Le navigateur est la porte d'entrée la plus visée. Chrome et Android System WebView se mettent à jour par le Play Store, indépendamment du système.",
                 "Vérifier", false, stepDone(ctx, "browser")))
             add(Step("unknown", "Pas d'installation hors Play Store",
-                if (unknown.isEmpty()) "Aucune appli n'a le droit d'installer d'autres applis. (Daniel le garde seulement pour ses propres mises à jour.)"
+                if (unknown.isEmpty()) "Aucune appli n'a le droit d'installer d'autres applis." +
+                    if (Edition.SELF_UPDATE) " (Daniel le garde seulement pour ses propres mises à jour.)" else ""
                 else "Ces applis peuvent installer d'autres applis : ${unknown.take(5).joinToString(", ")}${if (unknown.size > 5) "…" else ""}. Retire-leur ce droit.",
                 "Réglages", true, unknown.isEmpty()))
             add(Step("lock", "Verrouillage de l'écran",
