@@ -67,6 +67,8 @@ class VoiceService : Service(), CommandProcessor.Listener {
         val history = ArrayDeque<String>()
 
         fun start(ctx: Context, action: String = ACTION_START) {
+            // Édition Google Play : pas d'écoute avant l'accord donné dans l'appli
+            if (action != ACTION_REFRESH && !ConsentActivity.given(ctx, ConsentActivity.MIC)) { ConsentActivity.open(ctx, ConsentActivity.MIC, action); return }
             val i = Intent(ctx, VoiceService::class.java).setAction(action)
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
         }

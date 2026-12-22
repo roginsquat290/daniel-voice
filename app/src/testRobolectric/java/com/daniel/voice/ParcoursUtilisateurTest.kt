@@ -128,11 +128,11 @@ class ParcoursUtilisateurTest {
     }
 
     @Test
-    fun arnaqueSansControleDeLecranDemandeLautorisation() {
+    fun arnaqueSansControleDeLecranProposeDeCollerLeMessage() {
         val (s, opened) = dire("est-ce que c'est une arnaque")
-        assertEquals("Daniel doit demander le contrôle de l'écran pour lire le message", 1, accessibilityAsked)
-        assertTrue(opened.isEmpty())
-        assertTrue(s.isEmpty())
+        assertEquals("aucune autorisation n'est réclamée", 0, accessibilityAsked)
+        assertEquals(ScamActivity::class.java.name, opened.single().component!!.className)
+        assertTrue(s.joinToString(), s.single().startsWith("Colle le message ici."))
     }
 
     @Test

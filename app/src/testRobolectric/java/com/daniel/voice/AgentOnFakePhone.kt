@@ -37,7 +37,7 @@ abstract class AgentOnFakePhone {
     @Before
     fun setUp() {
         FakeApps(app).run { install("WhatsApp", WHATSAPP); install("Amazon", AMAZON); chrome() }
-        Prefs(app).apply { apiKey = "cle-de-test"; aiEnabled = true; aiUseScreenshots = false }
+        Prefs(app).apply { apiKey = "cle-de-test"; aiEnabled = true; aiUseScreenshots = false; accessConsent = true; micConsent = true }
         service = Robolectric.buildService(ControlService::class.java).create()
         ControlService::class.java.getDeclaredMethod("onServiceConnected").apply { isAccessible = true }.invoke(service.get())
         cp = CommandProcessor(app, Prefs(app), object : CommandProcessor.Listener {

@@ -96,6 +96,7 @@ class EyesActivity : ComponentActivity() {
     private lateinit var proposalCard: LinearLayout
     private lateinit var proposalText: TextView
     private lateinit var aiButton: TextView
+    private lateinit var reportBtn: TextView
     /** Question affichée avec « Oui » et « Non », et ce qu'on fait de la réponse. */
     private var choice: ((Boolean) -> Unit)? = null
     private lateinit var frozen: ImageView
@@ -181,6 +182,12 @@ class EyesActivity : ComponentActivity() {
         bottom.addView(captionScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = dp(10)
         })
+        reportBtn = TextView(this).apply {
+            text = "Réponse d'une IA. La signaler"; setTextColor(Color.WHITE); textSize = 13f; gravity = Gravity.CENTER
+            setPadding(dp(6), dp(10), dp(6), dp(10)); background = glass(); visibility = View.GONE; tag = "camera_signaler"
+            setOnClickListener { AiReportActivity.open(this@EyesActivity, caption.text.toString()) }
+        }
+        bottom.addView(reportBtn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
         // Actions sur la traduction : lire, voir l'original, copier, partager
         translateBar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; visibility = View.GONE }
         fun small(label: String, onClick: () -> Unit) = TextView(this).apply {
@@ -311,8 +318,11 @@ class EyesActivity : ComponentActivity() {
 
     // ------------------------------------------------------------------ voix et affichage
 
-    private fun say(text: String) {
+    /** [ai] : le texte vient d'une IA, on peut le signaler (édition Google Play). */
+    private fun say(text: String, ai: Boolean = false) {
+        if (ai) Replies.fromAi(text)
         showCaption(text)
+        reportBtn.visibility = if (ai && AiReportActivity.available) View.VISIBLE else View.GONE
         val vs = VoiceService.instance
         if (vs != null) {
             vs.say(text); return
@@ -494,6 +504,7 @@ class EyesActivity : ComponentActivity() {
         cancelScan = false
         clearTranslation()
         showCaption("")
+        reportBtn.visibility = View.GONE
         choice = null
         proposalCard.visibility = View.GONE
         val online = AiVision.provider(this).let { it != null && it != "local" }
@@ -577,7 +588,7 @@ class EyesActivity : ComponentActivity() {
                 }
             },
             onQuick = { t ->
-                if (!cancelScan) say(t)
+                if (!cancelScan) say(t, ai = true)
                 quickText = t
                 quickEnd = System.currentTimeMillis() + t.length * 70L // durée de parole estimée
             },
@@ -586,7 +597,7 @@ class EyesActivity : ComponentActivity() {
                     val refs = d.screenText()
                     val show = {
                         val head = "Précision, référence ${d.confidence} : "
-                        if (d.addsReference) say(head + d.speech)
+                        if (d.addsReference) say(head + d.speech, ai = true)
                         if (refs.isNotBlank()) showCaption((if (d.addsReference) head + d.speech else quickText) + "\n\n" + refs)
                     }
                     if (d.addsReference) main.postDelayed(show, maxOf(0L, quickEnd - System.currentTimeMillis())) else show()
@@ -665,7 +676,7 @@ class EyesActivity : ComponentActivity() {
         if (cancelScan) return
         if (e == null) { proposeFrom(text, sayIfNone = true); return }
         val spoken = (if (scam.level == 2 && !e.scam) ScamDetector.speech(scam, asked = false) + " " else "") + LetterExplainer.speech(e)
-        main.post { say(spoken) }
+        main.post { say(spoken, ai = true) }
         val p = LetterExplainer.reminder(e)
         if (p != null) main.postDelayed({ if (!cancelScan) showProposal(p) }, 400)
     }

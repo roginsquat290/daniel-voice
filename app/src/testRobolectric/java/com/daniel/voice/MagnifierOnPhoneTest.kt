@@ -38,6 +38,7 @@ class MagnifierOnPhoneTest {
     fun setUp() {
         shadowOf(app).checkActivities(true)
         FakeApps(app).run { facebook(); chrome() }
+        Prefs(app).accessConsent = true
         service = Robolectric.buildService(ControlService::class.java).create()
         ControlService::class.java.getDeclaredMethod("onServiceConnected").apply { isAccessible = true }.invoke(service.get())
         assertTrue(ControlService.isRunning)

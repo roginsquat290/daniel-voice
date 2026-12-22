@@ -16,7 +16,9 @@ object Replies {
      */
     data class Reply(
         val id: Long, val text: String, val detail: String = "", val waiting: Boolean = false, val choices: List<String> = emptyList(),
-        val question: Long = 0L, val at: Long = SystemClock.uptimeMillis()
+        val question: Long = 0L, val at: Long = SystemClock.uptimeMillis(),
+        /** Écrit par une IA : la réponse peut être signalée. */
+        val ai: Boolean = false
     )
 
     @Volatile
@@ -33,7 +35,13 @@ object Replies {
     fun watch(w: (Reply?) -> Unit) { watchers.add(w) }
     fun unwatch(w: (Reply?) -> Unit) { watchers.remove(w) }
 
-    fun say(text: String) { if (text.isNotBlank()) set(Reply(ids.incrementAndGet(), text)) }
+    fun say(text: String) { if (text.isNotBlank()) set(Reply(ids.incrementAndGet(), text, ai = text == aiAnswer)) }
+
+    /** La dernière phrase venue d'une IA, notée juste avant d'être dite. */
+    @Volatile
+    var aiAnswer: String? = null
+        private set
+    fun fromAi(text: String): String { aiAnswer = text; return text }
 
     /** Une question qui attend la suite : « oui » et « non » se touchent, le reste s'écrit. */
     fun ask(text: String) =

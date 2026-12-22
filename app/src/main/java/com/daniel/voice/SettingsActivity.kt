@@ -37,6 +37,7 @@ class SettingsActivity : DanielScreen() {
         buildLocalAi()
         buildMemory()
         buildTest()
+        buildPrivacy()
         buildHelp()
         if (intent?.getBooleanExtra(EXTRA_GEMINI_GUIDE, false) == true) showGeminiGuide(true, scroll = true)
     }
@@ -549,6 +550,22 @@ class SettingsActivity : DanielScreen() {
     }
 
     // ---------------------------------------------------------------- essais
+
+    /** Ce que Daniel lit et envoie, et comment revenir sur ses accords. */
+    private fun buildPrivacy() = section("Confidentialité", R.drawable.ic_shield) {
+        container.tag = "param_confidentialite"
+        para("Daniel n'a ni compte, ni serveur, ni publicité. Ce qu'il lit reste sur ton téléphone, sauf ce que tu confies à une IA en ligne avec ta clé.")
+        button("Politique de confidentialité") { open(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(ConsentActivity.PRIVACY_URL))) }.icon(R.drawable.ic_web)
+        if (AiReportActivity.available) button("Signaler une réponse de l'IA") { AiReportActivity.open(this, Replies.aiAnswer.orEmpty()) }
+            .icon(R.drawable.ic_warning).apply { tag = "param_signaler" }
+        if (Edition.PLAY) button("Retirer mes accords") {
+            prefs.micConsent = false; prefs.accessConsent = false
+            if (VoiceService.isRunning) VoiceService.stop(this)
+            ControlService.instance?.disableSelf()
+            toast("C'est fait. Daniel n'écoute plus et ne lit plus l'écran.", true)
+            ui.postDelayed({ refreshAll() }, 600)
+        }.icon(R.drawable.ic_close).apply { tag = "param_retirer" }
+    }
 
     private fun buildTest() = section("Essayer et historique", R.drawable.ic_bolt) {
         label("Tester une commande au clavier")

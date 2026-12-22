@@ -1092,7 +1092,7 @@ class CommandProcessor(
             }
             main.post {
                 if (answer.isBlank()) { phone.webSearch(raw); listener.say("Je n'ai pas de réponse sûre. Voici une recherche internet.") }
-                else listener.say(answer)
+                else listener.say(Replies.fromAi(answer))
             }
         }.start()
     }

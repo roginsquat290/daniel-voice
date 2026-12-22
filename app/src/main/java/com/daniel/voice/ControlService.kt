@@ -50,6 +50,9 @@ class ControlService : AccessibilityService() {
         val isRunning: Boolean get() = instance != null
     }
 
+    /** Édition Google Play : activé depuis les réglages d'Android sans l'accord donné dans Daniel, le service ne lit rien. */
+    private val allowed get() = ConsentActivity.given(this, ConsentActivity.ACCESS)
+
     /** Un élément visible à l'écran, numéroté. */
     data class UiElement(
         val id: Int,
@@ -77,6 +80,7 @@ class ControlService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        if (!allowed) { ConsentActivity.open(this, ConsentActivity.ACCESS); return }
         instance = this
         val prefs = Prefs(this)
         if (Permissions.allGood(this)) Permissions.cancelNotification(this)
@@ -122,6 +126,7 @@ class ControlService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (instance == null) { if (allowed) onServiceConnected() else return }
         if (event != null && event.packageName?.toString() != packageName) {
             val now = SystemClock.uptimeMillis()
             lastEventAt = now

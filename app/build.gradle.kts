@@ -36,7 +36,14 @@ android {
             // 64 bits (IA locale) + 32 bits (anciens téléphones, sans IA locale)
             abiFilters += setOf("arm64-v8a", "armeabi-v7a")
         }
+        // Adresse de contact et formulaire de signalement de l'éditeur : dans local.properties, jamais dans le dépôt public
+        // (daniel.contact, daniel.reportUrl, daniel.reportField ; voir docs/play/PAS-A-PAS.md)
+        fun own(key: String) = "\"" + (localProps.getProperty(key) ?: "").replace("\\", "").replace("\"", "") + "\""
+        buildConfigField("String", "CONTACT", own("daniel.contact"))
+        buildConfigField("String", "REPORT_URL", own("daniel.reportUrl"))
+        buildConfigField("String", "REPORT_FIELD", own("daniel.reportField"))
     }
+    buildFeatures { buildConfig = true }
 
     // Deux éditions du même code, avec la même identité (com.daniel.voice) :
     //  - complet : distribuée par GitHub, où l'IA fait elle-même les gestes et mène des missions ;

@@ -214,6 +214,20 @@
             </intent-filter>
         </activity>
 
+        <!-- Accord avant le contrôle de l'écran ou l'écoute, et signalement d'une réponse de l'IA (édition Google Play) -->
+        <activity
+            android:name=".ConsentActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+        <activity
+            android:name=".AiReportActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <!-- Mes applications : tout ce qui est installé, ouvrir ou chercher dedans -->
         <activity
             android:name=".AppsActivity"

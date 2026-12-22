@@ -12,6 +12,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -25,6 +26,9 @@ class FirstLaunchUiTest {
 
     private val app: Application = ApplicationProvider.getApplicationContext()
     private lateinit var c: ActivityController<MainActivity>
+
+    /** Édition Google Play : accords déjà donnés ([ConsentActivity] a son propre test). */
+    @Before fun setUp() { Prefs(app).micConsent = true; Prefs(app).accessConsent = true }
 
     @After fun tearDown() { c.pause().stop().destroy(); ControlService::class.java.declaredFields.firstOrNull { it.name == "instance" }?.let { it.isAccessible = true; it.set(null, null) } }
 

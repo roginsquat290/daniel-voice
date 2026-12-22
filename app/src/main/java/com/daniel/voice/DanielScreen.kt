@@ -117,6 +117,12 @@ abstract class DanielScreen : Activity() {
         box.addView(object : ScrollView(this) {
             override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST))
         }.apply { addView(body) }, lpFull())
+        if (r.ai && AiReportActivity.available) box.addView(TextView(this).apply {
+            text = "Réponse d'une IA. La signaler"; textSize = 13f; setTextColor(DIM); gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(40); isClickable = true; isFocusable = true; tag = "reponse:signaler"
+            paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+            setOnClickListener { AiReportActivity.open(this@DanielScreen, r.text) }
+        }, lpFull())
         if (!r.waiting) return
         fun answer(text: String) { if (r.question == 0L) sendToDaniel(text, feedback = null) else if (!Questions.answer(r.question, text)) Replies.dismiss() }
         if (r.choices.isEmpty()) sendRow("Écris ta réponse", "Répondre à Daniel", "reponse", parent = box, submit = ::answer)
@@ -498,6 +504,7 @@ abstract class DanielScreen : Activity() {
 
     /** Ouvre le réglage d'accessibilité, en essayant plusieurs écrans selon le téléphone (Xiaomi compris). */
     protected fun openAccessibility() {
+        if (!ConsentActivity.given(this, ConsentActivity.ACCESS)) { ConsentActivity.open(this, ConsentActivity.ACCESS); return }
         if (Permissions.openFirst(this, Permissions.accessibilityIntents(this))) {
             toast("Touche « Daniel – contrôle vocal » et active-le, puis reviens", true)
         } else {

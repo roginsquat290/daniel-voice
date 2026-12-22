@@ -33,6 +33,15 @@ class Prefs(context: Context) : Tutorial.SeenStore {
         get() = sp.getBoolean("scam_guard", true)
         set(v) = sp.edit().putBoolean("scam_guard", v).apply()
 
+    /** Accords donnés dans [ConsentActivity] (édition Google Play) : contrôle de l'écran, écoute en continu. */
+    var accessConsent: Boolean
+        get() = sp.getBoolean("consent_access", false)
+        set(v) = sp.edit().putBoolean("consent_access", v).apply()
+
+    var micConsent: Boolean
+        get() = sp.getBoolean("consent_mic", false)
+        set(v) = sp.edit().putBoolean("consent_mic", v).apply()
+
     var startOnBoot: Boolean
         get() = sp.getBoolean("boot", false)
         set(v) = sp.edit().putBoolean("boot", v).apply()
