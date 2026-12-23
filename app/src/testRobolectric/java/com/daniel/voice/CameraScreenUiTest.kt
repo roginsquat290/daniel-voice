@@ -47,6 +47,22 @@ class CameraScreenUiTest {
         }
     }
 
+    /** Caméra refusée : l'écran noir dit pourquoi, et un bouton la redemande. */
+    @Test
+    fun aRefusedCameraCanBeAllowedFromHere() = onCamera(Intent()) { a ->
+        val camera = android.Manifest.permission.CAMERA
+        shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(camera, true)
+        val code = shadowOf(a).lastRequestedPermission.requestCode
+        fun refuse() { a.onRequestPermissionsResult(code, arrayOf(camera), intArrayOf(android.content.pm.PackageManager.PERMISSION_DENIED)); shadowOf(Looper.getMainLooper()).idle() }
+        refuse()
+        assertTrue(texts(a.window.decorView).any { it.text.contains("Sans la caméra, je ne peux pas voir") })
+        val allow = a.window.decorView.findViewWithTag<View>("camera_autoriser")
+        assertTrue(allow.isShown)
+        shadowOf(app).clearNextStartedActivities(); shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(camera, false)
+        allow.performClick(); refuse()
+        assertEquals("Android ne pose plus la question", android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, shadowOf(app).nextStartedActivity.action)
+    }
+
     @Test
     fun withoutAnAiTheLimitComesBeforeThePhoto() = listOf(EyesActivity.ACT_LETTER, EyesActivity.ACT_DESCRIBE).forEach { action ->
         onCamera(Intent().putExtra(EyesActivity.EXTRA_ACTION, action)) { a ->

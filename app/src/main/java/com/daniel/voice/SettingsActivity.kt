@@ -123,7 +123,7 @@ class SettingsActivity : DanielScreen() {
     private fun buildHelp() {
         button("Tout ce que Daniel sait faire", primary = true) { startActivity(Intent(this, GuideActivity::class.java)) }.icon(R.drawable.ic_guide)
         section("Bulles d'aide", R.drawable.ic_help) {
-            para("La première fois que tu ouvres un écran, des bulles t'expliquent à quoi il sert. Le point d'interrogation, en haut de l'écran, les remontre.")
+            para("Sur les écrans principaux, des bulles t'expliquent les boutons la première fois. Le point d'interrogation, en haut, les remontre.")
             button("Revoir toutes les aides") {
                 prefs.resetTours()
                 toast("C'est fait : les bulles d'aide reviendront sur chaque écran.", true)
@@ -234,9 +234,9 @@ class SettingsActivity : DanielScreen() {
             step(
                 if (Edition.DIRECT_SMS) "Contacts, appels et SMS" else "Contacts et appels",
                 if (Edition.DIRECT_SMS) "pour appeler et écrire à tes proches" else "pour appeler tes proches par leur nom", false, "autoriser", { people.all { granted(it) } }
-            ) { requestPermissions(people.toTypedArray(), REQ_OPTIONAL) }
+            ) { Permissions.ask(this, people.toTypedArray(), REQ_OPTIONAL) }
             step("Caméra", "pour lire, traduire et décrire ce que tu vises", false, "autoriser", { granted(Manifest.permission.CAMERA) }) {
-                requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_OPTIONAL)
+                Permissions.ask(this, arrayOf(Manifest.permission.CAMERA), REQ_OPTIONAL)
             }
             step("Bulle par-dessus les applis", "pour parler à Daniel depuis n'importe quelle appli", false, "autoriser", { Settings.canDrawOverlays(this) }) {
                 open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
@@ -252,7 +252,7 @@ class SettingsActivity : DanielScreen() {
         if (Edition.ALL_FILES || Edition.APP_USAGE || Edition.LOCATION) section("Pour ranger et surveiller le téléphone", R.drawable.ic_storage) {
             if (Edition.ALL_FILES) {
                 step("Photos, vidéos et musique", "pour voir ce qui prend de la place", false, "autoriser", { StorageAssistant.hasMediaAccess(this) }) {
-                    requestPermissions(StorageAssistant.mediaPermissions(), REQ_OPTIONAL)
+                    Permissions.ask(this, StorageAssistant.mediaPermissions(), REQ_OPTIONAL)
                 }
                 if (Build.VERSION.SDK_INT >= 30) step("Tous les fichiers", "pour ranger aussi tes documents et téléchargements", false, "autoriser", { StorageAssistant.hasAllFiles(this) }) {
                     if (!Permissions.openFirst(this, Permissions.allFilesIntents(this))) toast("Impossible d'ouvrir cet écran sur ce téléphone", true)
@@ -263,9 +263,9 @@ class SettingsActivity : DanielScreen() {
                 toast("Touche Daniel dans la liste, puis autorise l'accès.", true)
             }
             if (Edition.LOCATION) step("Position", "pour afficher le nom de ton Wi-Fi et les réseaux voisins", false, "autoriser", { granted(Manifest.permission.ACCESS_FINE_LOCATION) }) {
-                requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), REQ_OPTIONAL)
+                Permissions.ask(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), REQ_OPTIONAL)
             }
-            para("Daniel te les demande aussi au moment où elles servent. Rien de ce qu'elles montrent ne quitte ton téléphone.", 13f)
+            para("Daniel te les demande aussi au moment où elles servent. Pour ranger, ni tes fichiers ni leurs noms ne quittent ton téléphone.", 13f)
         }
         section("Si Android arrête Daniel tout seul", R.drawable.ic_battery) {
             step("Économie de batterie", "pour qu'elle ne coupe pas Daniel", false, "autoriser", { ignoringBattery() }) {

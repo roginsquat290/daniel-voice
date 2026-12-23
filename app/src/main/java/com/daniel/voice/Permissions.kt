@@ -1,6 +1,7 @@
 package com.daniel.voice
 
 import android.Manifest
+import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -11,7 +12,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
+import android.widget.Toast
 
 /**
  * Point unique sur les autorisations de Daniel : ce qui manque, pourquoi, et l'écran à ouvrir pour le régler.
@@ -34,6 +37,33 @@ object Permissions {
     const val ACTION_FIX = "com.daniel.voice.FIX"
 
     fun granted(ctx: Context, p: String) = ctx.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+
+    // ------------------------------------------------------------------ poser la question d'Android
+
+    /** Plus vite que ça, personne n'a pu lire la question ni y répondre : Android ne l'a pas affichée. */
+    private const val NO_QUESTION_MS = 1_200L
+    private var askedAt = 0L
+    private var refusedOnce = false
+
+    /** Pose la question d'Android. L'écran passe ensuite la réponse à [openIfNotAsked]. */
+    fun ask(a: Activity, perms: Array<String>, code: Int) {
+        askedAt = SystemClock.uptimeMillis()
+        refusedOnce = perms.any { a.shouldShowRequestPermissionRationale(it) }
+        a.requestPermissions(perms, code)
+    }
+
+    /**
+     * Après deux refus, Android ne pose plus la question : il répond « non » aussitôt et le bouton paraît cassé. Daniel ouvre alors la page
+     * où l'autorisation se donne encore, et renvoie true.
+     */
+    fun openIfNotAsked(a: Activity, perms: Array<out String>, results: IntArray): Boolean {
+        val refused = perms.filterIndexed { i, _ -> results.getOrNull(i) != PackageManager.PERMISSION_GRANTED }
+        val asked = refusedOnce || refused.any { a.shouldShowRequestPermissionRationale(it) } || SystemClock.uptimeMillis() - askedAt > NO_QUESTION_MS
+        if (refused.isEmpty() || asked || !openFirst(a, listOf(appInfoIntent(a)))) return false
+        val line = if (refused.all { it == "android.permission.POST_NOTIFICATIONS" }) "Notifications" else "Autorisations"
+        Toast.makeText(a, "Android ne pose plus la question. Touche « $line », puis autorise ce dont Daniel a besoin.", Toast.LENGTH_LONG).show()
+        return true
+    }
 
     fun component(ctx: Context) = ComponentName(ctx, ControlService::class.java)
 

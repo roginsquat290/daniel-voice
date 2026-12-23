@@ -491,7 +491,7 @@ object Features {
                 ),
                 Item(
                     "Les bulles d'aide",
-                    "La première fois que tu ouvres un écran, des bulles montrent à quoi sert chaque bouton. Touche « Suivant », ou « Passer » pour les fermer. " +
+                    "Sur les écrans principaux, des bulles montrent à quoi sert chaque bouton la première fois. Touche « Suivant », ou « Passer » pour les fermer. " +
                         "Pour les revoir : le point d'interrogation en haut de l'écran, ou Paramètres > Aide > « Revoir toutes les aides »."
                 ),
                 Item(

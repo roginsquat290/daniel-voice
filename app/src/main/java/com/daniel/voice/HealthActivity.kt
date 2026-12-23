@@ -836,7 +836,7 @@ class HealthActivity : Activity() {
                     if (!start(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))) start(Intent(Settings.ACTION_SETTINGS))
                 }
                 .setNegativeButton("Plus tard", null).show()
-            Action.GRANT_MEDIA -> requestPermissions(StorageAssistant.mediaPermissions(), REQ_MEDIA)
+            Action.GRANT_MEDIA -> Permissions.ask(this, StorageAssistant.mediaPermissions(), REQ_MEDIA)
             Action.GRANT_ALL_FILES -> if (Build.VERSION.SDK_INT >= 30) {
                 refreshOnResume = true
                 Permissions.openFirst(this, Permissions.allFilesIntents(this))
@@ -1058,7 +1058,7 @@ class HealthActivity : Activity() {
             assistantStatus("Pour ranger tes fichiers, j'ai d'abord besoin de voir la liste de tes photos et fichiers.")
             planBox.addView(button("Autoriser l'accès", true) {
                 pendingRequest = request
-                requestPermissions(StorageAssistant.mediaPermissions(), REQ_MEDIA)
+                Permissions.ask(this, StorageAssistant.mediaPermissions(), REQ_MEDIA)
             }, lp(top = dp(6)))
             return
         }
@@ -1118,7 +1118,7 @@ class HealthActivity : Activity() {
             planBox.addView(button("Autoriser l'accès", true) {
                 pendingRequest = request
                 if (Build.VERSION.SDK_INT >= 30) onAction(Action.GRANT_ALL_FILES)
-                else requestPermissions(arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE), REQ_LEGACY_WRITE)
+                else Permissions.ask(this, arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE), REQ_LEGACY_WRITE)
             }, lp(top = dp(6)))
             return
         }
@@ -1335,7 +1335,7 @@ class HealthActivity : Activity() {
         pendingTitle = plan?.title?.replaceFirstChar { it.uppercase() } ?: "Rangement"
         // Android 10 et moins : l'autorisation d'écrire est demandée seulement maintenant
         if (Build.VERSION.SDK_INT < 30 && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE), REQ_LEGACY_WRITE)
+            Permissions.ask(this, arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE), REQ_LEGACY_WRITE)
             return
         }
         val deletes = steps.filter { it.delete }
@@ -1477,6 +1477,7 @@ class HealthActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         val granted = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+        if (!granted && Permissions.openIfNotAsked(this, permissions, grantResults)) { refreshOnResume = true; return }
         when (requestCode) {
             REQ_MEDIA -> if (granted) analyze() else toast("Sans cet accès, je ne peux pas analyser tes fichiers.")
             REQ_LEGACY_WRITE -> if (granted && pendingSteps.isEmpty() && pendingRequest != null) pendingRequest?.let { pendingRequest = null; propose(it) } else if (granted) execute(pendingSteps) else assistantStatus("Sans autorisation d'écriture, je ne peux rien modifier.", WARN)

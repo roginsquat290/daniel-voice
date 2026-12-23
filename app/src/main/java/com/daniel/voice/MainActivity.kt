@@ -395,7 +395,7 @@ class MainActivity : DanielScreen() {
                 when (m.id) {
                     "mic" -> main.setOnClickListener { requestMic() }
                     "notif" -> main.setOnClickListener {
-                        if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_MIC)
+                        if (Build.VERSION.SDK_INT >= 33) Permissions.ask(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_MIC)
                     }
                     "acc" -> {
                         main.setOnClickListener { openAccessibility() }

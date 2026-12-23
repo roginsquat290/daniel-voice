@@ -447,7 +447,7 @@ class FileManagerActivity : Activity() {
                 "Autorise Daniel à voir tes fichiers",
                 "Pour afficher tes photos, vidéos, audios et leur taille, Android me demande ton accord. La liste reste sur le téléphone.",
                 "Autoriser"
-            ) { requestPermissions(StorageAssistant.mediaPermissions(), REQ_MEDIA) }, lp().apply { topMargin = dp(4) })
+            ) { Permissions.ask(this, StorageAssistant.mediaPermissions(), REQ_MEDIA) }, lp().apply { topMargin = dp(4) })
         } else if (Build.VERSION.SDK_INT >= 30 && !fullAccess()) {
             list.addView(permissionCard(
                 "Voir tous les dossiers",
@@ -1135,6 +1135,7 @@ class FileManagerActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_MEDIA) {
             if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) reload()
+            else if (Permissions.openIfNotAsked(this, permissions, grantResults)) refreshOnResume = true
             else toast("Sans cet accès, je ne peux pas afficher tes fichiers.")
         }
     }

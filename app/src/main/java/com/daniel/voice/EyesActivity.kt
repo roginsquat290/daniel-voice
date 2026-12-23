@@ -113,6 +113,7 @@ class EyesActivity : ComponentActivity() {
     private lateinit var proposalCard: LinearLayout
     private lateinit var proposalText: TextView
     private lateinit var aiButton: TextView
+    private lateinit var cameraButton: TextView
     private lateinit var reportBtn: TextView
     /** Question affichée avec « Oui » et « Non », et ce qu'on fait de la réponse. */
     private var choice: ((Boolean) -> Unit)? = null
@@ -253,6 +254,8 @@ class EyesActivity : ComponentActivity() {
             PhoneActions(this).start(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(SettingsActivity.EXTRA_GEMINI_GUIDE, true))
         }.apply { visibility = View.GONE; tag = "camera_ia" }
         bottom.addView(aiButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
+        cameraButton = big("Autoriser la caméra", true) { ensureCamera() }.apply { visibility = View.GONE; tag = "camera_autoriser" }
+        bottom.addView(cameraButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun pill(label: String, icon: Int, onClick: () -> Unit) = TextView(this).apply {
             text = label; setTextColor(Color.WHITE); textSize = 13f
@@ -323,7 +326,8 @@ class EyesActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         instance = this
-        if (provider != null && capture == null) bindRear()
+        // Au retour des réglages, où la caméra vient peut-être d'être autorisée
+        if (provider == null) { if (cameraAllowed()) ensureCamera() } else if (capture == null) bindRear()
     }
 
     override fun onPause() {
@@ -415,18 +419,28 @@ class EyesActivity : ComponentActivity() {
 
     // ------------------------------------------------------------------ caméra
 
+    private fun cameraAllowed() = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+    private var opening = false
+
     private fun ensureCamera() {
-        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_CAMERA)
+        if (!cameraAllowed()) {
+            Permissions.ask(this, arrayOf(Manifest.permission.CAMERA), REQ_CAMERA)
             return
         }
+        cameraButton.visibility = View.GONE
+        if (opening) return
+        opening = true
         val f = ProcessCameraProvider.getInstance(this)
         f.addListener({
-            provider = f.get()
-            if (!bindRear()) {
-                say("Je n'arrive pas à utiliser la caméra arrière."); return@addListener
+            // Une fois l'aperçu posé à l'écran : sans sa taille, la photo ne serait pas coupée à ce qu'il montre
+            preview.post {
+                opening = false
+                if (isDestroyed) return@post
+                provider = try { f.get() } catch (_: Exception) { null }   // caméra interdite par une règle du téléphone
+                if (!bindRear()) { say("Je n'arrive pas à utiliser la caméra arrière."); return@post }
+                pending?.let { (a, q) -> pending = null; main.postDelayed({ begin(a, q) }, 700) }
             }
-            pending?.let { (a, q) -> pending = null; main.postDelayed({ begin(a, q) }, 700) }
         }, androidx.core.content.ContextCompat.getMainExecutor(this))
     }
 
@@ -434,10 +448,11 @@ class EyesActivity : ComponentActivity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         @Suppress("DEPRECATION")
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQ_CAMERA) {
-            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) ensureCamera()
-            else say("Sans la caméra, je ne peux pas voir. Tu peux l'autoriser dans les réglages du téléphone.")
-        }
+        if (requestCode != REQ_CAMERA) return
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) { ensureCamera(); return }
+        cameraButton.visibility = View.VISIBLE
+        if (permissions.isNotEmpty() && !Permissions.openIfNotAsked(this, permissions, grantResults))
+            say("Sans la caméra, je ne peux pas voir. Touche « Autoriser la caméra » quand tu veux.")
     }
 
     /** Caméra arrière : aperçu plein écran + prise de photo. */
@@ -521,7 +536,8 @@ class EyesActivity : ComponentActivity() {
      * prend la photo tout seul.
      */
     private fun begin(action: String?, query: String?) {
-        if (action == null || busy) return
+        if (action == null) return
+        if (busy) { speakOnly("Je finis d'abord ce que j'ai commencé."); return }
         // Chercher un objet se fait en bougeant le téléphone, avec ses propres photos
         if (action == ACT_FIND || missingAi(action) != null) { perform(action, query); return }
         if (provider == null || capture == null) { pending = action to query; ensureCamera(); return }

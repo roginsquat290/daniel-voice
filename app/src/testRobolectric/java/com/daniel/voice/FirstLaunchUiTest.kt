@@ -3,6 +3,8 @@ package com.daniel.voice
 import android.Manifest
 import android.app.Activity
 import android.app.Application
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -11,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -19,6 +22,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
+import java.util.concurrent.TimeUnit
 
 /** Premier lancement : un résultat en un toucher sans rien régler, puis une étape à la fois. */
 @RunWith(RobolectricTestRunner::class)
@@ -77,5 +81,24 @@ class FirstLaunchUiTest {
         assertEquals(listOf(VoiceService.ACTION_LISTEN_NOW), started())
         a.onRequestPermissionsResult(DanielScreen.REQ_MIC, arrayOf(Manifest.permission.RECORD_AUDIO), intArrayOf(0)); idle()
         assertEquals("une seule fois", emptyList<String>(), started())
+    }
+
+    /** Après deux refus, Android ne pose plus la question : le bouton mène là où le micro s'autorise encore, au lieu de ne rien faire. */
+    @Test
+    fun aMicrophoneRefusedTwiceStillHasAWayIn() {
+        val a = home(); shadowOf(app).clearNextStartedActivities()
+        val mic = Manifest.permission.RECORD_AUDIO
+        fun askThenRefuse(seconds: Long, mayAskAgain: Boolean): Intent? {
+            a.tagged<View>("accueil_parler").performClick()
+            shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(mic, mayAskAgain)
+            shadowOf(Looper.getMainLooper()).idleFor(seconds, TimeUnit.SECONDS)
+            a.onRequestPermissionsResult(DanielScreen.REQ_MIC, arrayOf(mic), intArrayOf(PackageManager.PERMISSION_DENIED)); idle()
+            // La question d'Android est elle-même un écran
+            return generateSequence { shadowOf(app).nextStartedActivity }.toList().firstOrNull { it.action != "android.content.pm.action.REQUEST_PERMISSIONS" }
+        }
+        assertNull("premier refus : on n'insiste pas", askThenRefuse(3, true))
+        assertNull("deuxième refus : non plus", askThenRefuse(3, false))
+        assertEquals(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, askThenRefuse(0, false)?.action)
+        assertTrue(org.robolectric.shadows.ShadowToast.getTextOfLatestToast().contains("Touche « Autorisations »"))
     }
 }

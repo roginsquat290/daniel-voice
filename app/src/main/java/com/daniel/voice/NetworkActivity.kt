@@ -508,7 +508,7 @@ class NetworkActivity : Activity() {
             .setMessage("Android considère le nom des Wi-Fi comme une information de position. Pour afficher ton réseau et ceux autour de toi, il faut autoriser la localisation. Daniel ne s'en sert pas pour te localiser et rien ne quitte le téléphone.")
             .setPositiveButton("Continuer") { _, _ ->
                 pendingAfterLocation = then
-                requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), REQ_LOCATION)
+                Permissions.ask(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), REQ_LOCATION)
             }
             .setNegativeButton("Plus tard", null)
             .show()
@@ -520,10 +520,7 @@ class NetworkActivity : Activity() {
         val action = pendingAfterLocation
         pendingAfterLocation = null
         if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) action?.invoke()
-        else if (permissions.isNotEmpty() && !shouldShowRequestPermissionRationale(permissions[0])) {
-            toast("Autorisation refusée. Tu peux l'accorder dans les réglages de l'appli, rubrique Autorisations.")
-            tryStart(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-        } else render()
+        else if (!Permissions.openIfNotAsked(this, permissions, grantResults)) render()
     }
 
     private fun openUsageAccess() {

@@ -177,6 +177,7 @@ class ViewerActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         instance = this
+        if (provider == null && cameraAllowed()) ensureCamera()   // au retour des réglages, où elle vient peut-être d'être autorisée
         if (pendingPdf) launchPdfSoon()
     }
 
@@ -574,13 +575,21 @@ class ViewerActivity : ComponentActivity() {
 
     // ------------------------------------------------------------------ caméra
 
+    private fun cameraAllowed() = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+    private var opening = false
+
     private fun ensureCamera() {
-        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_CAMERA)
+        if (!cameraAllowed()) {
+            Permissions.ask(this, arrayOf(Manifest.permission.CAMERA), REQ_CAMERA)
             return
         }
+        if (opening) return
+        opening = true
+        if (chip.isClickable) { chip.setOnClickListener(null); chip.isClickable = false; setQrMode(qrMode) }   // elle vient d'être autorisée
         val f = ProcessCameraProvider.getInstance(this)
         f.addListener({
+            opening = false
             if (isDestroyed) return@addListener
             provider = try {
                 f.get()
@@ -596,8 +605,10 @@ class ViewerActivity : ComponentActivity() {
         @Suppress("DEPRECATION")
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_CAMERA) {
-            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) ensureCamera()
-            else chip.text = "Autorise la caméra pour utiliser la visionneuse (réglages de Daniel)."
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) { ensureCamera(); return }
+            chip.text = "Sans la caméra, je ne vois rien. Touche ici pour l'autoriser."
+            chip.setOnClickListener { ensureCamera() }
+            if (permissions.isNotEmpty()) Permissions.openIfNotAsked(this, permissions, grantResults)
         }
     }
 

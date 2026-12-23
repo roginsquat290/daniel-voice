@@ -175,6 +175,7 @@ abstract class DanielScreen : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         refreshAll()
+        Permissions.openIfNotAsked(this, permissions, grantResults)
     }
 
     // ---------------------------------------------------------------- commandes écrites
@@ -579,7 +580,7 @@ abstract class DanielScreen : Activity() {
     protected fun requestMic() {
         val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
         if (Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)
-        requestPermissions(perms.toTypedArray(), REQ_MIC)
+        Permissions.ask(this, perms.toTypedArray(), REQ_MIC)
     }
 
     protected fun accessibilityEnabled(): Boolean {

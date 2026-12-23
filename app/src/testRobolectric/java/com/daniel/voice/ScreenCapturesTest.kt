@@ -135,7 +135,8 @@ class ScreenCapturesTest {
             ),
             notes = mutableListOf("Électricité 64,20 euros", "Internet 29,99 euros", "Téléphone 12,99 euros"),
             report = "Trois factures trouvées en décembre : électricité 64,20 euros, internet 29,99 euros, téléphone 12,99 euros. Total : 107,18 euros.",
-            verified = true, check = "Toutes les factures du mois sont listées avec leur montant."
+            verified = true, check = "Toutes les factures du mois sont listées avec leur montant.",
+            acts = mutableListOf("Envoi à Paul Martin, dans Gmail : « Voici le total de décembre »"),
         )
         val running = Missions.Mission(
             id = now - 120_000, goal = "Comparer les prix de trois aspirateurs sans fil", mission = true,
@@ -159,7 +160,11 @@ class ScreenCapturesTest {
         capture(MainActivity::class.java, "01-accueil-aide", tourIntent(MainActivity::class.java), scroll = false, delay = 2500)
     }
 
-    @Test fun confierUneTache() { capture(TasksHubActivity::class.java, "02-confier-une-tache") }
+    @Test fun confierUneTache() {
+        capture(TasksHubActivity::class.java, "02-confier-une-tache-sans-ia", scroll = false)
+        Prefs(ctx).apiKey = "cle-d-essai"
+        capture(TasksHubActivity::class.java, "02-confier-une-tache")
+    }
 
     @Test fun confierUneTacheAide() {
         Prefs(ctx).resetTours()
@@ -246,7 +251,7 @@ class ScreenCapturesTest {
         c.pause().stop().destroy()
     }
 
-    @Test fun questionOuiNon() = ask(Questions.Question(1, "J'envoie à « Paul Martin », dans WhatsApp : « J'arrive à 12 h 30 avec le dessert ». C'est d'accord ?"), "10-question")
+    @Test fun questionOuiNon() = ask(Questions.Question(1, "J'envoie à « Paul Martin », dans WhatsApp : « J'arrive à 12 h 30 avec le dessert ». C'est d'accord ?", mission = "Répondre à Paul pour le repas de dimanche"), "10-question")
 
     @Test fun questionAuChoix() = ask(Questions.Question(2, "Le dentiste propose deux créneaux. Lequel préfères-tu ?", choices = listOf("Mardi à 9 h", "Jeudi à 14 h")), "10-question-choix")
 
@@ -287,7 +292,14 @@ class ScreenCapturesTest {
 
     @Test fun reseau() { capture(NetworkActivity::class.java, "14-internet", delay = 4000) }
 
-    @Test fun fichiers() { capture(FileManagerActivity::class.java, "15-fichiers", delay = 4000) }
+    @Test fun fichiers() {
+        val root = android.os.Environment.getExternalStorageDirectory()
+        fun file(dir: String, name: String, ko: Int) = File(File(root, dir).apply { mkdirs() }, name).apply { writeBytes(ByteArray(ko * 1024)) }
+        file("Documents", "Bail.pdf", 840); file("Download", "Notice.pdf", 2300); file("Pictures", "Jardin.jpg", 3100)
+        DanielTrash.dir(ctx)?.let { DanielTrash.moveToTrash(it, file("Download", "Vieille archive.zip", 5200)) }
+        capture(FileManagerActivity::class.java, "15-fichiers", delay = 4000, ready = { it.field("index") != null })
+        capture(FileManagerActivity::class.java, "15-fichiers-corbeille", Intent(ctx, FileManagerActivity::class.java).putExtra("trash", true), scroll = false, delay = 3000)
+    }
 
     @Test fun accords() {
         fun ask(kind: String) = Intent(ctx, ConsentActivity::class.java).putExtra("accord", kind)
