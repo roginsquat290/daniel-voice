@@ -196,6 +196,7 @@ class ConsentOnPhoneTest : AgentOnFakePhone() {
         cp.handle("oui"); end()
         assertEquals(listOf("écrit Je pars", "touche Envoyer"), done)
         assertTrue("sans IA", seen.isEmpty())
+        if (Edition.AUTONOMOUS_AI) assertEquals("le journal le garde", listOf("Envoi à Paul Martin, dans WhatsApp : « Je pars »"), Missions.all(app).first().acts)
     }
 
     @Test
@@ -206,6 +207,7 @@ class ConsentOnPhoneTest : AgentOnFakePhone() {
         question()
         cp.handle("non"); end()
         assertEquals(listOf("écrit Je pars"), done)
+        if (Edition.AUTONOMOUS_AI) assertEquals("rien d'accordé", emptyList<String>(), Missions.all(app).first().acts)
         assertNull("la suite n'est pas faite non plus", shadowOf(app.getSystemService(SmsManager::class.java)).lastSentTextMessageParams)
     }
 

@@ -101,6 +101,12 @@ object Features {
                 Item("Décrire ce qu'il voit", "Il décrit la scène en quelques phrases, comme à un ami.", listOf("qu'est-ce que tu vois", "décris ce qu'il y a devant moi"), NEEDS_VISION),
                 Item("Lire un texte", "Il lit à voix haute un courrier, un panneau, une étiquette ou un menu. Marche sans internet.", listOf("lis ce texte", "lis ce panneau"), NEEDS_CAM),
                 Item(
+                    "Se laisser guider pour viser",
+                    "Demande à la voix : Daniel te dit où bouger le téléphone (« Recule un peu ») et prend la photo tout seul quand le texte est entier. " +
+                        "« Daniel, vas-y » la prend tout de suite, « Daniel, stop » annule. Utile les mains prises, ou quand tu ne vois pas bien l'écran.",
+                    listOf("lis ce texte", "explique-moi ce courrier"), NEEDS_CAM
+                ),
+                Item(
                     "Trouver un objet",
                     "Balaye doucement la pièce : il cherche pendant une minute et te dit où il voit l'objet.",
                     listOf("où sont mes clés", "aide-moi à trouver mes lunettes"), NEEDS_VISION
@@ -192,7 +198,7 @@ object Features {
                 Item("Suivre et annuler", "Pour savoir où il en est, dis « où en es-tu ». Dis « stop » pour arrêter la mission.", listOf("où en es-tu ?", "!stop")),
                 Item(
                     "Journal des missions",
-                    "Chaque tâche confiée à l'IA y est inscrite : plan, étapes, informations notées, relecture et compte rendu à copier ou partager. Accueil > Confier une tâche > Confier une tâche à Daniel.",
+                    "Chaque tâche confiée à l'IA y est inscrite : plan, étapes, informations notées, ce qui a été fait avec ton accord, relecture et compte rendu à copier ou partager. Accueil > Confier une tâche > Journal des missions.",
                     listOf("journal des missions", "qu'est-ce que tu as fait ?")
                 ),
             )

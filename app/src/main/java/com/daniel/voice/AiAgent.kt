@@ -195,6 +195,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             } catch (_: Exception) {
                 false
             }
+            agreedAct?.let { agreedAct = null; if (ok) note(it) }
             if (refused) {
                 TaskStatus.finish()
                 cb.onDone(if (cancelled) "Tâche annulée." else "D'accord, je m'arrête là, sans le faire.")
@@ -652,9 +653,13 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
 
     // ------------------------------------------------------------------ accord de l'utilisateur
 
-    /** Un geste sensible vient d'être fait : l'accord est consommé, et le journal garde une trace qu'on retrouve d'un coup d'œil. */
-    private fun done(need: ConsentGuard.Need) {
-        ledger.used(need)
+    /** Un geste sensible vient d'être fait : l'accord est consommé, et le journal en garde la trace. */
+    private fun done(need: ConsentGuard.Need) { ledger.used(need); note(need) }
+
+    /** Tâche rejouée : le geste accordé, noté au journal seulement s'il a marché. */
+    private var agreedAct: ConsentGuard.Need? = null
+
+    private fun note(need: ConsentGuard.Need) {
         val m = current ?: return
         val act = ConsentGuard.trace(need)
         synchronized(m) {
@@ -755,7 +760,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             if (classifyAnswer(answer) != Answer.YES || cancelled) return false
             ledger.yes(need)
         }
-        done(need)
+        ledger.used(need); agreedAct = need
         return true
     }
 
@@ -769,7 +774,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         repeat(3) {   // le prix ou le texte peuvent encore changer pendant la réponse : on redemande alors
             val now = acc.peek()
             val need = ConsentGuard.check(type, here?.label, sight(acc, here ?: now.firstOrNull { it.editable && isFocused(it) }, now)) ?: return true
-            if (ledger.covers(need)) { done(need); return true }
+            if (ledger.covers(need)) { ledger.used(need); agreedAct = need; return true }
             val answer = ask(need.question, need.content, Questions.YES_NO, cb)
             if (classifyAnswer(answer) != Answer.YES || cancelled) return false
             ledger.yes(need)

@@ -1,6 +1,6 @@
 # Politique de confidentialité de Daniel
 
-Dernière mise à jour : 22 décembre 2026 · [Short version in English](#privacy-policy-of-daniel-short-version)
+Dernière mise à jour : 23 décembre 2026 · [Short version in English](#privacy-policy-of-daniel-short-version)
 
 Daniel est une application Android (`com.daniel.voice`). Elle te permet d'utiliser ton téléphone en parlant ou en écrivant. Cette page dit ce que Daniel lit, ce qu'il garde et ce qu'il envoie. Elle vaut pour ses deux éditions :
 
@@ -100,7 +100,7 @@ Dans l'édition Google Play, Daniel n'écoute pas et ne lit pas l'écran tant qu
 | **L'écran**, par le service d'accessibilité | Lire, toucher, écrire ou faire défiler quand tu le demandes. Te montrer où toucher. Apprendre une tâche que tu lui montres. Suivre tes règles « Quand… alors… » | Reste sur le téléphone, sauf avec une voix ou une IA en ligne (points 2 et 3) |
 | **Les notifications**, par le même service | Suivre tes règles. T'avertir d'un message qui ressemble à une arnaque | Analysées sur le téléphone, jamais gardées. Si une règle te les lit, voir le point 2 |
 | **Les contacts** | Trouver le numéro de la personne à appeler ou à qui écrire | Ton carnet n'est jamais envoyé |
-| **L'appareil photo** | Lire, décrire, traduire, scanner | Photos non gardées. Seul le PDF d'un scan est enregistré. Avec une IA en ligne, voir le point 3 |
+| **L'appareil photo** | Lire, décrire, traduire, scanner. Quand tu demandes à la voix, Daniel t'aide à viser et prend la photo tout seul, avec un déclic | Photo coupée à ce que montre l'écran (sauf avec un lecteur d'écran), et non gardée. Seul le PDF d'un scan est enregistré. Avec une IA en ligne, voir le point 3 |
 | **La liste de tes applis** | Les ouvrir, chercher dedans | Reste sur le téléphone, sauf avec « montre-moi comment » et une IA en ligne |
 | **Le presse-papiers** | Te proposer la clé d'IA que tu viens de copier, coller un message à vérifier quand tu touches le bouton | Ni gardé, ni envoyé |
 | **Un message ou une image que tu partages** avec « Vérifier avec Daniel » | Dire s'il ressemble à une arnaque | Analysé sur le téléphone, pas gardé |
@@ -122,7 +122,7 @@ Tout est rangé dans l'espace privé de Daniel, que les autres applis ne peuvent
 | Les PDF scannés | Dossier Téléchargements > Daniel |
 | Des images temporaires du scanner | Réglages d'Android > Applications > Daniel > Stockage > Vider le cache |
 | L'IA du téléphone | Paramètres > Intelligence artificielle > « Supprimer l'IA » |
-| Le journal des 30 dernières missions, l'historique des rangements et la corbeille de 30 jours (édition complète) | Journal des missions, et Entretien > Fichiers et espace libre |
+| Le journal des 30 dernières missions, avec ce que tu as accepté (à qui, et le début du texte), l'historique des rangements et la corbeille de 30 jours (édition complète) | Journal des missions, et Entretien > Fichiers et espace libre |
 
 Tes dernières demandes sont affichées dans Paramètres > Aide. Elles ne sont pas enregistrées : elles disparaissent quand Android ferme l'appli.
 
@@ -152,7 +152,7 @@ Ouvre une demande sur <https://github.com/roginsquat290/daniel-voice/issues>. **
 
 ## Privacy policy of Daniel (short version)
 
-Last updated: 22 December 2026. The French text above is the full version.
+Last updated: 23 December 2026. The French text above is the full version.
 
 Daniel (`com.daniel.voice`) is an Android app that lets you use your phone by voice or by typing, in French. This policy covers the Google Play edition and the full edition distributed on GitHub.
 
@@ -160,6 +160,7 @@ Daniel (`com.daniel.voice`) is an Android app that lets you use your phone by vo
 - **Screen (accessibility service), notifications and contacts** are read on your phone, to do what you ask, show you where to tap, follow the rules you created and warn you about suspicious messages. Screen text leaves your phone only when you use an online AI. In the Google Play edition, Daniel neither listens nor reads the screen until you have agreed in the app; you can withdraw that consent in Paramètres > Confidentialité et sécurité.
 - **Your voice**: the word "Daniel" is recognised on the phone. Your requests go through your phone's speech recognition service, usually Google's, which may process them online. If you turn the wake word off, or if offline listening fails, that service listens for as long as Daniel is running. Listening may resume after a restart if Daniel was running. Daniel keeps no recordings. If you pick an "online" voice, the sentences Daniel reads aloud are sent to your phone's text-to-speech provider.
 - **Online AI is optional and uses your own key** (Google Gemini, Anthropic Claude, OpenAI or Mistral). Depending on your request, it receives your question, the text on screen, a screenshot (can be turned off), a photo, a scanned page, the names of your installed apps, or your list of learned tasks. Data is sent directly from your phone over HTTPS. The provider's own terms apply.
+- **Camera**: used only on Daniel's camera screens. When you ask by voice, Daniel helps you aim and takes the photo by itself, with a shutter sound. Photos are not kept, except the PDF of a scan.
 - **Letters**: account, card, social security and phone numbers are removed before a letter is sent to an online AI, and Daniel asks first if the letter is about money or health.
 - **Reporting an AI answer** (Google Play edition): we receive the text you have reviewed, the reason and the app version. We do not ask for your name. Reports are deleted after one year at most.
 - **Sensitive data**: by default, Daniel tries not to send banking, health, password and code-related content to an online AI. This detection can fail.

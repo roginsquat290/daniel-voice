@@ -41,7 +41,7 @@ object Permissions {
     // ------------------------------------------------------------------ poser la question d'Android
 
     /** Plus vite que ça, personne n'a pu lire la question ni y répondre : Android ne l'a pas affichée. */
-    private const val NO_QUESTION_MS = 1_200L
+    private const val NO_QUESTION_MS = 2_000L
     private var askedAt = 0L
     private var refusedOnce = false
 

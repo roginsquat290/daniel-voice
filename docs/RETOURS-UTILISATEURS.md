@@ -48,6 +48,47 @@ Les profils sont joués par une IA à partir des captures d'écran : ce ne sont 
 4. Journal des missions : remettre « payer » dans la promesse, et finir par « Envoyé, payé, supprimé : rien ».
 5. Accélérer : montrer les 3 points annoncés, et ne plus dire « Sans risque » pour une mise à jour d'Android.
 
+### Suite donnée dans la version 1.14.1
+
+| Remarque | Suite |
+|---|---|
+| Vérifier un message : « appelle l'expéditeur » | Corrigé : « N'ouvre pas le lien et ne rappelle pas ce numéro », et un proche se rappelle sur son numéro habituel. |
+| Vérifier un message : copier un SMS | Corrigé : les trois gestes « Partager », puis « Vérifier avec Daniel » viennent en premier, le collage après. |
+| Signaler au 33700 | Corrigé : l'écran dit que tu touches « Envoyer » toi-même et ce que le 33700 te demandera ensuite. |
+| Ce qui part en ligne : la voix oubliée | Corrigé : « Ta voix » est le premier point de la page Confidentialité et sécurité. |
+| Courrier : quelle IA reçoit quoi | Corrigé : Daniel le dit à voix haute avant l'envoi. C'est le texte qui part, sans les numéros, pas la photo. |
+| Viser sans voir l'écran | Corrigé : cadrage guidé à la voix, photo prise toute seule quand le texte est entier. |
+| Interrupteurs allumés mais sans effet | Corrigé : ce qui manque est écrit dessous, avec le bouton qui le règle. |
+| Démarrage avec le téléphone | Corrigé en partie : le réglage est expliqué. Pas de bouton « Tout à la voix » pour l'instant. |
+| Répondre à la voix à une question | Corrigé : la carte le dit quand Daniel écoute. |
+| Moins de 18 ans | Corrigé : ce qui marche sans IA est écrit au même endroit. |
+| Consignes à retenir pendant la création de la clé | Corrigé : l'étape suivante reste en notification, et la clé copiée est proposée au retour. |
+| Texte gris sous la clé Gemini | Corrigé : deux lignes, avant les étapes. |
+| Confier une tâche : l'IA voit les écrans | Corrigé : c'est écrit sur la carte. L'image de l'écran reste envoyée au départ, sinon l'IA se trompe plus souvent ; elle se coupe dans Confidentialité et sécurité. À revoir après de vrais essais. |
+| Journal : « payer » et bilan des envois | Corrigé : « Fait avec ton accord » liste chaque envoi, paiement ou suppression. |
+| Question : quelle mission, et sans réponse ? | Corrigé. Les boutons restent « Non » et « Oui », car on peut aussi répondre à la voix. |
+| Accélérer : trois points annoncés, un seul montré | Corrigé : les plus utiles sont tous montrés, et une mise à jour d'Android est dite « Sans retour ». |
+| Bilan : « Bonne santé » malgré un point important | Corrigé : « À surveiller : sécurité ». |
+| Qui fait quoi entre les IA | Corrigé : chaque IA dit à quoi elle sert, et « Utiliser l'IA » n'apparaît que si une IA est prête. |
+| Fichiers : par où commencer | Corrigé : la place qui reste et ce qui en prend le plus, tout en haut. |
+| Corbeille : place occupée et dossier visible | Corrigé : taille et date affichées, dossier retiré de la liste. |
+| Espace libre (édition Google Play) | Corrigé : l'écran prévient que Daniel ne pourra pas retrouver ce qui est supprimé là. |
+| Autorisations manquantes, « Aide 1 sur 5 », « open app », place de la case | Corrigé. |
+
+Trouvé en relisant : une autorisation refusée deux fois laissait le bouton « Autoriser » sans effet. Corrigé dans tous les écrans.
+
+À vérifier sur un vrai téléphone : le cadrage guidé (rythme des conseils, moment de la photo), « Partager » dans l'appli de messages, l'écoute après un redémarrage, la réponse à la voix à une question.
+
+## 2026-12-22 · version 1.14 (premier tour)
+
+Même méthode, sur les écrans de la nuit du 21 au 22 décembre. Cinq obstacles, tous corrigés dans la 1.14 :
+
+1. Vérifier un message : « rien trouvé » rassurait à tort. Daniel ne dit plus jamais qu'un message est sûr.
+2. L'accord avant d'envoyer ne nommait pas la personne, et pouvait valoir pour un autre geste. Il nomme le geste et la personne, et ne vaut qu'une fois.
+3. Les limites (il faut une IA, il faut l'accessibilité) étaient dites trop tard. Elles le sont avant de commencer.
+4. Tout ne se faisait pas au doigt. Les demandes écrites marchent sans micro, et les réponses s'affichent.
+5. Le premier lancement était un tunnel de réglages. Trois exemples marchent sans rien régler, puis une étape à la fois.
+
 ## 2026-12-21 · version 1.8.2
 
 Fonctions évaluées : gestionnaire de fichiers et historique des rangements, conseils de sécurité pour téléphone plus mis à jour, optimisations système et matériel, gestionnaire de réseau, outil Copier de la visionneuse, clavier au regard avec contacts et 3 clins d'œil droits, mémoire « À valider », description approfondie avec références. Lecture des textes affichés uniquement (aucun test technique).

@@ -5,6 +5,39 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Cha
 
 [Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
 
+## [1.14.1] - 2026-12-23
+
+Un Daniel plus clair : une page par besoin, des réglages qui disent ce qui leur manque, une photo qui se cadre à la voix. Et plus rien ne se supprime sans passer par la corbeille.
+
+### Ajouté
+- **Cadrage guidé** : demande « lis ce texte », « explique-moi ce courrier » ou « traduis ce menu ». Daniel dit où bouger le téléphone, puis prend la photo tout seul quand le texte est entier. « Daniel, vas-y » la prend tout de suite, « Daniel, stop » annule.
+- **Fait avec ton accord** : le journal des missions liste les envois, les paiements et les suppressions que tu as acceptés. Chaque question rappelle de quelle mission elle vient ; sans réponse, Daniel ne fait rien.
+- **Confier une tâche** : un champ pour écrire la mission sur place, et une ligne qui dit quelle IA verra tes écrans.
+- **Fichiers et espace libre** : la place qui reste, ce qui en prend le plus, et ce que garde la corbeille, avec la date où la place se libère.
+- **Clé Gemini en un geste** : « Coller ma clé » l'enregistre et la vérifie. Au retour de Google AI Studio, Daniel propose la clé que tu viens de copier.
+
+### Modifié
+- **Paramètres** : un menu court et une page par sujet. Chaque ligne dit où tu en es. Un interrupteur allumé qui ne peut pas encore marcher le dit, avec le bouton qui règle le problème.
+- **Bilan de santé, Accélérer le téléphone, Ranger mes fichiers** : trois pages au lieu d'une longue. Le bilan affiche « À surveiller » tant qu'un point important reste ouvert, et une mesure inconnue ne compte plus dans la note.
+- **Vérifier un message** : le conseil est plus sûr (« ne rappelle pas ce numéro »), les trois gestes pour partager un SMS sont expliqués, et tu sais ce que le 33700 te répondra.
+- **Photos plus fines** : les petites lettres se lisent mieux. La photo est coupée à ce que montre l'écran.
+- **Ce qui part en ligne** est dit en clair : ta voix, une photo, le texte d'un courrier ou d'une traduction, et quelle IA le reçoit.
+- Textes et boutons plus lisibles : contraste plus fort, textes d'au moins 13 sp.
+
+### Corrigé
+- **Nouvelles clés Gemini** : Google leur a donné une autre forme fin mai 2026, et Daniel les refusait.
+- **Rangement** : les documents et les APK supprimés vont à la corbeille de Daniel, et l'historique retrouve chaque fichier.
+- **Autorisation refusée deux fois** : Android ne pose plus la question, et le bouton « Autoriser » restait sans effet. Daniel ouvre maintenant la page où elle se donne encore.
+- **Caméra refusée ou bloquée** : l'écran le dit, propose un bouton, et reprend dès qu'elle est autorisée.
+- Une demande faite pendant que la caméra travaille n'est plus ignorée en silence.
+
+### Retiré
+- Deux autorisations qui ne servaient à rien (empêcher la mise en veille, modifier les réglages audio).
+
+### Projet
+- @C@ tests automatiques dans l'édition complète, @P@ dans l'édition Google Play. Rien n'a encore été essayé sur un vrai téléphone.
+- Remarques des sept profils et suite donnée : [docs/RETOURS-UTILISATEURS.md](docs/RETOURS-UTILISATEURS.md). Ces profils sont joués par une IA, ce ne sont pas de vrais utilisateurs.
+
 ## [1.14] - 2026-12-22
 
 Tes applis avant les sites, un accord qui dit à qui part le message, et des écrans qui servent dès la première minute.

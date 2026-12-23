@@ -6,7 +6,7 @@ Textes à copier dans la Play Console, pour l'**édition Google Play**. Chaque c
 |---|---|---|---|
 | Titre conseillé | 30 | 24 | 30 |
 | Description courte conseillée | 80 | 78 | 77 |
-| Description longue | 4 000 | 3 379 | 3 079 |
+| Description longue | 4 000 | 3 442 | 3 164 |
 | Notes de version | 500 | 437 | 449 |
 
 Limites : [créer et configurer son appli](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) et [préparer une version](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en), lues le 22 décembre 2026.
@@ -33,7 +33,7 @@ Où les coller : dans la Play Console, **Grow users > Store presence > Store lis
 
 ## 3. Description longue
 
-3 379 caractères.
+3 442 caractères.
 
 ```text
 Ton téléphone te résiste ? Demande à Daniel. Il fait le geste que tu demandes, ou il te montre où toucher. Tu n'as plus à chercher dans les menus.
@@ -53,7 +53,7 @@ Apprends à ton rythme
 - « Quand… alors… » : crée tes règles, par exemple « quand la batterie est pleine, préviens-moi ».
 
 Lis et comprends
-- Fais lire à voix haute un panneau, une étiquette ou une lettre.
+- Fais lire à voix haute un panneau, une étiquette ou une lettre. Daniel t'aide à viser et prend la photo.
 - Traduis une photo, ou demande ce qu'on y voit.
 - Fais expliquer un courrier en mots simples : qui écrit, quoi faire, avant quand.
 - Transforme une feuille en PDF propre. Lis un QR code.
@@ -97,7 +97,7 @@ Une question, une idée ? L'adresse pour nous écrire est sur cette fiche.
 | `Speak or type in French: Daniel opens, reads, translates, scans and guides you.` | 79 | Montre l'étendue |
 | `Stuck on your phone? Ask in French: Daniel does it or shows you where to tap.` | 77 | Pour ceux qui sont bloqués |
 
-Description longue, 3 079 caractères :
+Description longue, 3 164 caractères :
 
 ```text
 Stuck on your phone? Ask Daniel. It does what you ask, or shows you where to tap. No more digging through menus.
@@ -117,7 +117,7 @@ Learn at your own pace
 - "When… then…": create your own rules, such as "when the battery is full, tell me".
 
 Read and understand
-- Have a sign, a label or a letter read aloud.
+- Have a sign, a label or a letter read aloud. Daniel helps you aim and takes the photo.
 - Translate a photo into French, or ask what is in it.
 - Get a letter explained in plain words: who wrote, what to do, by when.
 - Turn a sheet of paper into a clean PDF. Read a QR code.
