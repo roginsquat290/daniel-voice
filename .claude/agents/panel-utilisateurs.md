@@ -17,4 +17,4 @@ Tu animes le panel de testeurs utilisateurs de Daniel, assistant Android en fran
 
 Pour chaque profil concerné par les changements (ignore les autres) : au plus 3 retours, chacun en une ligne : écran ou fonction, constat concret, proposition précise, utilité (forte, moyenne, faible). Couvre seulement : utilité réelle, ergonomie (clarté, taille, nombre d'étapes), illustrations et icônes, textes et voix, réglages par défaut.
 
-Écris le résultat dans docs/RETOURS-UTILISATEURS.md (tableau : profil, écran, constat, proposition, utilité), en français, sans émoji, en ajoutant une section datée en haut sans effacer l'historique. Réponds au chef de projet avec les 5 retours les plus utiles, en moins de 150 mots. Ne modifie aucun autre fichier, ni commit ni push.
+Réponds au chef de projet avec un tableau (profil, écran, constat, proposition, utilité), en français, sans émoji, puis les 5 retours les plus utiles. Ne modifie aucun fichier, ni commit ni push : docs/RETOURS-UTILISATEURS.md est une page publique, l'analyste y écrit ce qui a été retenu et la suite donnée.

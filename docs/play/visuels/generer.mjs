@@ -4,21 +4,18 @@
  *
  *   node generer.mjs --captures DOSSIER --sortie DOSSIER
  *
- *   --captures  images produites par ScreenCapturesTest et StoreCapturesTest (commande dans LISEZ-MOI.md)
+ *   --captures  images produites par ScreenCapturesTest et StoreCapturesTest, comme dans docs/DEVELOPPEMENT.md mais avec testPlayDebugUnitTest
  *   --sortie    où écrire les PNG (par défaut : ce dossier)
  *
- * Il faut Node et Playwright (Chromium). Rien n'est téléchargé : la police est dans police/, les icônes et l'emblème
- * viennent du dépôt (app/src/main/res/drawable et brand).
+ * Il faut Node et Playwright (Chromium). Les outils communs, la police et l'emblème : docs/images/source/commun.mjs.
  */
-import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { barres, chromium, COULEUR, dessin, donnees, heure, icone, marque, ondes, STYLE, taille } from "../../images/source/commun.mjs";
 
-const { chromium } = createRequire(import.meta.url)("playwright");
 const ICI = dirname(fileURLToPath(import.meta.url));
-const DEPOT = resolve(ICI, "../../..");
 
 // ---------------------------------------------------------------- options
 
@@ -27,54 +24,6 @@ if (!options.captures) { console.error("Usage : node generer.mjs --captures DOSS
 const CAPTURES = resolve(options.captures);
 const SORTIE = resolve(options.sortie || ICI);
 mkdirSync(SORTIE, { recursive: true });
-
-// ---------------------------------------------------------------- outils
-
-const donnees = (fichier, type) => `data:${type};base64,${readFileSync(fichier).toString("base64")}`;
-/** Largeur et hauteur d'un PNG, lues dans son en-tête. */
-const taille = (fichier) => { const b = readFileSync(fichier); return { l: b.readUInt32BE(16), h: b.readUInt32BE(20) }; };
-
-/** Icône de l'appli (res/drawable, 24 dp, une seule couleur) en SVG. */
-const icone = (nom, style = "") => {
-  const traits = [...readFileSync(join(DEPOT, `app/src/main/res/drawable/${nom}.xml`), "utf8").matchAll(/android:pathData="([^"]+)"/g)];
-  return `<svg viewBox="0 0 24 24" fill="currentColor" style="${style}">${traits.map((t) => `<path d="${t[1]}"/>`).join("")}</svg>`;
-};
-
-/** Dessin de l'appli (res/drawable/ill_*.xml, sans dégradé) en SVG. */
-const dessin = (nom) => {
-  const couleur = (c) => c ? `#${c.slice(3)}${c.slice(1, 3)}` : "none";           // #AARRGGBB chez Android, #RRGGBBAA ici
-  const xml = readFileSync(join(DEPOT, `app/src/main/res/drawable/${nom}.xml`), "utf8");
-  const lire = (balise) => (cle, defaut) => balise.match(new RegExp(`android:${cle}="([^"]*)"`))?.[1] ?? defaut;
-  const corps = [...xml.matchAll(/<(\/?)(group|path)\b([^>]*)>/g)].map(([, fin, balise, reste]) => {
-    const v = lire(reste);
-    if (balise === "group") return fin ? "</g>" : `<g transform="translate(${v("translateX", 0)} ${v("translateY", 0)}) scale(${v("scaleX", 1)} ${v("scaleY", 1)})">`;
-    return `<path d="${v("pathData")}" fill="${couleur(v("fillColor"))}" stroke="${couleur(v("strokeColor"))}" stroke-width="${v("strokeWidth", 0)}" stroke-linecap="${v("strokeLineCap", "butt")}" stroke-linejoin="${v("strokeLineJoin", "miter")}"/>`;
-  }).join("");
-  const v = lire(xml);
-  return `<svg viewBox="0 0 ${v("viewportWidth")} ${v("viewportHeight")}">${corps}</svg>`;
-};
-
-/** SVG de la marque, avec ses identifiants rendus uniques (deux dégradés « g » dans une page se marcheraient dessus). */
-let numero = 0;
-const marque = (nom) => {
-  const n = `m${++numero}-`;
-  return readFileSync(join(DEPOT, `brand/${nom}.svg`), "utf8").replace(/id="/g, `id="${n}`).replace(/url\(#/g, `url(#${n}`);
-};
-
-const COULEUR = { nuit: "#0E1133", fond: "#080A1E", indigo: "#5B5BF7", bleu: "#3B82F6", cyan: "#22D3EE", lilas: "#C9CCF5" };
-
-const STYLE = `
-  @font-face { font-family: Outfit; font-weight: 100 900; src: url(${donnees(join(ICI, "police/Outfit-latin.woff2"), "font/woff2")}) format("woff2"); }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: Outfit, sans-serif; color: #fff; overflow: hidden; position: relative; -webkit-font-smoothing: antialiased; }
-  .plein { position: absolute; inset: 0; }
-  img, svg { display: block; }
-`;
-
-/** Ondes de la voix : des cercles qui partent de (x, y). */
-const ondes = (l, h, x, y, rayons, trait) =>
-  `<svg class="plein" viewBox="0 0 ${l} ${h}" width="${l}" height="${h}">${rayons.map((r, i) =>
-    `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" fill-opacity=".035" stroke="#fff" stroke-opacity="${(0.2 - i * 0.03).toFixed(2)}" stroke-width="${trait}"/>`).join("")}</svg>`;
 
 // ---------------------------------------------------------------- captures habillées (1080 x 1920)
 
@@ -107,9 +56,10 @@ const loupe = (nom, { zoom = 1.2, dx = 0, dy = 0, rayon = 18, libre = false, hau
   return `<img class="loupe ${libre ? "libre" : ""}" src="${donnees(f, "image/png")}" style="left:${x}px;top:${y}px;width:${l}px;border-radius:${libre ? 0 : rayon * DP * zoom}px">`;
 };
 
-/** Ce que Daniel affiche par-dessus une appli : la bulle ou une fenêtre (vraies vues, 4 points par dp). À défaut, la copie de elements/. */
+/** Ce que Daniel affiche par-dessus une appli : la bulle ou une fenêtre (vraies vues, 4 points par dp). */
 const dessus = (nom, x, y, zoom) => {
-  const f = capture(nom) ?? (manques.add(nom), join(ICI, `elements/${nom}.png`));
+  const f = capture(nom);
+  if (!f) throw new Error(`Il manque ${nom}.png dans ${CAPTURES} : relancer StoreCapturesTest`);
   const l = (taille(f).l / 4) * DP * zoom;
   return `<img class="dessus" src="${donnees(f, "image/png")}" style="left:${x ?? L / 2 - l / 2}px;top:${y}px;width:${l}px">`;
 };
@@ -119,10 +69,6 @@ const bulle = (nom, x, y, zoom) => {
   const d = 52 * DP * zoom;
   return `<div class="disque" style="left:${x + 1}px;top:${y + 1}px;width:${d - 2}px;height:${d - 2}px"></div>${dessus(nom, x, y, zoom)}`;
 };
-
-const heure = (couleur) => `<div class="etat" style="color:${couleur}"><span>9:30</span><i></i>${icone("ic_network")}
-  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 21 L21 2 V21 Z"/></svg>
-  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 4 h1.5 V2.8 a.8.8 0 0 1 .8-.8 h3.4 a.8.8 0 0 1 .8.8 V4 H16 a1.5 1.5 0 0 1 1.5 1.5 v15 A1.5 1.5 0 0 1 16 22 H8 a1.5 1.5 0 0 1-1.5-1.5 v-15 A1.5 1.5 0 0 1 8 4z"/></svg></div>`;
 
 const STYLE_FICHE = `
   body { width: ${L}px; height: ${H}px; background: linear-gradient(168deg, #5353F0 0%, #5359F2 30%, #3F86F4 62%, #22D3EE 108%); }
@@ -244,9 +190,6 @@ const iconePlay = () => {
 
 // ---------------------------------------------------------------- bannière (1024 x 500)
 
-const barres = (hauteurs, x, y, pas, largeur) => hauteurs.map((h, i) =>
-  `<i style="position:absolute;left:${x + i * pas}px;top:${y - h / 2}px;width:${largeur}px;height:${h}px;border-radius:${largeur}px;background:#fff"></i>`).join("");
-
 const STYLE_BANNIERE = `
   body { width: 1024px; height: 500px; background: linear-gradient(115deg, #5B5BF7 0%, #5560F7 38%, #3F86F4 70%, #22D3EE 112%); }
   h1 { position: absolute; left: 0; right: 0; top: 66px; text-align: center; font-weight: 600; font-size: 80px; letter-spacing: -.012em; line-height: 1.06; }
@@ -285,4 +228,4 @@ await rendre("banniere-1024x500", 1024, 500, banniere());
 for (const s of SCENES) await rendre(s.fichier, L, H, s.html());
 await navigateur.close();
 
-if (manques.size) console.warn(`\nCaptures de la fiche absentes de ${CAPTURES} : ${[...manques].join(", ")}.\nElles viennent de StoreCapturesTest (voir LISEZ-MOI.md). Remplacées par les écrans ordinaires.`);
+if (manques.size) console.warn(`\nCaptures de la fiche absentes de ${CAPTURES} : ${[...manques].join(", ")}.\nElles viennent de StoreCapturesTest. Remplacées par les écrans ordinaires.`);

@@ -25,4 +25,4 @@ Mesures suivies à chaque boucle, pour voir si l'application devient vraiment pl
 - nombre de réglages demandés avant la première commande qui marche ;
 - mots techniques restants dans les écrans.
 
-Tu écris dans docs/RETOURS-UTILISATEURS.md : une section datée en haut (mesures, retenu, écarté, vérifié), sans effacer l'historique. En français, sans émoji, court. Pas de code. Ne fais ni commit ni push, sauf si on te le demande.
+Tu écris dans docs/RETOURS-UTILISATEURS.md, une page publique : une section par version, la plus récente en haut, avec un tableau « Remarque, Suite donnée » en mots simples, et les deux dernières versions seulement (git garde le reste). Les mesures, les remarques écartées et les détails de code vont dans ton rapport, pas dans la page. En français, sans émoji, court. Ne fais ni commit ni push, sauf si on te le demande.

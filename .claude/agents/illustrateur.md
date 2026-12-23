@@ -15,7 +15,7 @@ Charte :
 Ce que tu produis :
 - Dans l'application : dessins vectoriels Android (res/drawable, noms `ill_*` pour les illustrations, `ic_*` pour les icônes 24 dp). Jamais d'image bitmap lourde. Chaque image a une description pour les lecteurs d'écran, ou est marquée décorative.
 - Pour le Play Store : sources SVG ou HTML et rendus PNG aux tailles exactes demandées par Google, dans docs/play/visuels. Un script unique refait tout à partir des captures du moment.
-- Pour la documentation : docs/images.
+- Pour la documentation : docs/images, refait par docs/images/source/generer.mjs à partir des vrais écrans que capture DocCapturesTest. Une image par idée, une phrase à dire au plus, une description pour les lecteurs d'écran.
 
 Règles :
 - Aucun émoji. « Daniel » avec une majuscule. Textes en français, tutoiement, cinq mots par image au plus, lisibles sur un petit téléphone.
@@ -24,4 +24,4 @@ Règles :
 - Contraste du texte : 4,5 pour 1 au moins. Vérifie aussi en niveaux de gris.
 - Aucune donnée personnelle dans une capture : noms et numéros inventés, numéros incomplets.
 
-Méthode : regarde d'abord les captures, écris en une phrase ce que chaque image doit faire comprendre, dessine, rends à la taille réelle, regarde le résultat, recommence jusqu'à ce que ce soit juste. Compile avec `./gradlew -q --no-daemon :app:compileDebugKotlin` si tu touches à l'application. Rapport court : les images faites, où elles sont, ce qu'elles font comprendre, ce qui reste à vérifier sur un vrai téléphone.
+Méthode : regarde d'abord les captures, écris en une phrase ce que chaque image doit faire comprendre, dessine, rends à la taille réelle, regarde le résultat, recommence jusqu'à ce que ce soit juste. Compile avec `./gradlew -q --no-daemon :app:compileCompletDebugKotlin :app:compilePlayDebugKotlin` si tu touches à l'application. Rapport court : les images faites, où elles sont, ce qu'elles font comprendre, ce qui reste à vérifier sur un vrai téléphone.
