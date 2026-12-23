@@ -62,7 +62,7 @@ Les données
 L'écran est lu sur le téléphone. Un texte affiché ne part vers une IA en ligne que si l'utilisateur a ajouté sa propre clé et lance une fonction qui en a besoin : demander si le message affiché est une arnaque, ou se faire montrer comment. Rien n'est vendu et rien ne sert à la publicité.
 
 L'accord
-Avant d'ouvrir le réglage d'Android, l'appli affiche l'écran « Avant d'activer ». Il dit ce que Daniel lit, pourquoi, et ce qui peut partir. L'utilisateur accepte ou refuse. S'il refuse, les autres fonctions restent disponibles. Tant qu'il n'a pas accepté, le service ne lit rien, même s'il est activé dans les réglages d'Android. L'accord se retire dans Paramètres > Confidentialité.
+Avant d'ouvrir le réglage d'Android, l'appli affiche l'écran « Avant d'activer ». Il dit ce que Daniel lit, pourquoi, et ce qui peut partir. L'utilisateur accepte ou refuse. S'il refuse, les autres fonctions restent disponibles. Tant qu'il n'a pas accepté, le service ne lit rien, même s'il est activé dans les réglages d'Android. L'accord se retire dans Paramètres > Confidentialité et sécurité.
 ```
 
 ### Short text, in English
@@ -91,7 +91,7 @@ Data
 The screen is read on the phone. Text on screen is sent to an online AI only if the user has added their own key and starts a feature that needs it: asking whether the message on screen is a scam, or being shown how. Nothing is sold and nothing is used for advertising.
 
 Consent
-Before opening the Android setting, the app shows the screen "Avant d'activer" ("Before you turn it on"). It says what Daniel reads, why, and what may leave the phone. The user accepts or declines. If they decline, the other features still work. Until they accept, the service reads nothing, even if it is turned on in Android settings. Consent can be withdrawn in Paramètres > Confidentialité.
+Before opening the Android setting, the app shows the screen "Avant d'activer" ("Before you turn it on"). It says what Daniel reads, why, and what may leave the phone. The user accepts or declines. If they decline, the other features still work. Until they accept, the service reads nothing, even if it is turned on in Android settings. Consent can be withdrawn in Paramètres > Confidentialité et sécurité.
 ```
 
 ### La vidéo à filmer
@@ -259,7 +259,7 @@ No account, no login, no paid key. The app is in French: requests can be typed.
 1. Open Daniel. Without any permission, type in the box at the top: quelle heure est-il.
 2. Scam check, no permission, no AI: tap "Ce message est-il une arnaque ?".
 3. Follow the steps: microphone, notifications, accessibility (consent screen first). Then type: ouvre les paramètres puis montre les numéros.
-4. AI without a key: Paramètres > IA intégrée > Installer (330 MB). Then type: qui est Victor Hugo.
+4. AI without a key: Paramètres > Intelligence artificielle > install « IA légère (Qwen3 0.6B) » (330 MB). Then type: qui est Victor Hugo.
 ```
 
 ### Complet, si Google demande plus
@@ -275,7 +275,7 @@ No account, no login, no paid key. The app is in French: requests can be typed.
 | Entretien > Vérifier un message. Paste: `Votre colis est en attente. Réglez 1,95 € avant ce soir : http://colis-en-attente.example/payer` | A warning, with the reasons. Works without AI |
 | Entretien > Dépannage > the first button | Daniel checks the sound settings and asks before changing anything |
 | Voir et lire > Lire, in front of any printed text | The text is read aloud, on the device |
-| Paramètres > IA intégrée > Installer, then `qui est Victor Hugo` | A short answer from the on-device AI, with a button to report it |
+| Paramètres > Intelligence artificielle > install « IA légère (Qwen3 0.6B) », then `qui est Victor Hugo` | A short answer from the on-device AI, with a button to report it |
 | `montre-moi comment régler la luminosité` | Daniel circles where to tap and waits. The user taps |
 | Notification > Arrêter | The service stops |
 

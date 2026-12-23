@@ -36,7 +36,7 @@ Dans deux cas, cette reconnaissance vocale écoute aussi longtemps que Daniel es
 
 ### 2. La voix de Daniel
 
-Pour te parler, Daniel donne ses phrases au moteur de voix de ton téléphone, souvent celui de Google. Si la voix choisie est une voix « en ligne », ces phrases lui sont envoyées, même quand Daniel te lit un message ou un courrier. Pour l'éviter, choisis une voix « hors ligne » dans Paramètres > Voix de Daniel, ou coupe « Daniel répond à voix haute ».
+Pour te parler, Daniel donne ses phrases au moteur de voix de ton téléphone, souvent celui de Google. Si la voix choisie est une voix « en ligne », ces phrases lui sont envoyées, même quand Daniel te lit un message ou un courrier. Pour l'éviter, choisis une voix « hors ligne » dans Paramètres > Écoute et voix > Voix de Daniel, ou coupe « Daniel répond à voix haute ».
 
 ### 3. L'IA en ligne, seulement avec ta clé
 
@@ -61,13 +61,13 @@ Pour décrire une photo, Gemini et Claude peuvent aussi chercher sur internet.
 
 Chaque service applique ses propres règles : [Gemini](https://ai.google.dev/gemini-api/terms), [Claude](https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training), [OpenAI](https://developers.openai.com/api/docs/guides/your-data), [Mistral](https://legal.mistral.ai/terms/privacy-policy/). Attention à la clé gratuite de Gemini : hors de l'Espace économique européen, de la Suisse et du Royaume-Uni, Google peut utiliser tes échanges pour améliorer ses produits et les faire relire par des personnes.
 
-Pour tout arrêter, va dans Paramètres > Intelligence artificielle : coupe « Activer l'IA », ou vide le champ de ta clé.
+Pour tout arrêter, va dans Paramètres > Intelligence artificielle : coupe « Utiliser l'IA », ou vide le champ de ta clé.
 
 ### 4. Les données sensibles : une protection qui a des limites
 
 Par défaut, Daniel essaie de ne pas envoyer à une IA en ligne ce qui touche à la banque, à la santé, aux mots de passe et aux codes. Il confie ces demandes à l'IA de ton téléphone, ou il refuse. Seul un courrier que tu fais expliquer peut partir, si tu réponds « oui » à la question de Daniel. Il se fie au nom de l'appli ouverte, à une liste de mots, aux numéros de carte et d'IBAN, et aux champs de mot de passe.
 
-**Cette protection peut se tromper.** Une photo floue, un mot absent de la liste ou une appli inconnue peuvent lui échapper. Avant de montrer un document privé à une IA en ligne, demande-toi si tu acceptes de l'envoyer. Tu peux ajouter tes propres mots à la liste, dans Paramètres > Intelligence artificielle.
+**Cette protection peut se tromper.** Une photo floue, un mot absent de la liste ou une appli inconnue peuvent lui échapper. Avant de montrer un document privé à une IA en ligne, demande-toi si tu acceptes de l'envoyer. Tu peux ajouter tes propres mots à la liste, dans Paramètres > Confidentialité et sécurité.
 
 ### 5. Lire, traduire et scanner
 
@@ -93,7 +93,7 @@ Sous une réponse de l'IA, un lien te permet de nous la signaler. Tu relis le te
 
 ## Ce que Daniel lit sur ton téléphone
 
-Dans l'édition Google Play, Daniel n'écoute pas et ne lit pas l'écran tant que tu ne l'as pas accepté dans l'appli. Pour changer d'avis : Paramètres > Confidentialité > « Retirer mes accords ».
+Dans l'édition Google Play, Daniel n'écoute pas et ne lit pas l'écran tant que tu ne l'as pas accepté dans l'appli. Pour changer d'avis : Paramètres > Confidentialité et sécurité > « Retirer mes accords ».
 
 | Ce qu'il lit | Pourquoi | Ce que ça devient |
 |---|---|---|
@@ -116,15 +116,15 @@ Tout est rangé dans l'espace privé de Daniel, que les autres applis ne peuvent
 | Ce qui est gardé | Comment l'effacer |
 |---|---|
 | Tes réglages et tes clés d'IA | Paramètres de Daniel |
-| Les tâches apprises, avec les textes que tu as écrits en les montrant (jamais les mots de passe), et tes raccourcis | Paramètres > Ouvrir la mémoire. Une tâche que tu ne valides pas est oubliée après 7 jours |
+| Les tâches apprises, avec les textes que tu as écrits en les montrant (jamais les mots de passe), et tes raccourcis | Paramètres > Mémoire. Une tâche que tu ne valides pas est oubliée après 7 jours |
 | Tes règles « Quand… alors… » | Paramètres > Mes automatisations |
 | La dernière demande, pour « refais » | Remplacée par la suivante |
 | Les PDF scannés | Dossier Téléchargements > Daniel |
 | Des images temporaires du scanner | Réglages d'Android > Applications > Daniel > Stockage > Vider le cache |
-| L'IA du téléphone | Paramètres > Supprimer l'IA |
+| L'IA du téléphone | Paramètres > Intelligence artificielle > « Supprimer l'IA » |
 | Le journal des 30 dernières missions, l'historique des rangements et la corbeille de 30 jours (édition complète) | Journal des missions, et Entretien > Fichiers et espace libre |
 
-Tes dernières demandes sont affichées dans « Essayer et historique ». Elles ne sont pas enregistrées : elles disparaissent quand Android ferme l'appli.
+Tes dernières demandes sont affichées dans Paramètres > Aide. Elles ne sont pas enregistrées : elles disparaissent quand Android ferme l'appli.
 
 **Tout effacer d'un coup** : Réglages d'Android > Applications > Daniel > Stockage > Effacer les données, ou désinstalle Daniel. Tes PDF restent dans Téléchargements : supprime-les si tu n'en veux plus. Dans l'édition complète, vide aussi la corbeille de Daniel avant de le désinstaller.
 
@@ -157,7 +157,7 @@ Last updated: 22 December 2026. The French text above is the full version.
 Daniel (`com.daniel.voice`) is an Android app that lets you use your phone by voice or by typing, in French. This policy covers the Google Play edition and the full edition distributed on GitHub.
 
 - **We receive nothing from your phone**, except what you write to us. No account, no server of ours, no ads, no tracking tool.
-- **Screen (accessibility service), notifications and contacts** are read on your phone, to do what you ask, show you where to tap, follow the rules you created and warn you about suspicious messages. Screen text leaves your phone only when you use an online AI. In the Google Play edition, Daniel neither listens nor reads the screen until you have agreed in the app; you can withdraw that consent in Paramètres > Confidentialité.
+- **Screen (accessibility service), notifications and contacts** are read on your phone, to do what you ask, show you where to tap, follow the rules you created and warn you about suspicious messages. Screen text leaves your phone only when you use an online AI. In the Google Play edition, Daniel neither listens nor reads the screen until you have agreed in the app; you can withdraw that consent in Paramètres > Confidentialité et sécurité.
 - **Your voice**: the word "Daniel" is recognised on the phone. Your requests go through your phone's speech recognition service, usually Google's, which may process them online. If you turn the wake word off, or if offline listening fails, that service listens for as long as Daniel is running. Listening may resume after a restart if Daniel was running. Daniel keeps no recordings. If you pick an "online" voice, the sentences Daniel reads aloud are sent to your phone's text-to-speech provider.
 - **Online AI is optional and uses your own key** (Google Gemini, Anthropic Claude, OpenAI or Mistral). Depending on your request, it receives your question, the text on screen, a screenshot (can be turned off), a photo, a scanned page, the names of your installed apps, or your list of learned tasks. Data is sent directly from your phone over HTTPS. The provider's own terms apply.
 - **Letters**: account, card, social security and phone numbers are removed before a letter is sent to an online AI, and Daniel asks first if the letter is about money or health.

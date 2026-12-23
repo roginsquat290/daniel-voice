@@ -76,7 +76,7 @@ class ConsentUiTest {
     @Test
     fun consentCanBeWithdrawn() {
         prefs.micConsent = true; prefs.accessConsent = true
-        show(SettingsActivity::class.java).touch("param_retirer")
+        show(SettingsActivity::class.java, SettingsActivity.pageIntent(app, SettingsActivity.Page.PRIVACY)).touch("param_retirer")
         assertFalse(prefs.micConsent); assertFalse(prefs.accessConsent)
         VoiceService.start(app); asked()
     }

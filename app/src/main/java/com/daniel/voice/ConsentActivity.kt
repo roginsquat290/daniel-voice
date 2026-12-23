@@ -80,6 +80,6 @@ class ConsentActivity : DanielScreen() {
         button(yes, primary = true) { onYes(); finish() }.icon(R.drawable.ic_check).apply { tag = "accord:oui" }
         button(no) { finish() }.icon(R.drawable.ic_close).apply { tag = "accord:non" }
         button("Politique de confidentialité") { open(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) }.icon(R.drawable.ic_web)
-        para("Tu peux changer d'avis à tout moment dans Paramètres > Confidentialité.", 13f)
+        para("Tu peux changer d'avis à tout moment dans Paramètres > Confidentialité et sécurité.", 13f)
     }
 }

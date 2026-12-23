@@ -38,7 +38,7 @@ class CameraScreenUiTest {
         assertFalse("rien n'est demandé d'avance", i.hasExtra(EyesActivity.EXTRA_ACTION))
         onCamera(i) { a ->
             val shown = texts(a.window.decorView).map { it.text.toString() }
-            listOf("Lire", "Traduire", "Courrier", "Décrire", "Agir").forEach { assertTrue("$it dans $shown", it in shown) }
+            listOf("Lire", "Traduire", "Courrier", "Décrire", "Que faire ?").forEach { assertTrue("$it dans $shown", it in shown) }
             assertFalse(a.busy)
         }
     }

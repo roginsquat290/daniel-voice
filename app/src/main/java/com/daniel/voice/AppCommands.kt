@@ -415,7 +415,7 @@ class AppCommands(
         if (!launcher.launch(app)) return false
         justOpened(app)
         when {
-            Edition.AUTONOMOUS_AI -> listener.say("J'ouvre ${app.label}. Pour le faire à ta place, il me faut une IA : Gemini gratuit ou l'IA intégrée.")
+            Edition.AUTONOMOUS_AI -> listener.say("J'ouvre ${app.label}. Pour le faire à ta place, il me faut une IA : Gemini gratuit ou l'IA du téléphone.")
             // Édition play : la suite se montre
             AiRouter.anyReady(context) && ControlService.isRunning -> { listener.status("J'ouvre ${app.label}"); askAi(raw) }
             else -> listener.say("J'ouvre ${app.label}. La suite est à toi." + if (AiRouter.anyReady(context)) "" else " Avec une IA gratuite, je peux te montrer où toucher : tu peux l'ajouter dans les paramètres.")

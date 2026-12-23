@@ -2,6 +2,7 @@ package com.daniel.voice
 
 import android.Manifest
 import android.app.NotificationManager
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -20,49 +21,134 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
-/** Les paramètres, et eux seuls : autorisations, écoute et voix, IA, IA intégrée, mémoire, essais. */
+/**
+ * Les paramètres : un menu court, puis une page par sujet (autorisations, écoute et voix, IA, confidentialité et sécurité, aide).
+ * Chaque page est un écran à part entière, ouvert par-dessus le menu : le retour y ramène.
+ */
 class SettingsActivity : DanielScreen() {
+
+    internal enum class Page(val title: String, val subtitle: String) {
+        MENU("Paramètres", ""),
+        ACCESS("Autorisations", "Ce que Daniel a le droit de faire"),
+        VOICE("Écoute et voix", "Comment tu l'appelles, comment il te répond"),
+        AI("Intelligence artificielle", "Pour tes questions et les demandes compliquées"),
+        PRIVACY("Confidentialité et sécurité", "Ce qui reste sur ton téléphone, ce qui en sort"),
+        HELP("Aide", "Le guide, les bulles d'aide, tes dernières demandes")
+    }
+
+    companion object {
+        /** Ouvre la page de l'IA directement sur le guide « Obtenir ma clé Gemini gratuite ». */
+        const val EXTRA_GEMINI_GUIDE = "gemini_guide"
+        private const val EXTRA_PAGE = "page"
+
+        internal fun pageIntent(ctx: Context, p: Page) = Intent(ctx, SettingsActivity::class.java).putExtra(EXTRA_PAGE, p.name)
+    }
 
     private var startWake = ""
     private var startLang = ""
     private var startWakeOn = true
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setupScreen()
-        topBar("Paramètres", "Daniel ${try { Updater.currentVersion(this) } catch (_: Exception) { "" }}".trim())
-        buildPermissions().tag = "param_autorisations"
-        buildListening()
-        buildAi().tag = "param_ia"
-        buildLocalAi()
-        buildMemory()
-        buildTest()
-        buildPrivacy()
-        buildHelp()
-        if (intent?.getBooleanExtra(EXTRA_GEMINI_GUIDE, false) == true) showGeminiGuide(true, scroll = true)
+    private val wantsGuide get() = intent?.getBooleanExtra(EXTRA_GEMINI_GUIDE, false) == true
+    private val part by lazy {
+        if (wantsGuide) Page.AI else intent?.getStringExtra(EXTRA_PAGE).let { n -> Page.entries.firstOrNull { it.name == n } } ?: Page.MENU
     }
 
-    override val tour get() = Tours.SETTINGS
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        startWake = prefs.wakeWord; startLang = prefs.language; startWakeOn = prefs.wakeWordEnabled
+        setupScreen()
+        topBar(part.title, if (part == Page.MENU) "Daniel ${try { Updater.currentVersion(this) } catch (_: Exception) { "" }}".trim() else part.subtitle)
+        when (part) {
+            Page.MENU -> buildMenu()
+            Page.ACCESS -> buildPermissions()
+            Page.VOICE -> buildListening()
+            Page.AI -> buildAi()
+            Page.PRIVACY -> buildPrivacy()
+            Page.HELP -> buildHelp()
+        }
+        if (wantsGuide) showGeminiGuide(true, scroll = true)
+    }
 
-    /** Ouvert directement sur le guide de la clé Gemini : pas de visite par-dessus. */
-    override fun autoTour() = intent?.getBooleanExtra(EXTRA_GEMINI_GUIDE, false) != true
+    override val tour get() = if (part == Page.MENU) Tours.SETTINGS else null
 
-    /** Bulles d'aide : revoir celle de cet écran, ou les remettre toutes à zéro. */
-    private fun buildHelp() = section("Bulles d'aide", R.drawable.ic_help) {
-        para("La première fois que tu ouvres un écran, des bulles t'expliquent à quoi il sert. Tu peux les revoir quand tu veux.", 14f)
-        button("Revoir l'aide de cet écran") { showTour() }.icon(R.drawable.ic_help)
-        button("Revoir toutes les aides") {
-            prefs.resetTours()
-            toast("C'est fait : les bulles d'aide reviendront sur chaque écran.", true)
-        }.icon(R.drawable.ic_refresh).apply {
-            tag = "param_aide"
-            contentDescription = "Revoir toutes les aides : les bulles reviendront sur chaque écran"
+    // ---------------------------------------------------------------- menu
+
+    private fun buildMenu() {
+        fun page(p: Page, icon: Int, tag: String, state: () -> Pair<String, Boolean>) = entry(icon, p.title, tag, state) { startActivity(pageIntent(this, p)) }
+
+        page(Page.ACCESS, R.drawable.ic_accessibility, "param_autorisations") {
+            val missing = listOfNotNull("le micro".takeIf { !hasMic() }, "le contrôle de l'écran".takeIf { !accessibilityEnabled() })
+            if (missing.isEmpty()) "Micro et contrôle de l'écran : autorisés" to false else "À autoriser : ${missing.joinToString(" et ")}" to true
+        }
+        page(Page.VOICE, R.drawable.ic_volume, "param_voix") { "Le mot « ${prefs.wakeWord} », sa voix, la bulle" to false }
+        page(Page.AI, R.drawable.ic_ai, "param_ia") {
+            val ready = readyAis()
+            when {
+                !prefs.aiEnabled -> "Coupée"
+                ready.isEmpty() -> "Aucune pour l'instant. Gemini est gratuit"
+                else -> "Prête : ${ready.joinToString(", ")}"
+            } to false
+        }
+        page(Page.PRIVACY, R.drawable.ic_shield, "param_confidentialite") { "Données sensibles, arnaques, ce qui part en ligne" to false }
+        entry(R.drawable.ic_bookmark, "Mémoire", "param_memoire", {
+            val s = Shortcuts(this)
+            val l = s.learned().size; val a = s.aliasList().size
+            (if (l + a == 0) "Les tâches que Daniel a apprises et tes raccourcis" else "$l tâche${if (l > 1) "s" else ""} apprise${if (l > 1) "s" else ""}, $a raccourci${if (a > 1) "s" else ""}") to false
+        }) { startActivity(Intent(this, MemoryActivity::class.java)) }
+        entry(R.drawable.ic_bolt, "Mes automatisations", "param_automatisations", { "Tes règles « Quand… alors… »" to false }) { AutomationsActivity.open(this) }
+        page(Page.HELP, R.drawable.ic_help, "param_aide") { Page.HELP.subtitle to false }
+    }
+
+    /** Une ligne du menu. [state] : ce qu'elle dit de l'état actuel, et true s'il manque quelque chose (en orange). */
+    private fun entry(icon: Int, title: String, tag: String, state: () -> Pair<String, Boolean>, onClick: () -> Unit) {
+        val row = tileView(Tile(icon, title, state().first, tag, onClick), wide = true)
+        page.addView(row, lpFull(dp(10)))
+        val sub = row.findViewWithTag<TextView>("$tag:etat")
+        refreshers.add {
+            val (text, missing) = state()
+            sub.text = text; sub.setTextColor(if (missing) AMBER else LILAC)
+            row.contentDescription = "$title. $text"
         }
     }
 
-    companion object {
-        /** Ouvre les paramètres directement sur le guide « Obtenir ma clé Gemini gratuite ». */
-        const val EXTRA_GEMINI_GUIDE = "gemini_guide"
+    /** Les IA prêtes à servir, telles qu'on les nomme à l'écran. */
+    private fun readyAis() = listOfNotNull(
+        "Gemini".takeIf { prefs.geminiReady },
+        "IA du téléphone".takeIf { LocalAi.installed(this) != null },
+        CloudAi.label(prefs.paidProvider).takeIf { prefs.paidReady }
+    )
+
+    /** Bloc montré seulement quand [visible] est vrai (revu à chaque retour sur l'écran) : un choix n'apparaît que s'il y a un choix. */
+    private fun onlyIf(visible: () -> Boolean, body: () -> Unit) {
+        val parent = container
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        parent.addView(box, lpFull())
+        container = box
+        try { body() } finally { container = parent }
+        refreshers.add { box.visibility = if (visible()) View.VISIBLE else View.GONE }
+    }
+
+    // ---------------------------------------------------------------- aide
+
+    private fun buildHelp() {
+        button("Tout ce que Daniel sait faire", primary = true) { startActivity(Intent(this, GuideActivity::class.java)) }.icon(R.drawable.ic_guide)
+        section("Bulles d'aide", R.drawable.ic_help) {
+            para("La première fois que tu ouvres un écran, des bulles t'expliquent à quoi il sert. Sur chaque écran, le point d'interrogation les remontre.")
+            button("Revoir toutes les aides") {
+                prefs.resetTours()
+                toast("C'est fait : les bulles d'aide reviendront sur chaque écran.", true)
+            }.icon(R.drawable.ic_refresh).apply {
+                tag = "param_revoir"
+                contentDescription = "Revoir toutes les aides : les bulles reviendront sur chaque écran"
+            }
+        }
+        section("Tes dernières demandes", R.drawable.ic_history) {
+            val hist = para("")
+            refreshers.add {
+                hist.text = synchronized(VoiceService.history) { VoiceService.history.take(10).joinToString("\n") { "- $it" } }.ifEmpty { "Aucune pour l'instant." }
+            }
+            para("Elles ne sont pas enregistrées : la liste s'efface quand Android ferme Daniel.", 13f)
+        }
     }
 
     override fun onPause() {
@@ -91,10 +177,10 @@ class SettingsActivity : DanielScreen() {
     // ---------------------------------------------------------------- autorisations
 
     /**
-     * Ligne d'autorisation : icône d'état, intitulé, statut clair (« Autorisé », « À activer »…) et bouton.
-     * [verb] : "autoriser" ou "activer".
+     * Ligne d'autorisation : icône d'état, intitulé, statut clair (« Autorisé », « À activer : pour… ») et bouton.
+     * [why] : à quoi elle sert. [verb] : "autoriser" ou "activer".
      */
-    private fun step(label: String, required: Boolean, verb: String, isOk: () -> Boolean, action: () -> Unit) {
+    private fun step(label: String, why: String, main: Boolean, verb: String, isOk: () -> Boolean, action: () -> Unit) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(8), 0, dp(8))
@@ -102,7 +188,7 @@ class SettingsActivity : DanielScreen() {
         val state = ImageView(this)
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(8), 0) }
         val name = TextView(this).apply { text = label; textSize = 15f; setTextColor(Color.WHITE) }
-        val status = TextView(this).apply { textSize = 13f; setTypeface(typeface, Typeface.BOLD); setPadding(0, dp(2), 0, 0) }
+        val status = TextView(this).apply { textSize = 13f; setPadding(0, dp(2), 0, 0) }
         col.addView(name); col.addView(status)
         val btn = newButton(verb.replaceFirstChar { it.uppercase() }).apply {
             textSize = 14f; minWidth = 0; minimumWidth = 0
@@ -116,202 +202,172 @@ class SettingsActivity : DanielScreen() {
         val done = if (verb == "activer") "Activé" else "Autorisé"
         val refresh = {
             val ok = isOk()
-            val color = if (ok) CYAN else if (required) AMBER else DIM
+            val color = if (ok) CYAN else if (main) AMBER else LILAC
             state.setImageResource(if (ok) R.drawable.ic_check else R.drawable.ic_warning)
             state.imageTintList = android.content.res.ColorStateList.valueOf(color)
             status.setTextColor(color)
             status.text = when {
                 ok -> done
-                required -> "À $verb (indispensable)"
-                else -> "Facultatif · à $verb"
+                main -> "À $verb : $why"
+                else -> "Facultatif : $why"
             }
             btn.visibility = if (ok) View.GONE else View.VISIBLE
         }
         refreshers.add(refresh); refresh()
     }
 
-    private fun buildPermissions() = section("Autorisations", R.drawable.ic_accessibility) {
-        step("Micro et notifications", true, "autoriser", { hasMic() }) { requestMic() }
-        step("Service d'accessibilité (pour agir sur l'écran)", true, "activer", { accessibilityEnabled() }) {
-            openAccessibility()
+    private fun buildPermissions() {
+        section("Les deux principales", R.drawable.ic_accessibility) {
+            step("Micro et notifications", "pour t'entendre et te répondre", true, "autoriser", { hasMic() }) { requestMic() }
+            step(
+                "Contrôle de l'écran (accessibilité)",
+                if (Edition.AUTONOMOUS_AI) "pour toucher, écrire et lire à ta place" else "pour faire le geste que tu demandes et te montrer où toucher",
+                true, "activer", { accessibilityEnabled() }
+            ) { openAccessibility() }
+            // Android 13 et plus bloque ce réglage pour une appli installée hors du Play Store
+            if (Build.VERSION.SDK_INT >= 33 && !Edition.PLAY) onlyIf({ !accessibilityEnabled() }) {
+                para(
+                    "Android affiche « Paramètre restreint » ? Touche le bouton ci-dessous, puis le menu en haut à droite et " +
+                        "« Autoriser les paramètres restreints ». Reviens ici et réessaie."
+                )
+                button("Infos sur l'appli") { open(Permissions.appInfoIntent(this)) }.icon(R.drawable.ic_settings)
+            }
         }
-        if (Build.VERSION.SDK_INT >= 33) {
-            para(
-                "Si Android affiche « Paramètre restreint » : ouvre Infos sur l'appli, touche le menu en haut à droite " +
-                    "puis « Autoriser les paramètres restreints », et réessaie.", 13f
+        section("Selon tes besoins", R.drawable.ic_check) {
+            // Sans l'autorisation SMS (édition play), un message s'ouvre tout écrit et c'est toi qui l'envoies
+            val people = listOfNotNull(
+                Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.SEND_SMS.takeIf { Edition.DIRECT_SMS }
             )
-            button("Infos sur l'appli") { open(Permissions.appInfoIntent(this)) }.icon(R.drawable.ic_settings)
+            step(
+                if (Edition.DIRECT_SMS) "Contacts, appels et SMS" else "Contacts et appels",
+                if (Edition.DIRECT_SMS) "pour appeler et écrire à tes proches" else "pour appeler tes proches par leur nom", false, "autoriser", { people.all { granted(it) } }
+            ) { requestPermissions(people.toTypedArray(), REQ_OPTIONAL) }
+            step("Bulle par-dessus les applis", "pour parler à Daniel depuis n'importe quelle appli", false, "autoriser", { Settings.canDrawOverlays(this) }) {
+                open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            }
+            step("Mode silencieux", "pour couper ou remettre la sonnerie", false, "autoriser", {
+                (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).isNotificationPolicyAccessGranted
+            }) { open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+            step("Luminosité", "pour éclaircir ou assombrir l'écran", false, "autoriser", { Settings.System.canWrite(this) }) {
+                open(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName")))
+            }
         }
-        divider()
-        // Sans l'autorisation SMS (édition play), un message s'ouvre tout écrit et c'est toi qui l'envoies
-        val people = listOfNotNull(
-            Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.SEND_SMS.takeIf { Edition.DIRECT_SMS }
-        )
-        step(if (Edition.DIRECT_SMS) "Contacts, appels et SMS" else "Contacts et appels", false, "autoriser", { people.all { granted(it) } }) {
-            requestPermissions(people.toTypedArray(), REQ_OPTIONAL)
+        section("Si Android arrête Daniel tout seul", R.drawable.ic_battery) {
+            step("Économie de batterie", "pour qu'elle ne coupe pas Daniel", false, "autoriser", { ignoringBattery() }) {
+                open(Permissions.batteryIntent(this))
+                if (!Edition.ASK_BATTERY) toast(Permissions.BATTERY_HOW, true)
+            }
+            button(if (Permissions.isXiaomi()) "Démarrage automatique (Xiaomi)" else "Autres réglages de batterie") {
+                open(Permissions.keepAliveIntent(this))
+            }.icon(R.drawable.ic_battery)
         }
-        step("Ne pas être coupé par l'économie de batterie", false, "autoriser", { ignoringBattery() }) {
-            open(Permissions.batteryIntent(this))
-            if (!Edition.ASK_BATTERY) toast(Permissions.BATTERY_HOW, true)
-        }
-        step("Modifier la luminosité", false, "autoriser", { Settings.System.canWrite(this) }) {
-            open(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName")))
-        }
-        step("Mode silencieux / Ne pas déranger", false, "autoriser", {
-            (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).isNotificationPolicyAccessGranted
-        }) { open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
-        step("Bulle flottante par-dessus les applis", false, "autoriser", { Settings.canDrawOverlays(this) }) {
-            open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-        }
-        divider()
-        button(if (Permissions.isXiaomi()) "Démarrage automatique (Xiaomi) : empêcher qu'Android arrête Daniel" else "Empêcher qu'Android arrête Daniel") {
-            open(Permissions.keepAliveIntent(this))
-        }.icon(R.drawable.ic_battery)
-        button("Définir Daniel comme assistant (appui long sur Accueil)") {
-            open(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS).takeIf { it.resolveActivity(packageManager) != null }
-                ?: Intent("android.settings.MANAGE_DEFAULT_APPS_SETTINGS"))
-        }.icon(R.drawable.ic_mic)
-        para("Astuce : ajoute la tuile « Daniel » dans tes réglages rapides pour parler d'un geste.", 13f)
     }
 
     // ---------------------------------------------------------------- écoute et voix
 
     private fun buildListening() {
-        startWake = prefs.wakeWord; startLang = prefs.language; startWakeOn = prefs.wakeWordEnabled
-        section("Écoute et voix", R.drawable.ic_volume) {
-            container.tag = "param_voix"
-            switch("Mot d'activation (dire « Daniel », attendre la vibration, puis la demande)", prefs.wakeWordEnabled) {
-                prefs.wakeWordEnabled = it
+        section("Appeler Daniel", R.drawable.ic_mic) {
+            switch("Réagir quand je dis « ${prefs.wakeWord} »", prefs.wakeWordEnabled) { prefs.wakeWordEnabled = it; refreshAll() }
+            val how = para("")
+            refreshers.add {
+                how.text = if (prefs.wakeWordEnabled) "Il attend ce mot sans internet et sans bip. Tu peux tout dire d'une traite : « ${prefs.wakeWord}, ouvre YouTube »."
+                else "Attention : tout ce qui est dit près du téléphone est alors pris pour une demande, et le micro fait un bip toutes les quelques secondes."
             }
-            label("Mot d'activation")
-            field("Daniel", prefs.wakeWord).onText { prefs.wakeWord = it }
-            para(
-                "Avec le mot d'activation, Daniel écoute sans internet et sans bip. Tu peux aussi tout dire d'une traite : « Daniel, retour ».\n" +
-                    "Sans mot d'activation, tout ce qui est dit est traité comme une demande, mais le micro fait un bip toutes les quelques secondes. " +
-                    "Tu peux aussi appuyer sur la bulle ou sur « Parler » dans la notification.", 13f
-            )
-            label("Langue de reconnaissance (ex. fr-FR, fr-BE, fr-CA)")
-            field("fr-FR", prefs.language).onText { prefs.language = it.trim().ifEmpty { "fr-FR" } }
-            divider()
+            collapsible("Changer le mot ou la langue") {
+                label("Le mot qui appelle Daniel")
+                field("Daniel", prefs.wakeWord).onText { prefs.wakeWord = it }
+                label("Langue (fr-FR, fr-BE, fr-CA…)")
+                field("fr-FR", prefs.language).onText { prefs.language = it.trim().ifEmpty { "fr-FR" } }
+                switch("Couper le bip du micro", prefs.muteBeeps) { prefs.muteBeeps = it }
+            }
+        }
+        section("Sa voix", R.drawable.ic_volume) {
             switch("Daniel répond à voix haute", prefs.speakReplies) { prefs.speakReplies = it }
             button("Voix de Daniel") { VoicePicker.show(this) }.icon(R.drawable.ic_volume)
-            switch("Couper le bip du micro", prefs.muteBeeps) { prefs.muteBeeps = it }
+        }
+        section("L'avoir toujours sous la main", R.drawable.ic_face) {
             switch("Afficher la bulle flottante", prefs.showBubble) {
                 prefs.showBubble = it
                 if (VoiceService.isRunning) VoiceService.start(this, VoiceService.ACTION_REFRESH)
             }
-            switch("Démarrer Daniel automatiquement avec le téléphone", prefs.startOnBoot) { prefs.startOnBoot = it }
-            switch("Me prévenir des messages qui ressemblent à une arnaque", prefs.scamGuard) { prefs.scamGuard = it }
-            divider()
+            switch("Démarrer Daniel avec le téléphone", prefs.startOnBoot) { prefs.startOnBoot = it }
+            button("L'ouvrir par un appui long sur Accueil") {
+                open(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS).takeIf { it.resolveActivity(packageManager) != null }
+                    ?: Intent("android.settings.MANAGE_DEFAULT_APPS_SETTINGS"))
+            }.icon(R.drawable.ic_mic).apply { contentDescription = "Choisir Daniel comme assistant du téléphone, pour l'ouvrir par un appui long sur Accueil" }
+            para("Tu peux aussi ajouter la tuile « Daniel » dans les réglages rapides, en haut de l'écran.", 13f)
+        }
+        section("Sans parler ni toucher", R.drawable.ic_accessibility) {
             para(
-                "Sans parler ni toucher l'écran : active les « contacteurs caméra » d'Android (Accessibilité › Switch Access). " +
-                    "Tu choisis un geste du visage (sourire, hausser les sourcils, ouvrir la bouche) pour avancer et un autre pour valider. " +
-                    "C'est plus fiable que les clignements, et c'est gratuit.", 13f
+                "Android sait piloter le téléphone avec le visage : un sourire pour avancer, un haussement de sourcils pour valider. " +
+                    "Dans Accessibilité, active « Contacteurs » (Switch Access), puis choisis la caméra."
             )
-            button("Ouvrir les réglages d'accessibilité") { open(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            button("Ouvrir les réglages d'accessibilité") { open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }.icon(R.drawable.ic_accessibility)
         }
     }
 
     // ---------------------------------------------------------------- IA
 
-    private fun buildAi() = section("Intelligence artificielle", R.drawable.ic_ai) {
-        val status = para("", 14f)
+    private fun buildAi() {
+        page.addView(card().also { container = it })
+        val status = para("", 15f)
         refreshers.add {
-            val list = buildList {
-                if (LocalAi.installed(this@SettingsActivity) != null) add("IA intégrée")
-                if (prefs.geminiReady) add("Gemini")
-                if (prefs.paidReady) add(CloudAi.label(prefs.paidProvider))
-            }
+            val ready = readyAis()
             status.text = when {
-                !prefs.aiEnabled -> "IA désactivée : Daniel comprend seulement les commandes précises, rien ne part sur internet."
-                list.isEmpty() -> "Aucune IA prête. Installe l'IA intégrée ou ajoute une clé Gemini gratuite ci-dessous."
-                else -> "Prêtes : ${list.joinToString(", ")}. Mode : ${AiRouter.modeLabel(prefs.aiMode)}."
+                !prefs.aiEnabled -> "L'IA est coupée. Daniel comprend les commandes simples, et rien ne part sur internet."
+                ready.isEmpty() -> "Sans IA, Daniel fait déjà beaucoup : ouvrir une appli, régler le son, dépanner, vérifier un message. " +
+                    "Avec une IA, il répond aussi à tes questions, décrit une photo et ${if (Edition.AUTONOMOUS_AI) "fait une tâche compliquée à ta place" else "te montre où toucher"}."
+                else -> "Prête${if (ready.size > 1) "s" else ""} : ${ready.joinToString(", ")}."
             }
         }
-        switch("Activer l'IA", prefs.aiEnabled) { prefs.aiEnabled = it; refreshAll() }
+        switch("Utiliser l'IA", prefs.aiEnabled) { prefs.aiEnabled = it; refreshAll() }
+        container = page
 
-        title("Quelle IA utiliser ?")
-        radios(AiRouter.MODES.map { it to AiRouter.modeLabel(it) }, prefs.aiMode) { prefs.aiMode = it; refreshAll() }
-        para(
-            "Automatique : le privé reste sur le téléphone, le reste va vers Gemini.\n" +
-                "IA locale seulement : rien ne sort du téléphone, plus lent.\n" +
-                "Gemini seulement : rapide et gratuit.\n" +
-                "IA payante d'abord : la plus précise, payante.", 13f
-        )
-        collapsible("En savoir plus") {
-            para(
-                "Automatique (conseillé) : les demandes sensibles sont traitées par l'IA intégrée, sur le téléphone. Le reste part vers Gemini " +
-                    "(gratuit et rapide). Si Gemini est saturé, l'IA payante prend le relais, puis l'IA intégrée.\n" +
-                    "IA locale seulement : seule l'IA intégrée est utilisée, rien ne part sur internet.\n" +
-                    "Gemini seulement : Gemini, puis l'IA intégrée en secours. Le sensible reste sur le téléphone si l'option ci-dessous est activée.\n" +
-                    "IA payante d'abord : ta clé API payante (Anthropic, OpenAI ou Mistral, facturée à l'usage par le fournisseur), puis Gemini, puis l'IA intégrée.", 13f
-            )
+        section("Gemini, gratuit et en ligne", R.drawable.ic_web) { buildGemini() }
+        buildLocalAi()
+
+        // Avec une seule IA, il n'y a rien à choisir
+        onlyIf({ readyAis().size > 1 || prefs.aiMode != "auto" }) {
+            section("Laquelle utiliser ?", R.drawable.ic_check) {
+                radios(AiRouter.MODES.map { it to AiRouter.modeLabel(it) }, prefs.aiMode) { prefs.aiMode = it; refreshAll() }
+                para("Automatique : ce qui est sensible reste sur le téléphone, le reste va vers Gemini. S'il est saturé, une autre IA prend le relais.")
+            }
         }
 
-        divider()
-        title("Données sensibles")
-        switch("Garder les données sensibles sur le téléphone (banque, santé, mots de passe, codes)", prefs.protectSensitive) {
-            prefs.protectSensitive = it
-        }
-        para(
-            "Daniel les détecte tout seul : applications de banque, de santé ou de mots de passe, champs de mot de passe, " +
-                "numéros IBAN ou de carte, et mots comme « code », « virement », « ordonnance ». Ces demandes sont alors traitées " +
-                "uniquement par l'IA intégrée.", 13f
-        )
-        label("Autres applis ou sujets à traiter comme sensibles (séparés par des virgules)")
-        field("ex. : impots, avocat, mon employeur", prefs.sensitiveExtra).onText { prefs.sensitiveExtra = it }
-
-        divider()
-        title("Gemini (gratuit)")
-        para(
-            "Gemini rend Daniel plus rapide et plus intelligent. La clé est gratuite, sans carte bancaire. " +
-                "Suis le guide ci-dessous, ça prend deux minutes.", 13f
-        )
-        buildGeminiGuide()
-        label("Clé Gemini")
-        geminiField = field(CloudAi.keyHint("gemini"), prefs.apiKey, password = true).onText {
-            prefs.apiKey = it.trim(); refreshStatusLater()
-        }
-        button("Coller la clé") { pasteGeminiKey() }.icon(R.drawable.ic_key)
-        val testResult = para("", 13f).apply { visibility = View.GONE }
-        lateinit var testBtn: Button
-        testBtn = button("Tester la clé") {
-            val key = GeminiKey.normalize(geminiField?.text?.toString() ?: "")
-            testResult.visibility = View.VISIBLE
-            if (key.isEmpty()) { testResult.text = "Colle d'abord ta clé dans le champ « Clé Gemini »."; return@button }
-            testBtn.isEnabled = false
-            testResult.text = "Test en cours..."
-            Thread {
-                val r = GeminiKey.test(key)
-                ui.post {
-                    testBtn.isEnabled = true
-                    testResult.text = r.message
-                    testResult.setTextColor(if (r.ok) CYAN else AMBER)
+        section("Pour aller plus loin", R.drawable.ic_settings) {
+            collapsible("IA payante (facultative)") { buildPaidAi() }
+            divider()
+            collapsible("Réglages avancés") {
+                label("Modèle Gemini")
+                field(Prefs.DEFAULT_MODEL, prefs.aiModel).onText { prefs.aiModel = it }
+                para("Pour chaque usage, choisis une IA précise ou laisse « Suit le choix général ».", 13f)
+                val options = listOf("default" to "Suit le choix général") + AiRouter.MODES.map { it to AiRouter.modeLabel(it) }
+                AiRouter.USAGES.forEach { (id, name) ->
+                    title(name)
+                    radios(options, prefs.aiModeRaw(id)) { prefs.setAiModeFor(id, it) }
                 }
-            }.start()
+            }
         }
-        button("Enregistrer", primary = true) {
-            val key = GeminiKey.normalize(geminiField?.text?.toString() ?: "")
-            prefs.apiKey = key
-            geminiField?.let { if (it.text.toString() != key) it.setText(key) }
-            refreshAll()
-            toast(
-                when {
-                    key.isEmpty() -> "Clé Gemini effacée"
-                    GeminiKey.looksValid(key) -> "Clé Gemini enregistrée sur ton téléphone"
-                    else -> "Clé enregistrée, mais elle ne ressemble pas à une clé Gemini (AIza...). Vérifie-la."
-                }, true
-            )
-        }
-        label("Modèle Gemini")
-        field(Prefs.DEFAULT_MODEL, prefs.aiModel).onText { prefs.aiModel = it }
+    }
 
-        divider()
-        title("IA payante (facultative)")
+    private fun buildGemini() {
+        para("Le plus simple pour commencer. Il faut un compte Google et avoir 18 ans ou plus.")
+        buildGeminiGuide()
+        label("Ta clé Gemini")
+        geminiField = field(CloudAi.keyHint("gemini"), prefs.apiKey, password = true).onText {
+            prefs.apiKey = GeminiKey.normalize(it); refreshStatusLater()
+        }
+        button("Coller ma clé") { pasteGeminiKey() }.icon(R.drawable.ic_copy).tag = "param_coller"
+        geminiResult = para("", 15f).apply { visibility = View.GONE; tag = "param_cle_etat"; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+        onlyIf({ prefs.geminiReady }) {
+            button("Vérifier ma clé") { testGeminiKey() }.icon(R.drawable.ic_check).tag = "param_verifier"
+        }
+    }
+
+    private fun buildPaidAi() {
         para(
-            "Pour plus de précision, ou en renfort quand Gemini est saturé. Il faut une clé API payée à l'usage. " +
-                "Attention : un abonnement Claude Pro (ou ChatGPT Plus) ne fonctionne pas ici, il faut une clé API Anthropic " +
-                "(ou OpenAI, Mistral) créée sur la console du fournisseur.", 13f
+            "Pour plus de précision, ou en renfort quand Gemini est saturé. Il faut une clé (« clé API ») payée à l'usage, créée sur le site du fournisseur. " +
+                "Un abonnement Claude Pro ou ChatGPT Plus ne marche pas ici."
         )
         lateinit var keyField: EditText
         lateinit var modelField: EditText
@@ -338,20 +394,6 @@ class SettingsActivity : DanielScreen() {
         label("Modèle")
         modelField = field("", "").onText { if (!loading) prefs.setPaidModel(prefs.paidProvider, it) }
         loadProvider()
-
-        divider()
-        switch("Envoyer une capture d'écran à l'IA en ligne (plus précis, Android 11+)", prefs.aiUseScreenshots) {
-            prefs.aiUseScreenshots = it
-        }
-
-        collapsible("Réglages avancés par usage") {
-            para("Pour chaque usage, choisis une IA précise ou laisse « Suit le mode général ».", 13f)
-            val options = listOf("default" to "Suit le mode général") + AiRouter.MODES.map { it to AiRouter.modeLabel(it) }
-            AiRouter.USAGES.forEach { (id, name) ->
-                title(name)
-                radios(options, prefs.aiModeRaw(id)) { prefs.setAiModeFor(id, it) }
-            }
-        }
     }
 
     // ---------------------------------------------------------------- clé Gemini
@@ -359,6 +401,7 @@ class SettingsActivity : DanielScreen() {
     private var geminiField: EditText? = null
     private var geminiGuideBox: View? = null
     private var geminiGuideHead: TextView? = null
+    private var geminiResult: TextView? = null
     private var clipboardChecked = false
 
     /** Carte repliable « Obtenir ma clé Gemini gratuite » : les étapes, simplement. */
@@ -380,7 +423,7 @@ class SettingsActivity : DanielScreen() {
         geminiGuideHead = head; geminiGuideBox = box
         container = box
         try {
-            para("Gratuit, sans carte bancaire. Il faut un compte Google et avoir 18 ans ou plus.", 14f)
+            para("Deux minutes, sans carte bancaire.", 14f)
             GeminiKey.STEPS.forEachIndexed { i, t ->
                 para("${i + 1}. $t", 14f)
                 if (i == 0) button("Ouvrir Google AI Studio") {
@@ -410,31 +453,48 @@ class SettingsActivity : DanielScreen() {
         cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString() ?: ""
     } catch (_: Exception) { "" }
 
-    /** « Coller la clé » : prend le presse-papiers, enlève les espaces, vérifie le format AIza... */
+    /** « Coller ma clé » : prend le presse-papiers, enlève les espaces, enregistre, puis demande à Google si la clé marche. */
     private fun pasteGeminiKey() {
         val raw = clipboardText()
-        val key = GeminiKey.extract(raw)
+        val key = GeminiKey.fromPaste(raw)
         when {
-            raw.isBlank() -> toast("Le presse-papiers est vide. Copie d'abord ta clé dans Google AI Studio.", true)
-            key == null -> toast("Ce que tu as copié n'est pas une clé Gemini. Elle commence par AIza.", true)
-            else -> { geminiField?.setText(key); prefs.apiKey = key; refreshStatusLater(); toast("Clé collée. Touche « Tester la clé ».") }
+            raw.isBlank() -> toast("Rien n'est copié. Copie d'abord ta clé dans Google AI Studio.", true)
+            key == null -> toast(GeminiKey.notAKey(raw), true)
+            else -> useGeminiKey(key)
         }
+    }
+
+    private fun useGeminiKey(key: String) {
+        geminiField?.setText(key); prefs.apiKey = key; refreshAll()
+        testGeminiKey()
+    }
+
+    private fun testGeminiKey() {
+        val out = geminiResult ?: return
+        val key = prefs.apiKey
+        out.visibility = View.VISIBLE; out.setTextColor(LILAC)
+        out.text = "Je vérifie la clé auprès de Google…"
+        Thread {
+            val r = GeminiKey.check(key)
+            ui.post {
+                if (isDestroyed || prefs.apiKey != key) return@post
+                out.text = r.message
+                out.setTextColor(if (r.ok) CYAN else AMBER)
+            }
+        }.start()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         // Le presse-papiers n'est lisible qu'une fois la fenêtre au premier plan (Android 10+)
-        if (!hasFocus || clipboardChecked) return
+        if (part != Page.AI || !hasFocus || clipboardChecked) return
         clipboardChecked = true
         if (prefs.apiKey.isNotBlank()) return
         val key = GeminiKey.extract(clipboardText()) ?: return
         android.app.AlertDialog.Builder(this)
             .setTitle("Utiliser la clé copiée ?")
             .setMessage("Une clé Gemini (${GeminiKey.masked(key)}) est dans ton presse-papiers. La mettre dans Daniel ?")
-            .setPositiveButton("Utiliser") { _, _ ->
-                geminiField?.setText(key); prefs.apiKey = key; refreshAll()
-                toast("Clé ajoutée. Touche « Tester la clé » pour vérifier.", true)
-            }
+            .setPositiveButton("Utiliser") { _, _ -> useGeminiKey(key) }
             .setNegativeButton("Non merci", null)
             .show()
     }
@@ -444,10 +504,10 @@ class SettingsActivity : DanielScreen() {
         ui.removeCallbacks(statusRefresh); ui.postDelayed(statusRefresh, 600)
     }
 
-    // ---------------------------------------------------------------- IA intégrée
+    // ---------------------------------------------------------------- IA du téléphone
 
-    /** Bloc « IA intégrée » : état, téléchargement, mise à jour. */
-    private fun buildLocalAi() = section("IA intégrée (sans internet)", R.drawable.ic_download) {
+    /** L'IA installée sur le téléphone : état, téléchargement, mise à jour. */
+    private fun buildLocalAi() = section("IA du téléphone, sans internet", R.drawable.ic_smartphone) {
         val status = para("", 14f)
         val action = button("") {}
         val other = button("") {}
@@ -471,8 +531,7 @@ class SettingsActivity : DanielScreen() {
         other.visibility = View.GONE
         action.visibility = View.VISIBLE
         if (!LocalAi.supported) {
-            status.text = "L'IA intégrée demande un téléphone 64 bits, ce qui n'est pas le cas de celui-ci. " +
-                "Toutes les commandes vocales fonctionnent quand même, et tu peux utiliser Gemini (section IA)."
+            status.text = "Ton téléphone ne peut pas la faire tourner (il faut un modèle 64 bits). Tu peux utiliser Gemini."
             action.visibility = View.GONE
             return
         }
@@ -505,7 +564,7 @@ class SettingsActivity : DanielScreen() {
             }
             else -> {
                 status.text = (p?.takeIf { it.failed }?.text?.plus("\n\n") ?: "") +
-                    "Aucune IA installée. Ton téléphone a environ $ram Go de mémoire.\nRecommandée : ${rec.name}. ${rec.description}"
+                    "Rien ne sort du téléphone, mais elle est plus lente et prend de la place.\nPour ton téléphone (environ $ram Go de mémoire) : ${rec.name}. ${rec.description}"
                 action.text = "Installer ${rec.name}"; action.icon(R.drawable.ic_download)
                 action.setOnClickListener { LocalAi.download(this, rec); refreshAll() }
                 val alt = LocalAi.CATALOG.firstOrNull { it.id != rec.id }
@@ -531,58 +590,38 @@ class SettingsActivity : DanielScreen() {
             .show()
     }
 
-    // ---------------------------------------------------------------- mémoire
+    // ---------------------------------------------------------------- confidentialité et sécurité
 
-    private fun buildMemory() = section("Mémoire et tâches apprises", R.drawable.ic_memory) {
-        val info = para("", 14f)
-        refreshers.add {
-            val s = Shortcuts(this)
-            val l = s.learned(); val a = s.aliasList()
-            info.text = "${l.size} tâche${if (l.size > 1) "s" else ""} apprise${if (l.size > 1) "s" else ""}, " +
-                "${a.size} raccourci${if (a.size > 1) "s" else ""} personnel${if (a.size > 1) "s" else ""}." +
-                (if (!Edition.AUTONOMOUS_AI) "" else if (prefs.learnTasks) " Apprentissage automatique activé." else " Apprentissage automatique en pause.")
+    /** Ce qui reste sur le téléphone, ce qui part, et comment revenir sur ses accords. */
+    private fun buildPrivacy() {
+        section("Données sensibles", R.drawable.ic_shield) {
+            switch("Ne jamais les envoyer à une IA en ligne", prefs.protectSensitive) { prefs.protectSensitive = it }
+            para(
+                "Banque, santé, mots de passe, codes : Daniel les repère à l'appli ouverte, aux mots et aux numéros. " +
+                    "Il les confie à l'IA du téléphone, ou il refuse. Il peut se tromper : garde l'œil ouvert."
+            )
+            label("À protéger aussi (sépare par des virgules)")
+            field("Ex. : impôts, avocat, mon employeur", prefs.sensitiveExtra).onText { prefs.sensitiveExtra = it }
         }
-        button("Ouvrir la mémoire : chercher, garder, oublier", primary = true) {
-            startActivity(Intent(this, MemoryActivity::class.java))
-        }.icon(R.drawable.ic_memory)
-        button("Mes automatisations (Quand… alors…)") { AutomationsActivity.open(this) }.icon(R.drawable.ic_bolt)
-        if (Edition.AUTONOMOUS_AI) button("Journal des missions") { MissionsActivity.open(this) }.icon(R.drawable.ic_history)
-    }
-
-    // ---------------------------------------------------------------- essais
-
-    /** Ce que Daniel lit et envoie, et comment revenir sur ses accords. */
-    private fun buildPrivacy() = section("Confidentialité", R.drawable.ic_shield) {
-        container.tag = "param_confidentialite"
-        para("Daniel n'a ni compte, ni serveur, ni publicité. Ce qu'il lit reste sur ton téléphone, sauf ce que tu confies à une IA en ligne avec ta clé.")
-        button("Politique de confidentialité") { open(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(ConsentActivity.PRIVACY_URL))) }.icon(R.drawable.ic_web)
-        if (AiReportActivity.available) button("Signaler une réponse de l'IA") { AiReportActivity.open(this, Replies.aiAnswer.orEmpty()) }
-            .icon(R.drawable.ic_warning).apply { tag = "param_signaler" }
-        if (Edition.PLAY) button("Retirer mes accords") {
-            prefs.micConsent = false; prefs.accessConsent = false
-            if (VoiceService.isRunning) VoiceService.stop(this)
-            ControlService.instance?.disableSelf()
-            toast("C'est fait. Daniel n'écoute plus et ne lit plus l'écran.", true)
-            ui.postDelayed({ refreshAll() }, 600)
-        }.icon(R.drawable.ic_close).apply { tag = "param_retirer" }
-    }
-
-    private fun buildTest() = section("Essayer et historique", R.drawable.ic_history) {
-        label("Tester une commande au clavier")
-        val testField = field("ex. ouvre les paramètres", "")
-        button("Exécuter") {
-            val t = testField.text.toString()
-            if (t.isBlank()) return@button
-            sendToDaniel(t)
-        }.icon(R.drawable.ic_play)
-        label("Dernières commandes")
-        val hist = para("", 13f)
-        refreshers.add {
-            hist.text = synchronized(VoiceService.history) {
-                VoiceService.history.take(10).joinToString("\n") { "- $it" }
-            }.ifEmpty { "Aucune pour l'instant." }
+        section("Arnaques", R.drawable.ic_warning) {
+            switch("Me prévenir quand un message ressemble à une arnaque", prefs.scamGuard) { prefs.scamGuard = it }
+            button(ScamActivity.TITLE) { ScamActivity.open(this) }.icon(R.drawable.ic_shield)
         }
-        button("Tout ce que Daniel sait faire") { startActivity(Intent(this, GuideActivity::class.java)) }.icon(R.drawable.ic_guide)
+        section("Ce qui part en ligne", R.drawable.ic_web) {
+            container.tag = "param_en_ligne"
+            para("Daniel n'a ni compte, ni serveur, ni publicité. Ce qu'il lit reste sur ton téléphone, sauf ce que tu confies à une IA en ligne avec ta clé.")
+            switch("Envoyer aussi l'image de l'écran à l'IA en ligne (plus précis)", prefs.aiUseScreenshots) { prefs.aiUseScreenshots = it }
+            button("Politique de confidentialité") { open(Intent(Intent.ACTION_VIEW, Uri.parse(ConsentActivity.PRIVACY_URL))) }.icon(R.drawable.ic_web)
+            if (AiReportActivity.available) button("Signaler une réponse de l'IA") { AiReportActivity.open(this, Replies.aiAnswer.orEmpty()) }
+                .icon(R.drawable.ic_warning).apply { tag = "param_signaler" }
+            if (Edition.PLAY) button("Retirer mes accords") {
+                prefs.micConsent = false; prefs.accessConsent = false
+                if (VoiceService.isRunning) VoiceService.stop(this)
+                ControlService.instance?.disableSelf()
+                toast("C'est fait. Daniel n'écoute plus et ne lit plus l'écran.", true)
+                ui.postDelayed({ refreshAll() }, 600)
+            }.icon(R.drawable.ic_close).apply { tag = "param_retirer" }
+        }
     }
 }
 
@@ -594,34 +633,54 @@ internal object GeminiKey {
         "Touche « Ouvrir Google AI Studio » ci-dessous.",
         "Connecte-toi avec ton compte Google (le même que pour Gmail ou YouTube). La première fois, accepte les conditions d'utilisation.",
         "Touche « Create API key » (« Créer une clé API » si la page est en français). S'il te demande un projet, choisis celui " +
-            "qui est proposé (souvent « Default Gemini Project ») ou crée-en un, peu importe son nom. Pour un nouveau compte, " +
+            "qui est proposé (souvent « Default Gemini Project ») ou crées-en un, peu importe son nom. Pour un nouveau compte, " +
             "une clé est parfois déjà créée : elle apparaît dans la liste.",
-        "Copie la clé : touche l'icône de copie à côté. Elle commence par AIza et fait 39 caractères.",
-        "Reviens dans Daniel : Paramètres > Intelligence artificielle > champ « Clé Gemini », puis touche « Coller la clé ».",
-        "Touche « Tester la clé ». Si c'est « Clé valide », touche « Enregistrer ». C'est fini.",
+        "Copie la clé entière avec l'icône de copie, à côté. C'est une longue suite de lettres et de chiffres.",
+        "Reviens ici. Daniel te propose la clé copiée ; sinon, touche « Coller ma clé ».",
+        "Daniel la vérifie et l'enregistre tout seul. Quand tu lis « Clé valide », c'est fini.",
     )
 
     const val PRIVACY =
         "La clé reste sur ton téléphone. Ne la partage avec personne : elle donne accès à ton quota. " +
             "Données : en France et dans l'Union européenne, Google applique à l'offre gratuite les mêmes règles que l'offre payante " +
             "(tes échanges ne servent pas à améliorer ses produits) ; ailleurs, l'offre gratuite peut les utiliser et les faire relire par des personnes. " +
-            "Le sensible reste de toute façon sur le téléphone."
+            "Ce que Daniel repère comme sensible n'est pas envoyé, sauf si tu le permets."
 
-    private val KEY = Regex("AIza[0-9A-Za-z_\\-]{30,60}")
+    /**
+     * Depuis le 28 mai 2026, Google AI Studio crée des clés « AQ.… » ; les plus anciennes commencent par AIza.
+     * Google ne garantit aucune forme : ces débuts servent à reconnaître une clé dans un texte copié, jamais à en refuser une. Seul l'essai tranche.
+     */
+    private val KNOWN = Regex("(?:AIza|AQ\\.)[0-9A-Za-z._\\-]{26,250}")
+    private val PLAUSIBLE = Regex("[0-9A-Za-z._\\-]{30,260}")
+
+    /** Clé d'un autre fournisseur, collée au mauvais endroit. */
+    private fun otherProvider(t: String) = when {
+        t.startsWith("sk-ant-") -> "Claude"
+        t.startsWith("sk-") -> "ChatGPT"
+        else -> null
+    }
 
     /** Enlève espaces, retours à la ligne et guillemets autour. */
     fun normalize(raw: String) = raw.trim().trim('"', '\'', '«', '»', ' ', '\u00A0').replace(Regex("\\s"), "")
 
-    fun looksValid(key: String) = KEY.matches(normalize(key))
+    fun looksValid(key: String) = normalize(key).let { PLAUSIBLE.matches(it) && otherProvider(it) == null }
 
-    /** Trouve une clé dans un texte copié (même entouré d'autre chose), ou null. */
-    fun extract(text: String): String? {
-        val t = normalize(text)
-        if (looksValid(t)) return t
-        return KEY.find(text)?.value?.takeIf { it.length <= 64 }
-    }
+    /** Une clé Gemini reconnue à coup sûr dans un texte copié (même entouré d'autre chose), ou null. Sert à la proposer sans qu'on la demande. */
+    fun extract(text: String): String? = (KNOWN.matchEntire(normalize(text)) ?: KNOWN.find(text))?.value?.trimEnd('.')
 
-    fun masked(key: String) = if (key.length > 10) key.take(6) + "..." + key.takeLast(4) else "AIza..."
+    /** Ce que la personne vient de coller : une clé reconnue, ou tout ce qui peut en être une. */
+    fun fromPaste(text: String): String? = extract(text) ?: normalize(text).takeIf { looksValid(it) }
+
+    fun notAKey(text: String): String = otherProvider(normalize(text))?.let { "C'est une clé $it. Colle-la plus bas, dans « IA payante »." }
+        ?: "Ce que tu as copié n'est pas une clé. Dans Google AI Studio, touche l'icône de copie à côté de la clé."
+
+    fun masked(key: String) = if (key.length > 10) key.take(4) + "…" + key.takeLast(4) else "…"
+
+    /** Google refuse cette clé : inutile de réessayer, il en faut une autre. */
+    fun refused(code: Int, body: String) = code == 401 || code == 403 || body.uppercase().let { "API_KEY_INVALID" in it || "API KEY NOT VALID" in it }
+
+    /** Ce que Daniel dit quand la clé ne marche plus pendant une demande. */
+    const val REFUSED = "Google refuse ta clé Gemini. Crées-en une nouvelle dans Paramètres, Intelligence artificielle"
 
     data class Result(val ok: Boolean, val message: String)
 
@@ -629,25 +688,27 @@ internal object GeminiKey {
     fun interpret(code: Int, body: String): Result {
         val b = body.uppercase()
         return when {
-            code in 200..299 -> Result(true, "Clé valide. Touche « Enregistrer ».")
+            code in 200..299 -> Result(true, "Clé valide, et enregistrée sur ton téléphone. C'est fini.")
             code == -1 -> Result(false, "Pas d'internet : vérifie le Wi-Fi ou les données mobiles, puis réessaie.")
             code == 429 || "RESOURCE_EXHAUSTED" in b ->
-                Result(false, "Quota dépassé : la clé marche, mais la limite gratuite est atteinte pour l'instant. Réessaie plus tard (en général le lendemain).")
-            "API_KEY_INVALID" in b || "API KEY NOT VALID" in b || code == 400 || code == 401 ->
-                Result(false, "Clé invalide : recopie-la depuis Google AI Studio (elle commence par AIza).")
-            code == 403 && ("SERVICE_DISABLED" in b || "HAS NOT BEEN USED" in b) ->
-                Result(false, "L'API Gemini n'est pas activée pour ce projet. Crée la clé depuis Google AI Studio plutôt que depuis Google Cloud.")
-            code == 403 && ("LOCATION" in b || "REGION" in b || "COUNTRY" in b) ->
+                Result(true, "La clé marche, mais la limite gratuite du moment est atteinte. Elle se remet à zéro, en général le lendemain.")
+            (code == 400 || code == 403) && ("LOCATION" in b || "REGION" in b || "COUNTRY" in b) ->
                 Result(false, "Gemini n'est pas disponible pour ce compte ou ce pays.")
-            code == 403 -> Result(false, "Clé refusée par Google (accès interdit). Crée une nouvelle clé dans Google AI Studio.")
+            code == 403 && ("SERVICE_DISABLED" in b || "HAS NOT BEEN USED" in b) ->
+                Result(false, "Cette clé n'ouvre pas Gemini. Crée-la dans Google AI Studio plutôt que dans Google Cloud.")
+            refused(code, b) || code == 400 ->
+                Result(false, "Google refuse cette clé. Copie-la de nouveau en entier. Si elle date d'avant juin 2026, crées-en une nouvelle : Google a changé ses clés.")
             code >= 500 -> Result(false, "Google ne répond pas correctement pour l'instant. Réessaie dans quelques minutes.")
-            else -> Result(false, "Erreur inattendue (code $code). Réessaie ou crée une nouvelle clé.")
+            else -> Result(false, "Google a répondu par une erreur ($code). Réessaie, ou crée une nouvelle clé.")
         }
     }
 
+    /** Ce que l'écran appelle : les tests le remplacent, pour ne jamais contacter Google. */
+    @Volatile internal var check: (String) -> Result = ::test
+
     /** Appel réseau : à lancer hors du fil principal. */
     fun test(key: String): Result {
-        if (!looksValid(key)) return Result(false, "Ce n'est pas une clé Gemini : elle doit commencer par AIza et faire 39 caractères.")
+        if (!looksValid(key)) return Result(false, "Cette clé est incomplète. Copie-la en entier avec l'icône de copie.")
         val conn = java.net.URL("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1").openConnection() as java.net.HttpURLConnection
         return try {
             conn.requestMethod = "GET"

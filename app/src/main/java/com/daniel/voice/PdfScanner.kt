@@ -141,7 +141,7 @@ class PdfScanner(private val activity: ComponentActivity) {
 
     /**
      * Traitement rapide : les pages sont lues et mises en forme en parallèle (3 à la fois),
-     * l'image envoyée à l'IA est réduite (1280 px), et l'IA locale (lente) est remplacée par
+     * l'image envoyée à l'IA est réduite (1280 px), et l'IA du téléphone (lente) est remplacée par
      * une mise en forme directe du texte lu, avec correction des fautes de lecture évidentes.
      */
     private fun process(ctx: Context, uris: List<Uri>, title: String?, report: (String) -> Unit): Saved {
@@ -219,7 +219,7 @@ class PdfScanner(private val activity: ComponentActivity) {
         var md: String? = null
         if (aiOn && (ocr.isNotBlank() || i == 0)) {
             val question = aiQuestion(ocr, i, n)
-            // Aiguillage mixte : page sensible -> IA du téléphone. Si c'est l'IA locale (lente, plusieurs
+            // Aiguillage mixte : page sensible -> IA du téléphone. Si c'est l'IA du téléphone (lente, plusieurs
             // minutes par page), on garde la mise en forme directe, rapide et complète.
             val useAi = try {
                 val sensitive = AiRouter.isSensitive(ctx, question + "\n" + ocr)

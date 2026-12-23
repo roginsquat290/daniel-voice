@@ -86,10 +86,15 @@ class ScreenCapturesTest {
     }
 
     /** Capture l'écran, puis la suite de la page (jusqu'à trois écrans de plus) si elle défile. */
-    private fun <T : Activity> capture(cls: Class<T>, name: String, intent: Intent? = null, scroll: Boolean = true, delay: Long = 1500): T {
+    private fun <T : Activity> capture(cls: Class<T>, name: String, intent: Intent? = null, scroll: Boolean = true, delay: Long = 1500, ready: (T) -> Boolean = { true }): T {
         val c = Robolectric.buildActivity(cls, intent ?: Intent(ctx, cls)).setup()
         settle(delay)
         val a = c.get()
+        // Un calcul se fait hors du fil principal : l'image attend son résultat (10 s au plus)
+        if (!ready(a)) {
+            repeat(200) { if (!ready(a)) { ShadowLooper.idleMainLooper(); Thread.sleep(50) } }
+            settle()
+        }
         val decor = a.window.decorView
         save(draw(decor), name)
         if (scroll) {
@@ -110,6 +115,8 @@ class ScreenCapturesTest {
         c.pause().stop().destroy()
         return a
     }
+
+    private fun Activity.field(name: String): Any? = javaClass.getDeclaredField(name).apply { isAccessible = true }.get(this)
 
     private fun tourIntent(cls: Class<*>) = Intent(ctx, cls).putExtra(TutorialBubbles.EXTRA_SHOW_TOUR, true)
 
@@ -178,7 +185,13 @@ class ScreenCapturesTest {
         capture(MissionsActivity::class.java, "04-journal-detail", MissionsActivity.intent(ctx, id))
     }
 
-    @Test fun reglages() { capture(SettingsActivity::class.java, "05-reglages") }
+    @Test fun reglages() {
+        capture(SettingsActivity::class.java, "05-reglages", scroll = false)
+        SettingsActivity.Page.entries.filter { it != SettingsActivity.Page.MENU }.forEach {
+            capture(SettingsActivity::class.java, "05-reglages-" + it.name.lowercase(), SettingsActivity.pageIntent(ctx, it))
+        }
+        capture(SettingsActivity::class.java, "05-reglages-cle", Intent(ctx, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_GEMINI_GUIDE, true))
+    }
 
     @Test fun guide() { capture(GuideActivity::class.java, "06-guide") }
 
@@ -268,9 +281,9 @@ class ScreenCapturesTest {
     // Écrans propres à un sujet : la caméra (absente du téléphone simulé), le téléphone, internet, les fichiers, les accords
     @Test fun voirEtLire() { capture(EyesActivity::class.java, "12-voir-et-lire", scroll = false) }
 
-    @Test fun sante() { capture(HealthActivity::class.java, "13-sante", delay = 6000) }
+    @Test fun sante() { capture(HealthActivity::class.java, "13-sante", ready = { it.field("analyzing") == false }) }
 
-    @Test fun accelerer() { capture(HealthActivity::class.java, "13-accelerer", Intent(ctx, HealthActivity::class.java).putExtra(HealthActivity.EXTRA_SECTION, HealthActivity.SECTION_OPTIMIZE), scroll = false, delay = 6000) }
+    @Test fun accelerer() { capture(HealthActivity::class.java, "13-accelerer", Intent(ctx, HealthActivity::class.java).putExtra(HealthActivity.EXTRA_SECTION, HealthActivity.SECTION_OPTIMIZE), ready = { it.field("optItems") != null }) }
 
     @Test fun reseau() { capture(NetworkActivity::class.java, "14-internet", delay = 4000) }
 

@@ -252,7 +252,7 @@ class EyesActivity : ComponentActivity() {
         }
         listOf(
             Triple("Lire", R.drawable.ic_volume, ACT_READ), Triple("Traduire", R.drawable.ic_translate, ACT_TRANSLATE),
-            Triple("Courrier", R.drawable.ic_document, ACT_LETTER), Triple("Décrire", R.drawable.ic_eye, ACT_DESCRIBE), Triple("Agir", R.drawable.ic_bolt, ACT_ACT)
+            Triple("Courrier", R.drawable.ic_document, ACT_LETTER), Triple("Décrire", R.drawable.ic_eye, ACT_DESCRIBE), Triple("Que faire ?", R.drawable.ic_bolt, ACT_ACT)
         ).forEachIndexed { i, (label, icon, action) ->
             buttons.addView(pill(label, icon) { perform(action, null) },
                 LinearLayout.LayoutParams(0, dp(66), 1f).apply { if (i < 4) rightMargin = dp(5) })
@@ -489,7 +489,7 @@ class EyesActivity : ComponentActivity() {
     /** Ce qui manque pour cette action, dit avant de prendre la photo. null : on peut y aller. */
     private fun missingAi(action: String): String? = when (action) {
         ACT_DESCRIBE, ACT_FIND -> AiVision.unavailableMessage(this).takeIf { AiVision.provider(this) == null }
-        ACT_LETTER -> "Pour t'expliquer un courrier, il me faut une IA : Gemini est gratuite. Sans elle, je peux déjà te le lire : touche « Lire »."
+        ACT_LETTER -> "Pour t'expliquer un courrier, il me faut une IA : Gemini est gratuit. Sans elle, je peux déjà te le lire : touche « Lire »."
             .takeIf { !AiText.ready(this, "chat") }
         else -> null
     }
@@ -569,7 +569,7 @@ class EyesActivity : ComponentActivity() {
         val b = snap() ?: throw RuntimeException("photo impossible")
         setStatus("J'analyse…")
         TaskStatus.step("Photo prise, je vérifie qu'elle ne montre rien de sensible (sans internet)")
-        // Avant tout envoi : texte lu sur le téléphone (carte, RIB, ordonnance -> IA locale seulement, ou rien n'est envoyé).
+        // Avant tout envoi : texte lu sur le téléphone (carte, RIB, ordonnance -> IA du téléphone seulement, ou rien n'est envoyé).
         val small = scaled(b, 768)
         val seenText = localOcr(small, 2500)
         if (cancelScan) return

@@ -14,7 +14,7 @@ import com.google.ai.edge.litertlm.EngineConfig
 import java.io.File
 
 /**
- * IA locale : un modèle qui tourne dans le téléphone (LiteRT-LM de Google), sans clé ni internet.
+ * IA du téléphone : un modèle qui tourne dans le téléphone (LiteRT-LM de Google), sans clé ni internet.
  * Le catalogue est intégré à l'appli : une nouvelle version de l'appli peut proposer un meilleur modèle.
  */
 object LocalAi {
@@ -54,7 +54,7 @@ object LocalAi {
         )
     )
 
-    /** L'IA locale demande un processeur 64 bits. */
+    /** L'IA du téléphone demande un processeur 64 bits. */
     val supported: Boolean
         get() = android.os.Build.SUPPORTED_ABIS.any { it == "arm64-v8a" || it == "x86_64" }
 
@@ -105,7 +105,7 @@ object LocalAi {
         tmp.delete()
         val req = DownloadManager.Request(Uri.parse(m.url))
             .setTitle("Daniel – ${m.name}")
-            .setDescription("Téléchargement de l'IA locale")
+            .setDescription("Téléchargement de l'IA du téléphone")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setAllowedOverMetered(true)
             .setDestinationUri(Uri.fromFile(tmp))
@@ -212,7 +212,7 @@ object LocalAi {
 
     /** Génère une réponse (appel bloquant, à faire hors du thread principal). */
     fun generate(ctx: Context, system: String, prompt: String, jpeg: ByteArray?): String {
-        val m = installed(ctx) ?: throw IllegalStateException("aucune IA locale installée")
+        val m = installed(ctx) ?: throw IllegalStateException("aucune IA du téléphone installée")
         val e = engineFor(ctx, m)
         val conv = e.createConversation(ConversationConfig(systemInstruction = Contents.of(system)))
         try {

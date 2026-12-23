@@ -148,8 +148,12 @@ class MiniRingView(ctx: Context) : View(ctx) {
     private val rect = RectF()
     private var value = 0f
     private var score = 0
+    private var known = true
 
-    fun setScore(s: Int) {
+    /** null = Android ne donne pas cette mesure : un tiret, pas une fausse note. */
+    fun setScore(note: Int?) {
+        known = note != null
+        val s = note ?: 0
         score = s
         ValueAnimator.ofFloat(0f, s.toFloat()).apply {
             duration = 900; interpolator = DecelerateInterpolator()
@@ -172,7 +176,7 @@ class MiniRingView(ctx: Context) : View(ctx) {
         c.drawArc(rect, 0f, 360f, false, track)
         c.drawArc(rect, -90f, 360f * value / 100f, false, arc)
         text.textSize = w * 0.3f
-        c.drawText(value.toInt().toString(), w / 2, w / 2 + text.textSize / 3, text)
+        c.drawText(if (known) value.toInt().toString() else "–", w / 2, w / 2 + text.textSize / 3, text)
     }
 }
 

@@ -10,7 +10,7 @@ import android.os.PowerManager
  */
 object HealthAnalyzer {
 
-    data class Sub(val key: String, val label: String, val icon: Int, val score: Int, val detail: String, val partial: Boolean = false)
+    data class Sub(val key: String, val label: String, val icon: Int, val score: Int, val detail: String, val partial: Boolean = false, val known: Boolean = true)
 
     enum class Action {
         PLAN_APK, PLAN_LARGE, PLAN_DUPLICATES, PLAN_SCREENSHOTS, PLAN_MESSAGING, PLAN_DOWNLOADS,
@@ -98,7 +98,7 @@ object HealthAnalyzer {
         val subs = listOf(
             Sub("storage", "Stockage", R.drawable.ic_storage, sStorage, "${storage.usedPct} % utilisé"),
             Sub("ram", "Mémoire", R.drawable.ic_memory, sRam, "${ram.availPct} % libre"),
-            Sub("battery", "Batterie", R.drawable.ic_battery, sBattery, battery?.healthText ?: "Inconnue"),
+            Sub("battery", "Batterie", R.drawable.ic_battery, sBattery, battery?.healthText ?: "Inconnue", known = battery != null && (battery.healthText != "Inconnue" || battery.cycles != null)),
             Sub("system", "Sécurité", R.drawable.ic_shield, sSystem, when {
                 security?.unsupported == true && security.allDone -> "Protégé autant que possible"
                 security?.unsupported == true -> "Plus mis à jour"
@@ -110,10 +110,12 @@ object HealthAnalyzer {
                 Edition.APP_USAGE -> "Analyse partielle"
                 else -> "${apps.user} installée${if (apps.user > 1) "s" else ""}"
             }, Edition.APP_USAGE && !apps.usageAccess),
-            Sub("temp", "Température", R.drawable.ic_thermo, sTemp, temp?.let { String.format(java.util.Locale.FRANCE, "%.0f °C", battery?.tempC ?: it) } ?: "Inconnue"),
+            Sub("temp", "Température", R.drawable.ic_thermo, sTemp, temp?.let { String.format(java.util.Locale.FRANCE, "%.0f °C", battery?.tempC ?: it) } ?: "Inconnue", known = temp != null),
         )
         val weights = mapOf("storage" to 22, "ram" to 14, "battery" to 18, "system" to 18, "apps" to 14, "temp" to 14)
-        val score = (subs.sumOf { it.score * (weights[it.key] ?: 10) } / weights.values.sum()).coerceIn(0, 100)
+        // Ce qu'Android ne mesure pas ne compte pas dans la note
+        val counted = subs.filter { it.known }
+        val score = (counted.sumOf { it.score * (weights[it.key] ?: 10) } / counted.sumOf { weights[it.key] ?: 10 }.coerceAtLeast(1)).coerceIn(0, 100)
 
         val proposals = proposals(app, storage, os, ram, cpu, battery, apps, files, security)
         return Report(storage, split, os, ram, cpu, gpu, battery, screen, network, apps, files, score, subs, proposals).also { cache = it }

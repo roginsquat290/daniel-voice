@@ -170,17 +170,17 @@ object Tours {
             s("text:Traduire", "Un menu ou un panneau dans une autre langue ? Daniel le traduit en français."),
             s("text:Courrier", "Une lettre compliquée ? Daniel dit qui écrit, quoi faire et avant quand. Il faut une IA, gratuite."),
             s("text:Décrire", "Un objet, une plante, une pièce : Daniel te dit ce qu'il voit. Il faut une IA, gratuite."),
-            s("text:Agir", "Vise une carte de visite ou une affiche : Daniel propose de l'ajouter à tes contacts ou à ton agenda."),
+            s("text:Que faire ?", "Vise une carte de visite ou une affiche : Daniel propose de l'ajouter à tes contacts ou à ton agenda."),
         )
     )
 
     val SETTINGS = Tutorial.Tour(
         "parametres", listOf(
-            s("param_autorisations", "Ce que Daniel a le droit de faire. Si tu vois « À autoriser », touche le bouton à côté."),
-            s("param_voix", "Choisis le mot qui réveille Daniel, sa voix et s'il te répond à voix haute."),
+            s("param_autorisations", "Ce que Daniel a le droit de faire. S'il manque quelque chose, c'est écrit ici."),
+            s("param_voix", "Ici, tu choisis le mot qui appelle Daniel, sa voix, et s'il te répond à voix haute."),
             s("param_ia", if (Edition.AUTONOMOUS_AI) "L'intelligence artificielle aide Daniel à comprendre les demandes libres. Gemini est gratuit."
                 else "L'intelligence artificielle répond à tes questions et te montre où toucher. Gemini est gratuit."),
-            s("param_aide", "Pour revoir toutes les bulles d'aide, touche ici. Elles reviendront sur chaque écran."),
+            s("param_aide", "Le guide complet et les bulles d'aide, à revoir quand tu veux."),
         )
     )
 

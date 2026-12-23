@@ -382,7 +382,7 @@ class HealthActivity : Activity() {
             setPadding(dp(2), dp(4), dp(2), dp(4))
         }
         val ring = MiniRingView(this)
-        ring.setScore(s.score)
+        ring.setScore(s.score.takeIf { s.known })
         cell.addView(ring)
         cell.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL

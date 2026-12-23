@@ -12,8 +12,8 @@ object Features {
     data class Item(val title: String, val text: String, val examples: List<String> = emptyList(), val needs: String = "")
 
     const val NEEDS_ACC = "Contrôle de l'écran (accessibilité)"
-    const val NEEDS_AI = "IA intégrée, clé Gemini gratuite ou IA payante"
-    const val NEEDS_VISION = "Gemma 4 (IA locale) ou clé Gemini gratuite"
+    const val NEEDS_AI = "Gemini gratuit, IA du téléphone ou IA payante"
+    const val NEEDS_VISION = "Gemini gratuit ou IA complète du téléphone (Gemma 4)"
     const val NEEDS_CAM = "Caméra"
 
     /** L'IA fait elle-même les gestes (édition complet) ; sinon elle répond et montre où toucher. */
@@ -207,7 +207,7 @@ object Features {
                         "Wi-Fi connecté ou perdu, message d'un contact, notification d'une appli, tous les jours à une heure fixe.",
                     listOf("quand la batterie est pleine, préviens-moi", "quand Paul m'écrit, lis-moi son message", "quand je branche mon casque, mets de la musique", "tous les jours à 8 heures, dis-moi la date")
                 ),
-                Item("Les gérer", "Accueil > $TASKS > Mes automatisations (ou Paramètres > Mémoire) : mettre en pause ou supprimer. Tu peux aussi y écrire une nouvelle règle.", listOf("mes automatisations")),
+                Item("Les gérer", "Accueil > $TASKS > Mes automatisations (ou Paramètres > Mes automatisations) : mettre en pause ou supprimer. Tu peux aussi y écrire une nouvelle règle.", listOf("mes automatisations")),
             )
         ),
         Section(
@@ -218,7 +218,7 @@ object Features {
                     "Alerte anti-arnaque",
                     "Quand un SMS, un mail ou un message ressemble fort à une arnaque (faux colis, fausse amende, faux conseiller bancaire, « maman, j'ai changé de numéro », lien piégé), " +
                         "Daniel te prévient à voix haute. L'analyse se fait sur le téléphone. Tu peux aussi demander à tout moment, le message affiché à l'écran. " +
-                        "Réglage dans Paramètres > Écoute et voix.",
+                        "Réglage dans Paramètres > Confidentialité et sécurité.",
                     listOf("est-ce que c'est une arnaque ?", "ce lien est fiable ?", "vérifie ce message")
                 ),
                 Item(
@@ -236,7 +236,7 @@ object Features {
                 Item(
                     "Courrier expliqué",
                     "Montre une lettre papier (impôts, banque, assurance, facture) : Daniel dit qui écrit, ce que ça dit, ce qu'il faut faire et avant quand, puis propose un rappel trois jours avant l'échéance. " +
-                        "Au doigt : Accueil > Entretien > Expliquer un courrier. Le bouton Agir de l'écran caméra le fait aussi pour un long texte.",
+                        "Au doigt : Accueil > Entretien > Expliquer un courrier. Le bouton « Que faire ? » de la caméra le fait aussi pour un long texte.",
                     listOf("explique-moi ce courrier", "c'est quoi cette lettre ?"), NEEDS_AI
                 ),
             )
@@ -331,34 +331,34 @@ object Features {
                 ),
                 Item(
                     "Mode Automatique (conseillé)",
-                    "Ce qui est sensible reste sur le téléphone avec l'IA intégrée. Le reste part vers Gemini, gratuit et rapide. " +
+                    "Ce qui est sensible reste sur le téléphone, avec sa propre IA. Le reste part vers Gemini, gratuit et rapide. " +
                         "Si Gemini est saturé, ton IA payante prend le relais, si tu en as ajouté une. Rien à faire de ton côté."
                 ),
                 Item(
                     "Données sensibles détectées toutes seules",
                     "Applis de banque, de santé ou de mots de passe, champs de mot de passe, IBAN, numéros de carte, mots comme « code » ou « virement » : " +
-                        "Daniel les repère et les traite uniquement avec l'IA intégrée, même si Gemini est choisi. " +
-                        "Tu peux ajouter tes propres applis ou sujets dans Paramètres > Intelligence artificielle."
+                        "Daniel les repère et les traite uniquement avec l'IA du téléphone, même si Gemini est choisi. " +
+                        "Tu peux ajouter tes propres applis ou sujets dans Paramètres > Confidentialité et sécurité."
                 ),
                 Item(
                     "Les autres modes",
-                    "IA locale seulement : rien ne sort du téléphone, mais c'est plus lent. Gemini seulement : rapide et gratuit, le sensible reste quand même sur le téléphone. " +
+                    "IA du téléphone seulement : rien ne part sur internet, mais c'est plus lent. Gemini seulement : rapide et gratuit, le sensible reste quand même sur le téléphone. " +
                         "IA payante d'abord : la plus précise, facturée à l'usage."
                 ),
                 Item(
-                    "IA intégrée (gratuite, sans internet)",
+                    "IA du téléphone (gratuite, sans internet)",
                     "Se télécharge dans l'appli (Qwen3, environ 330 Mo, ou Gemma 4, environ 2,6 Go, selon ton téléphone). Gemma 4 voit aussi les images. Téléphones 64 bits. " +
                         "Indispensable pour garder le sensible sur le téléphone."
                 ),
                 Item(
                     "Gemini (gratuit, en ligne)",
-                    "Plus rapide et plus intelligent. Clé gratuite, sans carte bancaire, sur Google AI Studio, à coller dans les réglages."
+                    "Plus rapide et plus intelligent. Clé gratuite, sans carte bancaire, sur Google AI Studio : Daniel te guide pas à pas."
                 ),
                 Item(
                     "Obtenir ma clé Gemini",
                     "Il faut avoir 18 ans ou plus. Paramètres > Intelligence artificielle > « Obtenir ma clé Gemini gratuite » : ouvre Google AI Studio, connecte-toi avec ton compte Google, " +
-                        "touche « Create API key », copie la clé (elle commence par AIza), reviens dans Daniel et touche « Coller la clé », " +
-                        "puis « Tester la clé » et « Enregistrer ». La clé reste sur ton téléphone, ne la partage pas."
+                        "touche « Create API key », copie la clé, puis reviens dans Daniel : il te la propose, la vérifie et l'enregistre. " +
+                        "La clé reste sur ton téléphone, ne la partage pas."
                 ),
                 Item(
                     "IA payante (facultative)",
@@ -367,7 +367,7 @@ object Features {
                 ),
                 Item(
                     "Réglages par usage",
-                    "Dans Paramètres > Intelligence artificielle > Réglages avancés par usage, choisis une IA différente pour ${if (ACTS) "les actions sur l'écran" else "te montrer où toucher"}, " +
+                    "Dans Paramètres > Intelligence artificielle > Réglages avancés, choisis une IA différente pour ${if (ACTS) "les actions sur l'écran" else "te montrer où toucher"}, " +
                         "la caméra, le scan vers PDF et les questions. Par défaut, chaque usage suit le mode général."
                 ),
                 Item(
@@ -440,8 +440,8 @@ object Features {
             )
         ),
         Section(
-            R.drawable.ic_memory, "La mémoire",
-            "Tout ce que Daniel a appris (${if (ACTS) "tâches rejouées" else "tâches que tu lui as montrées"} et tes raccourcis), et toi qui choisis ce qu'il garde. Paramètres > Mémoire et tâches apprises.",
+            R.drawable.ic_bookmark, "La mémoire",
+            "Tout ce que Daniel a appris (${if (ACTS) "tâches rejouées" else "tâches que tu lui as montrées"} et tes raccourcis), et toi qui choisis ce qu'il garde. Paramètres > Mémoire.",
             listOfNotNull(
                 Item("Chercher", "Le champ de recherche en haut retrouve une tâche ou un raccourci par un mot (une appli, un contact, une phrase)."),
                 Item(
@@ -453,7 +453,7 @@ object Features {
                 Item(
                     "Guidage par l'IA",
                     "Dis en une phrase ce qu'il faut garder ou oublier (« oublie tout ce qui concerne WhatsApp ») : Daniel propose un tri, rien ne change avant ta confirmation. " +
-                        "Le tri se fait avec l'IA intégrée si ta mémoire contient des données sensibles, sinon avec Gemini ou ton IA payante selon tes réglages (usage « Questions et réponses »).",
+                        "Le tri se fait avec l'IA du téléphone si ta mémoire contient des données sensibles, sinon avec Gemini ou ton IA payante selon tes réglages (usage « Questions et réponses »).",
                     needs = NEEDS_AI
                 ),
                 if (!ACTS) null else Item(
@@ -492,7 +492,7 @@ object Features {
                 Item(
                     "Les bulles d'aide",
                     "La première fois que tu ouvres un écran, des bulles montrent à quoi sert chaque bouton. Touche « Suivant », ou « Passer » pour les fermer. " +
-                        "Pour les revoir : le point d'interrogation en haut de l'écran, ou Paramètres > Bulles d'aide > « Revoir toutes les aides »."
+                        "Pour les revoir : le point d'interrogation en haut de l'écran, ou Paramètres > Aide > « Revoir toutes les aides »."
                 ),
                 Item(
                     "Écrire à Daniel",
@@ -501,8 +501,8 @@ object Features {
                 ),
                 Item(
                     "Les paramètres",
-                    "La roue dentée en haut de l'accueil, ou la tuile « Paramètres » en bas. Tu y trouves les autorisations, l'écoute et la voix, " +
-                        "l'IA (modes, données sensibles, clés), l'IA intégrée, la mémoire et un champ pour tester une commande au clavier."
+                    "La roue dentée en haut de l'accueil, ou la tuile « Paramètres » en bas. Un menu court, puis une page par sujet : autorisations, écoute et voix, " +
+                        "intelligence artificielle, confidentialité et sécurité, mémoire, automatisations et aide."
                 ),
             )
         ),

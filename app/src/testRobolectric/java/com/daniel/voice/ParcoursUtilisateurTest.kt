@@ -75,7 +75,7 @@ class ParcoursUtilisateurTest {
         val (s, opened) = dire("occupe-toi de retrouver mes factures du mois et fais-m'en un récapitulatif")
         assertEquals(1, s.size)
         assertTrue(s[0], s[0].contains("il me faut une IA"))
-        assertTrue(s[0], s[0].contains("réglages"))
+        assertTrue(s[0], s[0].contains("Paramètres, Intelligence artificielle"))
         assertTrue("aucun écran ne doit s'ouvrir", opened.isEmpty())
         assertTrue("aucune mission ne doit être créée", Missions.all(app).isEmpty())
         assertFalse(cp.agentRunning)

@@ -125,7 +125,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                 )
             } catch (e: Throwable) {
                 TaskStatus.finish()
-                cbx.onDone("Le mode IA a rencontré une erreur : ${e.message ?: e.javaClass.simpleName}")
+                cbx.onDone("Je n'ai pas pu le faire : ${e.message ?: e.javaClass.simpleName}")
             } finally {
                 // Drapeaux d'abord, « running = false » en dernier : une nouvelle demande ne peut démarrer
                 // (et poser ses propres drapeaux) qu'une fois celle-ci entièrement refermée. Le journal se ferme
@@ -251,14 +251,14 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         var stepMs = shortcuts.avgAiStepMs(engine.statKey)
         if (showing) TaskStatus.start(goal, TaskStatus.Mode.GUIDE, 0)
         else if (!TaskStatus.active || TaskStatus.mode != TaskStatus.Mode.SHORTCUT) TaskStatus.start(goal, TaskStatus.Mode.AI, stepMs * 3)
-        if (sensitive && engine.local) cb.onProgress("Données sensibles : tout reste sur le téléphone (IA locale)")
+        if (sensitive && engine.local) cb.onProgress("Données sensibles : tout reste sur le téléphone")
         val recorded = JSONArray()   // gestes faits, pour créer un raccourci si la tâche réussit
         var replayable = true
         var lastFailed = false
         var anyFailed = false // une étape a échoué : la tâche n'est pas assez sûre pour être apprise
         var missed = 0        // gestes montrés que l'utilisateur n'a pas faits, d'affilée
         val contents = JSONArray()            // historique complet (Gemini)
-        val history = mutableListOf<String>() // historique résumé (IA locale et IA payantes)
+        val history = mutableListOf<String>() // historique résumé (IA du téléphone et IA payantes)
         var lastResults = "Aucune action encore."
         for (step in 1..maxSteps) {
             if (cancelled) {
@@ -271,13 +271,13 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             ledger.nextStep()
             val screen = acc.describeForAi()
 
-            // L'écran devient sensible (banque, mot de passe…) : on bascule sur l'IA locale, ou on s'arrête.
+            // L'écran devient sensible (banque, mot de passe…) : on bascule sur l'IA du téléphone, ou on s'arrête.
             if (!sensitive && AiRouter.isSensitive(context, "", acc.currentPackage, screen, acc.lastElements.any { it.password })) {
                 sensitive = true
                 val next = pick()
                 if (next == null) {
                     TaskStatus.finish()
-                    cb.onDone("L'écran affiche des données sensibles : je m'arrête ici pour ne rien envoyer sur internet. Tu peux finir à la main, ou installer l'IA intégrée.")
+                    cb.onDone("L'écran affiche des données sensibles : je m'arrête ici pour ne rien envoyer sur internet. Tu peux finir à la main, ou installer l'IA du téléphone.")
                     return
                 }
                 if (next != engine) {
@@ -285,8 +285,8 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                     contents.put(JSONObject()) // marqueur : on ne renvoie plus rien en ligne
                     while (contents.length() > 0) contents.remove(contents.length() - 1)
                     stepMs = shortcuts.avgAiStepMs(engine.statKey)
-                    TaskStatus.step("Données sensibles : je continue avec l'IA locale", -1)
-                    cb.onProgress("Données sensibles détectées : je continue avec l'IA locale, rien ne sort du téléphone")
+                    TaskStatus.step("Données sensibles : je continue avec l'IA du téléphone", -1)
+                    cb.onProgress("Données sensibles détectées : je continue avec l'IA du téléphone, rien ne part sur internet")
                 }
             }
 
@@ -594,7 +594,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         return false
     }
 
-    /** Demande + étapes déjà faites + écran, en un seul message (IA locale et IA payantes). */
+    /** Demande + étapes déjà faites + écran, en un seul message (IA du téléphone et IA payantes). */
     private fun summaryPrompt(goal: String, history: List<String>, lastResults: String, screen: String, local: Boolean = false) = buildString {
         append(if (missionMode) "Mission de l'utilisateur : « " else "Demande de l'utilisateur : « ").append(goal).append(" »\n")
         if (missionMode) append(missionContext())
@@ -994,10 +994,11 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                     text.take(200)
                 }
                 throw RuntimeException(
-                    when (code) {
-                        400, 403 -> "clé ou modèle refusé ($msg)"
-                        404 -> "modèle « $model » introuvable, change-le dans les réglages"
-                        429 -> "quota gratuit atteint pour le moment, réessaie plus tard"
+                    when {
+                        GeminiKey.refused(code, text) -> GeminiKey.REFUSED
+                        code == 404 -> "le modèle « $model » n'existe plus. Vide le champ « Modèle Gemini » dans Paramètres, Intelligence artificielle, Réglages avancés"
+                        code == 429 -> "la limite gratuite de Gemini est atteinte pour le moment, réessaie plus tard"
+                        code >= 500 -> "Gemini est débordé, réessaie dans un moment"
                         else -> "erreur $code : $msg"
                     }
                 )
@@ -1193,7 +1194,7 @@ Règles :
   set_timer, plutôt que de naviguer dans les menus. L'application installée passe toujours avant le site internet.
 """.trimIndent()
 
-        /** Version courte pour l'IA locale (petite mémoire). */
+        /** Version courte pour l'IA du téléphone (petite mémoire). */
         val LOCAL_SYSTEM_PROMPT = """
 Tu contrôles un téléphone Android pour l'utilisateur. Tu reçois sa demande et la liste numérotée des éléments de l'écran.
 Réponds UNIQUEMENT en JSON : {"thought":"...","actions":[...],"remaining":1,"done":false,"summary":""}

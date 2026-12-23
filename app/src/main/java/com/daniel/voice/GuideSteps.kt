@@ -107,7 +107,7 @@ Règles :
 - Si tu es bloqué (écran verrouillé, mot de passe inconnu), mets "done": true et explique pourquoi dans "summary".
 """.trimIndent()
 
-    /** Version courte pour l'IA locale (petite mémoire). */
+    /** Version courte pour l'IA du téléphone (petite mémoire). */
     val LOCAL_PROMPT = """
 Tu montres à l'utilisateur comment se servir de son téléphone Android. Tu ne fais aucun geste : tu donnes le suivant, c'est lui qui le fait.
 Tu reçois sa demande et la liste numérotée des éléments de l'écran.

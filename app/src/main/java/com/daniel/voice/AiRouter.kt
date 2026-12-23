@@ -4,9 +4,9 @@ import android.content.Context
 
 /**
  * Aiguillage des IA (mode mixte).
- *  - Sensible (banque, santé, mots de passe, codes…) : IA locale uniquement, rien ne sort du téléphone.
- *  - Le reste : Gemini (gratuit et rapide), l'IA payante en renfort si Gemini échoue, puis l'IA locale.
- *  - Mode « IA payante » : l'IA payante d'abord, puis Gemini, puis l'IA locale.
+ *  - Sensible (banque, santé, mots de passe, codes…) : IA du téléphone uniquement, rien ne sort du téléphone.
+ *  - Le reste : Gemini (gratuit et rapide), l'IA payante en renfort si Gemini échoue, puis l'IA du téléphone.
+ *  - Mode « IA payante » : l'IA payante d'abord, puis Gemini, puis l'IA du téléphone.
  */
 object AiRouter {
 
@@ -16,16 +16,16 @@ object AiRouter {
         val paid get() = id in CloudAi.PAID
         /** Clé pour les statistiques de durée par étape. */
         val statKey get() = if (paid) "paid" else id
-        val label get() = if (local) "IA locale" else CloudAi.label(id)
+        val label get() = if (local) "IA du téléphone" else CloudAi.label(id)
     }
 
     val LOCAL = Engine("local")
 
     fun modeLabel(mode: String) = when (mode) {
-        "local" -> "IA locale seulement"
+        "local" -> "IA du téléphone seulement"
         "gemini" -> "Gemini seulement"
         "paid" -> "IA payante d'abord"
-        else -> "Automatique (mixte)"
+        else -> "Automatique (conseillé)"
     }
 
     val MODES = listOf("auto", "local", "gemini", "paid")
@@ -42,7 +42,7 @@ object AiRouter {
     fun anyReady(ctx: Context, usage: String = "tasks"): Boolean = order(ctx, false, false, usage).isNotEmpty()
 
     /**
-     * IA à essayer, dans l'ordre. Liste vide = aucune IA possible (par exemple, tâche sensible sans IA locale).
+     * IA à essayer, dans l'ordre. Liste vide = aucune IA possible (par exemple, tâche sensible sans IA du téléphone).
      */
     fun order(ctx: Context, sensitive: Boolean, needVision: Boolean, usage: String = "tasks"): List<Engine> {
         val prefs = Prefs(ctx)
@@ -65,8 +65,8 @@ object AiRouter {
 
     fun sensitiveBlockedMessage(ctx: Context): String =
         if (LocalAi.installed(ctx) == null)
-            "Ceci touche des données sensibles : je ne les envoie pas sur internet. Installe l'IA intégrée pour que je puisse le faire sur le téléphone, ou utilise une commande précise."
-        else "Ceci touche des données sensibles et l'IA intégrée ne peut pas le faire seule. Utilise une commande précise."
+            "Ceci touche des données sensibles : je ne les envoie pas sur internet. Installe l'IA du téléphone pour que je le fasse ici, ou utilise une commande précise."
+        else "Ceci touche des données sensibles et l'IA du téléphone ne peut pas le faire seule. Utilise une commande précise."
 
     // ------------------------------------------------------------------ détection du sensible
 

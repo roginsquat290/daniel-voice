@@ -245,7 +245,7 @@ class CommandProcessor(
         // (un réglage connu s'ouvre directement : « comment je fais pour activer le partage de connexion »)
         Regex("^(?:montre moi comment|explique moi comment|apprends moi a|apprends moi comment|guide moi pour|comment on fait pour|comment je fais pour) (.+)$").find(n)
             ?.takeIf { SettingsGuide.find(n) == null }?.let { m ->
-                if (!aiReady()) { listener.say("Pour te guider à l'écran, il me faut une IA : Gemini gratuit ou l'IA intégrée."); return true }
+                if (!aiReady()) { listener.say("Pour te guider à l'écran, il me faut une IA : Gemini gratuit ou l'IA du téléphone."); return true }
                 if (acc == null) { listener.needAccessibility(); return true }
                 guide(m.groupValues[1]); return true
             }
@@ -279,7 +279,7 @@ class CommandProcessor(
             }.trim()); return true
         }
         if (!Edition.AUTONOMOUS_AI && Missions.isJournalRequest(n)) {
-            listener.say("Dans cette version, c'est toi qui fais les gestes : je n'ai pas de missions, donc pas de journal. Tes dernières demandes sont dans les paramètres, à « Essayer et historique ».")
+            listener.say("Dans cette version, c'est toi qui fais les gestes : je n'ai pas de missions, donc pas de journal. Tes dernières demandes sont dans Paramètres, à la page Aide.")
             return true
         }
         if (Missions.isStatusRequest(n)) {
@@ -818,7 +818,7 @@ class CommandProcessor(
     private fun startMission(goal: String) {
         if (!Edition.AUTONOMOUS_AI) { showInstead(goal, "Dans cette version, je ne mène pas de mission tout seul : c'est toi qui fais les gestes."); return }
         if (!aiReady()) {
-            listener.say("Pour mener une mission, il me faut une IA : Gemini gratuit ou l'IA intégrée. Tu peux l'activer dans les réglages."); return
+            listener.say("Pour mener une mission, il me faut une IA : Gemini gratuit ou l'IA du téléphone. Choisis-la dans Paramètres, Intelligence artificielle."); return
         }
         if (acc == null) { listener.needAccessibility(); return }
         if (agent.running) { listener.say("Je suis déjà sur une tâche. Dis « où en es-tu », ou « stop » pour l'annuler."); return }

@@ -17,7 +17,7 @@ class ShortcutsTest {
     private lateinit var prefs: Prefs
     private lateinit var sc: Shortcuts
 
-    private fun actions(vararg apps: String) = JSONArray().apply { apps.forEach { put(JSONObject().put("type", "open_app").put("app", it)) } }
+    private fun actions(vararg apps: String) = JSONArray().apply { apps.forEach { put(JSONObject().put("type", "open_app").put("name", it)) } }
 
     @Before
     fun setUp() {
@@ -42,6 +42,13 @@ class ShortcutsTest {
         learnValidated("Ouvre la météo", actions("Météo"))
         assertNotNull(sc.findLearned("ouvre la meteo stp"))
         assertEquals("Météo", sc.summary(sc.learned().single()))
+    }
+
+    @Test
+    fun summaryNamesAppsAndButtonsNeverTechnicalWords() {
+        val steps = actions("Radio").put(JSONObject().put("type", "scroll")).put(JSONObject().put("type", "tap").put("label", "Direct"))
+        learnValidated("Ouvre la radio en direct", steps)
+        assertEquals("Radio › Je fais défiler › Direct", sc.summary(sc.learned().single()))
     }
 
     @Test

@@ -207,8 +207,8 @@ class MemoryActivity : DanielScreen() {
             prefs.learnTasks = it
         }
         if (Edition.AUTONOMOUS_AI) para(
-            "Quand l'IA réussit une tâche claire, Daniel te demande s'il doit la retenir pour la refaire en quelques secondes, sans IA. " +
-                "Seules les tâches validées sont rejouées, et il te demande toujours ton accord avant d'envoyer, de payer ou de supprimer. Coupe ceci pour qu'il n'apprenne plus rien de nouveau : ce qui est déjà en mémoire est conservé.", 13f
+            "Quand l'IA réussit une tâche, Daniel te demande s'il doit la retenir pour la refaire en quelques secondes. " +
+                "Si tu coupes ce réglage, il n'apprend plus rien de nouveau et garde ce qu'il sait déjà.", 13f
         )
         title("Oublier automatiquement ce qui ne sert plus")
         val choices = listOf(0 to "Jamais", 30 to "Après 30 jours sans utilisation", 90 to "Après 90 jours sans utilisation", 180 to "Après 180 jours sans utilisation")
@@ -223,7 +223,7 @@ class MemoryActivity : DanielScreen() {
 
     // ---------------------------------------------------------------- guidage par l'IA
 
-    private fun buildGuidance() = section("Guidage de mémoire par l'IA", R.drawable.ic_ai) {
+    private fun buildGuidance() = section("Trier en une phrase", R.drawable.ic_ai) {
         para(
             "Dis en une phrase ce que Daniel doit garder ou oublier. Il te propose un tri, et rien n'est changé avant ta confirmation.", 13f
         )
@@ -234,8 +234,7 @@ class MemoryActivity : DanielScreen() {
         }
         para("Autres exemples : « garde seulement les tâches de messages », « oublie ce que je n'utilise jamais ».", 13f)
         para(
-            "Traité par l'IA du téléphone si tes tâches contiennent des données sensibles, sinon par Gemini ou ton IA payante " +
-                "selon tes réglages (Paramètres > Intelligence artificielle, usage « Questions et réponses »). Sans IA, tri par mots-clés.", 12.5f
+            "Avec une IA en ligne, la liste de tes tâches lui est envoyée, sauf si Daniel y repère des données sensibles. Sans IA, Daniel trie par mots-clés.", 13f
         )
         val status = para("", 13f).apply { visibility = View.GONE }
         lateinit var go: Button
@@ -390,7 +389,7 @@ class MemoryActivity : DanielScreen() {
         page.addView(TextView(this).apply {
             text = "Éléments en mémoire"; textSize = 17f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
             setPadding(dp(4), dp(22), 0, 0)
-        }.icon(R.drawable.ic_memory, CYAN))
+        }.icon(R.drawable.ic_bookmark, CYAN))
 
         val search = newField("Chercher (ex. : message, WhatsApp, lampe)", "").apply {
             setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_search, 0, 0, 0)

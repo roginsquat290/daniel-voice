@@ -81,7 +81,7 @@ class Prefs(context: Context) : Tutorial.SeenStore {
         get() = sp.getString("dl_model", "") ?: ""
         set(v) = sp.edit().putString("dl_model", v).apply()
 
-    /** true = utiliser Gemini en ligne même si une IA locale est installée. */
+    /** true = utiliser Gemini en ligne même si une IA du téléphone est installée. */
     var preferGemini: Boolean
         get() = sp.getBoolean("prefer_gemini", false)
         set(v) = sp.edit().putBoolean("prefer_gemini", v).apply()
@@ -127,7 +127,7 @@ class Prefs(context: Context) : Tutorial.SeenStore {
     fun aiModeRaw(usage: String): String = sp.getString("ai_mode_$usage", "default") ?: "default"
     fun setAiModeFor(usage: String, v: String) = sp.edit().putString("ai_mode_$usage", v).apply()
 
-    /** Garder sur le téléphone (IA locale) tout ce qui touche à la banque, la santé, les mots de passe… */
+    /** Garder sur le téléphone (IA du téléphone) tout ce qui touche à la banque, la santé, les mots de passe… */
     var protectSensitive: Boolean
         get() = sp.getBoolean("protect_sensitive", true)
         set(v) = sp.edit().putBoolean("protect_sensitive", v).apply()

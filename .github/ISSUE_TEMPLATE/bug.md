@@ -25,7 +25,7 @@ Merci de prendre le temps de signaler ce problème ! Plus tu donnes de détails,
 **Ce que tu attendais** :
 
 
-**IA utilisée** (aucune / IA locale Qwen3 / IA locale Gemma 4 / Gemini / Claude / OpenAI / Mistral) et mode (Automatique / Local seulement / Gemini seulement / IA payante d'abord) :
+**IA utilisée** (aucune / IA du téléphone (Qwen3) / IA du téléphone (Gemma 4) / Gemini / Claude / OpenAI / Mistral) et mode (Automatique / IA du téléphone seulement / Gemini seulement / IA payante d'abord) :
 
 
 **Captures d'écran ou vidéo** (facultatif, vérifie qu'elles ne montrent rien de personnel) :

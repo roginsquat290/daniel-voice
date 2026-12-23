@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Édition Google Play : textes qui disent autre chose que dans l'édition complet (l'IA montre, elle n'agit pas). -->
 <resources>
-    <string name="app_description">Daniel est le copilote de ton téléphone. À la voix, il ouvre tes applis, appelle, règle le son, touche le bouton que tu nommes et te montre comment faire le reste. Sa caméra lit, traduit ce que tu prends en photo et transforme un tableau en PDF propre. Il fait le bilan de santé de ton téléphone et te montre quoi améliorer. Son IA garde ce qui est sensible sur le téléphone et passe par internet pour le reste.</string>
+    <string name="app_description">Daniel est le copilote de ton téléphone. Tu parles ou tu écris : il ouvre tes applis, appelle, règle le son, et te montre où toucher pour le reste. Il repère les arnaques, lit et traduit ce que tu prends en photo, et garde ton téléphone en forme. Sans compte et sans publicité.</string>
 </resources>

@@ -127,8 +127,8 @@ class Shortcuts(context: Context, private val onlyTaught: Boolean = !Edition.AUT
         val parts = mutableListOf<String>()
         for (i in 0 until l.actions.length()) {
             val a = l.actions.optJSONObject(i) ?: continue
-            val v = listOf("app", "label", "text", "query").map { a.optString(it) }.firstOrNull { it.isNotBlank() }
-            parts.add(v ?: a.optString("type").replace('_', ' '))
+            val v = listOf("app", "name", "label", "text", "query", "contact", "place").map { a.optString(it) }.firstOrNull { it.isNotBlank() }
+            parts.add(v ?: AiAgent.describeStep(a))
         }
         return parts.joinToString(" › ").take(160)
     }

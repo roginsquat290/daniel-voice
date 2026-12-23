@@ -65,7 +65,7 @@ Daniel est le copilote de ton téléphone. Tu parles ou tu écris, il fait les c
 
 > Tout est aussi expliqué **dans l'appli**, sur l'écran « Tout ce que Daniel sait faire » : tu peux y chercher une fonction et toucher un exemple pour l'essayer.
 
-Légende des besoins : **Accessibilité** = contrôle de l'écran (service d'accessibilité) · **IA** = IA locale, Gemini gratuit ou IA payante (voir [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes)) · **IA visuelle** = Gemma 4 (IA locale), Gemini ou IA payante · **Caméra** = caméra du téléphone
+Légende des besoins : **Accessibilité** = contrôle de l'écran (service d'accessibilité) · **IA** = IA du téléphone, Gemini gratuit ou IA payante (voir [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes)) · **IA visuelle** = Gemma 4 (IA du téléphone), Gemini ou IA payante · **Caméra** = caméra du téléphone
 
 ### Parler à Daniel
 
@@ -118,12 +118,12 @@ Daniel s'utilise d'abord **à la voix**, ce qui laisse déjà les mains libres. 
 
 | Quoi | Exemples | Besoin |
 |---|---|---|
-| Décrire ce qu'il voit, **en profondeur** : une réponse rapide d'abord, puis une identification précise (œuvre, monument, produit, plante, objet) avec **recherche sur le web** et des références marquées « vérifiée » ou « probable » | « qu'est-ce que tu vois », « décris ce qu'il y a devant moi » | IA visuelle (Gemini pour la recherche web) |
+| Décrire ce qu'il voit, **en profondeur** : une réponse rapide d'abord, puis une identification précise (œuvre, monument, produit, plante, objet) avec **recherche sur le web** et des références marquées « vérifiée » ou « probable » | « qu'est-ce que tu vois », « décris ce qu'il y a devant moi » | IA visuelle (recherche web : Claude, ou une clé Gemini payante) |
 | Lire un texte à voix haute (courrier, panneau, menu) — **sans internet** | « lis ce texte », « lis ce panneau » | Caméra |
 | **Voir puis agir** : une affiche, une invitation, une carte de visite, une facture ou une boîte de médicament ? Daniel propose l'action suivante (« Je vois un concert le 14 mars à 20 h. Je l'ajoute à ton agenda ? ») et ouvre l'agenda ou les contacts **préremplis** si tu dis oui. Il le propose aussi tout seul après une description. Rien n'est enregistré sans ta validation. | « agis », « ajoute ça à mon agenda », « enregistre ce contact », bouton **Agir** | Caméra (IA conseillée, règles locales sans IA) |
 | Trouver un objet (il cherche pendant une minute) | « où sont mes clés », « aide-moi à trouver mes lunettes » | IA visuelle |
 
-Daniel ne cherche **jamais** à reconnaître qui sont les personnes qu'il voit. **Avant toute analyse en ligne**, il lit le texte de l'image sur le téléphone : si elle paraît sensible (carte bancaire, RIB, ordonnance…), rien ne part sur internet, la description se fait avec l'IA locale ou pas du tout.
+Daniel ne cherche **jamais** à reconnaître qui sont les personnes qu'il voit. **Avant toute analyse en ligne**, il lit le texte de l'image sur le téléphone : si elle paraît sensible (carte bancaire, RIB, ordonnance…), rien ne part sur internet, la description se fait avec l'IA du téléphone ou pas du tout.
 
 ### Missions longues et journal des missions
 
@@ -142,7 +142,7 @@ Tout ce que Daniel fait à la voix se fait aussi en touchant l'écran.
 - **Écrire à Daniel** : un champ sur l'accueil, avec des exemples à toucher. Il marche même si Daniel est arrêté ou si tu n'as pas autorisé le micro. La réponse s'affiche à l'écran, avec « Oui », « Non » ou un champ quand Daniel te pose une question.
 - **Confier une tâche** : un écran qui réunit les missions, « Montre-moi comment », « Regarde-moi faire » et les automatisations.
 - **Entretien** : **Dépannage** (les problèmes courants, à toucher), **Vérifier un message** (colle un SMS ou un mail, l'analyse se fait sur le téléphone), **Expliquer un courrier** et **Mes applications**.
-- **Bulles d'aide** : une courte visite guidée s'affiche une seule fois sur l'accueil, Confier une tâche, Entretien, le Journal des missions, la caméra et les Paramètres. Le point d'interrogation **Revoir l'aide** la relance ; **Paramètres > Revoir toutes les aides** les remet toutes ; à la voix, « revoir l'aide ».
+- **Bulles d'aide** : une courte visite guidée s'affiche une seule fois sur l'accueil, Confier une tâche, Entretien, le Journal des missions, la caméra et les Paramètres. Le point d'interrogation **Revoir l'aide** la relance ; **Paramètres › Aide › Revoir toutes les aides** les remet toutes ; à la voix, « revoir l'aide ».
 - **Lisible par tous** : titres en mots simples, textes plus grands et plus contrastés, boutons d'au moins 48 dp.
 
 ### Regarde-moi faire, montre-moi comment
@@ -163,13 +163,13 @@ Des **automatisations créées à la voix**, avec des conditions du téléphone.
 | Message d'un contact, notification d'une appli | « quand Paul m'écrit, lis-moi son message » |
 | Tous les jours à une heure fixe | « tous les jours à 8 heures, dis-moi la date » |
 
-L'action peut être « préviens-moi », « lis-moi son message » ou n'importe quelle commande de Daniel, même enchaînée avec « puis ». Elles fonctionnent tant que Daniel est démarré ; l'heure fixe peut avoir quelques minutes d'écart. Dis « mes automatisations » ou va dans Paramètres > Mémoire > Mes automatisations pour les mettre en pause ou les supprimer. Les messages demandent l'Accessibilité.
+L'action peut être « préviens-moi », « lis-moi son message » ou n'importe quelle commande de Daniel, même enchaînée avec « puis ». Elles fonctionnent tant que Daniel est démarré ; l'heure fixe peut avoir quelques minutes d'écart. Dis « mes automatisations » ou va dans **Paramètres › Mes automatisations** pour les mettre en pause ou les supprimer. Les messages demandent l'Accessibilité.
 
 ### Anti-arnaque et courrier expliqué
 
 - **Vérifier un message** : l'écran le plus simple de Daniel, sans IA, sans internet et sans aucune autorisation. Colle le message, ou garde le doigt dessus dans ton appli de messages, puis **Partager** et **Vérifier avec Daniel** (une capture d'écran marche aussi). Daniel dit ce qui est louche et pourquoi. Tu peux ensuite signaler le SMS au **33700** (gratuit). Trop tard ? **J'ai déjà cliqué ou payé** donne la marche à suivre dans l'ordre : banque, mots de passe, preuves, Info Escroqueries. Daniel ne dit jamais qu'un message est sûr : s'il ne reconnaît rien, il te donne les bons réflexes.
 - **Alerte anti-arnaque** : quand un SMS, un mail ou un message reçu ressemble fort à une arnaque (faux colis, fausse amende, faux conseiller bancaire, « maman, j'ai changé de numéro », lien piégé ou adresse qui imite un organisme officiel), Daniel te prévient à voix haute et te dit pourquoi. L'analyse se fait sur le téléphone, sans internet. À la demande, sur ce qui est affiché : « est-ce que c'est une arnaque ? », « ce lien est fiable ? », « vérifie ce message » (avec une IA, son avis s'ajoute : elle peut rendre Daniel plus méfiant, jamais moins). Pour un appel, Daniel rappelle les bons réflexes. Réglage : Paramètres > Écoute et voix. Besoin : Accessibilité.
-- **Courrier expliqué** : « explique-moi ce courrier ». Daniel photographie la lettre (impôts, banque, assurance, facture, administration) et dit en mots simples qui écrit, ce que ça dit, ce qu'il faut faire, avant quand et le montant. Il propose ensuite un rappel trois jours avant l'échéance (tu confirmes dans l'agenda). Un courrier qui ressemble à une arnaque est signalé. Le bouton **Agir** de l'écran caméra le fait aussi pour un long texte. Besoin : Caméra, IA. Un courrier qui parle d'argent ou de santé reste sur l'IA intégrée ; si tu n'as qu'une IA en ligne, Daniel te demande d'abord, et cache les numéros (compte, carte, dossier).
+- **Courrier expliqué** : « explique-moi ce courrier ». Daniel photographie la lettre (impôts, banque, assurance, facture, administration) et dit en mots simples qui écrit, ce que ça dit, ce qu'il faut faire, avant quand et le montant. Il propose ensuite un rappel trois jours avant l'échéance (tu confirmes dans l'agenda). Un courrier qui ressemble à une arnaque est signalé. Le bouton **Agir** de l'écran caméra le fait aussi pour un long texte. Besoin : Caméra, IA. Un courrier qui parle d'argent ou de santé reste sur l'IA du téléphone ; si tu n'as qu'une IA en ligne, Daniel te demande d'abord, et cache les numéros (compte, carte, dossier).
 
 ### Dépannage et réglages à la voix
 
@@ -277,7 +277,7 @@ Tuile **« Entretien »** de l'accueil, puis « Tester internet » : connexion, 
 
 ### Mémoire et tâches apprises
 
-Quand l'IA réussit une tâche, Daniel peut retenir les gestes et la **rejouer en quelques secondes, sans IA**, la fois suivante. Tu décides de ce qu'il garde : **Paramètres › Mémoire et tâches apprises**.
+Quand l'IA réussit une tâche, Daniel peut retenir les gestes et la **rejouer en quelques secondes, sans IA**, la fois suivante. Tu décides de ce qu'il garde : **Paramètres › Mémoire**.
 
 - **Seules les tâches claires et validées** : après une tâche réussie, Daniel demande « Je retiens cette tâche pour la refaire plus vite ? » (oui ou non). Sinon, la section **« À valider »** en haut de l'écran Mémoire montre chaque tâche et ses étapes, avec Valider, Refuser ou Tout refuser. Une tâche non validée n'est jamais rejouée et s'oublie au bout de 7 jours.
 
@@ -286,7 +286,7 @@ Quand l'IA réussit une tâche, Daniel peut retenir les gestes et la **rejouer e
 - **Oublier** un élément, ou plusieurs à la fois (sélection).
 - **Oubli automatique** de ce qui ne sert plus : après 30, 90 ou 180 jours sans utilisation (les éléments gardés sont toujours conservés).
 - **Apprentissage automatique** : coupe-le pour que Daniel n'apprenne plus rien de nouveau, sans perdre ce qui est déjà en mémoire.
-- **Guidage de la mémoire par l'IA** : dis en une phrase ce qu'il doit garder ou oublier (« oublie tout ce qui concerne WhatsApp », « garde seulement les tâches de messages »). Daniel **propose un tri**, tu décoches ce que tu veux garder, et **rien ne change avant ta confirmation**.
+- **Trier en une phrase** : dis en une phrase ce qu'il doit garder ou oublier (« oublie tout ce qui concerne WhatsApp », « garde seulement les tâches de messages »). Daniel **propose un tri**, tu décoches ce que tu veux garder, et **rien ne change avant ta confirmation**.
 
 ### Raccourcis et vitesse
 
@@ -349,7 +349,7 @@ Les contacts sont cherchés sur ton téléphone, rien n'est envoyé ailleurs.
 Pour tout le reste, l'IA regarde l'écran et enchaîne les gestes toute seule :
 « ouvre Gmail et lis-moi le dernier mail », « réponds à Paul sur WhatsApp que j'arrive », « active le mode sombre ».
 
-Si l'écran devient sensible en cours de tâche (appli de banque, champ de mot de passe…), Daniel **bascule sur l'IA locale** pour continuer sans rien envoyer sur internet, ou s'arrête si elle n'est pas installée. Voir [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes).
+Si l'écran devient sensible en cours de tâche (appli de banque, champ de mot de passe…), Daniel **bascule sur l'IA du téléphone** pour continuer sans rien envoyer sur internet, ou s'arrête si elle n'est pas installée. Voir [IA mixte](#ia-mixte--locale-gemini-et-ia-payantes).
 
 **Prudence** : avant un envoi, un paiement ou une suppression, Daniel s'arrête et te demande confirmation (voir [Un « oui » avant ce qui compte](#un--oui--avant-ce-qui-compte)).
 
@@ -384,17 +384,17 @@ Daniel a deux écrans bien séparés.
 - **6 tuiles** : Parler, Voir et lire (décrire, lire et traduire), Confier une tâche (missions, montre-moi comment, regarde-moi faire, automatisations), Scanner, Entretien (vérifier un message, courrier, applications, santé, fichiers, connexion, dépannage), Guide ;
 - une tuile pleine largeur **Paramètres**, puis la version et la recherche de mise à jour (elles remontent en haut quand une mise à jour t'attend).
 
-**Les paramètres** réunissent tout le reste :
+**Les paramètres** réunissent tout le reste, dans un menu court : une page par sujet, et chaque ligne dit où tu en es (par exemple « À autoriser : le micro », ou « Prête : Gemini »).
 
-| Section | Contenu |
+| Page | Contenu |
 |---|---|
-| Autorisations | Chaque autorisation avec un statut clair (« Autorisé », « À autoriser (indispensable) », « Facultatif · à autoriser ») et le bouton qui ouvre le bon réglage : micro et notifications, accessibilité, contacts/appels/SMS, batterie, luminosité, Ne pas déranger, bulle flottante, démarrage automatique (Xiaomi), assistant par défaut. |
-| Écoute et voix | Mot d'activation, langue de reconnaissance, réponses à voix haute, **Voix de Daniel** (voix et vitesse), bip du micro, bulle flottante, démarrage avec le téléphone. |
-| Intelligence artificielle | Activer l'IA, mode (Automatique, Local seulement, Gemini seulement, IA payante d'abord), données sensibles et liste perso, clé Gemini (avec le guide [« Obtenir ma clé Gemini gratuite »](#obtenir-une-clé-gemini-gratuite), « Coller la clé » et « Tester la clé »), IA payante (fournisseur, clé, modèle), capture d'écran envoyée à l'IA en ligne, réglages avancés par usage. |
-| IA intégrée | Installer, mettre à jour, changer ou supprimer l'IA locale. |
-| Mémoire et tâches apprises | Apprentissage automatique, accès à la [mémoire sélective](#mémoire-et-tâches-apprises). |
-| Essayer et historique | Tester une commande au clavier, dernières commandes. |
-| Aide | Revoir toutes les aides (bulles de visite guidée). |
+| Autorisations | Chaque autorisation avec son état (« Autorisé », « À autoriser », « Facultatif »), **à quoi elle sert**, et le bouton qui ouvre le bon réglage. D'abord les deux principales : le micro et les notifications, le contrôle de l'écran (accessibilité). Puis, selon tes besoins : contacts, appels et SMS, bulle par-dessus les applis, mode silencieux, luminosité. Enfin la batterie, si Android arrête Daniel tout seul. |
+| Écoute et voix | Réagir quand tu dis « Daniel », changer le mot ou la langue, réponses à voix haute, **Voix de Daniel** (voix et vitesse), bulle flottante, démarrage avec le téléphone, ouverture par un appui long sur Accueil, contacteurs d'Android pour piloter sans parler ni toucher. |
+| Intelligence artificielle | Utiliser l'IA ou non, [ta clé Gemini gratuite](#obtenir-une-clé-gemini-gratuite), l'IA du téléphone (installer, mettre à jour, supprimer), le choix entre elles quand tu en as plusieurs, puis, pour aller plus loin, une IA payante facultative et les réglages par usage. |
+| Confidentialité et sécurité | Ne jamais envoyer les données sensibles à une IA en ligne, tes mots à protéger aussi, l'alerte anti-arnaque, l'image de l'écran envoyée ou non à l'IA en ligne, la politique de confidentialité. |
+| Mémoire | Les [tâches apprises et tes raccourcis](#mémoire-et-tâches-apprises). |
+| Mes automatisations | Tes règles « Quand… alors… ». |
+| Aide | Tout ce que Daniel sait faire, revoir toutes les aides (les bulles de visite guidée), tes dernières demandes. |
 
 ---
 
@@ -422,11 +422,11 @@ Envie d'aller plus loin ? Active une [IA](#ia-mixte--locale-gemini-et-ia-payante
 ## IA mixte : locale, Gemini et IA payantes
 
 Les **commandes fixes** (ouvrir une appli, appeler, le son, la lampe, faire défiler, la santé du téléphone…) marchent **sans internet et sans IA**.
-Pour les demandes libres (« réponds à Paul sur WhatsApp que j'arrive »), la caméra (« décris »), la mise en forme des PDF et les questions, Daniel utilise une IA. **Aucune clé payante n'est nécessaire** : l'IA locale et Gemini sont gratuits.
+Pour les demandes libres (« réponds à Paul sur WhatsApp que j'arrive »), la caméra (« décris »), la mise en forme des PDF et les questions, Daniel utilise une IA. **Aucune clé payante n'est nécessaire** : l'IA du téléphone et Gemini sont gratuits.
 
 ### Les IA disponibles
 
-| | IA locale (IA intégrée) | Gemini (en ligne) | IA payante (en ligne, facultative) |
+| | IA du téléphone | Gemini (en ligne) | IA payante (en ligne, facultative) |
 |---|---|---|---|
 | Prix | Gratuit | Gratuit (clé gratuite, sans carte bancaire) | Facturée à l'usage par le fournisseur |
 | Internet | Non, tout reste sur le téléphone | Oui | Oui |
@@ -453,25 +453,25 @@ Le même guide est dans l'appli : **Paramètres › Intelligence artificielle �
 
 1. **Ouvre Google AI Studio** : dans Daniel, touche **« Ouvrir Google AI Studio »** dans le guide, ou va sur [aistudio.google.com/apikey](https://aistudio.google.com/apikey) depuis ton téléphone.
 2. **Connecte-toi** avec ton compte Google. La première fois, accepte les conditions d'utilisation.
-3. **Crée la clé** : touche **« Create API key »** (« Créer une clé API » si la page est en français). S'il te demande un projet, choisis celui qui est proposé (souvent « Default Gemini Project ») ou crée-en un, peu importe son nom. Sur un nouveau compte, une clé est parfois déjà créée : elle apparaît dans la liste.
-4. **Copie la clé** : touche l'icône de copie à côté. Elle commence par `AIza` et fait 39 caractères.
-5. **Mets-la dans Daniel** : reviens dans **Paramètres › Intelligence artificielle**, champ **« Clé Gemini »**, et touche **« Coller la clé »**. Daniel prend la clé copiée, enlève les espaces et vérifie qu'elle ressemble bien à une clé Gemini.
-6. **Teste-la** : touche **« Tester la clé »**. Si Daniel répond « Clé valide », touche **« Enregistrer »**. C'est fini.
+3. **Crée la clé** : touche **« Create API key »** (« Créer une clé API » si la page est en français). S'il te demande un projet, choisis celui qui est proposé (souvent « Default Gemini Project ») ou crées-en un, peu importe son nom. Sur un nouveau compte, une clé est parfois déjà créée : elle apparaît dans la liste.
+4. **Copie la clé** : touche l'icône de copie à côté. C'est une longue suite de lettres et de chiffres : prends-la en entier.
+5. **Reviens dans Daniel**, page **Paramètres › Intelligence artificielle**. Il te propose d'utiliser la clé copiée ; sinon, touche **« Coller ma clé »**.
+6. **C'est tout** : Daniel enlève les espaces, enregistre la clé et demande à Google si elle marche. Quand tu lis « Clé valide », c'est fini.
 
-> **Garde ta clé pour toi** : elle reste enregistrée sur ton téléphone et n'est envoyée qu'à Google. Ne la partage avec personne, elle donne accès à ton quota gratuit. Si tu penses qu'elle a fuité, supprime-la dans Google AI Studio et crée-en une autre.
+> **Garde ta clé pour toi** : elle reste enregistrée sur ton téléphone et n'est envoyée qu'à Google. Ne la partage avec personne, elle donne accès à ton quota gratuit. Si tu penses qu'elle a fuité, supprime-la dans Google AI Studio et crées-en une autre.
 
 ### Les modes
 
-À choisir dans **Paramètres › Intelligence artificielle › Quelle IA utiliser ?**
+Avec une seule IA, il n'y a rien à choisir. Dès que tu en as deux, le choix apparaît dans **Paramètres › Intelligence artificielle › Laquelle utiliser ?**
 
 | Mode | Ordre des IA |
 |---|---|
-| **Automatique (mixte)**, conseillé | Le **sensible** reste sur le téléphone avec l'IA locale. Le reste part vers **Gemini** (gratuit et rapide) ; si Gemini est saturé ou ne répond pas, l'**IA payante** prend le relais (si tu as une clé), et l'**IA locale** sert en dernier recours. |
-| **Local seulement** | Uniquement l'IA locale : rien ne sort du téléphone, mais c'est plus lent. |
-| **Gemini seulement** | Gemini, puis l'IA locale si Gemini ne répond pas. |
-| **IA payante d'abord** | L'IA payante, puis Gemini, puis l'IA locale. |
+| **Automatique (conseillé)** | Le **sensible** reste sur le téléphone avec l'IA du téléphone. Le reste part vers **Gemini** (gratuit et rapide) ; si Gemini est saturé ou ne répond pas, l'**IA payante** prend le relais (si tu as une clé), et l'**IA du téléphone** sert en dernier recours. |
+| **IA du téléphone seulement** | Rien ne sort du téléphone, mais c'est plus lent. |
+| **Gemini seulement** | Gemini, puis l'IA du téléphone si Gemini ne répond pas. |
+| **IA payante d'abord** | L'IA payante, puis Gemini, puis l'IA du téléphone. |
 
-**Réglages avancés par usage** : pour chaque usage, tu peux choisir une IA précise ou laisser « Suit le mode général » :
+**Réglages avancés** : pour chaque usage, tu peux choisir une IA précise ou laisser « Suit le choix général » :
 
 - Actions sur l'écran
 - Caméra (décrire, lire, chercher)
@@ -480,17 +480,17 @@ Le même guide est dans l'appli : **Paramètres › Intelligence artificielle �
 
 ### Le sensible, détecté tout seul
 
-Avec **« Garder les données sensibles sur le téléphone »** (activé par défaut), Daniel repère tout seul ce qui est sensible et le confie **uniquement à l'IA locale**, quel que soit le mode :
+Avec **« Ne jamais les envoyer à une IA en ligne »** (Paramètres › Confidentialité et sécurité, activé par défaut), Daniel repère tout seul ce qui est sensible et le confie **uniquement à l'IA du téléphone**, quel que soit le mode :
 
 - les **applis** de banque, de paiement, de santé, de mots de passe, d'authentification et d'administration (impôts, identité…) ;
 - les **champs de mot de passe** à l'écran ;
 - les **numéros IBAN** et les **numéros de carte** ;
 - les **mots-clés** comme « mot de passe », « code », « virement », « solde », « ordonnance », « dossier médical » ;
-- ta **liste perso** d'applis ou de sujets à traiter comme sensibles (par exemple : impots, avocat, mon employeur).
+- ta **liste perso** d'applis ou de sujets à traiter comme sensibles (par exemple : impôts, avocat, mon employeur).
 
-Si l'écran devient sensible **en cours de tâche**, Daniel bascule sur l'IA locale et le dit (« Données sensibles détectées : je continue avec l'IA locale »). Sans IA locale installée, il s'arrête plutôt que d'envoyer quoi que ce soit sur internet.
+Si l'écran devient sensible **en cours de tâche**, Daniel bascule sur l'IA du téléphone et le dit (« Données sensibles détectées : je continue avec l'IA du téléphone »). Sans IA du téléphone installée, il s'arrête plutôt que d'envoyer quoi que ce soit sur internet.
 
-> **À savoir sur Gemini gratuit** : en France et dans l'Union européenne, Google applique à l'offre gratuite les mêmes règles qu'à l'offre payante (tes échanges ne servent pas à améliorer ses produits). Ailleurs, l'offre gratuite peut les utiliser et les faire relire par des personnes. Dans tous les cas, le sensible reste sur le téléphone.
+> **À savoir sur Gemini gratuit** : en France et dans l'Union européenne, Google applique à l'offre gratuite les mêmes règles qu'à l'offre payante (tes échanges ne servent pas à améliorer ses produits). Ailleurs, l'offre gratuite peut les utiliser et les faire relire par des personnes. Dans tous les cas, ce que Daniel repère comme sensible n'est pas envoyé, sauf si tu le permets.
 
 Pour décrire ce que voit la caméra ou trouver un objet, il faut une IA qui voit : **Gemma 4**, **Gemini** ou une **IA payante**. La lecture de texte et la traduction de la visionneuse, elles, marchent sans IA et sans internet.
 
@@ -509,7 +509,7 @@ Le détail complet est dans la **[politique de confidentialité](docs/CONFIDENTI
 - **Un courrier privé** ne part vers une IA en ligne qu'après ton « oui », et les numéros de compte, de carte et de dossier sont cachés avant l'envoi.
 - **Les clés API** sont enregistrées en privé sur le téléphone et envoyées uniquement au fournisseur concerné.
 - **La visionneuse** traduit et lit le texte (OCR) **sur le téléphone** : les modèles de traduction et de lecture sont téléchargés une seule fois depuis Google, puis tout marche sans internet. Les codes QR sont lus sur le téléphone.
-- **Le PDF scanné** est mis en forme par l'IA choisie pour le scan : avec l'IA locale, rien ne sort du téléphone ; avec une IA en ligne, les images des pages sont envoyées au fournisseur (sauf page sensible). Le PDF est enregistré sur le téléphone, dans Téléchargements › Daniel.
+- **Le PDF scanné** est mis en forme par l'IA choisie pour le scan : avec l'IA du téléphone, rien ne sort du téléphone ; avec une IA en ligne, les images des pages sont envoyées au fournisseur (sauf page sensible). Le PDF est enregistré sur le téléphone, dans Téléchargements › Daniel.
 - **La santé du téléphone** est analysée entièrement sur le téléphone. Pour une demande de rangement libre, l'IA reçoit seulement ta phrase et un résumé (nombre de photos, vidéos, captures…), jamais tes fichiers.
 - **La description de la caméra** : avant tout envoi, le texte de l'image est lu sur le téléphone ; si l'image paraît sensible, elle ne part pas sur internet, ni vers l'IA en ligne, ni vers la recherche web.
 - **Tes fichiers et l'historique des rangements** restent sur le téléphone. Rien n'est supprimé directement : tout passe d'abord par la corbeille de 30 jours.
@@ -534,7 +534,7 @@ Le détail complet est dans la **[politique de confidentialité](docs/CONFIDENTI
 | Données d'utilisation | Santé du téléphone : applis inutilisées, leur taille et leur cache ; réseau : données consommées par appli |
 | État du réseau et du Wi-Fi, localisation (sur demande) | Gestionnaire de réseau : état de la connexion, nom du Wi-Fi et réseaux voisins (Android exige la localisation pour les afficher) |
 | Lecture des réglages de synchronisation | Santé du téléphone : savoir si la synchronisation automatique des comptes est active (lecture seule, jamais modifiée) |
-| Internet, installation d'applis | Télécharger l'IA locale et les mises à jour, utiliser Gemini ou une IA payante |
+| Internet, installation d'applis | Télécharger l'IA du téléphone et les mises à jour, utiliser Gemini ou une IA payante |
 | Démarrage, batterie | Redémarrer après le démarrage du téléphone et rester actif |
 
 </details>
@@ -544,7 +544,7 @@ Le détail complet est dans la **[politique de confidentialité](docs/CONFIDENTI
 ## Téléphones compatibles et astuces
 
 - **Android 8.0 ou plus** (API 26).
-- IA locale : téléphones **64 bits** (presque tous les téléphones récents). Sur les anciens téléphones 32 bits, tout le reste fonctionne, avec Gemini ou une IA payante pour l'IA.
+- IA du téléphone : téléphones **64 bits** (presque tous les téléphones récents). Sur les anciens téléphones 32 bits, tout le reste fonctionne, avec Gemini ou une IA payante pour l'IA.
 
 ### Xiaomi / Redmi / POCO (MIUI / HyperOS)
 
@@ -578,7 +578,7 @@ Vérifie que l'écoute est lancée (notification permanente « Daniel »), que l
 <details>
 <summary><b>Il comprend mais ne touche pas l'écran</b></summary>
 
-Le contrôle de l'écran (accessibilité) est coupé. Android le désactive parfois après une mise à jour ou pour économiser la batterie. Ouvre Daniel : la carte de configuration (ou Paramètres › Autorisations, statut « À autoriser ») te ramène au bon réglage. Sur Xiaomi, active aussi le démarrage automatique et la batterie « Aucune restriction ».
+Le contrôle de l'écran (accessibilité) est coupé. Android le désactive parfois après une mise à jour ou pour économiser la batterie. Ouvre Daniel : la carte de configuration (ou Paramètres › Autorisations, statut « À activer ») te ramène au bon réglage. Sur Xiaomi, active aussi le démarrage automatique et la batterie « Aucune restriction ».
 </details>
 
 <details>
@@ -594,33 +594,33 @@ La version installée a été signée avec une autre clé (par exemple compilée
 </details>
 
 <details>
-<summary><b>Le téléchargement de l'IA locale n'est pas proposé</b></summary>
+<summary><b>Le téléchargement de l'IA du téléphone n'est pas proposé</b></summary>
 
-Ton téléphone est en 32 bits : l'IA locale n'y fonctionne pas. Utilise une clé Gemini gratuite (ou une IA payante). Les demandes sensibles ne pourront alors pas passer par l'IA : utilise une commande précise.
+Ton téléphone est en 32 bits : l'IA du téléphone n'y fonctionne pas. Utilise une clé Gemini gratuite (ou une IA payante). Les demandes sensibles ne pourront alors pas passer par l'IA : utilise une commande précise.
 </details>
 
 <details>
 <summary><b>« Ceci touche des données sensibles : je ne les envoie pas sur internet »</b></summary>
 
-Daniel a détecté une donnée sensible (appli de banque, mot de passe, IBAN…) et l'IA locale n'est pas installée. Installe-la dans Paramètres › IA intégrée, ou utilise une commande précise. Tu peux aussi décocher « Garder les données sensibles sur le téléphone », mais ce n'est pas conseillé.
+Daniel a détecté une donnée sensible (appli de banque, mot de passe, IBAN…) et l'IA du téléphone n'est pas installée. Installe-la dans Paramètres › Intelligence artificielle, ou utilise une commande précise. Tu peux aussi couper « Ne jamais les envoyer à une IA en ligne » dans Paramètres › Confidentialité et sécurité, mais ce n'est pas conseillé.
 </details>
 
 <details>
 <summary><b>Ma clé Claude Pro ne marche pas</b></summary>
 
-L'abonnement Claude Pro ne donne pas accès à l'API. Crée une clé API sur [console.anthropic.com](https://console.anthropic.com/settings/keys) (facturée à l'usage) et colle-la dans Paramètres › Intelligence artificielle › IA payante.
+L'abonnement Claude Pro ne donne pas accès à l'API. Crée une clé API sur [console.anthropic.com](https://console.anthropic.com/settings/keys) (facturée à l'usage) et colle-la dans Paramètres › Intelligence artificielle › IA payante (facultative).
 </details>
 
 <details>
 <summary><b>Ma clé Gemini est refusée</b></summary>
 
-Vérifie qu'elle commence par `AIza` et fait 39 caractères : recopie-la depuis [Google AI Studio](https://aistudio.google.com/apikey) avec l'icône de copie, puis touche « Coller la clé » et « Tester la clé ». Si Gemini répond qu'il est saturé, attends une minute : le quota gratuit se recharge. Voir [Obtenir une clé Gemini gratuite](#obtenir-une-clé-gemini-gratuite).
+Touche « Vérifier ma clé » dans Paramètres › Intelligence artificielle : Daniel te dit pourquoi. Le plus souvent, la clé n'est pas entière : recopie-la depuis [Google AI Studio](https://aistudio.google.com/apikey) avec l'icône de copie, puis touche « Coller ma clé ». Si elle date d'avant juin 2026, crées-en une nouvelle : Google a changé ses clés. Si la limite gratuite est atteinte, attends : elle se remet à zéro, en général le lendemain. Voir [Obtenir une clé Gemini gratuite](#obtenir-une-clé-gemini-gratuite).
 </details>
 
 <details>
 <summary><b>L'IA est lente</b></summary>
 
-Le premier essai d'une tâche prend du temps ; ensuite Daniel la rejoue sans IA en quelques secondes. Utilise des commandes directes quand c'est possible, crée tes raccourcis (« quand je dis… fais… ») ou passe en mode Automatique avec une clé Gemini, plus rapide que l'IA locale.
+Le premier essai d'une tâche prend du temps ; ensuite Daniel la rejoue sans IA en quelques secondes. Utilise des commandes directes quand c'est possible, crée tes raccourcis (« quand je dis… fais… ») ou passe en mode Automatique avec une clé Gemini, plus rapide que l'IA du téléphone.
 </details>
 
 <details>
@@ -711,7 +711,7 @@ Toutes les versions sont détaillées dans **[CHANGELOG.md](CHANGELOG.md)**.
 | SDK | compileSdk 36, targetSdk 36, minSdk 26 |
 | Caméra | CameraX 1.7.0 |
 | Vision | ML Kit (Play services) : reconnaissance de texte (latin, chinois, japonais, coréen, devanagari), traduction sur l'appareil, scanner de documents, lecture de codes-barres |
-| IA locale | LiteRT-LM 0.21.0 |
+| IA du téléphone | LiteRT-LM 0.21.0 |
 | IA en ligne | API REST de Gemini, Anthropic (Messages), OpenAI et Mistral via `HttpURLConnection` (pas de SDK, pour garder l'APK léger) |
 | Mot d'activation | vosk-android 0.3.75, modèle `vosk-model-small-fr-0.22` (inclus) |
 | Reconnaissance vocale | `SpeechRecognizer` d'Android |
@@ -756,11 +756,11 @@ Code dans [`app/src/main/java/com/daniel/voice/`](app/src/main/java/com/daniel/v
 | `PhotoTranslator` | Traduction en mode photo : lecture du texte dans l'ordre, langue, traduction (IA ou hors ligne) |
 | `SearchIntent` | Distingue recherche internet demandée, question à voix haute, caméra et action sur le téléphone |
 | `Helpdesk` | Dépannage à la voix (constats, corrections après un oui) et accès direct aux réglages (`SettingsGuide`, `Troubleshoot`) |
-| `AiAgent` | Boucle d'agent sur l'écran, bascule sur l'IA locale si l'écran devient sensible, rejeu des tâches apprises |
+| `AiAgent` | Boucle d'agent sur l'écran, bascule sur l'IA du téléphone si l'écran devient sensible, rejeu des tâches apprises |
 | `AiRouter` | Aiguillage de l'IA mixte : modes, réglages par usage, détection du sensible |
 | `CloudAi` | Appels à Gemini et aux IA payantes (Claude, OpenAI, Mistral) |
 | `AiText` | Question texte simple avec l'aiguillage mixte |
-| `LocalAi` | IA locale LiteRT-LM et catalogue de modèles |
+| `LocalAi` | IA du téléphone : LiteRT-LM et catalogue de modèles |
 | `AiVision` | Description d'images (rapide puis approfondie, avec recherche web), recherche d'objets |
 | `ControlService` | Service d'accessibilité : gestes, clics, texte, captures d'écran |
 | `Shortcuts` | Raccourcis personnels et tâches apprises (éléments gardés, oubli automatique) |

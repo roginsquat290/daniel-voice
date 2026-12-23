@@ -215,7 +215,7 @@ abstract class DanielScreen : Activity() {
         val local = if (LocalAi.supported) " Tu peux aussi installer une IA sur ton téléphone, sans internet." else ""
         AlertDialog.Builder(this)
             .setTitle("Il me faut une IA pour ça")
-            .setMessage("Gemini est gratuite : il faut un compte Google et avoir 18 ans ou plus.$local Ce que tu as écrit reste ici.")
+            .setMessage("Gemini est gratuit : il faut un compte Google et avoir 18 ans ou plus.$local Ce que tu as écrit reste ici.")
             .setPositiveButton("Choisir mon IA") { _, _ ->
                 startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_GEMINI_GUIDE, true))
             }
@@ -634,7 +634,10 @@ abstract class DanielScreen : Activity() {
         texts.addView(TextView(this).apply {
             text = t.title; textSize = 16f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
         })
-        texts.addView(TextView(this).apply { text = t.subtitle; textSize = 13.5f; setTextColor(LILAC); setPadding(0, dp(3), 0, 0) })
+        texts.addView(TextView(this).apply {
+            text = t.subtitle; textSize = 13.5f; setTextColor(LILAC); setPadding(0, dp(3), 0, 0)
+            tag = t.tag?.let { "$it:etat" }
+        })
         box.addView(texts, if (wide) LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) else lpFull())
         if (wide) box.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_chevron_right)
