@@ -6,7 +6,7 @@ import android.os.Looper
 
 /**
  * Questions sur une image (caméra, page scannée) avec l'aiguillage mixte :
- * IA locale pour le sensible, Gemini pour le reste, IA payante en renfort.
+ * IA du téléphone pour le sensible, Gemini pour le reste, IA payante en renfort.
  */
 object AiVision {
 
@@ -20,8 +20,8 @@ object AiVision {
 
     fun unavailableMessage(ctx: Context): String =
         if (LocalAi.installed(ctx) != null)
-            "Pour que je voie, il faut l'IA complète Gemma 4, ou une clé Gemini gratuite. L'IA légère ne voit pas les images."
-        else "Pour que je voie, installe l'IA intégrée complète, ou ajoute une clé Gemini gratuite dans les réglages."
+            "Pour décrire une image, il me faut Gemini, gratuit, ou l'IA complète du téléphone (Gemma 4). L'IA légère ne voit pas les images. Je peux déjà lire et traduire un texte."
+        else "Pour décrire une image, il me faut une IA : Gemini est gratuit. Sans elle, je peux déjà lire et traduire un texte."
 
     /**
      * Appel bloquant. Essaie les IA dans l'ordre et passe à la suivante en cas d'échec.
@@ -118,7 +118,7 @@ object AiVision {
 
     /**
      * Choisit les moteurs d'après le texte lu sur l'image par l'OCR du téléphone ([sensitiveHint]) :
-     * sensible (IBAN, carte, santé…) -> IA locale seulement ; sans IA locale capable de voir, rien ne part.
+     * sensible (IBAN, carte, santé…) -> IA du téléphone seulement ; sans IA du téléphone capable de voir, rien ne part.
      */
     internal fun deepPlan(ctx: Context, sensitiveHint: String): DeepPlan {
         val sensitive = sensitiveHint.isNotBlank() && AiRouter.isSensitive(ctx, "", screenText = sensitiveHint)
@@ -132,21 +132,13 @@ object AiVision {
     }
 
     internal const val SENSITIVE_IMAGE_MESSAGE = "Cette image semble contenir des données sensibles, comme une carte, un RIB " +
-        "ou une ordonnance. Je ne l'envoie pas sur internet. Installe l'IA intégrée complète pour que je l'analyse sur le téléphone."
+        "ou une ordonnance. Je ne l'envoie pas sur internet. Installe l'IA complète du téléphone (Gemma 4) pour que je l'analyse ici."
 
     /** Phrase courte qui dit où part l'image (« Analyse sur le téléphone », « Analyse en ligne avec Gemini et recherche web »). */
     internal fun routeLabel(plan: DeepPlan): String {
         val first = plan.engines.firstOrNull() ?: return ""
-        if (first.local) return if (plan.sensitive) "Analyse sur le téléphone (image sensible, rien n'est envoyé)" else "Analyse sur le téléphone"
-        val name = when (first.id) {
-            "gemini" -> "Gemini"
-            "claude" -> "Claude"
-            "openai" -> "ChatGPT"
-            "mistral" -> "Mistral"
-            else -> first.id
-        }
-        return if (first.id == "gemini" || first.id == "claude") "Analyse en ligne avec $name et recherche web"
-        else "Analyse en ligne avec $name"
+        if (first.local) return if (plan.sensitive) "Photo sensible : je l'analyse sur ton téléphone, rien n'est envoyé" else "J'analyse la photo sur ton téléphone, rien n'est envoyé"
+        return "J'envoie la photo à ${first.label}, en ligne"
     }
 
     /**
@@ -154,9 +146,9 @@ object AiVision {
      *  1. réponse rapide (petite image [jpegSmall], consigne courte, réflexion minimale) -> [onQuick] ;
      *  2. en parallèle, identification approfondie avec recherche web quand le moteur en ligne la propose
      *     (image plus grande [jpegLarge]) -> [onDeep].
-     * Sensible ([sensitiveHint] : texte lu sur l'image par l'OCR du téléphone, règles d'AiRouter) : IA locale seulement,
+     * Sensible ([sensitiveHint] : texte lu sur l'image par l'OCR du téléphone, règles d'AiRouter) : IA du téléphone seulement,
      * rien ne part sur internet. [onRoute] reçoit d'abord une phrase courte qui dit où part l'image.
-     * IA locale en premier : une seule passe, consigne approfondie, sans internet.
+     * IA du téléphone en premier : une seule passe, consigne approfondie, sans internet.
      * Tous les rappels arrivent sur le fil principal ; [onFinished] est toujours appelé en dernier.
      */
     fun describeDeep(
@@ -177,7 +169,7 @@ object AiVision {
         val prefs = Prefs(app)
         val cloud = engines.filter { !it.local }
 
-        // IA locale d'abord (sensible, ou mode local) : une seule passe approfondie, l'appareil ne tient pas deux calculs.
+        // IA du téléphone d'abord (sensible, ou mode local) : une seule passe approfondie, l'appareil ne tient pas deux calculs.
         if (engines.first().local) {
             Thread {
                 try {

@@ -1,227 +1,131 @@
-# Notes de version
+# Nouveautés de Daniel
 
-Toutes les évolutions de Daniel, de la plus récente à la plus ancienne.
-Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque version renvoie au commit qui la publie.
+Ce qui change à chaque version, de la plus récente à la plus ancienne.
 
-[Télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) — ou mets à jour directement depuis l'appli (carte en haut de l'accueil).
+Pour mettre à jour, ouvre Daniel : la carte de mise à jour est en bas de l'accueil, et remonte dès qu'une version t'attend. Tu peux aussi [télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) et l'installer par-dessus : tes réglages restent.
 
-## [1.8.3] - 2026-12-21
+## 1.14.1 (23 décembre 2026)
 
-Daniel se recentre sur ce qu'il fait mieux que le téléphone : voir, comprendre et agir à ta place. L'accueil est plus simple.
+Une photo qui se cadre à la voix, une page par besoin, et plus rien ne se supprime sans passer par la corbeille.
 
-### Ajouté
-- **Entretien** (tuile de l'accueil) : un seul point d'entrée pour la santé du téléphone, le rendre plus rapide, les fichiers et la connexion.
-- **Rangement : l'IA analyse toute la demande**, même complexe (plusieurs actions, exceptions, dates, tailles, extensions, dossier). Exemple : « range mes photos de 2024 par mois sauf celles de WhatsApp, puis supprime les PDF de plus d'un an ». Daniel affiche ce qu'il a compris, range d'abord, puis propose la suppression comme étape suivante, chacune confirmée à part. S'il a un doute, il pose une question. L'IA ne voit que des chiffres, jamais tes noms de fichiers.
+**Nouveau**
 
-### Modifié
-- **Accueil allégé** : Parler, Visage, Visionneuse, Scanner en PDF, Entretien, Guide et Paramètres. La Mémoire est dans Paramètres.
-- **Optimiser** : l'essentiel d'abord (8 points au maximum, ceux qui rapportent le plus), les autres sur demande.
-- **État de la connexion** (ancien « Mon internet marche ? ») : formulations plus professionnelles, bouton « Tester la connexion ».
+- Photo guidée : dis « lis ce texte », « explique-moi ce courrier » ou « traduis ce menu ». Daniel te dit où bouger le téléphone, puis prend la photo tout seul quand le texte est entier.
+- Journal des missions : il garde la liste de ce qui a été envoyé, payé ou supprimé avec ton accord.
+- Confier une tâche : écris ta mission directement sur la page, qui dit aussi quelle IA verra tes écrans.
+- Fichiers et espace libre : la place qui reste, ce qui en prend le plus, et ce que garde la corbeille.
+- Clé Gemini : un bouton la colle, l'enregistre et la vérifie.
 
-### Retiré
-- Tuile « QR codes » de l'accueil et raccourci QR du visage (l'appareil photo le fait déjà). « scanne le QR code » et le bouton QR de la visionneuse restent.
-- Bouton « Copier » de la visionneuse (Google Lens le fait déjà).
+**Amélioré**
 
-### Projet
-- 188 tests automatiques.
+- Paramètres : un menu court, une page par sujet, et chaque ligne dit où tu en es.
+- Le bilan de santé, l'accélération et le rangement ont chacun leur page.
+- Les photos sont plus fines : les petites lettres se lisent mieux.
+- Daniel dit plus clairement ce qui part en ligne, et vers quelle IA.
+- Les textes sont plus grands et plus contrastés.
 
-## [1.8.2] - 2026-12-21
+**Corrigé**
 
-Daniel gère tes fichiers et ton réseau, optimise ton téléphone sans risque, et se commande mieux au regard.
+- Les clés Gemini créées depuis la fin mai 2026 étaient refusées.
+- Les documents et les fichiers d'installation supprimés passent aussi par la corbeille.
+- Après deux refus d'une autorisation, le bouton ne faisait plus rien : il ouvre maintenant la page où elle se donne.
+- Quand la caméra est refusée ou bloquée, Daniel le dit et propose un bouton.
 
-### Ajouté
-- **Mes fichiers** (tuile de l'accueil) : explorateur clair (dossiers, tailles, recherche, tri, ouverture, partage). Supprimer met toujours à la **corbeille pendant 30 jours** (corbeille d'Android pour les photos, vidéos et audios sur Android 11 et plus, sinon « Corbeille de Daniel ») ; la suppression définitive se fait uniquement depuis l'onglet Corbeille, après confirmation.
-- **Historique des rangements** : quand, quels fichiers, d'où vers où, avec **annulation** d'un rangement (après confirmation). Commandes : « historique des rangements », « annule le dernier rangement », « ouvre mes fichiers ».
-- Les rangements vont dans des dossiers **« Rangé par Daniel »** (dans Pictures, Movies, Music et Documents), faciles à retrouver.
-- **Optimiser le système et le matériel** (Santé du téléphone) : 34 points (batterie et écran, performances, stockage, température et charge, réseau et capteurs, notifications, outils du fabricant, mises à jour), chacun avec un état (Bon, À améliorer, Non mesurable), **triés par gain estimé**. « **Sans risque** » : réglage ordinaire et réversible. « **Avancé** » : passe par les options pour les développeurs. Daniel ne change aucun réglage lui-même : le bouton ouvre l'écran exact d'Android.
-- **Gestionnaire de réseau** (tuile « Réseau ») : « **Mon internet marche ?** » en un toucher, test de débit (avec avertissement sur données mobiles), latence et DNS, données consommées par appli, Wi-Fi à proximité, raccourcis vers les réglages utiles.
-- **Outil Copier** de la visionneuse : l'image est figée et tout le texte s'affiche ; tu choisis le texte d'origine ou la traduction.
-- **3 clins d'œil de l'œil droit** (en moins de 3 secondes) sur l'écran du visage : Daniel t'écoute. Remplace le regard d'une seconde, qui se déclenchait trop facilement.
-- **Clavier au regard** : page **Contacts** pour appeler ou écrire un message (appel avec 3 secondes pour annuler), bouton **« Envoyer à Daniel »** qui exécute la phrase comme une commande.
-- **Description approfondie** : une réponse rapide, puis une identification précise (œuvre, monument, produit, plante…) avec recherche sur le web et références marquées « vérifiée » ou « probable ». Si l'image paraît sensible (carte bancaire, RIB, ordonnance), rien ne part sur internet.
-- **Guide de la clé Gemini** dans Paramètres › Intelligence artificielle : étapes pas à pas, bouton « Ouvrir Google AI Studio », boutons **« Coller la clé »** et **« Tester la clé »**.
+## 1.14 (22 décembre 2026)
 
-### Amélioré
-- **Traduction en direct** : texte toujours à l'endroit, une seule langue affichée à la fois, plus aucun chevauchement des blocs.
-- **Clavier au regard** plus rapide : pointeur aimanté à la touche la plus proche, appui par maintien de 1,2 seconde (durée réglable) ou clignement franc, mots appris au fil de l'usage.
-- **Mémoire** : seules les tâches claires et réussies sont gardées, et seulement si tu les valides (question après la tâche ou section « À valider » de l'écran Mémoire). Une tâche non validée n'est jamais rejouée et s'oublie au bout de 7 jours.
-- **Description sur l'écran du visage** : le texte défile jusqu'à la fin, plus rien n'est coupé.
-- **Téléphone plus mis à jour par le fabricant** : Daniel le dit honnêtement et guide pas à pas vers les gestes qui protègent quand même (mise à jour système Google Play, Play Protect, applis, Chrome et WebView, sources inconnues, verrouillage, analyse Xiaomi). Les étapes faites sont mémorisées.
+Tes applis avant les sites, et un accord qui dit à qui part le message.
 
-### Corrigé
-- Arrêt de l'appli en quittant le scan des réseaux Wi-Fi dans les 4 secondes (QA-12).
-- Erreurs de compilation stricte (lint) sur Android 9 dans la partie réseau (QA-13).
-- La description de la caméra vérifie le sensible avant tout envoi en ligne (QA-14).
-- Rotation de l'écran pendant un test de débit : le test n'est plus annulé (QA-15).
-- Le Wi-Fi 802.11ad est affiché « WiGig (60 GHz) » et non plus « Wi-Fi 6 » (QA-16).
+**Nouveau**
 
-### Projet
-- 187 tests automatiques.
+- « Va sur Facebook » ou « ouvre Leboncoin » ouvrent l'appli installée. Le site ne s'ouvre que si elle manque, ou si tu le demandes.
+- Chercher dans une appli : « cherche vélo sur Leboncoin », « mets Stromae sur Deezer », « navigue vers Lyon avec Waze ».
+- Mes applications : la liste de ce qui est installé, avec une recherche dans chacune.
+- Vérifier un message : colle un SMS ou un mail, ou partage-le avec Daniel. L'analyse se fait sur le téléphone, sans IA et sans autorisation.
+- Écrire à Daniel sans micro : il répond à l'écran, même arrêté.
+- Un bouton pour arrêter une mission.
 
-## [1.8.1] - 2026-12-21
+**Amélioré**
 
-Version de fiabilité : corrections et améliorations issues des retours du panel de testeurs.
+- Avant d'envoyer, de publier, de payer, de supprimer ou d'installer, Daniel demande un « oui » qui nomme le geste et la personne. Ce « oui » ne vaut que pour ce geste.
+- Un SMS dicté est relu avant l'envoi. Si deux contacts portent le même nom, Daniel demande lequel.
+- Un courrier privé ne part vers une IA en ligne qu'après ton accord, avec les numéros de compte cachés.
+- Les arnaques sont mieux reconnues, avec moins de fausses alertes.
+- « Appelle les pompiers » ou « appelle le 15 » affichent le numéro, prêt à composer.
+- L'accueil propose trois exemples à essayer sans rien régler.
 
-### Corrigé
-- **Détection du sensible plus juste** : « diagnostic du téléphone » n'est plus classé santé, les numéros de carte sont vérifiés par la clé de Luhn, les ISBN et codes-barres sont ignorés.
-- **Santé du téléphone** : la suppression de fichiers annonce le vrai résultat.
-- Plantage possible à la fermeture du tableau de bord.
-- **Mises à jour** : installation sans figer l'écran, avec un message clair en cas d'erreur.
-- « Coupe le son » n'est plus annulé à l'écoute suivante.
-- **Scan PDF** : nom de l'IA et emplacement du PDF justes pendant le scan.
-- Mots de passe de signature retirés du dépôt.
+**Corrigé**
 
-### Amélioré
-- **Guide à jour** : IA mixte, mémoire, voix, raccourcis du visage.
-- **Modes d'IA expliqués en une ligne**, avec « En savoir plus ».
-- **Bouton d'écoute pour chaque voix** dans le choix de la voix.
-- Tutoiement partout sur l'écran du visage.
-- L'IA utilisée est indiquée pour la mémoire et le rangement.
+- Un message ne peut plus partir vers une autre conversation que celle annoncée.
+- Un SMS que le téléphone refuse d'envoyer s'ouvre, déjà écrit, dans ton appli de messages.
+- « Montre-moi comment » attend vraiment ton geste avant de passer à la suite.
 
-### Projet
-- Équipe d'agents : chef de projet, ingénieur qualité et panel de 7 testeurs utilisateurs.
-- 86 tests automatiques, dont un téléphone simulé.
+## 1.13.1 (21 décembre 2026)
 
-## [1.8] - 2026-12-21
+- Missions : sans un « oui » clair, l'action est refusée.
+- Une demande écrite n'est plus perdue quand le micro est refusé.
+- Les bulles d'aide pointent toujours vers le bon bouton.
 
-Daniel devient le copilote de ton téléphone : IA mixte, santé du téléphone, mémoire sélective et beaucoup plus de réactivité.
+## 1.13 (21 décembre 2026)
 
-### Ajouté
-- **IA mixte**, mode **Automatique** par défaut : Daniel détecte tout seul ce qui est sensible (applis de banque, de santé ou de mots de passe, champs de mot de passe, numéros IBAN et de carte, mots-clés comme « code » ou « virement », liste perso) et le confie uniquement à l'IA locale, sur le téléphone. Le reste passe par Gemini gratuit, avec l'IA payante en renfort si Gemini est saturé, et l'IA locale en dernier recours.
-- Autres modes : **Local seulement**, **Gemini seulement**, **IA payante d'abord**, et un réglage par usage (actions sur l'écran, caméra, scan PDF, questions).
-- **IA payantes** facultatives : Claude (clé API Anthropic, l'abonnement Claude Pro ne fonctionne pas), OpenAI et Mistral, avec le modèle au choix.
-- **Bascule en cours de tâche** : si l'écran devient sensible, Daniel continue avec l'IA locale, ou s'arrête plutôt que d'envoyer quoi que ce soit sur internet.
-- **Santé du téléphone** : tableau de bord avec score sur 100, stockage, RAM, processeur, GPU, batterie, système, applis, température, écran et réseau. Optimisations proposées et classées (vieux APK, doublons, gros fichiers, vieilles captures, applis inutilisées, caches, batterie, position, correctif de sécurité, redémarrage, animations).
-- **Ranger mon stockage**, uniquement à la demande : Daniel prépare un plan, tu décoches ce que tu veux garder, rien ne bouge sans ta confirmation.
-- Nouvelles commandes vocales : « santé du téléphone », « analyse mon téléphone », « combien de stockage libre », « combien de RAM », « quel processeur », « quelle version d'Android », « range mes captures d'écran par mois », « trouve les gros fichiers », « supprime les doublons de photos ».
-- **Mémoire sélective** : recherche dans les tâches apprises et les raccourcis, épingler pour garder, oublier un ou plusieurs éléments, oubli automatique après 30, 90 ou 180 jours, apprentissage automatique à couper.
-- **Guidage de la mémoire par l'IA** : une phrase (« oublie tout ce qui concerne WhatsApp »), Daniel propose un tri, rien ne change avant ta confirmation.
-- **Choix de la voix et de la vitesse** (Paramètres › Voix de Daniel).
-- **Raccourcis sur l'écran du visage** : visionneuse, PDF, QR, décrire, lire, clavier des yeux, santé, paramètres, guide.
-- **Visionneuse** : temps restant du téléchargement de la langue affiché clairement la première fois, bouton Stop pendant la lecture à voix haute.
+Daniel mène seul une tâche longue, et tout se fait aussi au doigt.
 
-### Amélioré
-- **Deux interfaces** : un accueil avec les fonctionnalités en tuiles, et une page **Paramètres** à part (autorisations, écoute et voix, IA, mémoire, historique), avec des statuts clairs « Autorisé / À autoriser ».
-- **Réactivité** : réponse au mot « Daniel » quasi immédiate (vibration, écoute directe), la tâche commence tout de suite, relance rapide en cas de mauvaise compréhension (« Pardon, répète ? »).
-- **Voix masculine naturelle** choisie automatiquement, phrases plus fluides.
-- **5 clignements** ouvrent le clavier des yeux même sans activer l'option, avec un compteur de clignements à l'écran.
-- **Traduction en direct stable** : elle ne clignote plus quand la caméra reste fixe.
-- **Scan PDF plus rapide** : les pages sont analysées en parallèle.
-- **Scan PDF complet** : rien n'est oublié, titre compris ; le résultat est contrôlé avec le texte lu, et les mots mal lus sont corrigés.
-- Nouvelle définition de Daniel partout : « Le copilote de ton téléphone : il écoute, voit, agit et veille sur ton Android. »
+- Missions : « occupe-toi de… » ou « mission : … ». Daniel fait un plan, avance seul, demande ton accord avant d'envoyer, de payer ou de supprimer, relit son travail et te rend compte. « Où en es-tu ? » donne l'avancement.
+- Journal des missions : le plan, les étapes, les notes et le compte rendu de chaque mission.
+- Écrire à Daniel : un champ sur l'accueil, pour tout ce qui se dit à la voix.
+- Confier une tâche : une page qui réunit les missions, « Montre-moi comment », « Regarde-moi faire » et les automatisations.
+- Dépannage : les problèmes courants, au doigt.
+- Bulles d'aide sur chaque grande page. « Revoir l'aide » les relance.
+- Accueil réduit à six boutons.
 
-### Corrigé
-- Visionneuse : tous les boutons restent visibles, en portrait comme en paysage.
-- Traduction correcte après une rotation de l'écran.
+## 1.12 (21 décembre 2026)
 
-## [1.7] - 2026-12-20
+- Regarde-moi faire : tu fais une tâche une fois, Daniel l'apprend et la refait sans IA. Il ne retient jamais les mots de passe.
+- Montre-moi comment : Daniel entoure l'endroit à toucher et explique, tu fais le geste.
 
-### Ajouté
-- **Visionneuse caméra** : bouton « Visionneuse : traduire, scanner en PDF, QR codes » sur l'écran principal.
-- **Traduction en direct** : le texte filmé (panneau, menu, notice) apparaît en français à la place du texte d'origine, sur l'image. Hors ligne après un premier téléchargement par langue (environ 30 Mo) ; alphabets latin, chinois, japonais, coréen et devanagari. Boutons Pause, Lire et Copier.
-- **Scanner en PDF organisé** (tableau de cours, pages, feuilles) : pages redressées et nettoyées, texte lu, mise en forme par l'IA (Gemma 4 ou Gemini, sinon mise en forme simple), PDF enregistré dans Téléchargements › Daniel, à ouvrir ou partager.
-- **QR codes et codes-barres** : ouvrir un lien, appeler un numéro, récupérer le mot de passe Wi-Fi.
-- **Lampe, zoom et mise au point** dans la visionneuse.
-- Nouvelles commandes vocales : « traduis ce que je vois », « ouvre la visionneuse », « scanne ce tableau en PDF », « fais un PDF », « scanne le QR code ».
+## 1.11 (21 décembre 2026)
 
-### Amélioré
-- Nouvelle définition de Daniel partout (appli, guide, GitHub) : « L'assistant Android qui écoute, voit et agit pour toi. »
+- Quand… alors… : des automatisations créées à la voix. Par exemple « quand la batterie est pleine, préviens-moi » ou « quand Paul m'écrit, lis-moi son message ».
 
-## [1.6] - 2026-12-20
+## 1.10 (21 décembre 2026)
 
-### Ajouté
-- **Commande par les yeux et la tête** : option dans les réglages (« Commande par les yeux et la tête »), désactivée par défaut. Les images de la caméra avant sont analysées sur le téléphone, rien n'est enregistré ni envoyé.
-- **Clavier discret** : 5 clignements rapides sur l'écran du visage l'ouvrent ; on vise les touches en bougeant légèrement la tête (2 secondes ou un clignement long pour appuyer), avec mots proposés et phrases rapides (Oui, Non, J'arrive…).
-- **Lecture mains libres** dans toutes les applis : clin d'œil droit pour descendre, gauche pour remonter, deux clignements longs pour arrêter.
-- **Oui / non et pause** par clignements longs sur l'écran du visage.
-- Nouvelles commandes vocales : « ouvre le clavier des yeux », « lecture mains libres », « arrête la lecture mains libres ».
+- Alerte anti-arnaque : Daniel te prévient à voix haute quand un message reçu ressemble à une arnaque, et dit pourquoi.
+- Vérification à la demande : « est-ce que c'est une arnaque ? ».
+- Courrier expliqué : qui écrit, ce qu'il faut faire, avant quand et combien, puis un rappel proposé avant la date.
 
-### Amélioré
-- Plus aucun émoji : de vraies icônes dans l'appli et sur GitHub.
-- Exemple de numéro de téléphone raccourci (« appelle le 06… »).
+## 1.9.2 (21 décembre 2026)
 
-## [1.5] - 2026-12-20
+- Traduire en photo : Daniel lit tout le texte dans l'ordre et l'affiche proprement en français. Cette version remplace la traduction en direct sur l'image, qui était difficile à lire.
 
-### Amélioré
-- « Démarrer Daniel » suffit : Daniel démarre et t'écoute tout de suite, plus besoin de toucher la bulle.
-- Un seul bouton « Démarrer Daniel » à l'écran.
-- Les notes de mise à jour s'affichent en entier, avec un bouton « Toutes les notes de version ».
+## 1.9.1 (21 décembre 2026)
 
-## [1.4] — 2026-12-20
+- Daniel ne cherche plus sur internet que si tu le demandes.
+- « Démarrer Daniel » attend que tu dises son nom avant d'écouter.
+- Plus de réglages s'ouvrent par leur nom, comme le DNS privé ou les vibrations.
+- Entretien : des noms plus clairs.
 
-Le visage futuriste, un regard qui te suit vraiment, et beaucoup plus de vitesse.
+## 1.9 (21 décembre 2026)
 
-### Ajouté
-- **Nouveau visage holographique** : visière, orbites lumineuses, sol en perspective.
-- **Carte des étapes** : Daniel écrit ce qu'il fait (« J'ouvre WhatsApp », « Je touche Paul »…) avec le **temps restant estimé**, aussi affiché dans la bulle.
-- **Raccourcis personnels** : « quand je dis bonne nuit, fais mode silencieux puis éteins la lampe », « liste mes raccourcis », « supprime le raccourci… ».
-- **Enchaînements** avec « puis » / « ensuite » : « ouvre YouTube puis monte le son ».
-- **« refais »** / « encore une fois » pour répéter la dernière commande.
-- **Guide « Tout ce que Daniel sait faire »** : toutes les fonctions expliquées, avec recherche et exemples à essayer d'un toucher.
-- **Raccourcis sur l'icône** (appui long) : Parler, Visage, Décrire.
-- Bouton **« Empêcher qu'Android l'arrête »** : démarrage automatique et batterie sans restriction.
+- Dépannage à la voix : « je n'entends pas mes appels », « ma batterie se vide trop vite ». Daniel cherche la cause et demande avant de corriger.
+- Une quarantaine de réglages s'ouvrent par leur nom, et les pages d'une appli précise aussi : « notifications de WhatsApp ».
 
-### Amélioré
-- **Le regard suit vraiment** : pupilles et parallaxe de la tête, détecteur de secours sur les téléphones sans ML Kit, pastille « Je te vois ».
-- **Vitesse** : Daniel attend que l'écran soit prêt au lieu de délais fixes ; les **tâches apprises sont rejouées sans IA** ; réflexion minimale pour Gemini ; moins de captures d'écran.
-- **Mises à jour** : version, recherche et installation sont réunies en haut de l'écran principal.
+## 1.0 à 1.8 (20 et 21 décembre 2026)
 
-### Corrigé
-- Le bouton d'accessibilité essaie plusieurs écrans pour trouver le bon réglage (Xiaomi / MIUI).
+| Version | Ce qu'elle a apporté |
+|---|---|
+| 1.8.6 | La suppression des dossiers vides |
+| 1.8.5 | Une affiche, une carte de visite ou une facture devient un événement, un contact ou un rappel ; le visage de Daniel dans la bulle |
+| 1.8.4 | Le guide vers les contacteurs caméra d'Android, pour se servir du téléphone sans parler ni toucher |
+| 1.8.3 | Entretien, un seul endroit pour la santé du téléphone, les fichiers et la connexion ; des demandes de rangement plus complexes |
+| 1.8.2 | Les fichiers et leur corbeille de 30 jours, l'historique des rangements, le test de connexion, le guide de la clé Gemini |
+| 1.8.1 | Des corrections, et une écoute de chaque voix avant de choisir |
+| 1.8 | Le choix automatique entre l'IA du téléphone et une IA en ligne, le bilan de santé, la mémoire, le choix de la voix |
+| 1.7 | Le scan en PDF, les codes QR, la lampe et le zoom |
+| 1.6 | De vraies icônes partout |
+| 1.5 | Un seul bouton pour démarrer |
+| 1.4 | Les raccourcis personnels, les demandes enchaînées avec « puis », « refais », le guide dans l'appli |
+| 1.3 | La caméra : décrire, lire un texte, trouver un objet |
+| 1.2 | Les autorisations expliquées une par une, et revérifiées après chaque mise à jour |
+| 1.1 | Le mot « Daniel » reconnu sans internet, les mises à jour dans l'appli |
+| 1.0 | Le téléphone à la voix, la bulle flottante, Gemini ou une IA sur le téléphone |
 
-## [1.3] — 2026-12-20
-
-Daniel a un visage et des yeux.
-
-### Ajouté
-- **Écran du visage vivant**.
-- **Caméra avant** : Daniel te suit du regard, réagit quand tu souris, et t'écoute quand tu le regardes (sans dire « Daniel »).
-- **Caméra arrière** : décrire ce qu'il voit, lire un texte à voix haute sans internet, trouver un objet.
-- Nouvelles commandes : « montre-toi », « qu'est-ce que tu vois », « lis ce texte », « où sont mes clés ».
-
-## [1.2] — 2026-12-20
-
-Une installation guidée, et des réglages qui restent en place.
-
-### Ajouté
-- **Carte de configuration guidée** : une seule chose à la fois, expliquée, avec un bouton qui ouvre exactement le bon réglage.
-- **Autorisations revérifiées après chaque mise à jour**, avec une notification s'il en manque une.
-- **Redémarrage automatique** de Daniel après une mise à jour.
-
-### Amélioré
-- Écran principal simplifié.
-
-## [1.1] — 2026-12-20
-
-Le mot « Daniel » écouté hors ligne.
-
-### Ajouté
-- **Mot d'activation hors ligne** (Vosk) : plus de bips à répétition.
-- « **Daniel, <commande>** » d'une seule traite, avec une petite vibration.
-- **Mises à jour dans l'appli**.
-- **Identité visuelle** : logo, emblème, illustration.
-
-### Amélioré
-- APK plus léger.
-
-## [1.0] — 2026-12-20
-
-Première version.
-
-### Ajouté
-- Contrôle du téléphone à la voix grâce au service d'accessibilité.
-- Commandes en français.
-- Bulle flottante et tuile des réglages rapides.
-- IA locale et Gemini (facultatif) pour les demandes libres.
-
-[1.8.2]: https://github.com/roginsquat290/daniel-voice/commit/a42cb4a
-[1.8.1]: https://github.com/roginsquat290/daniel-voice/commit/ebe6459
-[1.8]: https://github.com/roginsquat290/daniel-voice/commit/97cd8c7
-[1.7]: https://github.com/roginsquat290/daniel-voice/commit/ebe6459
-[1.6]: https://github.com/roginsquat290/daniel-voice/commit/90ce37c
-[1.5]: https://github.com/roginsquat290/daniel-voice/commit/7d3c61d
-[1.4]: https://github.com/roginsquat290/daniel-voice/commit/1697919
-[1.3]: https://github.com/roginsquat290/daniel-voice/commit/3fbd8c1
-[1.2]: https://github.com/roginsquat290/daniel-voice/commit/32df921
-[1.1]: https://github.com/roginsquat290/daniel-voice/commit/52887ba
-[1.0]: https://github.com/roginsquat290/daniel-voice/commit/ebe6459
+Trois fonctions de ces premières versions n'existent plus : les commandes par les yeux, le visage en plein écran et la traduction en direct.

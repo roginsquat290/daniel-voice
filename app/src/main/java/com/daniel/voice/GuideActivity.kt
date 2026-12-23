@@ -7,9 +7,8 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -45,7 +44,6 @@ class GuideActivity : Activity() {
         }
     }
 
-    private val main = Handler(Looper.getMainLooper())
     private lateinit var list: LinearLayout
     private lateinit var empty: TextView
     private val expanded = HashSet<Int>()
@@ -80,10 +78,11 @@ class GuideActivity : Activity() {
             insets
         }
 
-        content.addView(header())
+        content.addView(topBar())
+        content.addView(header(), lp(top = dp(8)))
 
         val search = EditText(this).apply {
-            hint = "Chercher une fonction (ex. : photo, appel, lampe)"
+            hint = "Chercher (ex. : photo, appel, lampe)"
             setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_search, 0, 0, 0)
             compoundDrawablePadding = dp(10)
             compoundDrawableTintList = android.content.res.ColorStateList.valueOf(DIM)
@@ -92,6 +91,9 @@ class GuideActivity : Activity() {
             textSize = 15f
             isSingleLine = true
             inputType = InputType.TYPE_CLASS_TEXT
+            // En très grands caractères, l'indication passe à la ligne au lieu d'être coupée
+            setHorizontallyScrolling(false)
+            maxLines = 3
             background = round(CARD, dp(14), CARD_STROKE)
             setPadding(dp(14), dp(12), dp(14), dp(12))
         }
@@ -110,7 +112,7 @@ class GuideActivity : Activity() {
         val version = try { Updater.currentVersion(this) } catch (_: Exception) { "" }
         content.addView(TextView(this).apply {
             text = "Daniel $version".trim()
-            setTextColor(DIM); textSize = 12f; gravity = Gravity.CENTER
+            setTextColor(DIM); textSize = 13f; gravity = Gravity.CENTER
             setPadding(0, dp(18), 0, dp(6))
         })
 
@@ -126,18 +128,43 @@ class GuideActivity : Activity() {
 
     // ---------------------------------------------------------------- en-tête
 
+    private fun topBar(): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        row.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_arrow_back)
+            imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+            scaleType = ImageView.ScaleType.CENTER
+            contentDescription = "Retour"
+            background = RippleDrawable(android.content.res.ColorStateList.valueOf(0x33FFFFFF), null, round(Color.WHITE, dp(22)))
+            isClickable = true; isFocusable = true
+            setOnClickListener { finish() }
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        row.addView(TextView(this).apply {
+            text = "Guide"
+            setTextColor(Color.WHITE); textSize = 24f; setTypeface(typeface, Typeface.BOLD)
+            setPadding(dp(8), 0, 0, 0)
+        })
+        return row
+    }
+
     private fun header(): View {
         val band = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(18), dp(16), dp(18))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(INDIGO, CYAN)).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(INDIGO, DanielScreen.BLUE)).apply {
                 cornerRadius = dp(18).toFloat()
             }
         }
         band.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_daniel_emblem)
             scaleType = ImageView.ScaleType.FIT_CENTER
+            // L'emblème a les couleurs du dégradé : un disque sombre derrière le rend visible
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(NAVY) }
+            setPadding(dp(6), dp(6), dp(6), dp(6))
         }, LinearLayout.LayoutParams(dp(56), dp(56)).apply { rightMargin = dp(14) })
 
         val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -206,11 +233,15 @@ class GuideActivity : Activity() {
             text = section.title
             setTextColor(Color.WHITE); textSize = 18f; setTypeface(typeface, Typeface.BOLD)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val arrow = TextView(this).apply { setTextColor(CYAN); textSize = 16f }
-        head.addView(arrow)
+        val arrow = ImageView(this).apply {
+            setImageResource(R.drawable.ic_expand)
+            imageTintList = android.content.res.ColorStateList.valueOf(CYAN)
+            visibility = if (searching) View.GONE else View.VISIBLE
+        }
+        head.addView(arrow, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginStart = dp(8) })
         card.addView(head)
 
-        card.addView(TextView(this).apply {
+        if (section.intro.isNotBlank()) card.addView(TextView(this).apply {
             text = section.intro
             setTextColor(LILAC); textSize = 14f
             setPadding(0, dp(6), 0, 0)
@@ -223,7 +254,8 @@ class GuideActivity : Activity() {
         fun refresh() {
             val open = searching || index in expanded
             body.visibility = if (open) View.VISIBLE else View.GONE
-            arrow.text = if (searching) "" else if (open) "▲" else "▼"
+            // Flèche vers le haut quand la section est ouverte
+            arrow.rotation = if (open) 180f else 0f
         }
         refresh()
         if (!searching) {
@@ -245,7 +277,7 @@ class GuideActivity : Activity() {
             text = item.title
             setTextColor(Color.WHITE); textSize = 15.5f; setTypeface(typeface, Typeface.BOLD)
         })
-        box.addView(TextView(this).apply {
+        if (item.text.isNotBlank()) box.addView(TextView(this).apply {
             text = item.text
             setTextColor(LILAC); textSize = 14f
             setLineSpacing(dp(2).toFloat(), 1f)
@@ -254,7 +286,7 @@ class GuideActivity : Activity() {
         if (item.needs.isNotBlank()) {
             box.addView(TextView(this).apply {
                 text = "Nécessite : ${item.needs}"
-                setTextColor(CYAN); textSize = 12f
+                setTextColor(CYAN); textSize = 13f
                 setPadding(0, dp(4), 0, 0)
             })
         }
@@ -292,13 +324,7 @@ class GuideActivity : Activity() {
 
     private fun tryCommand(text: String) {
         Toast.makeText(this, "« $text »", Toast.LENGTH_SHORT).show()
-        val svc = VoiceService.instance
-        if (VoiceService.isRunning && svc != null) {
-            svc.execute(text)
-        } else {
-            try { VoiceService.start(this) } catch (_: Exception) {}
-            main.postDelayed({ VoiceService.instance?.execute(text) }, 900)
-        }
+        VoiceService.typed(this, text)
     }
 
     // ---------------------------------------------------------------- helpers

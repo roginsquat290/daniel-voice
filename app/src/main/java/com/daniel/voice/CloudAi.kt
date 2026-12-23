@@ -46,7 +46,7 @@ object CloudAi {
         "claude" -> "Clé API Anthropic (sk-ant-…)"
         "openai" -> "Clé API OpenAI (sk-…)"
         "mistral" -> "Clé API Mistral"
-        else -> "Clé API Gemini (AIza…)"
+        else -> "La clé copiée dans Google AI Studio"
     }
 
     /** Source web citée par une IA (titre lisible + adresse). */
@@ -77,14 +77,14 @@ object CloudAi {
     /**
      * Appel bloquant avec recherche web quand le moteur la propose (Gemini : outil Google Search,
      * Claude : outil serveur web_search). OpenAI et Mistral : réponse sans recherche.
-     * Si l'outil est refusé (400, quota 429), on refait une fois la demande sans lui.
+     * Si l'outil est refusé (la clé gratuite de Gemini n'y a pas droit), on refait une fois la demande sans lui.
      */
     fun askGrounded(prefs: Prefs, provider: String, system: String, prompt: String, jpeg: ByteArray?): Grounded =
         when (provider) {
             "gemini" -> try {
                 gemini(prefs.apiKey, prefs.aiModel, system, prompt, jpeg, json = false, search = true, fast = false)
             } catch (e: HttpFail) {
-                if (e.code != 400 && e.code != 429) throw e.cloud
+                if (e.code !in 400..499) throw e.cloud
                 gemini(prefs.apiKey, prefs.aiModel, system, prompt, jpeg, json = false, search = false, fast = false)
             }
             "claude" -> try {
@@ -328,12 +328,13 @@ object CloudAi {
             text.take(160)
         }
         return CloudException(
-            when (code) {
-                401, 403 -> "clé $name refusée"
-                402 -> "crédit $name épuisé"
-                404 -> "modèle $name introuvable, change-le dans les réglages"
-                429 -> "quota $name atteint pour le moment"
-                in 500..599 -> "$name est surchargé"
+            when {
+                name == "Gemini" && GeminiKey.refused(code, text) -> GeminiKey.REFUSED
+                code == 401 || code == 403 -> "clé $name refusée"
+                code == 402 -> "crédit $name épuisé"
+                code == 404 -> "modèle $name introuvable, change-le dans les réglages"
+                code == 429 -> "quota $name atteint pour le moment"
+                code in 500..599 -> "$name est surchargé"
                 else -> "$name : erreur $code ($msg)"
             }
         )

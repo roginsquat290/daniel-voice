@@ -9,8 +9,11 @@ import org.json.JSONObject
  *  - appris : quand l'IA réussit une tâche, Daniel retient les gestes faits. La prochaine fois que vous
  *    dites la même phrase, il les rejoue tout seul, sans réfléchir (quelques secondes au lieu de dizaines) ;
  *  - personnels : « quand je dis bonne nuit, fais mode silencieux puis éteins la lampe ».
+ *
+ * [onlyTaught] (édition play) : seules existent les tâches que l'utilisateur a montrées lui-même (« regarde-moi faire »).
+ * Celles apprises par l'IA avec l'édition complète restent en mémoire, sans être montrées ni rejouées.
  */
-class Shortcuts(context: Context) {
+class Shortcuts(context: Context, private val onlyTaught: Boolean = !Edition.AUTONOMOUS_AI) {
 
     private val sp = context.getSharedPreferences("shortcuts", Context.MODE_PRIVATE)
     private val prefs = Prefs(context)
@@ -57,7 +60,9 @@ class Shortcuts(context: Context) {
         val phrase: String, val actions: JSONArray, val uses: Int, val avgMs: Long,
         val pinned: Boolean = false, val lastUsed: Long = 0L,
         /** « À valider » : jamais rejouée tant que l'utilisateur ne l'a pas validée. */
-        val pending: Boolean = false, val created: Long = 0L
+        val pending: Boolean = false, val created: Long = 0L,
+        /** Montrée par l'utilisateur (« regarde-moi faire »), et non trouvée par l'IA. */
+        val taught: Boolean = false
     )
 
     /** Raccourci personnel (« quand je dis … fais … »). */
@@ -77,9 +82,9 @@ class Shortcuts(context: Context) {
             val o = a.optJSONObject(i) ?: return@mapNotNull null
             Learned(
                 o.optString("phrase"), o.optJSONArray("actions") ?: JSONArray(), o.optInt("uses"), o.optLong("avgMs"),
-                o.optBoolean("pinned"), o.optLong("last"), o.optBoolean("pending"), o.optLong("created")
+                o.optBoolean("pinned"), o.optLong("last"), o.optBoolean("pending"), o.optLong("created"), o.optBoolean("taught")
             )
-        }
+        }.filter { it.taught || !onlyTaught }
     }
 
     /** Tâches apprises validées (les seules rejouées). */
@@ -122,8 +127,8 @@ class Shortcuts(context: Context) {
         val parts = mutableListOf<String>()
         for (i in 0 until l.actions.length()) {
             val a = l.actions.optJSONObject(i) ?: continue
-            val v = listOf("app", "label", "text", "query").map { a.optString(it) }.firstOrNull { it.isNotBlank() }
-            parts.add(v ?: a.optString("type").replace('_', ' '))
+            val v = listOf("app", "name", "label", "text", "query", "contact", "place").map { a.optString(it) }.firstOrNull { it.isNotBlank() }
+            parts.add(v ?: AiAgent.describeStep(a))
         }
         return parts.joinToString(" › ").take(160)
     }
@@ -138,10 +143,10 @@ class Shortcuts(context: Context) {
      * Seulement si la demande est claire et les gestes rejouables par libellé. Renvoie true si elle a été retenue
      * (à valider), false sinon (rien retenu, ou tâche déjà gardée).
      */
-    fun saveLearned(goal: String, actions: JSONArray): Boolean {
+    fun saveLearned(goal: String, actions: JSONArray, taught: Boolean = false): Boolean {
         if (actions.length() == 0) return false
-        // L'utilisateur peut couper l'apprentissage automatique (mémoire sélective)
-        if (!prefs.learnTasks) return false
+        // L'utilisateur peut couper l'apprentissage automatique (mémoire sélective) ; une tâche montrée exprès reste apprise
+        if (!taught && (onlyTaught || !prefs.learnTasks)) return false
         if (!isClearGoal(goal) || !isReplayable(actions)) return false
         val phrase = cleanPhrase(goal)
         val n = key(phrase)
@@ -156,7 +161,7 @@ class Shortcuts(context: Context) {
         // Une tâche gardée (épinglée) a déjà été validée : on met juste ses gestes à jour.
         out.add(
             JSONObject().put("phrase", phrase).put("actions", actions).put("uses", 0).put("avgMs", 0)
-                .put("pinned", pinned).put("last", now).put("pending", !pinned).put("created", now)
+                .put("pinned", pinned).put("last", now).put("pending", !pinned).put("created", now).put("taught", taught)
         )
         // On garde les 60 plus récents ; les tâches gardées (épinglées) ne sont jamais retirées
         while (out.size > 60) {

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Édition Google Play : ce qui est retiré du manifeste commun (src/main).
+     La liste exacte des autorisations gardées est vérifiée par ManifestPlayTest. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- SMS : réservés aux applis de messages. Le message s'ouvre tout écrit, l'utilisateur touche « Envoyer ». -->
+    <uses-permission android:name="android.permission.SEND_SMS" tools:node="remove" tools:ignore="PermissionImpliesUnsupportedChromeOsHardware" />
+    <!-- Mises à jour : par le Play Store, jamais par un fichier téléchargé. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <!-- Batterie : Daniel ouvre la liste d'Android au lieu de demander directement. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:node="remove" />
+    <!-- Données d'utilisation des applis. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:node="remove" tools:ignore="ProtectedPermissions" />
+    <!-- Fichiers, photos, vidéos et musique du téléphone : pas de rangement ni d'explorateur dans cette édition. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+    <!-- Désinstaller une appli : proposé seulement avec les données d'utilisation. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" tools:node="remove" />
+    <!-- Localisation : le nom du Wi-Fi et les réseaux voisins ne sont pas affichés. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" tools:node="remove" />
+    <uses-feature android:name="android.hardware.location" tools:node="remove" />
+
+    <application tools:remove="android:requestLegacyExternalStorage">
+
+        <!-- Installation des mises à jour téléchargées -->
+        <receiver android:name=".InstallReceiver" tools:node="remove" />
+        <!-- Explorateur de fichiers et historique des rangements -->
+        <activity android:name=".FileManagerActivity" tools:node="remove" />
+        <!-- Missions : l'IA qui agit seule -->
+        <activity android:name=".MissionsActivity" tools:node="remove" />
+    </application>
+</manifest>

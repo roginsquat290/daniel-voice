@@ -2,6 +2,7 @@ package com.daniel.voice
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -47,6 +48,8 @@ abstract class DanielScreen : Activity() {
         const val STROKE = 0xFF20256A.toInt()
         const val FIELD = 0xFF151A4A.toInt()
         const val INDIGO = 0xFF5B5BF7.toInt()
+        /** Fin du dégradé des boutons bleus : assez foncé pour que le texte blanc reste lisible (contraste de 4,5 ou plus partout). */
+        const val BLUE = 0xFF2F6BE0.toInt()
         const val CYAN = 0xFF22D3EE.toInt()
         const val LILAC = 0xFFC9CDFB.toInt()
         const val DIM = 0xFF8A90C9.toInt()
@@ -72,6 +75,99 @@ abstract class DanielScreen : Activity() {
     override fun onResume() {
         super.onResume()
         refreshAll()
+        if (showsReplies) { Replies.watch(replyWatcher); showReply(Replies.recent()) }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        Replies.unwatch(replyWatcher)
+    }
+
+    // ---------------------------------------------------------------- ce que dit Daniel, à l'écran
+
+    /** false = l'écran montre déjà les questions de Daniel à sa façon. */
+    protected open val showsReplies get() = true
+    /** Faux si l'écran montre déjà lui-même la question d'une tâche. */
+    protected open val showsQuestions get() = true
+    private var replyBox: LinearLayout? = null
+    private val replyWatcher: (Replies.Reply?) -> Unit = { r -> ui.post { if (!isDestroyed) showReply(r) } }
+
+    /** Une carte en bas de l'écran : la réponse, et s'il attend la suite, « Oui » et « Non » à toucher ou un champ pour écrire. */
+    private fun showReply(r: Replies.Reply?) {
+        val box = replyBox ?: return
+        if (r != null && r.question != 0L && !showsQuestions) return
+        box.removeAllViews()
+        box.visibility = if (r == null) View.GONE else View.VISIBLE
+        if (r == null) return
+        val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        head.addView(ImageView(this).apply { setImageResource(R.drawable.ic_daniel_emblem) }, LinearLayout.LayoutParams(dp(24), dp(24)))
+        head.addView(TextView(this).apply {
+            text = if (r.waiting) "Daniel te demande" else "Daniel"; textSize = 14f; setTextColor(CYAN); setTypeface(typeface, Typeface.BOLD)
+            setPadding(dp(10), 0, 0, 0)
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        head.addView(iconButton(R.drawable.ic_close, "Fermer la réponse de Daniel", DIM) {
+            if (r.question != 0L) Questions.close(r.question)
+            Replies.dismiss()
+        }.apply { tag = "reponse:fermer" }, LinearLayout.LayoutParams(dp(40), dp(40)))
+        box.addView(head)
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun small(t: String) = TextView(this).apply { text = t; textSize = 14f; setTextColor(LILAC); setLineSpacing(0f, 1.1f) }
+        if (r.head.isNotEmpty()) body.addView(small(r.head).apply { setPadding(0, 0, 0, dp(6)) })
+        body.addView(TextView(this).apply {
+            text = r.text; tag = "reponse:texte"; textSize = 17f; setTextColor(Color.WHITE); setLineSpacing(0f, 1.1f); setTextIsSelectable(true)
+        })
+        if (r.detail.isNotBlank() && !r.text.contains(r.detail)) body.addView(TextView(this).apply {
+            text = r.detail; textSize = 15f; setTextColor(LILAC); setLineSpacing(0f, 1.1f)
+            background = round(FIELD, dp(12)); setPadding(dp(12), dp(10), dp(12), dp(10))
+        }, lpFull(dp(8)))
+        // Un long texte défile ; les boutons restent visibles
+        val max = resources.displayMetrics.heightPixels * 2 / 5
+        box.addView(object : ScrollView(this) {
+            override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST))
+        }.apply { addView(body) }, lpFull())
+        if (r.ai && AiReportActivity.available) box.addView(TextView(this).apply {
+            text = "Réponse d'une IA. La signaler"; textSize = 13f; setTextColor(DIM); gravity = Gravity.CENTER_VERTICAL
+            minHeight = dp(40); isClickable = true; isFocusable = true; tag = "reponse:signaler"
+            paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+            setOnClickListener { AiReportActivity.open(this@DanielScreen, r.text) }
+        }, lpFull())
+        if (!r.waiting) return
+        fun answer(text: String) { if (r.question == 0L) sendToDaniel(text, feedback = null) else if (!Questions.answer(r.question, text)) Replies.dismiss() }
+        if (r.choices.isEmpty()) sendRow("Écris ta réponse", "Répondre à Daniel", "reponse", parent = box, submit = ::answer)
+        else if (r.choices == Questions.YES_NO) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            fun half(start: Int) = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = start }
+            row.addView(newButton("Non").apply { tag = "reponse:non"; setOnClickListener { answer("Non") } }, half(0))
+            row.addView(newButton("Oui", primary = true).apply { tag = "reponse:oui"; setOnClickListener { answer("Oui") } }, half(dp(10)))
+            box.addView(row, lpFull(dp(10)))
+            if (r.hint.isNotEmpty()) box.addView(small(r.hint), lpFull(dp(8)))
+        } else r.choices.forEachIndexed { i, c -> box.addView(newButton(c).apply { tag = "reponse:choix$i"; setOnClickListener { answer(c) } }, lpFull(dp(if (i == 0) 10 else 6))) }
+    }
+
+    // ---------------------------------------------------------------- bulles d'aide
+
+    /** Visite guidée de l'écran (null = aucune). Elle s'affiche une seule fois, puis sur « Revoir l'aide ». */
+    protected open val tour: Tutorial.Tour? get() = null
+
+    /** false = ne pas lancer la visite toute seule à cette ouverture (écran ouvert pour une tâche précise). */
+    protected open fun autoTour() = true
+
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        val t = tour ?: return
+        if (intent?.getBooleanExtra(TutorialBubbles.EXTRA_SHOW_TOUR, false) == true) TutorialBubbles.start(this, t, delayMs = 500)
+        else if (savedInstanceState == null && autoTour()) TutorialBubbles.autoStart(this, t)
+    }
+
+    /** Relance la visite de l'écran (bouton « Revoir l'aide »). */
+    protected fun showTour() {
+        val t = tour ?: return
+        if (!TutorialBubbles.start(this, t)) toast("Pas d'aide à montrer ici pour le moment.")
+    }
+
+    /** Bouton discret « Revoir l'aide » (point d'interrogation), tag « aide ». */
+    protected fun helpButton(): View = iconButton(R.drawable.ic_help, "Revoir l'aide de cet écran", LILAC) { showTour() }.apply {
+        tag = "aide"
     }
 
     protected fun refreshAll() = refreshers.forEach { it() }
@@ -79,6 +175,102 @@ abstract class DanielScreen : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         refreshAll()
+        Permissions.openIfNotAsked(this, permissions, grantResults)
+    }
+
+    // ---------------------------------------------------------------- commandes écrites
+
+    /**
+     * Envoie à Daniel une phrase écrite ou touchée, exactement comme si elle avait été dite après « Daniel ».
+     * Tout ce qui se dit peut ainsi se faire au doigt, même si Daniel est arrêté ou si le micro est refusé ([QuietDaniel]).
+     * Retourne true si la phrase est partie (alors [onSent] est appelé, par exemple pour vider le champ).
+     */
+    protected fun sendToDaniel(command: String, feedback: String? = null, onSent: (() -> Unit)? = null): Boolean {
+        val cmd = ScreenAccess.typed(command) ?: return false
+        return try {
+            VoiceService.typed(this, cmd)
+            if (feedback != null) toast(feedback)
+            onSent?.invoke()
+            true
+        } catch (_: Exception) {
+            toast("Daniel n'a pas pu recevoir la demande. Réessaie dans un instant.", true)
+            false
+        }
+    }
+
+    /**
+     * Confie une longue tâche écrite (mission). S'il manque des mots, une IA ou l'accessibilité, dit quoi faire et garde le texte saisi.
+     * Retourne true si elle est partie (alors [onSent] est appelé).
+     */
+    protected fun sendMission(text: String, onSent: () -> Unit): Boolean {
+        val goal = text.trim()
+        if (goal.split(Regex("\\s+")).size < 2) { toast("Décris la tâche en quelques mots."); return false }
+        if (!AiRouter.anyReady(this)) { askForAi(); return false }
+        if (!accessibilityEnabled()) {
+            toast("Pour le faire à ta place, Daniel a besoin du contrôle de l'écran (accessibilité). Ton texte reste ici.", true)
+            openAccessibility()
+            return false
+        }
+        return sendToDaniel("mission : $goal", feedback = "Mission confiée à Daniel", onSent = onSent)
+    }
+
+    /** Aucune IA n'est prête : dire ce qu'il faut et y mener, au lieu de laisser la personne chercher dans les paramètres. */
+    protected fun askForAi() {
+        val local = if (LocalAi.supported) " Tu peux aussi installer une IA sur ton téléphone, sans internet." else ""
+        AlertDialog.Builder(this)
+            .setTitle("Il me faut une IA pour ça")
+            .setMessage("Gemini est gratuit : il faut un compte Google et avoir 18 ans ou plus.$local Ce que tu as écrit reste ici.")
+            .setPositiveButton("Choisir mon IA") { _, _ ->
+                startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_GEMINI_GUIDE, true))
+            }
+            .setNegativeButton("Plus tard", null)
+            .show()
+    }
+
+    /**
+     * Champ + bouton « envoyer » sur une ligne. [build] transforme le texte saisi en phrase pour Daniel
+     * (null = rien à envoyer). [tag] identifie la ligne (le champ porte « tag:champ », le bouton « tag:envoyer »)
+     * pour que les bulles d'aide puissent s'y ancrer. [submit] : ce qu'on fait de la phrase, au lieu de l'envoyer comme une demande.
+     */
+    protected fun sendRow(
+        hint: String, sendLabel: String, tag: String,
+        parent: LinearLayout = container, submit: ((String) -> Unit)? = null, build: (String) -> String? = { it }
+    ): EditText {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            this.tag = tag
+        }
+        val f = newField(hint, "").apply {
+            wrapLines()
+            this.tag = "$tag:champ"
+            contentDescription = hint
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
+        }
+        val send = {
+            val phrase = build(f.text.toString())?.takeIf { it.isNotBlank() }
+            if (phrase == null) toast("Écris d'abord quelques mots.")
+            else if (submit != null) submit(phrase)
+            else sendToDaniel(phrase, onSent = { f.setText("") })
+        }
+        f.setOnEditorActionListener { _, _, _ -> send(); true }
+        row.addView(f, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val b = ImageView(this).apply {
+            setImageResource(R.drawable.ic_send)
+            imageTintList = ColorStateList.valueOf(Color.WHITE)
+            scaleType = ImageView.ScaleType.CENTER
+            contentDescription = sendLabel
+            this.tag = "$tag:envoyer"
+            background = RippleDrawable(
+                ColorStateList.valueOf(0x40FFFFFF),
+                GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(INDIGO, BLUE)).apply { cornerRadius = dp(14).toFloat() },
+                null
+            )
+            isClickable = true; isFocusable = true
+            setOnClickListener { send() }
+        }
+        row.addView(b, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(8) })
+        parent.addView(row, lpFull(dp(6)))
+        return f
     }
 
     // ---------------------------------------------------------------- structure
@@ -101,7 +293,23 @@ abstract class DanielScreen : Activity() {
             isFillViewport = true
             addView(page)
         }
-        scroll.setOnApplyWindowInsetsListener { v, insets ->
+        // En bas, hors du défilement : la réponse de Daniel reste au-dessus du clavier
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            tag = "reponse"
+            visibility = View.GONE
+            setPadding(dp(16), dp(10), dp(8), dp(14))
+            background = GradientDrawable().apply { setColor(NAVY); setStroke(dp(1), CYAN); cornerRadius = dp(18).toFloat() }
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        replyBox = box
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(BG)
+            addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(box, lpFull().apply { setMargins(dp(8), dp(4), dp(8), dp(8)) })
+        }
+        root.setOnApplyWindowInsetsListener { v, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
                 val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
                 v.setPadding(b.left, b.top, b.right, b.bottom)
@@ -111,7 +319,7 @@ abstract class DanielScreen : Activity() {
             insets
         }
         container = page
-        setContentView(scroll)
+        setContentView(root)
     }
 
     /** Barre du haut des pages secondaires : retour + titre. */
@@ -120,13 +328,14 @@ abstract class DanielScreen : Activity() {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(4), 0, dp(8))
         }
-        row.addView(iconButton(R.drawable.ic_arrow_back, "Retour") { finish() }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        row.addView(iconButton(R.drawable.ic_arrow_back, "Retour") { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), 0, 0, 0) }
         col.addView(TextView(this).apply {
             text = t; textSize = 24f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
         })
-        if (subtitle != null) col.addView(TextView(this).apply { text = subtitle; textSize = 13f; setTextColor(DIM) })
+        if (subtitle != null) col.addView(TextView(this).apply { text = subtitle; textSize = 14f; setTextColor(LILAC) })
         row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (tour != null) row.addView(helpButton(), LinearLayout.LayoutParams(dp(48), dp(48)))
         page.addView(row)
     }
 
@@ -158,14 +367,27 @@ abstract class DanielScreen : Activity() {
         layoutParams = lpFull(dp(12))
     }
 
-    /** Section : titre (avec icône) puis une carte dans laquelle [body] ajoute ses vues. */
-    protected fun section(t: String, iconRes: Int = 0, body: () -> Unit): LinearLayout {
+    /**
+     * Section : titre (avec icône) puis une carte dans laquelle [body] ajoute ses vues.
+     * [ill] : dessin à droite du titre, posé sur le bord de la carte. Il redit le titre : il est décoratif.
+     */
+    protected fun section(t: String, iconRes: Int = 0, ill: Int = 0, body: () -> Unit): LinearLayout {
         val parent = container
-        parent.addView(TextView(this).apply {
+        val head = TextView(this).apply {
             text = t; textSize = 17f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
             setPadding(dp(4), dp(22), 0, 0)
-        }.icon(iconRes, CYAN))
+        }.icon(iconRes, CYAN)
         val c = card()
+        if (ill == 0) parent.addView(head)
+        else {
+            head.setPadding(dp(4), dp(22), dp(8), dp(12))
+            parent.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM
+                addView(head, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(illustration(ill, 60).apply { (layoutParams as LinearLayout.LayoutParams).apply { topMargin = dp(10); marginEnd = dp(20) } })
+            }, lpFull())
+            (c.layoutParams as LinearLayout.LayoutParams).topMargin = 0
+        }
         parent.addView(c)
         container = c
         try {
@@ -205,6 +427,22 @@ abstract class DanielScreen : Activity() {
         }
     }
 
+    /** Bloc montré seulement quand [visible] est vrai (revu à chaque retour sur l'écran) : un choix n'apparaît que s'il y a un choix. */
+    protected fun onlyIf(visible: () -> Boolean, body: () -> Unit) {
+        val parent = container
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        parent.addView(box, lpFull())
+        container = box
+        try { body() } finally { container = parent }
+        refreshers.add { box.visibility = if (visible()) View.VISIBLE else View.GONE }
+    }
+
+    /** Un réglage allumé ne suffit pas toujours : ce qui l'empêche encore de marcher, et le bouton qui le règle. */
+    protected fun needs(text: String, action: String, tag: String, missing: () -> Boolean, fix: () -> Unit) = onlyIf(missing) {
+        para(text).apply { setTextColor(AMBER) }.icon(R.drawable.ic_warning, AMBER)
+        button(action) { fix() }.tag = tag
+    }
+
     protected fun title(t: String) = TextView(this).apply {
         text = t; textSize = 16f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
         setPadding(0, dp(14), 0, dp(4))
@@ -215,6 +453,29 @@ abstract class DanielScreen : Activity() {
         setPadding(0, dp(2), 0, dp(6)); setLineSpacing(0f, 1.1f)
     }.also { container.addView(it) }
 
+    /**
+     * Illustration (res/drawable/ill_*), haute de [heightDp] et large selon ses proportions.
+     * [description] : ce qu'elle montre, pour les lecteurs d'écran ; null si le texte voisin le dit déjà (décorative).
+     */
+    protected fun illustration(res: Int, heightDp: Int, description: String? = null) = ImageView(this).apply {
+        val d = getDrawable(res)!!
+        setImageDrawable(d)
+        contentDescription = description
+        importantForAccessibility = if (description == null) View.IMPORTANT_FOR_ACCESSIBILITY_NO else View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        layoutParams = LinearLayout.LayoutParams(dp(heightDp) * d.intrinsicWidth / d.intrinsicHeight, dp(heightDp))
+    }
+
+    /** Rien à montrer pour l'instant : un dessin de ce qui viendra ici, et une phrase, au centre. */
+    protected fun emptyState(ill: Int, heightDp: Int, t: String, into: LinearLayout = container) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+        setPadding(dp(8), dp(28), dp(8), dp(16))
+        addView(illustration(ill, heightDp))
+        addView(TextView(this@DanielScreen).apply {
+            text = t; textSize = 15f; setTextColor(LILAC); gravity = Gravity.CENTER; setLineSpacing(0f, 1.1f)
+            setPadding(0, dp(16), 0, 0)
+        }, lpFull())
+    }.also { into.addView(it, lpFull()) }
+
     protected fun styleButton(b: Button, primary: Boolean) {
         b.isAllCaps = false
         b.textSize = 15f
@@ -224,7 +485,7 @@ abstract class DanielScreen : Activity() {
         b.setPadding(dp(16), dp(10), dp(16), dp(10))
         b.background = RippleDrawable(
             ColorStateList.valueOf(0x40FFFFFF),
-            if (primary) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(INDIGO, 0xFF3B82F6.toInt())).apply { cornerRadius = dp(14).toFloat() }
+            if (primary) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(INDIGO, BLUE)).apply { cornerRadius = dp(14).toFloat() }
             else round(FIELD, dp(14), STROKE),
             null
         )
@@ -274,7 +535,19 @@ abstract class DanielScreen : Activity() {
     }
 
     protected fun field(hint: String, value: String, password: Boolean = false) =
-        newField(hint, value, password).also { container.addView(it, lpFull(dp(4))) }
+        newField(hint, value, password).also {
+            if (!password) it.wrapLines()
+            container.addView(it, lpFull(dp(4)))
+        }
+
+    /**
+     * Laisse l'indication (et le texte) passer à la ligne au lieu d'être coupée, en grands caractères aussi.
+     * Le champ reste « une seule ligne » pour le clavier : la touche Entrée garde son action (Envoyer).
+     */
+    private fun EditText.wrapLines() {
+        setHorizontallyScrolling(false)
+        maxLines = 3
+    }
 
     /** Choix unique parmi [options] (id to libellé). */
     protected fun radios(options: List<Pair<String, String>>, selected: String, onChange: (String) -> Unit): RadioGroup {
@@ -307,7 +580,7 @@ abstract class DanielScreen : Activity() {
     protected fun requestMic() {
         val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
         if (Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)
-        requestPermissions(perms.toTypedArray(), REQ_MIC)
+        Permissions.ask(this, perms.toTypedArray(), REQ_MIC)
     }
 
     protected fun accessibilityEnabled(): Boolean {
@@ -322,6 +595,7 @@ abstract class DanielScreen : Activity() {
 
     /** Ouvre le réglage d'accessibilité, en essayant plusieurs écrans selon le téléphone (Xiaomi compris). */
     protected fun openAccessibility() {
+        if (!ConsentActivity.given(this, ConsentActivity.ACCESS)) { ConsentActivity.open(this, ConsentActivity.ACCESS); return }
         if (Permissions.openFirst(this, Permissions.accessibilityIntents(this))) {
             toast("Touche « Daniel – contrôle vocal » et active-le, puis reviens", true)
         } else {
@@ -344,7 +618,7 @@ abstract class DanielScreen : Activity() {
         }
     }
 
-    protected class Tile(val icon: Int, val title: String, val subtitle: String, val onClick: () -> Unit)
+    protected class Tile(val icon: Int, val title: String, val subtitle: String, val tag: String? = null, val onClick: () -> Unit)
 
     protected fun tileView(t: Tile, wide: Boolean = false): View {
         val box = LinearLayout(this).apply {
@@ -356,7 +630,8 @@ abstract class DanielScreen : Activity() {
                 android.content.res.ColorStateList.valueOf(0x3322D3EE), round(NAVY, dp(18), STROKE), null
             )
             isClickable = true; isFocusable = true
-            contentDescription = t.title
+            contentDescription = if (t.subtitle.isBlank()) t.title else "${t.title}. ${t.subtitle}"
+            tag = t.tag
             setOnClickListener {
                 try {
                     t.onClick()
@@ -377,9 +652,12 @@ abstract class DanielScreen : Activity() {
             setPadding(if (wide) dp(14) else 0, if (wide) 0 else dp(10), 0, 0)
         }
         texts.addView(TextView(this).apply {
-            text = t.title; textSize = 15f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
+            text = t.title; textSize = 16f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
         })
-        texts.addView(TextView(this).apply { text = t.subtitle; textSize = 12.5f; setTextColor(DIM); setPadding(0, dp(2), 0, 0) })
+        texts.addView(TextView(this).apply {
+            text = t.subtitle; textSize = 13.5f; setTextColor(LILAC); setPadding(0, dp(3), 0, 0)
+            tag = t.tag?.let { "$it:etat" }
+        })
         box.addView(texts, if (wide) LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f) else lpFull())
         if (wide) box.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_chevron_right)
@@ -387,5 +665,4 @@ abstract class DanielScreen : Activity() {
         })
         return box
     }
-
 }

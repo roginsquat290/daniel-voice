@@ -82,7 +82,9 @@ object OptimizerLogic {
         val measurable get() = status != Status.UNKNOWN
         /** « Avancé » : demande les options pour les développeurs ou touche au fonctionnement interne d'Android. */
         val advanced get() = key in ADVANCED_KEYS
-        val safety get() = if (advanced) "Avancé" else "Sans risque"
+        /** On ne revient pas en arrière : à faire en le sachant. */
+        val final get() = key == "system_update"
+        val safety get() = if (advanced) "Avancé" else if (final) "Sans retour" else "Sans risque"
     }
 
     /** Points qui passent par les options pour les développeurs (animations, limite des processus). */
@@ -118,7 +120,8 @@ object OptimizerLogic {
     private fun pl(n: Int) = if (n > 1) "s" else ""
     private fun fmtHz(v: Float) = "${Math.round(v)} Hz"
 
-    fun evaluate(s: Snapshot): List<Item> {
+    /** [appUsage], [files] : l'édition peut demander l'accès aux données d'utilisation des applis, aux fichiers. */
+    fun evaluate(s: Snapshot, appUsage: Boolean = Edition.APP_USAGE, files: Boolean = Edition.ALL_FILES): List<Item> {
         val out = ArrayList<Item>()
         val G = Group.BATTERY
 
@@ -315,7 +318,7 @@ object OptimizerLogic {
         val U = Group.UPDATES
         val patch = s.patchAgeMonths
         out += Item("system_update", U, "Mise à jour du système",
-            "Les mises à jour corrigent failles et bugs, et améliorent souvent l'autonomie.",
+            "Une mise à jour corrige des failles et des bugs. On ne revient pas en arrière : fais une sauvegarde avant.",
             if (patch == null || patch < 0) "Date du correctif illisible" else "Correctif de sécurité de $patch mois",
             if (patch == null || patch < 0) Status.UNKNOWN else if (patch > 6) Status.IMPROVE else Status.GOOD,
             if ((patch ?: 0) > 12) Gain.HIGH else Gain.MEDIUM, "Chercher")
@@ -329,7 +332,16 @@ object OptimizerLogic {
             "À garder pour sauvegarder contacts et photos ; retire seulement les comptes que tu n'utilises plus.",
             when (s.masterSync) { null -> "Illisible"; true -> "Activée"; false -> "Désactivée : rien n'est sauvegardé" },
             st(s.masterSync, true), Gain.LOW, "Ouvrir")
-        return out
+        return out.mapNotNull { withoutAccess(it, appUsage, files) }
+    }
+
+    /** Ce que l'édition ne peut pas mesurer : à regarder soi-même sur l'écran d'Android, ou retiré s'il n'y a pas d'écran pour cela. */
+    private fun withoutAccess(it: Item, appUsage: Boolean, files: Boolean): Item? = when (it.key) {
+        "top_consumers" -> if (appUsage) it else it.copy(measure = "À vérifier toi-même", button = "Consommation")
+        "bg_apps", "app_cache" -> it.takeIf { appUsage }
+        "trash" -> if (files) it else it.copy(measure = "À vérifier toi-même")
+        "large_files" -> it.takeIf { files }
+        else -> it
     }
 
     /** Une marque « fait » ne compte que pour un point non mesurable et pendant [MARK_VALID_MS]. */
@@ -364,9 +376,8 @@ object OptimizerLogic {
     /** Points à améliorer d'abord : gros gain en premier. */
     fun priorities(items: List<Item>) = byGain(items.filter { it.status == Status.IMPROVE })
 
-    /** L'essentiel : les points à améliorer au gain fort ou moyen, sans risque d'abord, 8 au maximum. */
-    fun essentials(items: List<Item>, max: Int = 8): List<Item> =
-        priorities(items).filter { it.gain != Gain.LOW }.sortedBy { it.advanced }.take(max)
+    /** L'essentiel : les points à améliorer, du plus gros gain au plus petit, les « Avancé » à la fin, 8 au maximum. */
+    fun essentials(items: List<Item>, max: Int = 8): List<Item> = priorities(items).sortedBy { it.advanced }.take(max)
 
     fun brandFamily(manufacturer: String, brand: String): String {
         val m = "$manufacturer $brand".lowercase()

@@ -1,67 +1,60 @@
-# Suivi qualité (QA)
+# Suivi qualité
 
-Tenu par l'ingénieur qualité (`.claude/agents/ingenieur-qa.md`). Un problème par ligne. Seuls les problèmes vérifiés (test qui échoue, lecture du code ou sortie d'outil) sont listés.
+Ce qui a été vérifié, ce qui a été corrigé, et ce qui reste à essayer. Seuls les problèmes prouvés y figurent : un test qui échoue, une lecture du code ou la sortie d'un outil. Les outils et les commandes sont dans [Développer Daniel](DEVELOPPEMENT.md#tester).
 
-Gravité : **bloquant** (plantage ou perte de données probable), **majeur** (fonction fausse ou trompeuse pour l'utilisateur), **mineur** (cas limite, texte, documentation, hygiène du dépôt).
+Gravité : **bloquant**, l'application s'arrête ou des données sont perdues ; **majeur**, une fonction se trompe ou trompe ; **mineur**, un cas rare, un texte.
 
-## Dernier passage : 21 décembre 2026 (version 1.8.2 en préparation, changements depuis 5034a1f)
-
-| Vérification | Résultat |
-|---|---|
-| `./gradlew -q :app:compileDebugKotlin` | OK |
-| `./gradlew -q -Probolectric=true :app:testDebugUnitTest` | 173 tests sur 173 réussis (dont 9 nouveaux tests d'écran `NewScreensSmokeTest` : explorateur de fichiers racine, dossier, historique vide et rempli avec annulation demandée, gestionnaire de réseau, section consommation, section optimisation de la santé du téléphone, ouverture depuis l'arrière-plan avec `FLAG_ACTIVITY_NEW_TASK`) |
-| `./gradlew -q :app:lintRelease` | **Échec** : 3 erreurs, 247 avertissements (voir QA-13) |
-| Émojis, « Daniel » avec majuscule | OK |
-
-Tests ajustés par la QA : `CommandProcessorTest.forgetShortcuts` et `ScreensSmokeTest.memoryWithData` suivent la nouvelle règle « tâche apprise à valider » (une tâche n'est rejouée qu'après `validateLearned`) ; le premier passage échouait car le test datait d'avant la règle, le code est correct. Sous Robolectric, `Environment.isExternalStorageManager()` plante sans stockage partagé simulé : `NewScreensSmokeTest` en ajoute un (`ShadowEnvironment.addExternalDir`), sans incidence sur un vrai téléphone.
-
-### Passage précédent (version 1.8.1, versionCode 10)
-
-Résultat : 86 tests sur 86 réussis (JVM et téléphone simulé Robolectric), lint sans erreur, aucun problème ouvert.
-
-### Passage précédent (version 1.8)
+## Dernier passage : version 1.14.1, 23 décembre 2026
 
 | Vérification | Résultat |
 |---|---|
-| `./gradlew -q :app:compileDebugKotlin` | OK, aucune erreur ni avertissement |
-| `./gradlew -q :app:testDebugUnitTest` | 61 tests JVM, 59 réussis, 2 échecs (bugs QA-01 et QA-02, tests gardés exprès) |
-| `./gradlew -q -Probolectric=true :app:testDebugUnitTest` | 80 tests (61 JVM + 19 Robolectric : `ScreensSmokeTest` 10, `CommandProcessorTest` 9), 78 réussis ; les 19 tests d'écran passent tous, seuls QA-01 et QA-02 échouent |
-| `./gradlew -q :app:lintRelease` | 0 erreur, 211 avertissements (aucun bloquant après relecture : surtout `UseKtx`, `SetTextI18n`, `ObsoleteSdkInt`) |
-| Émojis (`grep -rnP "[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]"`) | Aucun dans `app/src`, README, CHANGELOG, `docs`, `.github` |
-| « Daniel » avec majuscule dans les textes visibles | OK |
-| `latest.json` (branche `updates`) | `version` 1.8, `versionCode` 9, notes de 292 caractères ; l'APK publié annonce bien `versionCode='9' versionName='1.8'` (aapt2) |
-| Ancres du sommaire du README | 32 liens, tous valides |
-| Clé de signature dans le dépôt | Absente (`keystore/` et `*.jks` ignorés) ; voir QA-10 pour le mot de passe |
+| Tests, édition complète | 464 tests, 0 échec |
+| Tests, édition Google Play | 474 tests, 0 échec |
+| Analyse Android (lint), deux éditions | 0 erreur |
+| Écrans modifiés, deux éditions | Captures relues une à une |
+
+Ces tests tournent sur un téléphone simulé. Il n'a ni micro, ni caméra, ni voix.
+
+## À essayer sur un vrai téléphone
+
+- Le mot « Daniel » : la distance, le bruit autour, le temps de réponse.
+- La photo guidée : le rythme des conseils, le moment où la photo part, les petites lettres.
+- La réponse à la voix quand Daniel pose une question.
+- « Partager » puis « Vérifier avec Daniel », depuis l'application de messages.
+- Le contrôle de l'écran et le démarrage automatique sur Xiaomi (MIUI, HyperOS).
+- L'écoute après un redémarrage du téléphone.
+- Les fenêtres d'Android qui confirment une suppression ou un déplacement de photos.
+- L'installation d'une mise à jour par-dessus la version précédente.
 
 ## Problèmes ouverts
 
-| Id | Zone | Fichier:ligne | Gravité | Description et preuve | Correction attendue | Statut |
-|---|---|---|---|---|---|---|
-| QA-01 | IA | `AiRouter.kt:88` | mineur | Le mot « diagnostic » seul fait partie de `SENSITIVE_WORDS`. « fais un diagnostic du téléphone » (ou « lance un diagnostic de la batterie », qui part à l'IA) est donc classé « données de santé » : IA locale seulement, ou refus « données sensibles » sans IA locale. Preuve : test `AiRouterTest.bug_QA01_diagnosticDuTelephoneNestPasUneDonneeDeSante` échoue. | Remplacer « diagnostic » par des expressions médicales (« diagnostic médical », « mon diagnostic », « compte rendu médical ») ou exclure les phrases qui contiennent téléphone / batterie / appareil. Le test doit passer. | corrigé (1.8.1) |
-| QA-02 | IA | `AiRouter.kt:93` | mineur | Le motif `CARD` accepte n'importe quel nombre de 13 à 16 chiffres, sans contrôle de Luhn. Un ISBN de manuel scolaire (9782070612758) ou un code-barres EAN-13 rend la page « sensible » : un cours scanné perd la mise en forme par l'IA en ligne. Preuve : test `AiRouterTest.bug_QA02_isbnEtCodeBarresNeSontPasDesCartes` échoue. | Extraire les chiffres du nombre trouvé, exiger 13 à 19 chiffres **et** une somme de Luhn valide ; ignorer un nombre précédé de « ISBN » ou « EAN ». Le test doit passer, `ibanAndCardNumbersAreSensitive` doit rester vert. | corrigé (1.8.1) |
-| QA-03 | Santé du téléphone | `HealthActivity.kt:880-891` | majeur | Android 11+ sans accès à tous les fichiers : les fichiers non médias (APK, PDF…) sont supprimés en tâche de fond (`worker.execute { deleteDirect(...) }`) et le message « C'est fait : N fichiers supprimés. » s'affiche aussitôt, avec `others.size`, sans attendre ni regarder le résultat. `deleteDirect` renvoie pourtant `(réussis, échoués)` ; sur Android 11 et 12, la suppression d'un fichier appartenant à une autre appli échoue (`delete` renvoie 0 ou lève une exception) et l'utilisateur lit qu'il est supprimé. Pluriel faux aussi pour 1 fichier (« 1 fichiers supprimés »). | Lancer `deleteDirect` sur `worker`, puis `main.post { done(...) }` avec les vrais compteurs `ok`/`ko` (même texte que la branche ligne 895). Quand des médias suivent (`createDeleteRequest`), additionner le résultat des non-médias au message de `REQ_DELETE`. | corrigé (1.8.1) |
-| QA-04 | Interface et réglages | `MainActivity.kt:247` (appelle `Updater.kt:109-140`) | majeur | Le bouton « Installer » appelle `Updater.install(this)` sur le fil principal. La fonction copie l'APK (80,7 Mo, mesuré sur la branche `updates`) dans la session `PackageInstaller` puis fait `fsync` : plusieurs secondes de blocage, risque d'ANR sur un téléphone lent. Aucune exception n'est attrapée (`IOException` si le stockage est plein, `SecurityException`) : plantage de l'appli. | Faire la copie et le `commit` dans un `Thread`/exécuteur, afficher « Préparation de l'installation… » sur la carte, attraper les exceptions et afficher un message clair (« Pas assez de place pour installer la mise à jour »). | corrigé (1.8.1) |
-| QA-05 | Voix et réactivité | `VoiceService.kt:335` et `:344` | mineur | Pour cacher le bip, `startListening` coupe le flux musique (`ADJUST_MUTE`) puis le rétablit 450 ms après (`ADJUST_UNMUTE`) sans vérifier s'il était déjà coupé. Après « coupe le son » (`PhoneActions.mute(true)`), la prochaine écoute par la reconnaissance Google (mode commande, ou mot d'activation désactivé) remet le son : la commande de l'utilisateur est annulée. | Ne couper et ne rétablir que si `!audio.isStreamMute(AudioManager.STREAM_MUSIC)` au moment de couper (mémoriser ce booléen pour le rétablissement). | corrigé (1.8.1) |
-| QA-06 | Santé du téléphone | `HealthActivity.kt:165` et `:917` | mineur | `onDestroy` appelle `worker.shutdown()`, mais `done()` programme `analyze()` 600 ms plus tard en ne testant que `isFinishing`. Si l'écran est recréé entre-temps (mode sombre, taille de police, langue : ces changements ne sont pas dans `configChanges`), `isFinishing` vaut false sur l'ancienne instance et `worker.execute` lève `RejectedExecutionException` : plantage. | Dans le `Runnable` : `if (!isFinishing && !isDestroyed) analyze()` ; et en tête de `analyze()` : `if (worker.isShutdown) return`. Mieux : `main.removeCallbacksAndMessages(null)` dans `onDestroy`. | corrigé (1.8.1) |
-| QA-07 | Visionneuse et PDF | `PdfScanner.kt:154` | mineur | Le libellé du moteur est construit par `"IA " + id.titlecase()` : « IA Openai », « IA Mistral », « IA Gemini ». Le texte affiché pendant le scan ne correspond pas aux noms utilisés ailleurs. | Utiliser `CloudAi.label(firstEngine)` (« ChatGPT (OpenAI) », « Mistral (français) », « Gemini », « Claude (Anthropic) »). | corrigé (1.8.1) |
-| QA-08 | Visionneuse et PDF | `PdfScanner.kt:870` et `:849` | mineur | Sur Android 8 et 9, le PDF est enregistré dans les documents privés de l'appli (`getExternalFilesDir(DIRECTORY_DOCUMENTS)/Daniel`), mais si l'écran est fermé avant la fin, le toast annonce « PDF enregistré dans Téléchargements/Daniel ». L'utilisateur ne le trouvera pas. | Reprendre le même texte que `showDone` : « Téléchargements > Daniel » seulement si `SDK_INT >= Q`, sinon « les documents de l'application ». | corrigé (1.8.1) |
-| QA-09 | Documentation | `README.md:112` | mineur | Le README dit « La mise en forme est meilleure avec une IA (Gemma 4, Gemini ou IA payante) ». Or `PdfScanner.kt:227` n'utilise jamais l'IA locale pour le PDF (`!engines.first().local`) : avec Gemma 4 seule, c'est la mise en forme directe. Le README (même ligne) annonce aussi « Téléchargements › Daniel » sans préciser Android 10 et plus (voir QA-08). | Écrire « avec une IA en ligne (Gemini ou IA payante) ; l'IA du téléphone, trop lente pour un PDF, est remplacée par une mise en forme directe et complète », et préciser l'emplacement sur Android 8 et 9. | corrigé (1.8.1) |
-| QA-10 | Documentation (dépôt) | `app/build.gradle.kts:28` et `:30` | mineur | Les mots de passe de la clé de signature de publication (`storePassword`, `keyPassword`) sont en clair dans le dépôt public. La clé elle-même n'est pas publiée, mais si `daniel.jks` fuit un jour, le mot de passe est déjà connu. | Lire les mots de passe dans `local.properties` (non suivi) ou dans des variables d'environnement (`DANIEL_STORE_PASSWORD`, `DANIEL_KEY_PASSWORD`), signature de debug si absents ; mettre à jour `docs/RELEASING.md`. Changer ensuite le mot de passe de la clé. | corrigé (1.8.1) |
-| QA-11 | Documentation (dépôt) | `.gitignore` ; `.kotlin/errors/errors-1797797350252.log` | mineur | Un journal d'erreur du compilateur Kotlin (chemins locaux, pile d'appels) est suivi par git (`git ls-files` le liste) car `.gitignore` n'ignore pas `.kotlin/`. | Ajouter `.kotlin/` à `.gitignore` et retirer le fichier du suivi (`git rm --cached`). | corrigé (1.8.1) |
-| QA-12 | Réseau (`ingenieur-systeme`) | `NetworkActivity.kt:466` et `:126` | bloquant | `scan()` fait `Thread.sleep(4000)` dans une tâche de `worker` sans `try`. `onDestroy` appelle `worker.shutdownNow()`, qui interrompt la tâche : `InterruptedException` non attrapée dans un fil de `ThreadPoolExecutor`, donc gestionnaire d'exception par défaut d'Android et **arrêt de l'appli**. Il suffit de toucher « Réseaux à proximité » puis de quitter l'écran (retour, ou rotation : l'écran n'a pas de `configChanges`) dans les 4 secondes. | Entourer la tâche de `try { … } catch (_: InterruptedException) { return@execute }` (ou remplacer le sommeil par `main.postDelayed` d'un second `worker.execute`, en testant `worker.isShutdown`). | corrigé (1.8.2) |
-| QA-13 | Réseau et visionneuse (`ingenieur-systeme`, `ingenieur-camera-documents`) | `NetworkInfo.kt:164` et `:166` ; `ViewerActivity.kt:674` | majeur | `lintRelease` échoue (3 erreurs). `NewApi` : `CellSignalStrengthNr` et `CellSignalStrengthTdscdma` (API 29) sont testés par `is` dans un bloc atteint sur Android 9 (minSdk 28) ; `best is CellSignalStrengthTdscdma` est évalué même quand `best` est nul, et une `NoClassDefFoundError` n'est pas une `Exception` (le `catch` ne l'attrape pas). `AppCompatCustomView` : `object : TextView(this)` dans la visionneuse. | Déplacer le calcul de la génération dans une fonction `@RequiresApi(29)` appelée seulement si `SDK_INT >= 29` (génération nulle sur Android 9). Pour la visionneuse : `@SuppressLint("AppCompatCustomView")` (l'appli n'utilise pas AppCompat) ou une classe nommée annotée. `lintRelease` doit repasser à 0 erreur. | partie réseau (`NetworkInfo.kt`) corrigée (1.8.2) : génération dans une fonction `@RequiresApi(29)` ; lintRelease : 0 erreur |
-| QA-14 | IA et vision (`ingenieur-ia` pour `AiVision.kt`, `ingenieur-vision` pour `FaceActivity.kt`) | `AiVision.kt:123` ; `FaceActivity.kt:1027` | majeur | « Décris ce que tu vois » envoie la photo (768 et 1280 px) en ligne, y compris à la recherche web (`askGrounded`), sans contrôle du sensible : `describeDeep` ne teste que `sensitiveHint`, et `doDescribe` ne le passe jamais. Une carte bancaire, un RIB ou une ordonnance filmés partent donc sur internet, contrairement à la règle « données sensibles gardées sur le téléphone ». | Correction la moins coûteuse : dans `doDescribe`, lancer d'abord l'OCR du téléphone déjà présent (`ocr.process(InputImage.fromBitmap(b, 0))`, même attente que `doRead`, plafonnée à 2,5 s) et passer le texte lu en `sensitiveHint`. `describeDeep` applique déjà `AiRouter.isSensitive` (IBAN, carte avec Luhn, mots de santé) : IA locale seulement, ou message « données sensibles ». Si l'OCR échoue, garder le comportement actuel. Ajouter à `DeepVisionTest` un cas logique : un indice contenant un IBAN donne une liste de moteurs sans moteur en ligne. | corrigé (1.8.2) |
-| QA-15 | Réseau (`ingenieur-systeme`) | `AndroidManifest.xml:161-165` ; `NetworkActivity.kt:123-127` | mineur | `NetworkActivity` n'a pas de `configChanges` (contrairement à l'explorateur et à la santé) et `onDestroy` ne retire pas les messages de `main`. Une rotation pendant le test de débit l'annule et affiche « Test de débit arrêté. » ; les résultats en cours sont rendus dans l'ancienne instance (test `!isFinishing` seulement, faux lors d'une recréation). | Ajouter `android:configChanges="orientation\|screenSize\|screenLayout\|keyboardHidden"`, appeler `main.removeCallbacksAndMessages(null)` dans `onDestroy` et tester `isDestroyed` dans les `main.post`. | corrigé (1.8.2) |
-| QA-16 | Réseau (`ingenieur-systeme`) | `NetworkInfo.kt:147` | mineur | `WIFI_STANDARD_11AD` (7) est affiché « Wi-Fi 6 (802.11ad) ». Le 802.11ad est le WiGig à 60 GHz, pas le Wi-Fi 6. | Libellé « WiGig (802.11ad, 60 GHz) ». | corrigé (1.8.2) |
+| N° | Gravité | Constat |
+|---|---|---|
+| QA-27 | mineur | Courrier expliqué quand Daniel est arrêté : la question du rappel remplace l'explication à l'écran. Correction prévue dans la prochaine version. |
+| QA-28 | mineur | « Supprime les dossiers vides » n'est pas compris à la voix sans IA. La demande marche quand elle est écrite dans la page **Ranger mes fichiers**. Correction prévue dans la prochaine version. |
 
-## Infrastructure de test
+## Problèmes corrigés
 
-- **Tests JVM** (`app/src/test`) : lancés par `./gradlew :app:testDebugUnitTest`. Le dossier `testutil/` fournit un `FakeContext` (préférences en mémoire, dossiers temporaires) et `JvmHacks` (valeur de `Build.SUPPORTED_ABIS`, `Uri` de test dans `app/src/test/java/android/net/TestUri.java`). `org.json:json` est ajouté pour les tests car l'`org.json` d'`android.jar` n'est qu'un squelette.
-  - `AiRouterTest` (détection du sensible, ordre des IA selon les modes, réglages par usage, protection du sensible, modèle local 32 bits ou sans vision), `ShortcutsTest` (apprentissage, épingles, limite de 60, oubli automatique, alias, données corrompues), `StorageAssistantTest` (compréhension des demandes, doublons, plans sûrs), `MiscPureTest`, plus les tests existants `EyeGesturesTest`, `SpeakerTest`, `TextUtilTest`.
-- **Tests d'écran Robolectric** (`app/src/testRobolectric`, SDK 35 via `robolectric.properties`) : `ScreensSmokeTest` (création, pause, reprise, recréation et fermeture de MainActivity, SettingsActivity, MemoryActivity, GuideActivity, HealthActivity avec et sans demande de rangement, ViewerActivity, FaceActivity) `NewScreensSmokeTest` (explorateur de fichiers et historique des rangements, gestionnaire de réseau, section optimisation de la santé, ouverture depuis l'arrière-plan) et `CommandProcessorTest` (santé, rangement, guide, visionneuse en traduction / PDF / QR, « oublie les raccourcis », alias avant « bonne nuit », infos du téléphone, phrase inconnue sans IA). Activés par `-Probolectric=true` (Robolectric 4.18.1, androidx.test core 1.7.0, ext junit 1.3.0).
-  - **Exécution** : depuis l'autorisation de `gcp.mirrors.maven.org` (miroir des gros fichiers `android-all-instrumented` de Maven Central), les tests Robolectric s'exécutent dans l'environnement cloud. Dernier passage : 19 sur 19 réussis, aucun plantage à la création ou à la recréation des écrans.
-- Un script d'initialisation Gradle de la machine cloud (`~/.gradle/init.d/maven-central-mirror.gradle`, hors dépôt) remplace `repo.maven.apache.org` par `repo1.maven.org`.
-
-## À vérifier sur le téléphone (impossible sans matériel)
-
-Caméra (visage, yeux, visionneuse, scan PDF), micro et mot d'activation, voix installées, accessibilité, fenêtres de confirmation système de suppression et de déplacement (`createDeleteRequest`, `createWriteRequest`), installation d'une mise à jour, comportement MIUI / HyperOS.
+| N° | Version | Gravité | Constat |
+|---|---|---|---|
+| QA-26 | 1.14.1 | mineur | La page Autorisations ne s'ouvrait pas quand aucun stockage n'était monté. |
+| QA-25 | 1.14.1 | mineur | Le bilan affichait « Bonne santé » avec un point important ouvert. |
+| QA-24 | 1.14.1 | majeur | La photo était trop petite pour lire les petites lettres d'une page A4. |
+| QA-23 | 1.14.1 | majeur | L'application s'arrêtait si le téléphone interdisait la caméra, et l'écran restait noir après l'avoir autorisée. |
+| QA-22 | 1.14.1 | majeur | La clé copiée dans Google AI Studio n'était pas proposée au retour. |
+| QA-21 | 1.14.1 | majeur | Après deux refus d'une autorisation, le bouton pour l'accorder ne faisait plus rien. |
+| QA-20 | 1.14 | mineur | Le journal ne montrait pas l'avancement d'une mission en cours. |
+| QA-19 | 1.14 | mineur | Une icône de réglages accompagnait le bouton qui efface le journal. |
+| QA-18 | 1.14 | mineur | L'exemple d'automatisation était coupé dans son champ. |
+| QA-17 | 1.14 | mineur | La carte d'étape de l'accueil vouvoyait. |
+| QA-16 | 1.8.2 | mineur | Le Wi-Fi 802.11ad était affiché « Wi-Fi 6 ». |
+| QA-15 | 1.8.2 | mineur | Tourner le téléphone annulait le test de débit. |
+| QA-14 | 1.8.2 | majeur | Une carte bancaire ou une ordonnance filmée pouvait partir vers une IA en ligne. |
+| QA-13 | 1.8.2 | majeur | L'écran de la connexion pouvait s'arrêter sur Android 9. |
+| QA-12 | 1.8.2 | bloquant | Quitter la recherche des réseaux Wi-Fi arrêtait l'application. |
+| QA-08 | 1.8.1 | mineur | Sur Android 8 et 9, Daniel annonçait un mauvais dossier pour le PDF. |
+| QA-06 | 1.8.1 | mineur | Fermer le bilan de santé au mauvais moment pouvait arrêter l'application. |
+| QA-05 | 1.8.1 | mineur | « Coupe le son » était annulé à l'écoute suivante. |
+| QA-04 | 1.8.1 | majeur | Installer une mise à jour figeait l'écran. |
+| QA-03 | 1.8.1 | majeur | Daniel annonçait des fichiers supprimés sans attendre le résultat. |
+| QA-01, QA-02 | 1.8.1 | mineur | « Diagnostic du téléphone » ou un code-barres étaient pris pour des données privées. |

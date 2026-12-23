@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,19 +54,22 @@ class CommandProcessorTest {
         assertOpens("fais un diagnostic du téléphone", HealthActivity::class.java)
     }
 
-    @Test fun storageRequestIsPassedToHealthScreen() =
+    @Test fun storageRequestIsPassedToHealthScreen() {
+        assumeTrue("pas d'accès aux fichiers dans l'édition play", Edition.ALL_FILES)
         assertOpens("supprime les doublons", HealthActivity::class.java, HealthActivity.EXTRA_REQUEST, "supprime les doublons")
+    }
 
     @Test fun guide() = assertOpens("qu'est-ce que tu sais faire", GuideActivity::class.java)
 
     @Test fun viewerModes() {
-        assertOpens("traduis", ViewerActivity::class.java, ViewerActivity.EXTRA_MODE, "translate")
+        assertOpens("traduis", EyesActivity::class.java, EyesActivity.EXTRA_ACTION, EyesActivity.ACT_TRANSLATE)
+        assertOpens("c'est quoi ça", EyesActivity::class.java, EyesActivity.EXTRA_ACTION, EyesActivity.ACT_DESCRIBE)
         assertOpens("scanne ce document", ViewerActivity::class.java, ViewerActivity.EXTRA_MODE, "pdf")
         assertOpens("scanne le qr code", ViewerActivity::class.java, ViewerActivity.EXTRA_MODE, "qr")
     }
 
     @Test fun forgetShortcuts() {
-        val sc = Shortcuts(app)
+        val sc = Shortcuts(app, onlyTaught = false)
         sc.saveLearned("ouvre la météo", org.json.JSONArray().put(org.json.JSONObject().put("type", "open_app").put("app", "Météo")))
         // Depuis 1.8.2, une tâche apprise reste « à valider » tant que l'utilisateur ne l'a pas confirmée.
         assertTrue(sc.learned().isEmpty())

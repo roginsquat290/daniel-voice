@@ -69,7 +69,7 @@ object StorageAssistant {
             .any { ctx.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
     /** Accès à tous les fichiers (Android 11+), nécessaire pour voir les APK et documents des autres applis. */
-    fun hasAllFiles(ctx: Context): Boolean = if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager()
+    fun hasAllFiles(ctx: Context): Boolean = if (Build.VERSION.SDK_INT >= 30) try { Environment.isExternalStorageManager() } catch (_: RuntimeException) { false }   // aucun stockage monté
     else ctx.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
 
     /** Liste tous les fichiers visibles du stockage partagé. Hors du fil principal. */
@@ -100,6 +100,7 @@ object StorageAssistant {
                     val rel = (if (iRel >= 0) c.getString(iRel) else null)
                         ?: data?.takeIf { it.startsWith(root) }?.removePrefix(root)?.substringBeforeLast('/', "")?.let { if (it.isEmpty()) "" else "$it/" }
                         ?: ""
+                    if (rel.startsWith(DanielTrash.FOLDER + "/")) continue   // déjà supprimé : il n'existe plus que dans la corbeille
                     val type = if (iType >= 0) c.getInt(iType) else 0
                     if (type == 0 && data != null && (if (iMime >= 0) c.getString(iMime) else null).isNullOrEmpty() && File(data).isDirectory) continue
                     val uri = when (type) {
@@ -157,7 +158,7 @@ object StorageAssistant {
     private val targetLabels = mapOf(
         "screenshots" to "captures d'écran", "images" to "photos", "videos" to "vidéos", "audio" to "fichiers audio",
         "downloads" to "téléchargements", "documents" to "documents", "apk" to "fichiers d'installation APK",
-        "large" to "gros fichiers", "duplicates" to "doublons", "messaging" to "médias de messageries", "all" to "fichiers"
+        "large" to "gros fichiers", "duplicates" to "doublons", "messaging" to "médias de messageries", "empty_folders" to "dossiers vides", "all" to "fichiers"
     )
 
     fun label(target: String) = targetLabels[target] ?: "fichiers"
@@ -171,6 +172,7 @@ object StorageAssistant {
         val n = TextUtil.norm(request).replace("'", " ")
         fun has(p: String) = Regex(p).containsMatchIn(n)
         val target = when {
+            has("dossiers? vides?|repertoires? vides?") -> "empty_folders"
             has("doublon|en double|identique|copies") -> "duplicates"
             has("capture") -> "screenshots"
             has("\\bapk\\b|installeur|fichiers? d installation") -> "apk"
@@ -227,7 +229,7 @@ object StorageAssistant {
 Tu aides Daniel, l'assistant d'un téléphone Android, à ranger le stockage. Analyse la demande de l'utilisateur, même longue ou complexe
 (plusieurs actions, exceptions, conditions de date, de taille, d'extension ou de dossier), et réponds uniquement en JSON :
 {"summary":"reformulation courte de ce que tu as compris, au tutoiement","question":null,"actions":[ACTION, ...]}
-ACTION = {"op":"move|delete|list","target":"screenshots|images|videos|audio|downloads|documents|apk|large|duplicates|messaging|all",
+ACTION = {"op":"move|delete|list","target":"screenshots|images|videos|audio|downloads|documents|apk|large|duplicates|messaging|empty_folders|all",
 "olderThanDays":nombre|null,"newerThanDays":nombre|null,"minSizeMb":nombre|null,"maxSizeMb":nombre|null,"year":nombre|null,
 "groupBy":"month|year|type|none","destination":"nom de dossier"|null,"nameContains":"texte"|null,"folderContains":"texte"|null,
 "extensions":["pdf","zip"]|[],"exclude":["mot à exclure du nom ou du dossier"]|[]}
@@ -238,6 +240,9 @@ Règles :
 - « de 2023 », « de l'an dernier » : year (calcule-la avec la date du jour). « de plus de 6 mois » : olderThanDays 180. « récents », « de cette semaine » : newerThanDays.
 - « les PDF et les Word » : target documents avec extensions ["pdf","doc","docx"].
 - « dans un dossier Vacances » : destination "Vacances".
+- « dossiers vides » : target empty_folders (ce sont des dossiers, pas des fichiers). Avec « supprimer », op delete.
+- target all ne sert qu'à une demande sur tous les fichiers. Si la demande porte sur autre chose que ces cibles, n'invente pas :
+  mets actions à [] et, dans question, dis en une phrase ce que tu ne peux pas faire et propose ce qui s'en approche.
 - Ne choisis jamais delete si l'utilisateur ne demande pas clairement de supprimer.
 - Si la demande est vraiment ambiguë, mets actions à [] et pose une seule question courte dans question.
 """.trim()
@@ -299,6 +304,52 @@ Règles :
         val deletes = specs.filter { it.op == "delete" }
         val lists = specs.filter { it.op == "list" }
         return listOf(moves, deletes).filter { it.isNotEmpty() }.ifEmpty { listOf(lists).filter { it.isNotEmpty() } }
+    }
+
+    // ------------------------------------------------------------------ dossiers vides
+
+    /** Dossiers d'Android à ne jamais supprimer, même vides (leurs sous-dossiers vides peuvent l'être). */
+    private val PROTECTED_ROOTS = setOf(
+        "android", "dcim", "pictures", "download", "documents", "music", "movies", "alarms", "ringtones",
+        "notifications", "podcasts", "audiobooks", "recordings"
+    )
+
+    /**
+     * Dossiers vides du stockage (aucun fichier dedans, même dans les sous-dossiers). On ne garde que les plus hauts :
+     * supprimer « A » supprime aussi ses sous-dossiers vides. Jamais : Android/, dossiers cachés, dossiers standard d'Android.
+     */
+    fun emptyFolders(root: File, maxDirs: Int = 30_000): List<File> {
+        val out = ArrayList<File>()
+        var visited = 0
+        fun isEmpty(dir: File, depth: Int): Boolean {
+            if (++visited > maxDirs) return false
+            val kids = dir.listFiles() ?: return false
+            var empty = true
+            val emptyKids = ArrayList<File>()
+            for (k in kids) {
+                if (k.isDirectory) {
+                    val skip = k.name.startsWith(".") || (depth == 0 && k.name.equals("Android", ignoreCase = true))
+                    if (skip) { empty = false; continue }
+                    if (isEmpty(k, depth + 1)) emptyKids.add(k) else empty = false
+                } else empty = false
+            }
+            // Ce dossier n'est pas entièrement vide (ou c'est la racine, ou un dossier standard) : ses sous-dossiers vides sont retenus
+            val protectedHere = depth == 0 || (depth == 1 && dir.name.lowercase() in PROTECTED_ROOTS)
+            if (!empty || protectedHere) {
+                emptyKids.filterNot { depth == 0 && it.name.lowercase() in PROTECTED_ROOTS }.let { out.addAll(it) }
+                return false
+            }
+            return true
+        }
+        isEmpty(root, 0)
+        return out.sortedBy { it.path.lowercase() }
+    }
+
+    /** Supprime un dossier vide après avoir vérifié qu'il ne contient toujours aucun fichier. */
+    fun deleteEmptyFolder(dir: File): Boolean {
+        if (!dir.isDirectory) return false
+        if (dir.walkTopDown().any { it.isFile }) return false
+        return dir.walkBottomUp().all { it.delete() }
     }
 
     /** Un plan pour plusieurs actions du même type : chaque fichier n'apparaît qu'une fois (la première action gagne). */
@@ -417,7 +468,7 @@ Règles :
             val dls = build(Spec("move", "downloads", groupBy = "type"), index).steps.filter { it.item.relPath.trimEnd('/') == "Download" }
             val steps = shots + dls
             return Plan(
-                spec, "Ranger mon stockage",
+                spec, "Ranger mes fichiers",
                 if (steps.isEmpty()) "Ton stockage est déjà bien rangé : captures classées et téléchargements triés."
                 else "${shots.size} capture${s(shots.size)} rangée${s(shots.size)} par mois (${shots.firstOrNull()?.destRelPath?.trimEnd('/') ?: "Pictures/$DANIEL_FOLDER"}…) et " +
                     "${dls.size} téléchargement${s(dls.size)} trié${s(dls.size)} par type (Documents/$DANIEL_FOLDER/PDF, APK, Archives…). " +
@@ -496,7 +547,7 @@ Règles :
                 Plan(
                     spec, "Supprimer les $what$filters",
                     if (steps.isEmpty()) "Je n'en trouve aucun, il n'y a rien à supprimer."
-                    else "${steps.size} fichier${s(steps.size)} à supprimer, ${DeviceInfo.size(steps.sumOf { it.item.size })} libérés.$extra " +
+                    else "${steps.size} fichier${s(steps.size)} à mettre à la corbeille, ${DeviceInfo.size(steps.sumOf { it.item.size })} à récupérer en la vidant.$extra " +
                         "Décoche ce que tu veux garder.",
                     steps, note
                 )
@@ -593,42 +644,29 @@ Règles :
             (if (f.size > 8) "\n• … et ${f.size - 8} autres dossiers" else "") +
             (if (roots.any { it == "Pictures" || it == "Movies" }) "\nDans la Galerie : album" + (if (albums.size > 1) "s " else " ") +
                 albums.take(4).joinToString(", ") { "« $it »" } + (if (albums.size > 4) "…" else "") + "." else "") +
-            "\nOu dans Daniel : « Explorer mes fichiers » > « Rangés par Daniel »."
+            "\nOu dans Daniel : Entretien > ${FileManagerActivity.TITLE} > « Rangés par Daniel »."
     }
 
-    /**
-     * Suppression directe (accès à tous les fichiers, ou Android 10 et moins). Sur Android 11+ sans cet accès,
-     * l'écran passe par MediaStore.createDeleteRequest (fenêtre de confirmation du système).
-     */
-    fun deleteDirect(ctx: Context, items: List<FileItem>): Pair<Int, Int> =
-        deleteEach(ctx, items).let { r -> r.count { it.second } to r.count { !it.second } }
+    /** Ce qu'est devenu un fichier à supprimer. [binId] : son identifiant s'il est dans la « Corbeille de Daniel ». */
+    data class DeleteResult(val item: FileItem, val result: String, val binId: String? = null)
 
-    /** Suppression définitive, fichier par fichier (pour le journal). */
-    @Suppress("DEPRECATION")
-    fun deleteEach(ctx: Context, items: List<FileItem>): List<Pair<FileItem, Boolean>> {
-        val out = ArrayList<Pair<FileItem, Boolean>>()
-        val scan = ArrayList<String>()
-        for (f in items) {
-            var done = false
-            try {
-                done = ctx.contentResolver.delete(f.uri, null, null) > 0
-            } catch (_: Exception) {
-            }
-            if (f.path != null) try {
-                val file = File(f.path)
-                if (file.exists()) {
-                    if (file.delete()) { done = true; scan.add(file.absolutePath) } else done = false
-                }
-            } catch (_: Exception) {
-            }
-            out.add(f to done)
+    /**
+     * Met chaque fichier dans la « Corbeille de Daniel », où il reste 30 jours. Un fichier qui ne peut pas y entrer
+     * n'est pas touché : Daniel n'efface rien pour de bon ici, cela ne se fait que depuis l'onglet Corbeille.
+     */
+    fun trashEach(ctx: Context, items: List<FileItem>): List<DeleteResult> {
+        val dir = try { DanielTrash.dir(ctx) } catch (_: Exception) { null }
+        val moved = ArrayList<String>()
+        val out = items.map { f ->
+            val bin = if (dir == null || f.path == null) null else try { DanielTrash.moveToTrash(dir, File(f.path)) } catch (_: Exception) { null }
+            if (bin != null) moved.add(bin.originalPath)
+            DeleteResult(f, if (bin != null) StorageHistory.TRASHED else StorageHistory.FAILED, bin?.id)
         }
-        if (scan.isNotEmpty()) try {
-            MediaScannerConnection.scanFile(ctx, scan.toTypedArray(), null, null)
+        // Android oublie l'ancien emplacement ; le dossier de la corbeille est caché à la galerie (.nomedia)
+        if (moved.isNotEmpty()) try {
+            MediaScannerConnection.scanFile(ctx, moved.toTypedArray(), null, null)
         } catch (_: Exception) {
         }
         return out
     }
-
-    fun canDeleteDirect(ctx: Context): Boolean = Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()
 }

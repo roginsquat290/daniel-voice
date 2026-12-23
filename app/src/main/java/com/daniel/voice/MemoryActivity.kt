@@ -137,8 +137,8 @@ class MemoryActivity : DanielScreen() {
         container = pendingCard
         try {
             para(
-                "Daniel a réussi ces tâches. Valide celles qu'il doit refaire tout seul, sans IA. Tant qu'elles ne sont pas validées, " +
-                    "il ne les rejoue jamais. Sans réponse, elles sont oubliées au bout de ${Shortcuts.PENDING_DAYS} jours.", 13f
+                "Daniel a réussi ces tâches. Valide celles qu'il doit retenir pour les refaire sans IA. Même validées, il te demande ton accord " +
+                    "avant d'envoyer, de payer ou de supprimer. Tant qu'elles ne sont pas validées, il ne les rejoue jamais. Sans réponse, elles sont oubliées au bout de ${Shortcuts.PENDING_DAYS} jours.", 13f
             )
             pending.forEach { l -> pendingCard.addView(pendingView(l), lpFull(dp(10))) }
             if (pending.size > 1) button("Tout refuser") {
@@ -175,7 +175,7 @@ class MemoryActivity : DanielScreen() {
         val left = if (l.created > 0) Shortcuts.PENDING_DAYS - ((System.currentTimeMillis() - l.created) / 86_400_000L).toInt() else Shortcuts.PENDING_DAYS
         box.addView(TextView(this).apply {
             text = if (left <= 1) "Oubliée demain sans réponse" else "Oubliée dans $left jours sans réponse"
-            textSize = 12f; setTextColor(DIM)
+            textSize = 13f; setTextColor(DIM)
         })
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val ok = newButton("Valider", primary = true).apply {
@@ -203,12 +203,12 @@ class MemoryActivity : DanielScreen() {
     // ---------------------------------------------------------------- réglages de la mémoire
 
     private fun buildOptions() = section("Réglages de la mémoire", R.drawable.ic_settings) {
-        switch("Apprendre tout seul les nouvelles tâches réussies", prefs.learnTasks) {
+        if (Edition.AUTONOMOUS_AI) switch("Apprendre tout seul les nouvelles tâches réussies", prefs.learnTasks) {
             prefs.learnTasks = it
         }
-        para(
-            "Quand l'IA réussit une tâche claire, Daniel te demande s'il doit la retenir pour la refaire en quelques secondes, sans IA. " +
-                "Seules les tâches validées sont rejouées. Coupe ceci pour qu'il n'apprenne plus rien de nouveau : ce qui est déjà en mémoire est conservé.", 13f
+        if (Edition.AUTONOMOUS_AI) para(
+            "Quand l'IA réussit une tâche, Daniel te demande s'il doit la retenir pour la refaire en quelques secondes. " +
+                "Si tu coupes ce réglage, il n'apprend plus rien de nouveau et garde ce qu'il sait déjà.", 13f
         )
         title("Oublier automatiquement ce qui ne sert plus")
         val choices = listOf(0 to "Jamais", 30 to "Après 30 jours sans utilisation", 90 to "Après 90 jours sans utilisation", 180 to "Après 180 jours sans utilisation")
@@ -223,7 +223,7 @@ class MemoryActivity : DanielScreen() {
 
     // ---------------------------------------------------------------- guidage par l'IA
 
-    private fun buildGuidance() = section("Guidage de mémoire par l'IA", R.drawable.ic_ai) {
+    private fun buildGuidance() = section("Trier en une phrase", R.drawable.ic_ai) {
         para(
             "Dis en une phrase ce que Daniel doit garder ou oublier. Il te propose un tri, et rien n'est changé avant ta confirmation.", 13f
         )
@@ -232,10 +232,9 @@ class MemoryActivity : DanielScreen() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             gravity = Gravity.TOP or Gravity.START
         }
-        para("Autres exemples : « garde seulement les tâches de messages », « oublie ce que je n'utilise jamais ».", 12.5f)
+        para("Autres exemples : « garde seulement les tâches de messages », « oublie ce que je n'utilise jamais ».", 13f)
         para(
-            "Traité par l'IA du téléphone si tes tâches contiennent des données sensibles, sinon par Gemini ou ton IA payante " +
-                "selon tes réglages (Paramètres > Intelligence artificielle, usage « Questions et réponses »). Sans IA, tri par mots-clés.", 12.5f
+            "Avec une IA en ligne, la liste de tes tâches lui est envoyée, sauf si Daniel y repère des données sensibles. Sans IA, Daniel trie par mots-clés.", 13f
         )
         val status = para("", 13f).apply { visibility = View.GONE }
         lateinit var go: Button
@@ -340,7 +339,7 @@ class MemoryActivity : DanielScreen() {
         if (protected.isNotEmpty()) text(
             "${protected.size} élément${if (protected.size > 1) "s" else ""} marqué${if (protected.size > 1) "s" else ""} « Gardé » " +
                 "ne ser${if (protected.size > 1) "ont" else "a"} pas oublié${if (protected.size > 1) "s" else ""}. Retire « Gardé » d'abord si tu veux vraiment l'oublier.",
-            12.5f, AMBER
+            13f, AMBER
         )
         val checks = mutableListOf<Pair<CheckBox, Item>>()
         text(if (toForget.isEmpty()) "Rien à oublier." else "À oublier (décoche ce que tu veux garder) :", 13.5f, Color.WHITE, true)
@@ -355,7 +354,7 @@ class MemoryActivity : DanielScreen() {
         val keptNames = toKeep.take(6).joinToString(", ") { it.title.take(40) } + (if (toKeep.size > 6) "…" else "")
         text(
             "Gardé : ${toKeep.size} élément${if (toKeep.size > 1) "s" else ""}" + (if (toKeep.isNotEmpty()) " ($keptNames)" else ""),
-            12.5f, DIM
+            13f, DIM
         )
         @Suppress("DEPRECATION")
         val pinKept = android.widget.Switch(this).apply {
@@ -390,7 +389,7 @@ class MemoryActivity : DanielScreen() {
         page.addView(TextView(this).apply {
             text = "Éléments en mémoire"; textSize = 17f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
             setPadding(dp(4), dp(22), 0, 0)
-        }.icon(R.drawable.ic_memory, CYAN))
+        }.icon(R.drawable.ic_bookmark, CYAN))
 
         val search = newField("Chercher (ex. : message, WhatsApp, lampe)", "").apply {
             setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_search, 0, 0, 0)
@@ -450,11 +449,14 @@ class MemoryActivity : DanielScreen() {
         else "${v.size} résultat${if (v.size > 1) "s" else ""}"
         bulkBar.visibility = if (selected.isEmpty()) View.GONE else View.VISIBLE
         bulkBtn.text = "Oublier la sélection (${selected.size})"
+        if (items.isEmpty()) {
+            emptyState(R.drawable.ill_memoire_vide, 104, "La mémoire est vide. Daniel retient ici les tâches qu'${if (Edition.AUTONOMOUS_AI) "il a réussies avec l'IA" else "il a apprises en te regardant faire"}, " +
+                "et tes raccourcis (« quand je dis bonne nuit, fais mode silencieux »).", list)
+            return
+        }
         if (v.isEmpty()) {
             list.addView(TextView(this).apply {
-                text = if (items.isEmpty())
-                    "La mémoire est vide. Daniel retient ici les tâches qu'il a réussies avec l'IA, et tes raccourcis (« quand je dis bonne nuit, fais mode silencieux »)."
-                else "Rien ne correspond à ta recherche."
+                text = "Rien ne correspond à ta recherche."
                 textSize = 14f; setTextColor(LILAC); gravity = Gravity.CENTER
                 setPadding(dp(8), dp(24), dp(8), dp(24))
             }, lpFull())
@@ -480,8 +482,8 @@ class MemoryActivity : DanielScreen() {
         box.addView(cb, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(4), 0, dp(4), 0) }
         col.addView(TextView(this).apply {
-            text = if (it.kind == "task") "TÂCHE APPRISE" else "RACCOURCI"
-            textSize = 10.5f; letterSpacing = 0.08f; setTypeface(typeface, Typeface.BOLD)
+            text = if (it.kind == "task") "Tâche apprise" else "Raccourci"
+            textSize = 13f; setTypeface(typeface, Typeface.BOLD)
             setTextColor(if (it.kind == "task") CYAN else 0xFFA5B4FC.toInt())
         })
         col.addView(TextView(this).apply {
@@ -497,7 +499,7 @@ class MemoryActivity : DanielScreen() {
                 if (it.uses > 0) append("${it.uses} fois · ")
                 append(ago(it.lastUsed))
             }
-            textSize = 12f; setTextColor(if (it.pinned) CYAN else DIM); setPadding(0, dp(2), 0, 0)
+            textSize = 13f; setTextColor(if (it.pinned) CYAN else DIM); setPadding(0, dp(2), 0, 0)
         })
         box.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val actions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }

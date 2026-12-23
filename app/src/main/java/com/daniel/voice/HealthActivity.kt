@@ -38,6 +38,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import android.window.OnBackInvokedDispatcher
 import com.daniel.voice.HealthAnalyzer.Action
 import com.daniel.voice.HealthColors.BAD
 import com.daniel.voice.HealthColors.CARD
@@ -66,13 +67,14 @@ class HealthActivity : Activity() {
         const val EXTRA_REQUEST = "storage_request"
         const val EXTRA_SECTION = "section"
         const val SECTION_OPTIMIZE = "optimize"
+        const val SECTION_TIDY = "tidy"
         private const val REQ_MEDIA = 41
         private const val REQ_WRITE = 42
         private const val REQ_DELETE = 43
         private const val REQ_SPEECH = 44
         private const val REQ_LEGACY_WRITE = 45
 
-        /** Ouvre le tableau de bord. [request] : demande de rangement à préparer (jamais exécutée sans confirmation). */
+        /** Ouvre le bilan, ou la page [section]. [request] : demande de rangement à préparer (jamais exécutée sans confirmation). */
         fun open(ctx: Context, request: String? = null, section: String? = null) {
             try {
                 val i = Intent(ctx, HealthActivity::class.java)
@@ -84,6 +86,18 @@ class HealthActivity : Activity() {
             }
         }
     }
+
+    /** Un besoin, une page. Le bilan mène aux deux autres ; « Accélérer » et les demandes de rangement s'ouvrent directement sur la leur. */
+    internal enum class Page(val title: String, val subtitle: String) {
+        CHECKUP("Bilan de santé", "Une note sur 100, et ce qu'il y a à améliorer"),
+        SPEED("Accélérer le téléphone", "Les réglages utiles, l'essentiel d'abord"),
+        TIDY("Ranger mes fichiers", "Dis ou écris ce que tu veux. Rien ne bouge sans ton accord")
+    }
+
+    private var page = Page.CHECKUP
+    /** Page sur laquelle l'écran s'est ouvert : le retour y ramène avant de fermer. */
+    private var home = Page.CHECKUP
+    private var detailsOpen = false
 
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
@@ -111,17 +125,15 @@ class HealthActivity : Activity() {
     private var assistantMessage: String? = null
     private var lastRequest = ""
     private var pendingTitle = ""
-    private var pendingTrash = false
-    private var pendingMediaDeletes: List<StorageAssistant.FileItem> = emptyList()
+    /** Suppression en attente de la fenêtre d'Android : ce que prend sa corbeille, et ce qui ira dans celle de Daniel. */
+    private var pendingMedia: List<StorageAssistant.FileItem> = emptyList()
+    private var pendingOthers: List<StorageAssistant.FileItem> = emptyList()
     private var awaitingUpdateAnswer = false
 
     // optimisation du système et du matériel
     private var optSnapshot: OptimizerLogic.Snapshot? = null
     private var optItems: List<OptimizerLogic.Item>? = null
-    private var optExpanded = false
     private var optShowAll = false
-    private var optAnchor: View? = null
-    private var optScrollPending = false
     private var optRecheck: OptimizerLogic.Item? = null
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -154,29 +166,50 @@ class HealthActivity : Activity() {
         }
         buildAssistant()
         setContentView(scroll)
+        // Android 16 n'appelle plus onBackPressed : le retour arrive ici. Android 13 à 15 ignore ce rappel et garde onBackPressed.
+        if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
         report = HealthAnalyzer.cached(30_000)
         handleIntent(intent)
-        render()
-        if (report == null) analyze(fresh = false)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleIntent(intent)
     }
 
+    /** Retour : d'abord la page d'ouverture, puis la fermeture de l'écran. */
+    private fun back() { if (page != home) show(home) else finish() }
+
+    /** Jusqu'à Android 15 ; Android 16 passe par le rappel posé dans [onCreate]. */
+    @Deprecated("Deprecated in Java")
+    @android.annotation.SuppressLint("GestureBackNavigation")
+    override fun onBackPressed() {
+        @Suppress("DEPRECATION")
+        if (page != home) show(home) else super.onBackPressed()
+    }
+
+    private fun show(p: Page) {
+        page = p
+        render()
+        scroll.post { scroll.scrollTo(0, 0) }
+        if (report == null || p == Page.SPEED && optItems == null) analyze(fresh = false)
+    }
+
     private fun handleIntent(i: Intent?) {
-        if (i?.getStringExtra(EXTRA_SECTION) == SECTION_OPTIMIZE) {
-            i.removeExtra(EXTRA_SECTION)
-            optExpanded = true
-            if (optItems != null) { render(); main.postDelayed({ optAnchor?.let { scrollTo(it) } }, 300) } else optScrollPending = true
+        val req = i?.getStringExtra(EXTRA_REQUEST)?.trim()?.takeIf { it.isNotEmpty() && Edition.ALL_FILES }
+        val section = i?.getStringExtra(EXTRA_SECTION)
+        home = when {
+            req != null || section == SECTION_TIDY && Edition.ALL_FILES -> Page.TIDY
+            section == SECTION_OPTIMIZE -> Page.SPEED
+            else -> Page.CHECKUP
         }
-        val req = i?.getStringExtra(EXTRA_REQUEST)?.trim()
-        if (!req.isNullOrBlank()) {
-            i.removeExtra(EXTRA_REQUEST)
+        show(home)
+        if (req != null) {
+            // La demande ne se rejoue pas si l'écran est recréé, mais il rouvre bien sur le rangement
+            i?.removeExtra(EXTRA_REQUEST); i?.putExtra(EXTRA_SECTION, SECTION_TIDY)
             requestField.setText(req)
             if (report != null) propose(req) else pendingRequest = req
-            main.postDelayed({ scrollTo(assistantCard) }, 400)
         }
     }
 
@@ -220,7 +253,6 @@ class HealthActivity : Activity() {
                     OptimizerLogic.recheckMessage(before, optItems?.firstOrNull { it.key == before.key })?.let { toast(it) }
                 }
                 render()
-                if (optScrollPending && optItems != null) { optScrollPending = false; main.postDelayed({ optAnchor?.let { scrollTo(it) } }, 300) }
                 pendingRequest?.let { pendingRequest = null; propose(it) }
                 // un plan affiché reste valable : on le reconstruit sur les fichiers à jour
                 plan?.let { p -> r?.files?.let { f -> showPlan(StorageAssistant.buildAll(p.specs, f), planFromAi) } }
@@ -235,75 +267,65 @@ class HealthActivity : Activity() {
         val y = scroll.scrollY
         content.removeAllViews()
         content.addView(header())
-        val r = report
-        content.addView(hero(r), lp(top = dp(14)))
-        if (r != null) {
-            content.addView(sectionTitle("Optimisations proposées", "Classées par importance. Chaque action te montre d'abord ce qu'elle va faire."), lp(top = dp(20)))
-            if (r.proposals.isEmpty()) content.addView(emptyCard("Rien à optimiser : ton téléphone est en pleine forme."), lp(top = dp(8)))
-            r.proposals.forEach { content.addView(proposalCard(it), lp(top = dp(10))) }
-        }
-        optimizerSection()
-        (assistantCard.parent as? ViewGroup)?.removeView(assistantCard)
-        content.addView(sectionTitle("Ranger mon stockage", "Dis ou écris ce que tu veux : je prépare un plan que tu vérifies, rien ne bouge sans ton accord, " +
-            "et si une IA m'aide, elle ne reçoit que ta phrase, jamais le nom de tes fichiers."), lp(top = dp(22)))
-        content.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            addView(button("Historique", false) { FileManagerActivity.openHistory(this@HealthActivity) },
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(8) })
-            addView(button("Explorer mes fichiers", false) { FileManagerActivity.open(this@HealthActivity) },
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f))
-        }, lp(top = dp(8)))
-        content.addView(assistantCard, lp(top = dp(8)))
-        if (r != null) {
-            content.addView(sectionTitle("Fiche détaillée", "Tout ce que Daniel lit de ton téléphone."), lp(top = dp(22)))
-            grid(
-                listOf(storageCard(r), ramCard(r), cpuCard(r), batteryCard(r), systemCard(r), appsCard(r), screenCard(r)),
-                if (landscape) 2 else 1
-            )
+        when (page) {
+            Page.CHECKUP -> checkupPage()
+            Page.SPEED -> optimizerSection()
+            Page.TIDY -> tidySection()
         }
         content.addView(TextView(this).apply {
-            text = "Toute l'analyse se fait sur le téléphone. Daniel ne supprime, ne déplace et ne désinstalle rien sans ta confirmation."
-            setTextColor(DIM); textSize = 12f; gravity = Gravity.CENTER
+            text = when {
+                page == Page.SPEED -> "Daniel ouvre le bon écran : il ne change aucun réglage et ne ferme aucune appli à ta place."
+                Edition.ALL_FILES -> "Toute l'analyse se fait sur le téléphone. Daniel ne supprime, ne déplace et ne désinstalle rien sans ta confirmation."
+                else -> "Toute l'analyse se fait sur le téléphone. Daniel ne supprime et ne désinstalle rien : il te montre où le faire."
+            }
+            setTextColor(DIM); textSize = 13f; gravity = Gravity.CENTER
             setPadding(dp(8), dp(22), dp(8), dp(4))
         })
         scroll.post { scroll.scrollTo(0, y) }
     }
 
-    private fun header(): View {
-        val band = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(16), dp(12), dp(16))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(INDIGO, CYAN)).apply { cornerRadius = dp(18).toFloat() }
+    /** La note, ce qui mérite un geste, la suite possible, et le détail pour qui le veut. */
+    private fun checkupPage() {
+        val r = report
+        content.addView(hero(r), lp(top = dp(10)))
+        if (r != null) {
+            content.addView(sectionTitle("À améliorer", "Du plus important au moins important. Chaque bouton te montre d'abord ce qu'il va faire."), lp(top = dp(20)))
+            if (r.proposals.isEmpty()) content.addView(emptyCard("Rien à améliorer : ton téléphone est en pleine forme."), lp(top = dp(8)))
+            r.proposals.forEach { content.addView(proposalCard(it), lp(top = dp(10))) }
         }
-        band.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_health)
-            imageTintList = ColorStateList.valueOf(Color.WHITE)
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x33FFFFFF) }
-            setPadding(dp(10), dp(10), dp(10), dp(10))
-        }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(14) })
-        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        texts.addView(TextView(this).apply {
-            text = "Santé du téléphone"
-            setTextColor(Color.WHITE); textSize = 21f; setTypeface(typeface, Typeface.BOLD)
-        })
-        texts.addView(TextView(this).apply {
-            text = "Daniel ausculte ton téléphone et propose mieux que les réglages d'origine."
-            setTextColor(0xFFEFF1FF.toInt()); textSize = 13.5f
-            setPadding(0, dp(4), 0, 0)
-        })
-        band.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        band.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_refresh)
-            imageTintList = ColorStateList.valueOf(Color.WHITE)
-            setPadding(dp(10), dp(10), dp(10), dp(10))
-            contentDescription = "Relancer l'analyse"
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x26FFFFFF) }
-            alpha = if (analyzing) 0.4f else 1f
-            setOnClickListener { if (!analyzing) analyze() }
-        }, LinearLayout.LayoutParams(dp(44), dp(44)))
-        return band
+        content.addView(sectionTitle("Aller plus loin", ""), lp(top = dp(22)))
+        content.addView(button(Page.SPEED.title, false) { show(Page.SPEED) }.apply { tag = "sante_accelerer" }, lp(top = dp(8)))
+        // Édition play : pas d'accès aux fichiers, l'écran de stockage d'Android montre ce qui prend de la place
+        if (Edition.ALL_FILES) content.addView(button(Page.TIDY.title, false) { show(Page.TIDY) }.apply { tag = "sante_ranger" }, lp(top = dp(8)))
+        else content.addView(button("Voir ce qui prend de la place", false) { openStorage() }.apply { tag = "sante_stockage" }, lp(top = dp(8)))
+        if (r == null) return
+        content.addView(button(if (detailsOpen) "Masquer la fiche technique" else "Voir la fiche technique", false) {
+            detailsOpen = !detailsOpen; render()
+        }.apply { tag = "sante_details" }, lp(top = dp(8)))
+        if (detailsOpen) grid(
+            listOf(storageCard(r), ramCard(r), cpuCard(r), batteryCard(r), systemCard(r), appsCard(r), screenCard(r)),
+            if (landscape) 2 else 1
+        )
     }
+
+    /** Ranger les fichiers : la demande, le plan à vérifier, l'historique et l'explorateur. */
+    private fun tidySection() {
+        (assistantCard.parent as? ViewGroup)?.removeView(assistantCard)
+        content.addView(assistantCard, lp(top = dp(10)))
+        content.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(button("Historique", false) { FileManagerActivity.openHistory(this@HealthActivity) },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(8) })
+            addView(button("Voir mes fichiers", false) { FileManagerActivity.open(this@HealthActivity) },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.3f))
+        }, lp(top = dp(10)))
+        content.addView(TextView(this).apply {
+            text = "Je prépare un plan que tu vérifies. Ce qui est supprimé passe par la corbeille, et un rangement s'annule. Si une IA m'aide, elle ne reçoit que ta phrase, jamais le nom de tes fichiers."
+            setTextColor(LILAC); textSize = 14f; setPadding(dp(4), dp(14), dp(4), 0)
+        })
+    }
+
+    private fun header(): View = PanelViews.topBar(this, page.title, page.subtitle, "Relancer l'analyse", busy = analyzing, onBack = { back() }) { analyze() }
 
     private fun hero(r: HealthAnalyzer.Report?): View {
         val card = cardBase()
@@ -312,8 +334,8 @@ class HealthActivity : Activity() {
             gravity = Gravity.CENTER
         }
         val gauge = ScoreGaugeView(this)
-        gauge.setScore(if (analyzing && r == null) null else r?.score)
-        if (analyzing && r == null) gauge.setScore(null)
+        gauge.warning = r?.verdict?.takeIf { it != HealthAnalyzer.verdictOf(r.score) }
+        gauge.setScore(r?.score)
         wrap.addView(gauge, LinearLayout.LayoutParams(if (landscape) dp(210) else dp(230), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.CENTER
         })
@@ -360,7 +382,7 @@ class HealthActivity : Activity() {
             setPadding(dp(2), dp(4), dp(2), dp(4))
         }
         val ring = MiniRingView(this)
-        ring.setScore(s.score)
+        ring.setScore(s.score.takeIf { s.known })
         cell.addView(ring)
         cell.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -371,14 +393,14 @@ class HealthActivity : Activity() {
             }, LinearLayout.LayoutParams(dp(14), dp(14)).apply { rightMargin = dp(4) })
             addView(TextView(this@HealthActivity).apply {
                 text = s.label
-                setTextColor(Color.WHITE); textSize = 12.5f; setTypeface(typeface, Typeface.BOLD)
+                setTextColor(Color.WHITE); textSize = 13f; setTypeface(typeface, Typeface.BOLD)
                 maxLines = 1
             })
         }, lp(top = dp(4)))
         cell.addView(TextView(this).apply {
             text = s.detail
-            setTextColor(DIM); textSize = 11f; gravity = Gravity.CENTER
-            maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+            setTextColor(DIM); textSize = 13f; gravity = Gravity.CENTER
+            maxLines = 2; ellipsize = TextUtils.TruncateAt.END
         })
         return cell
     }
@@ -413,15 +435,12 @@ class HealthActivity : Activity() {
 
     // ================================================================ optimiser le système et le matériel
 
+    /** Page « Accélérer le téléphone » : l'indice, l'essentiel, puis tous les points pour qui veut aller au bout. */
     private fun optimizerSection() {
-        val title = sectionTitle("Optimiser le système et le matériel",
-            "Chaque point est mesuré quand Android le permet, expliqué en une ligne et corrigé par toi en un geste. " +
-                "Daniel ouvre le bon écran : il ne change aucun réglage et ne ferme aucune appli à ta place.")
-        optAnchor = title
-        content.addView(title, lp(top = dp(22)))
         val items = optItems
         if (items == null) {
-            content.addView(emptyCard(if (analyzing) "Mesure en cours…" else "Lance l'analyse pour mesurer ton téléphone."), lp(top = dp(8)))
+            content.addView(emptyCard(if (analyzing) "Je mesure ton téléphone…" else "La mesure n'a pas abouti. Touche la flèche en haut pour réessayer.",
+                if (analyzing) R.drawable.ic_bolt else R.drawable.ic_warning), lp(top = dp(10)))
             return
         }
         val marks = SystemOptimizer.marks(this)
@@ -438,38 +457,23 @@ class HealthActivity : Activity() {
                 setTextColor(Color.WHITE); textSize = 15.5f; setTypeface(typeface, Typeface.BOLD)
             })
             addView(TextView(this@HealthActivity).apply {
-                text = "${sum.good} bon${pl(sum.good)} · ${sum.improve} à améliorer · ${sum.unknown} non mesurable${pl(sum.unknown)}" +
-                    (if (sum.checkedByUser > 0) " (dont ${sum.checkedByUser} vérifié${pl(sum.checkedByUser)} par toi)" else "") +
-                    (if (sum.potential > 0) ".\nEn corrigeant les points à améliorer : jusqu'à +${sum.potential} points." else ".\nTout ce qui se mesure est déjà bon.")
+                text = "${sum.improve} à améliorer · ${sum.good} déjà bon${pl(sum.good)} · ${sum.unknown} à vérifier toi-même" +
+                    (if (sum.checkedByUser > 0) " (dont ${sum.checkedByUser} déjà fait${pl(sum.checkedByUser)})" else "") +
+                    (if (sum.potential > 0) ".\nTu peux gagner jusqu'à ${sum.potential} points." else ".\nTout ce qui se mesure est déjà bon.")
                 setTextColor(LILAC); textSize = 13f; setPadding(0, dp(2), 0, 0)
             })
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         card.addView(head)
-        val prio = OptimizerLogic.priorities(items).take(3)
-        if (prio.isNotEmpty()) {
-            card.addView(divider())
-            small(card, "À faire d'abord")
-            prio.forEach { kv(card, it.title, "gain ${it.gain.label} · ${it.safety.lowercase(Locale.FRANCE)}", if (it.advanced) WARN else GOOD) }
-        }
-        val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        buttons.addView(button(if (analyzing) "Mesure…" else "Tout vérifier", true) {
-            if (!analyzing) { optExpanded = true; analyze(); toast("Je remesure chaque point.") }
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(8) })
-        buttons.addView(button(if (optExpanded) "Masquer la liste" else "Voir les points à corriger", false) {
-            optExpanded = !optExpanded; render()
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        card.addView(buttons, lp(top = dp(12)))
-        content.addView(card, lp(top = dp(8)))
-        if (!optExpanded) return
+        content.addView(card, lp(top = dp(10)))
         content.addView(TextView(this).apply {
-            text = "Classés par gain estimé. « Sans risque » : un réglage ordinaire, réversible à tout moment. " +
+            text = "« Sans risque » : tu peux revenir en arrière quand tu veux. « Sans retour » : c'est pour de bon. " +
                 "« Avancé » : passe par les options pour les développeurs, à réserver si tu es à l'aise."
-            setTextColor(DIM); textSize = 12.5f; setPadding(dp(4), 0, dp(4), 0)
+            setTextColor(DIM); textSize = 13f; setPadding(dp(4), 0, dp(4), 0)
         }, lp(top = dp(12)))
         // L'essentiel d'abord : les points à améliorer qui rapportent le plus (8 au maximum)
         val essentials = OptimizerLogic.essentials(items)
         content.addView(TextView(this).apply {
-            text = if (essentials.isEmpty()) "L'essentiel est déjà bon" else "L'essentiel"
+            text = if (essentials.isEmpty()) "L'essentiel est déjà bon" else "À améliorer"
             setTextColor(CYAN); textSize = 14f; setTypeface(typeface, Typeface.BOLD)
             setPadding(dp(4), 0, dp(4), 0)
         }, lp(top = dp(16)))
@@ -504,12 +508,12 @@ class HealthActivity : Activity() {
         col.addView(TextView(this).apply { text = it.explain; setTextColor(LILAC); textSize = 13f; setPadding(0, dp(3), 0, 0) })
         col.addView(TextView(this).apply {
             text = "Mesure : ${it.measure}" + if (marked) " · vérifié par toi le ${SimpleDateFormat("dd/MM", Locale.FRANCE).format(Date(doneAt ?: 0))}" else ""
-            setTextColor(DIM); textSize = 12f; setPadding(0, dp(3), 0, 0)
+            setTextColor(DIM); textSize = 13f; setPadding(0, dp(3), 0, 0)
         })
         val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         chips.addView(chip(if (marked) "Vérifié" else it.status.label, color))
         chips.addView(chip("Gain ${it.gain.label}", CYAN), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) })
-        chips.addView(chip(it.safety, if (it.advanced) WARN else GOOD), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) })
+        chips.addView(chip(it.safety, if (it.advanced || it.final) WARN else GOOD), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) })
         col.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) }, lp(top = dp(8)))
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END or Gravity.CENTER_VERTICAL }
         if (!it.measurable) actions.addView(button(if (marked) "À revoir" else "C'est fait", false) {
@@ -553,7 +557,7 @@ class HealthActivity : Activity() {
         val saver = Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
         val display = Intent(Settings.ACTION_DISPLAY_SETTINGS)
         val location = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
-        val usage = r.apps.usageAccess
+        val usage = r.apps.usageAccess || !Edition.APP_USAGE
         when (it.key) {
             "adaptive_battery" -> openFirst("Cherche « Batterie adaptative » (parfois dans « Préférences adaptatives »).", battery, saver)
             "saver_schedule" -> openFirst("Choisis « Définir un planning » ou « Activer automatiquement », par exemple à 20 %.", saver, battery)
@@ -656,10 +660,10 @@ class HealthActivity : Activity() {
             kv(card, "Captures d'écran", "${f.screenshots.size} · ${DeviceInfo.size(f.screenshots.sumOf { it.size })}")
             kv(card, "Fichiers APK", "${f.apks.size} · ${DeviceInfo.size(f.apks.sumOf { it.size })}")
             kv(card, "Doublons", "${f.duplicates.size} · ${DeviceInfo.size(f.duplicateWaste)} en trop")
-            kv(card, "Gros fichiers (100 Mo et +)", "${f.large.size} · ${DeviceInfo.size(f.large.sumOf { it.size })}")
+            kv(card, "Fichiers de plus de 100 Mo", "${f.large.size} · ${DeviceInfo.size(f.large.sumOf { it.size })}")
             kv(card, "Messageries", DeviceInfo.size(f.messaging.sumOf { it.size }))
             if (!f.complete) note(card, "Analyse limitée aux médias : autorise l'accès à tous les fichiers pour voir aussi APK et documents.")
-        } ?: note(card, "Autorise l'accès aux photos et fichiers pour le détail (doublons, gros fichiers, captures).")
+        } ?: if (Edition.ALL_FILES) note(card, "Autorise l'accès aux photos et fichiers pour le détail (doublons, gros fichiers, captures).") else Unit
         return card
     }
 
@@ -728,7 +732,7 @@ class HealthActivity : Activity() {
     private fun appsCard(r: HealthAnalyzer.Report): View {
         val card = detailCard(R.drawable.ic_apps, "Applications")
         val a = r.apps
-        card.addView(bigLine("${a.total} applis", "${a.user} installées par toi · ${a.total - a.user} du système"))
+        card.addView(bigLine("${a.total} appli${pl(a.total)}", "${a.user} installée${pl(a.user)} par toi · ${a.total - a.user} du système"))
         if (a.usageAccess) {
             kv(card, "Pas ouvertes depuis 30 jours", a.unused.size.toString(), if (a.unused.size > 5) WARN else null)
             kv(card, "Cache total", DeviceInfo.size(a.totalCache))
@@ -739,7 +743,7 @@ class HealthActivity : Activity() {
                     top.forEach { kv(card, it.label, DeviceInfo.size(it.totalBytes)) }
                 }
             }
-        } else note(card, "Accès aux données d'utilisation requis pour les tailles et les applis inutilisées.")
+        } else if (Edition.APP_USAGE) note(card, "Accès aux données d'utilisation requis pour les tailles et les applis inutilisées.")
         kv(card, "Sans économie de batterie", a.exempt.size.toString())
         kv(card, "Position en arrière-plan", a.bgLocation.size.toString())
         return card
@@ -805,7 +809,7 @@ class HealthActivity : Activity() {
             ) { app -> openAppDetails(app.pkg) }
             Action.SECURITY_UPDATE -> securityUpdate()
             Action.SECURITY_PROTECT -> securityPlan()
-            Action.STORAGE_SETTINGS -> if (!start(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))) start(Intent(Settings.ACTION_SETTINGS))
+            Action.STORAGE_SETTINGS -> openStorage()
             Action.RESTART -> {
                 val acc = ControlService.instance
                 if (acc == null || !acc.powerDialog()) toast("Appuie longuement sur le bouton marche, puis « Redémarrer ».")
@@ -832,11 +836,10 @@ class HealthActivity : Activity() {
                     if (!start(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))) start(Intent(Settings.ACTION_SETTINGS))
                 }
                 .setNegativeButton("Plus tard", null).show()
-            Action.GRANT_MEDIA -> requestPermissions(StorageAssistant.mediaPermissions(), REQ_MEDIA)
+            Action.GRANT_MEDIA -> Permissions.ask(this, StorageAssistant.mediaPermissions(), REQ_MEDIA)
             Action.GRANT_ALL_FILES -> if (Build.VERSION.SDK_INT >= 30) {
                 refreshOnResume = true
-                if (!start(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName"))))
-                    start(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                Permissions.openFirst(this, Permissions.allFilesIntents(this))
             }
         }
     }
@@ -891,7 +894,7 @@ class HealthActivity : Activity() {
                         LinearLayout.LayoutParams(dp(32), dp(32)).apply { rightMargin = dp(10) })
                     val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
                     col.addView(TextView(this).apply { text = step.title + if (step.done) " : fait" else ""; setTextColor(Color.WHITE); textSize = 14.5f; setTypeface(typeface, Typeface.BOLD) })
-                    col.addView(TextView(this).apply { text = step.text; setTextColor(DIM); textSize = 12.5f })
+                    col.addView(TextView(this).apply { text = step.text; setTextColor(DIM); textSize = 13f })
                     row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                     row.addView(button(step.button, !step.done) {
                         refreshOnResume = true
@@ -902,12 +905,12 @@ class HealthActivity : Activity() {
                 val more = TextView(this).apply {
                     text = "En savoir plus : installer un autre système ?"; setTextColor(CYAN); textSize = 13.5f; setPadding(0, dp(10), 0, dp(4))
                 }
-                val moreText = TextView(this).apply { text = SecurityAdvisor.CUSTOM_ROM_TEXT; setTextColor(DIM); textSize = 12.5f; visibility = View.GONE }
+                val moreText = TextView(this).apply { text = SecurityAdvisor.CUSTOM_ROM_TEXT; setTextColor(DIM); textSize = 13f; visibility = View.GONE }
                 more.setOnClickListener { moreText.visibility = if (moreText.visibility == View.GONE) View.VISIBLE else View.GONE }
                 box.addView(more); box.addView(moreText)
                 box.addView(TextView(this).apply {
                     text = "Une mise à jour est finalement arrivée ? Touche ici pour la chercher à nouveau."
-                    setTextColor(CYAN); textSize = 12.5f; setPadding(0, dp(10), 0, dp(4))
+                    setTextColor(CYAN); textSize = 13f; setPadding(0, dp(10), 0, dp(4))
                     setOnClickListener { SecurityAdvisor.setNoUpdate(this@HealthActivity, os.patch, false); dlg.dismiss(); securityUpdate() }
                 })
             }
@@ -919,6 +922,11 @@ class HealthActivity : Activity() {
         if (t <= 0) return "jamais ouverte récemment"
         val days = (System.currentTimeMillis() - t) / 86_400_000
         return "ouverte il y a $days jours"
+    }
+
+    /** L'écran de stockage d'Android. */
+    private fun openStorage() {
+        if (!start(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS))) start(Intent(Settings.ACTION_SETTINGS))
     }
 
     private fun openAppDetails(pkg: String) {
@@ -947,7 +955,7 @@ class HealthActivity : Activity() {
             }, LinearLayout.LayoutParams(dp(36), dp(36)).apply { rightMargin = dp(10) })
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             col.addView(TextView(this).apply { text = app.label; setTextColor(Color.WHITE); textSize = 15f; maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
-            col.addView(TextView(this).apply { text = detail(app); setTextColor(DIM); textSize = 12f })
+            col.addView(TextView(this).apply { text = detail(app); setTextColor(DIM); textSize = 13f })
             row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             row.addView(button(actionLabel, false) { action(app) })
             box.addView(row)
@@ -961,7 +969,7 @@ class HealthActivity : Activity() {
         assistantCard = cardBase()
         val inputRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         requestField = EditText(this).apply {
-            hint = "Ex. : range mes captures d'écran par mois"
+            hint = "Ex. : range mes photos par mois"
             setHintTextColor(DIM); setTextColor(Color.WHITE); textSize = 15f
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             imeOptions = EditorInfo.IME_ACTION_GO
@@ -977,10 +985,10 @@ class HealthActivity : Activity() {
             setImageResource(R.drawable.ic_mic)
             imageTintList = ColorStateList.valueOf(Color.WHITE)
             setPadding(dp(11), dp(11), dp(11), dp(11))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(INDIGO, CYAN)).apply { shape = GradientDrawable.OVAL }
+            background = PanelViews.accent(this@HealthActivity, 24)
             contentDescription = "Dicter la demande"
             setOnClickListener { dictate() }
-        }, LinearLayout.LayoutParams(dp(46), dp(46)).apply { leftMargin = dp(8) })
+        }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { leftMargin = dp(8) })
         assistantCard.addView(inputRow)
 
         val examples = listOf(
@@ -991,7 +999,7 @@ class HealthActivity : Activity() {
         examples.forEach { ex ->
             chips.addView(TextView(this).apply {
                 text = ex
-                setTextColor(LILAC); textSize = 12.5f
+                setTextColor(LILAC); textSize = 13f
                 background = round(0x00000000, dp(14), STROKE)
                 setPadding(dp(12), dp(7), dp(12), dp(7))
                 setOnClickListener { requestField.setText(ex); submit() }
@@ -1050,7 +1058,7 @@ class HealthActivity : Activity() {
             assistantStatus("Pour ranger tes fichiers, j'ai d'abord besoin de voir la liste de tes photos et fichiers.")
             planBox.addView(button("Autoriser l'accès", true) {
                 pendingRequest = request
-                requestPermissions(StorageAssistant.mediaPermissions(), REQ_MEDIA)
+                Permissions.ask(this, StorageAssistant.mediaPermissions(), REQ_MEDIA)
             }, lp(top = dp(6)))
             return
         }
@@ -1078,7 +1086,12 @@ class HealthActivity : Activity() {
                 if (isFinishing || isDestroyed) return@post
                 val q = question
                 when {
-                    q != null -> assistantStatus("Une précision avant de préparer le plan : $q", WARN)
+                    q != null -> assistantStatus(q, WARN)
+                    all?.firstOrNull()?.any { it.target == "empty_folders" } == true -> {
+                        understood = summary
+                        nextSteps = all.drop(1)
+                        emptyFolders(request, all.first().first().op == "delete")
+                    }
                     p == null -> assistantStatus(
                         "Je n'ai pas compris ce qu'il faut ranger. Essaie par exemple : « range mes photos par mois », " +
                             "« supprime les captures de plus de 6 mois » ou « trouve les gros fichiers »." +
@@ -1094,13 +1107,101 @@ class HealthActivity : Activity() {
         }
     }
 
+    // ---------------------------------------------------------------- dossiers vides
+
+    /** Dossiers vides : ce sont des dossiers, pas des fichiers ; il faut l'accès à tous les fichiers pour les voir. */
+    private fun emptyFolders(request: String, delete: Boolean) {
+        val canWrite = if (Build.VERSION.SDK_INT >= 30) StorageAssistant.hasAllFiles(this)
+        else checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+        if (!canWrite) {
+            assistantStatus("Pour trouver les dossiers vides, j'ai besoin de l'accès à tous les fichiers. Je ne regarde que les dossiers, rien n'est envoyé.")
+            planBox.addView(button("Autoriser l'accès", true) {
+                pendingRequest = request
+                if (Build.VERSION.SDK_INT >= 30) onAction(Action.GRANT_ALL_FILES)
+                else Permissions.ask(this, arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE), REQ_LEGACY_WRITE)
+            }, lp(top = dp(6)))
+            return
+        }
+        assistantStatus("Je cherche les dossiers vides…")
+        worker.execute {
+            @Suppress("DEPRECATION")
+            val root = android.os.Environment.getExternalStorageDirectory()
+            val found = try { StorageAssistant.emptyFolders(root) } catch (_: Exception) { null }
+            main.post {
+                if (isFinishing || isDestroyed) return@post
+                if (found == null) assistantStatus("Je n'ai pas pu parcourir le stockage. Vérifie l'accès à tous les fichiers, puis réessaie.", WARN)
+                else showEmptyFolders(root, found, delete)
+            }
+        }
+    }
+
+    private fun showEmptyFolders(root: java.io.File, found: List<java.io.File>, delete: Boolean) {
+        planBox.removeAllViews()
+        val rel = { f: java.io.File -> f.path.removePrefix(root.path).trimStart('/') }
+        planBox.addView(TextView(this).apply {
+            text = "Dossiers vides"
+            setTextColor(Color.WHITE); textSize = 16f; setTypeface(typeface, Typeface.BOLD); setPadding(0, dp(12), 0, 0)
+        })
+        if (understood.isNotEmpty()) planBox.addView(TextView(this).apply {
+            text = "J'ai compris : $understood"; setTextColor(Color.WHITE); textSize = 13.5f; setPadding(0, dp(6), 0, 0)
+        })
+        planBox.addView(TextView(this).apply {
+            text = if (found.isEmpty()) "Aucun dossier vide : ton stockage est propre."
+            else "${found.size} dossier${pl(found.size)} vide${pl(found.size)} (aucun fichier dedans, même dans les sous-dossiers). " +
+                "Les dossiers d'Android (Android, DCIM, Download, Pictures…) et les dossiers cachés ne sont jamais touchés. " +
+                "Aucun fichier n'est supprimé."
+            setTextColor(LILAC); textSize = 13.5f; setPadding(0, dp(6), 0, dp(6))
+        })
+        if (found.isEmpty()) { showNextStep("Aucun dossier vide."); return }
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        found.take(200).forEach { f ->
+            list.addView(TextView(this).apply {
+                text = rel(f); setTextColor(Color.WHITE); textSize = 13f; maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE
+                setPadding(dp(8), dp(4), dp(8), dp(4))
+            })
+        }
+        if (found.size > 200) list.addView(TextView(this).apply {
+            text = "… et ${found.size - 200} autres."; setTextColor(DIM); textSize = 13f; setPadding(dp(8), dp(4), 0, dp(4))
+        })
+        val frame = FrameLayout(this).apply { background = round(CARD2, dp(12), STROKE); setPadding(dp(4), dp(4), dp(4), dp(4)) }
+        frame.addView(ScrollView(this).apply { addView(list); isNestedScrollingEnabled = true },
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, if (found.size > 8) dp(260) else ViewGroup.LayoutParams.WRAP_CONTENT))
+        planBox.addView(frame, lp(top = dp(4)))
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(button("Annuler", false) { planBox.removeAllViews() },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(8) })
+        actions.addView(button("Supprimer (${found.size})", true) {
+            dialog().setTitle("Supprimer les dossiers vides")
+                .setMessage("Ces ${found.size} dossiers vides seront supprimés. Ils ne contiennent aucun fichier.\n\n" +
+                    found.take(60).joinToString("\n") { "• " + rel(it) } + if (found.size > 60) "\n…" else "")
+                .setPositiveButton("Supprimer") { _, _ ->
+                    assistantStatus("Suppression des dossiers vides…")
+                    worker.execute {
+                        val ok = found.count { StorageAssistant.deleteEmptyFolder(it) }
+                        main.post {
+                            if (isFinishing || isDestroyed) return@post
+                            val ko = found.size - ok
+                            val msg = "C'est fait : $ok dossier${pl(ok)} vide${pl(ok)} supprimé${pl(ok)}" +
+                                (if (ko > 0) ", $ko non supprimé${pl(ko)} (un fichier y est apparu, ou Android le protège)." else ".")
+                            planBox.removeAllViews()
+                            assistantStatus(msg, GOOD)
+                            showNextStep(msg)
+                        }
+                    }
+                }
+                .setNegativeButton("Annuler", null).show()
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f))
+        if (delete) planBox.addView(actions, lp(top = dp(8)))
+        else planBox.addView(button("Les supprimer", true) { showEmptyFolders(root, found, true) }, lp(top = dp(8)))
+    }
+
     private fun planFor(spec: StorageAssistant.Spec) {
         lastRequest = ""
         nextSteps = emptyList(); understood = ""
         val f = report?.files
         if (f == null) { onAction(Action.GRANT_MEDIA); return }
+        if (page != Page.TIDY) show(Page.TIDY)
         showPlan(StorageAssistant.build(spec, f), false)
-        main.postDelayed({ scrollTo(assistantCard) }, 150)
     }
 
     private fun showPlan(p: StorageAssistant.Plan, fromAi: Boolean) {
@@ -1130,7 +1231,7 @@ class HealthActivity : Activity() {
         if (nextSteps.isNotEmpty()) planBox.addView(TextView(this).apply {
             text = "Étape 1 sur ${nextSteps.size + 1}. Ensuite, je te proposerai : " +
                 nextSteps.joinToString(" ; ") { st -> st.joinToString(", ") { StorageAssistant.describe(it) } } + ". Chaque étape est confirmée à part."
-            setTextColor(DIM); textSize = 12.5f; setPadding(0, dp(4), 0, 0)
+            setTextColor(DIM); textSize = 13f; setPadding(0, dp(4), 0, 0)
         })
         planBox.addView(TextView(this).apply {
             text = p.explanation + if (p.note.isNotEmpty()) "\n" + p.note else ""
@@ -1147,7 +1248,7 @@ class HealthActivity : Activity() {
             countView.text = "$n sélectionné${if (n > 1) "s" else ""} · ${DeviceInfo.size(size)}"
             confirm.text = when (p.spec.op) {
                 "move" -> "Ranger ($n)"
-                else -> "Supprimer ($n)"
+                else -> "Mettre à la corbeille ($n)"
             }
             confirm.isEnabled = n > 0
             confirm.alpha = if (n > 0) 1f else 0.45f
@@ -1170,15 +1271,15 @@ class HealthActivity : Activity() {
             col.addView(TextView(this).apply {
                 text = (st.item.relPath.ifEmpty { "/" }) + (st.destRelPath?.let { "  →  $it" } ?: "") +
                     "  ·  " + SimpleDateFormat("d MMM yyyy", Locale.FRANCE).format(Date(st.item.modified))
-                setTextColor(DIM); textSize = 11.5f; maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE
+                setTextColor(DIM); textSize = 13f; maxLines = 1; ellipsize = TextUtils.TruncateAt.MIDDLE
             })
             row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(TextView(this).apply { text = DeviceInfo.size(st.item.size); setTextColor(LILAC); textSize = 12.5f; setPadding(dp(6), 0, 0, 0) })
+            row.addView(TextView(this).apply { text = DeviceInfo.size(st.item.size); setTextColor(LILAC); textSize = 13f; setPadding(dp(6), 0, 0, 0) })
             list.addView(row)
         }
         if (p.steps.size > shown) list.addView(TextView(this).apply {
             text = "… et ${p.steps.size - shown} autres fichiers, " + if (p.spec.op == "list") "non cochés." else "inclus. Ils seront tous listés avant confirmation."
-            setTextColor(DIM); textSize = 12.5f; setPadding(dp(8), dp(6), 0, dp(6))
+            setTextColor(DIM); textSize = 13f; setPadding(dp(8), dp(6), 0, dp(6))
         })
         val listFrame = FrameLayout(this).apply {
             background = round(CARD2, dp(12), STROKE)
@@ -1218,16 +1319,13 @@ class HealthActivity : Activity() {
             "• " + st.item.name + "  (" + st.item.relPath.ifEmpty { "/" } + ", " + DeviceInfo.size(st.item.size) + ")" +
                 (st.destRelPath?.let { "\n    →  $it" } ?: "")
         }
-        val trashNote = if (Build.VERSION.SDK_INT >= 30 && steps.any { it.delete && it.item.isMedia })
-            "Les photos, vidéos et audios vont dans la corbeille d'Android : tu pourras les restaurer pendant 30 jours depuis « Historique ». " +
-                (if (steps.any { it.delete && !it.item.isMedia }) "Les autres fichiers (documents, APK…) seront supprimés définitivement.\n\n" else "\n\n")
-        else "Ces fichiers seront supprimés définitivement, sans retour possible.\n\n"
-        val msg = if (deleting) "Ces ${steps.size} fichiers ($size) seront supprimés.\n$trashNote$lines"
+        val msg = if (deleting) "Ces ${steps.size} fichiers ($size) iront à la corbeille. Tu pourras les remettre en place pendant ${DanielTrash.KEEP_DAYS} jours, depuis « Historique ». " +
+            "La place sera libérée quand tu videras la corbeille, ou au bout de ce délai.\n\n$lines"
         else "Ces ${steps.size} fichiers ($size) seront déplacés. Aucun ne sera supprimé :\n\n$lines"
         dialog()
-            .setTitle(if (deleting) "Confirmer la suppression" else "Confirmer le rangement")
+            .setTitle(if (deleting) "Mettre à la corbeille ?" else "Confirmer le rangement")
             .setMessage(msg)
-            .setPositiveButton(if (deleting) "Supprimer" else "Ranger") { _, _ -> execute(steps) }
+            .setPositiveButton(if (deleting) "Mettre à la corbeille" else "Ranger") { _, _ -> execute(steps) }
             .setNegativeButton("Annuler", null)
             .show()
     }
@@ -1237,7 +1335,7 @@ class HealthActivity : Activity() {
         pendingTitle = plan?.title?.replaceFirstChar { it.uppercase() } ?: "Rangement"
         // Android 10 et moins : l'autorisation d'écrire est demandée seulement maintenant
         if (Build.VERSION.SDK_INT < 30 && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE), REQ_LEGACY_WRITE)
+            Permissions.ask(this, arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE), REQ_LEGACY_WRITE)
             return
         }
         val deletes = steps.filter { it.delete }
@@ -1255,58 +1353,48 @@ class HealthActivity : Activity() {
             }
             runMoves(moves)
         } else if (deletes.isNotEmpty()) {
+            // Android 11 et plus : photos, vidéos et audios vont dans sa corbeille, après sa propre fenêtre de confirmation.
+            // Le reste va dans la « Corbeille de Daniel », seulement une fois cette fenêtre acceptée. Rien n'est effacé pour de bon.
             val media = if (Build.VERSION.SDK_INT >= 30) deletes.filter { it.item.isMedia }.map { it.item } else emptyList()
-            val others = deletes.map { it.item } - media.toSet()
-            if (media.isEmpty()) {
-                assistantStatus("Suppression en cours…")
-                worker.execute {
-                    val res = StorageAssistant.deleteEach(this, others)
-                    main.post { finishDeletes(res.map { it.first to if (it.second) StorageHistory.DELETED else StorageHistory.FAILED }) }
-                }
-                return
-            }
-            pendingMediaDeletes = media
-            // Les non-médias sont supprimés pendant que la fenêtre système s'affiche ; leur résultat
-            // réel est ajouté au message une fois la suppression des médias confirmée.
-            othersResults = if (others.isNotEmpty()) worker.submit<List<Pair<StorageAssistant.FileItem, Boolean>>> { StorageAssistant.deleteEach(this, others) } else null
-            // Android 11+ : les médias vont dans la corbeille (restaurables 30 jours), avec la fenêtre de confirmation du système
-            pendingTrash = true
-            val pi = try { MediaStore.createTrashRequest(contentResolver, media.map { it.uri }, true) } catch (_: Exception) {
-                pendingTrash = false
-                try { MediaStore.createDeleteRequest(contentResolver, media.map { it.uri }) } catch (_: Exception) { null }
-            }
-            if (pi == null) { assistantStatus("Android a refusé la suppression.", BAD); return }
+            pendingOthers = deletes.map { it.item } - media.toSet()
+            if (media.isEmpty()) { trashOthers(emptyList()); return }
+            pendingMedia = media
             try {
+                val pi = MediaStore.createTrashRequest(contentResolver, media.map { it.uri }, true)
                 @Suppress("DEPRECATION")
                 startIntentSenderForResult(pi.intentSender, REQ_DELETE, null, 0, 0, 0)
             } catch (_: Exception) {
-                assistantStatus("Android a refusé la suppression.", BAD)
+                pendingMedia = emptyList(); pendingOthers = emptyList()
+                assistantStatus("Android a refusé la mise à la corbeille. Rien n'a été supprimé.", BAD)
             }
         }
     }
 
-    private var othersResults: java.util.concurrent.Future<List<Pair<StorageAssistant.FileItem, Boolean>>>? = null
+    /** Met à la corbeille les fichiers que celle d'Android ne prend pas, puis fait le bilan avec [done], ce qu'elle a déjà pris. */
+    private fun trashOthers(done: List<StorageAssistant.DeleteResult>) {
+        val others = pendingOthers
+        pendingOthers = emptyList()
+        if (others.isEmpty()) { finishDeletes(done); return }
+        if (worker.isShutdown) return
+        assistantStatus("Mise à la corbeille en cours…")
+        worker.execute {
+            val res = StorageAssistant.trashEach(this, others)
+            main.post { if (!isDestroyed) finishDeletes(done + res) }
+        }
+    }
 
     private fun requestText() = lastRequest.ifBlank { pendingTitle }
 
     /** Termine une suppression : journal, message. */
-    private fun finishDeletes(results: List<Pair<StorageAssistant.FileItem, String>>) {
-        if (results.isEmpty()) { assistantStatus("Suppression annulée. Rien n'a été supprimé.", WARN); return }
+    private fun finishDeletes(results: List<StorageAssistant.DeleteResult>) {
+        if (results.isEmpty()) return
+        val trashed = results.count { it.result == StorageHistory.TRASHED }
+        val failed = results.size - trashed
+        val kept = if (failed > 0) " $failed fichier${pl(failed)} n'${if (failed > 1) "ont" else "a"} pas pu bouger : Android ${if (failed > 1) "les" else "le"} protège." else ""
+        if (trashed == 0) { plan = null; pendingSteps = emptyList(); assistantStatus("Rien n'a été supprimé.$kept", WARN); return }
         val entry = StorageHistory.fromDeletes(requestText(), pendingTitle, results)
         worker.execute { StorageHistory.add(this, entry) }
-        val trashed = results.count { it.second == StorageHistory.TRASHED }
-        val deleted = results.count { it.second == StorageHistory.DELETED }
-        val failed = results.count { it.second == StorageHistory.FAILED }
-        val msg = buildString {
-            append("C'est fait : ")
-            val parts = ArrayList<String>()
-            if (trashed > 0) parts.add("$trashed fichier${pl(trashed)} mis à la corbeille (restaurable${pl(trashed)} 30 jours depuis « Historique »)")
-            if (deleted > 0) parts.add("$deleted fichier${pl(deleted)} supprimé${pl(deleted)} définitivement")
-            if (parts.isEmpty()) append("rien n'a pu être supprimé") else append(parts.joinToString(", "))
-            if (failed > 0) append(", $failed impossible${pl(failed)} à supprimer (Android les protège)")
-            append(".")
-        }
-        done(msg, entry.id)
+        done("C'est fait : $trashed fichier${pl(trashed)} à la corbeille. Tu peux ${if (trashed > 1) "les" else "le"} remettre en place pendant ${DanielTrash.KEEP_DAYS} jours.$kept", entry.id)
     }
 
     private fun pl(n: Int) = if (n > 1) "s" else ""
@@ -1329,18 +1417,27 @@ class HealthActivity : Activity() {
         }
     }
 
+    /** [folder] : où sont les fichiers rangés ; null après une suppression, la corbeille prend alors sa place. */
     private fun done(msg: String, entryId: String? = null, folder: String? = null) {
         plan = null
         pendingSteps = emptyList()
         assistantStatus(msg, GOOD)
         if (entryId != null) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            if (folder != null) row.addView(button("Voir les fichiers", true) { FileManagerActivity.open(this, folder) },
+            row.addView(
+                if (folder != null) button("Voir les fichiers", true) { FileManagerActivity.open(this, folder) }
+                else button("Voir la corbeille", true) { FileManagerActivity.openTrash(this) },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(8) })
             row.addView(button(if (folder != null) "Historique et annulation" else "Historique", false) { FileManagerActivity.openHistory(this, entryId) },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             planBox.addView(row, lp(top = dp(6)))
         }
+        showNextStep(msg)
+        main.postDelayed({ if (!isFinishing && !isDestroyed) analyze() }, 600)
+    }
+
+    /** Plan en plusieurs étapes : propose la suivante, confirmée à part. */
+    private fun showNextStep(msg: String) {
         val next = nextSteps.firstOrNull()
         if (next != null) {
             val rest = nextSteps.drop(1)
@@ -1354,7 +1451,6 @@ class HealthActivity : Activity() {
             }, lp(top = dp(8)))
             planBox.addView(button("Arrêter là", false) { nextSteps = emptyList(); assistantStatus(msg, GOOD) }, lp(top = dp(6)))
         }
-        main.postDelayed({ if (!isFinishing && !isDestroyed) analyze() }, 600)
     }
 
     @Deprecated("Deprecated in Java")
@@ -1370,22 +1466,10 @@ class HealthActivity : Activity() {
             REQ_WRITE -> if (resultCode == RESULT_OK) runMoves(pendingSteps.filter { !it.delete })
             else assistantStatus("Rangement annulé. Rien n'a bougé.", WARN)
             REQ_DELETE -> {
-                val others = othersResults
-                othersResults = null
-                val mediaRes = if (resultCode == RESULT_OK)
-                    pendingMediaDeletes.map { it to if (pendingTrash) StorageHistory.TRASHED else StorageHistory.DELETED } else emptyList()
-                pendingMediaDeletes = emptyList()
-                if (others == null) finishDeletes(mediaRes)
-                else if (!worker.isShutdown) {
-                    assistantStatus("Suppression en cours…")
-                    worker.execute {
-                        val o = try { others.get() } catch (_: Exception) { emptyList() }
-                        main.post {
-                            if (isDestroyed) return@post
-                            finishDeletes(mediaRes + o.map { it.first to if (it.second) StorageHistory.DELETED else StorageHistory.FAILED })
-                        }
-                    }
-                }
+                val media = pendingMedia
+                pendingMedia = emptyList()
+                if (resultCode == RESULT_OK) trashOthers(media.map { StorageAssistant.DeleteResult(it, StorageHistory.TRASHED) })
+                else { pendingOthers = emptyList(); assistantStatus("C'est annulé. Rien n'a été supprimé.", WARN) }
             }
         }
     }
@@ -1393,9 +1477,10 @@ class HealthActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         val granted = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+        if (!granted && Permissions.openIfNotAsked(this, permissions, grantResults)) { refreshOnResume = true; return }
         when (requestCode) {
             REQ_MEDIA -> if (granted) analyze() else toast("Sans cet accès, je ne peux pas analyser tes fichiers.")
-            REQ_LEGACY_WRITE -> if (granted) execute(pendingSteps) else assistantStatus("Sans autorisation d'écriture, je ne peux rien modifier.", WARN)
+            REQ_LEGACY_WRITE -> if (granted && pendingSteps.isEmpty() && pendingRequest != null) pendingRequest?.let { pendingRequest = null; propose(it) } else if (granted) execute(pendingSteps) else assistantStatus("Sans autorisation d'écriture, je ne peux rien modifier.", WARN)
         }
     }
 
@@ -1404,10 +1489,6 @@ class HealthActivity : Activity() {
     private fun dialog() = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
 
     private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
-
-    private fun scrollTo(v: View) {
-        scroll.post { scroll.smoothScrollTo(0, (v.top - dp(60)).coerceAtLeast(0)) }
-    }
 
     private fun lp(top: Int = 0) = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = top }
 
@@ -1424,10 +1505,10 @@ class HealthActivity : Activity() {
         setPadding(dp(16), dp(14), dp(16), dp(14))
     }
 
-    private fun emptyCard(t: String) = cardBase().apply {
+    private fun emptyCard(t: String, icon: Int = R.drawable.ic_check) = cardBase().apply {
         addView(LinearLayout(this@HealthActivity).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            addView(iconBadge(R.drawable.ic_check, GOOD), LinearLayout.LayoutParams(dp(36), dp(36)).apply { rightMargin = dp(12) })
+            addView(iconBadge(icon, if (icon == R.drawable.ic_check) GOOD else CYAN), LinearLayout.LayoutParams(dp(36), dp(36)).apply { rightMargin = dp(12) })
             addView(TextView(this@HealthActivity).apply { text = t; setTextColor(Color.WHITE); textSize = 14.5f })
         })
     }
@@ -1436,10 +1517,10 @@ class HealthActivity : Activity() {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(4), 0, dp(4), 0)
         addView(TextView(this@HealthActivity).apply {
-            text = title.uppercase(Locale.FRANCE)
-            setTextColor(CYAN); textSize = 13f; letterSpacing = 0.12f; setTypeface(typeface, Typeface.BOLD)
+            text = title
+            setTextColor(Color.WHITE); textSize = 17f; setTypeface(typeface, Typeface.BOLD)
         })
-        addView(TextView(this@HealthActivity).apply { text = sub; setTextColor(DIM); textSize = 12.5f; setPadding(0, dp(2), 0, 0) })
+        if (sub.isNotEmpty()) addView(TextView(this@HealthActivity).apply { text = sub; setTextColor(DIM); textSize = 13f; setPadding(0, dp(2), 0, 0) })
     }
 
     private fun iconBadge(icon: Int, color: Int) = ImageView(this).apply {
@@ -1454,21 +1535,12 @@ class HealthActivity : Activity() {
 
     private fun chip(t: String, color: Int) = TextView(this).apply {
         text = t
-        setTextColor(color); textSize = 11.5f; setTypeface(typeface, Typeface.BOLD)
+        setTextColor(color); textSize = 13f; setTypeface(typeface, Typeface.BOLD)
         background = round((color and 0x00FFFFFF) or 0x22000000, dp(10))
         setPadding(dp(8), dp(3), dp(8), dp(3))
     }
 
-    private fun button(t: String, primary: Boolean, onClick: () -> Unit) = TextView(this).apply {
-        text = t
-        gravity = Gravity.CENTER
-        setTextColor(Color.WHITE); textSize = 14f; setTypeface(typeface, Typeface.BOLD)
-        background = if (primary) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(INDIGO, CYAN)).apply { cornerRadius = dp(14).toFloat() }
-        else round(0x00000000, dp(14), STROKE)
-        setPadding(dp(16), dp(10), dp(16), dp(10))
-        isClickable = true
-        setOnClickListener { onClick() }
-    }
+    private fun button(t: String, primary: Boolean, onClick: () -> Unit) = PanelViews.button(this, t, primary, onClick)
 
     private fun detailCard(icon: Int, title: String) = cardBase().apply {
         addView(LinearLayout(this@HealthActivity).apply {
@@ -1487,7 +1559,7 @@ class HealthActivity : Activity() {
             text = main; setTextColor(Color.WHITE); textSize = 22f
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
         })
-        addView(TextView(this@HealthActivity).apply { text = sub; setTextColor(DIM); textSize = 12.5f })
+        addView(TextView(this@HealthActivity).apply { text = sub; setTextColor(DIM); textSize = 13f })
     }
 
     private fun kv(card: LinearLayout, k: String, v: String, color: Int? = null) {
@@ -1514,11 +1586,11 @@ class HealthActivity : Activity() {
     }
 
     private fun note(card: LinearLayout, t: String) {
-        card.addView(TextView(this).apply { text = t; setTextColor(WARN); textSize = 12.5f; setPadding(0, dp(8), 0, 0) })
+        card.addView(TextView(this).apply { text = t; setTextColor(WARN); textSize = 13f; setPadding(0, dp(8), 0, 0) })
     }
 
     private fun small(card: LinearLayout, t: String) {
-        card.addView(TextView(this).apply { text = t.uppercase(Locale.FRANCE); setTextColor(CYAN); textSize = 11f; letterSpacing = 0.1f; setPadding(0, dp(2), 0, dp(2)) })
+        card.addView(TextView(this).apply { text = t; setTextColor(CYAN); textSize = 13f; setTypeface(typeface, Typeface.BOLD); setPadding(0, dp(2), 0, dp(2)) })
     }
 
     private fun divider() = View(this).apply {

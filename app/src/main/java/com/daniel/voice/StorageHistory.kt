@@ -6,10 +6,10 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Le journal des rangements : chaque action exécutée par « Ranger mon stockage » ou par l'explorateur de fichiers
+ * Le journal des rangements : chaque action exécutée par « Ranger mes fichiers » ou par l'explorateur de fichiers
  * (date, demande, chaque fichier avec son ancien et son nouveau dossier, résultat). Stocké en privé sur le téléphone
  * (fichier JSON dans le dossier de l'application). Il permet d'annuler un rangement et de restaurer une suppression
- * passée par la corbeille d'Android (30 jours).
+ * passée par la corbeille d'Android ou par la « Corbeille de Daniel » (30 jours).
  */
 object StorageHistory {
 
@@ -20,6 +20,12 @@ object StorageHistory {
     const val RESTORED = "restored"
     const val UNDONE = "undone"
     const val UNDO_FAILED = "undo_failed"
+
+    /** [FileRecord.uri] d'un fichier mis dans la « Corbeille de Daniel » : ce préfixe, puis son identifiant dans [DanielTrash]. */
+    private const val BIN = "corbeille:"
+
+    /** Identifiant dans la « Corbeille de Daniel » ; null si le fichier est dans celle d'Android. */
+    fun binId(f: FileRecord): String? = f.uri?.takeIf { it.startsWith(BIN) }?.removePrefix(BIN)
 
     /** Durée pendant laquelle Android garde un fichier dans la corbeille. */
     const val TRASH_DAYS = 30
@@ -62,7 +68,7 @@ object StorageHistory {
         .filter { (_, f) -> f.result == OK && f.toRel != null && f.fromRel.isNotBlank() && !f.fromRel.trimEnd('/').equals(f.toRel.trimEnd('/'), true) }
         .map { (i, f) -> UndoStep(i, f.uri, f.currentName, f.toRel!!, f.fromRel, f.media) }
 
-    /** Fichiers d'une suppression encore dans la corbeille d'Android (moins de 30 jours). */
+    /** Fichiers d'une suppression encore dans une corbeille (moins de 30 jours). */
     fun restorePlan(e: Entry, now: Long = System.currentTimeMillis()): List<Int> =
         if (now - e.time >= TRASH_DAYS * 86_400_000L) emptyList()
         else e.files.withIndex().filter { (_, f) -> f.result == TRASHED && f.uri != null }.map { it.index }
@@ -181,9 +187,12 @@ object StorageHistory {
         }
     )
 
-    /** Entrée d'une suppression : [results] fichier -> TRASHED, DELETED ou FAILED. */
-    fun fromDeletes(request: String, title: String, results: List<Pair<StorageAssistant.FileItem, String>>, now: Long = System.currentTimeMillis()) = Entry(
+    /** Entrée d'une suppression, avec de quoi retrouver chaque fichier dans la bonne corbeille. */
+    fun fromDeletes(request: String, title: String, results: List<StorageAssistant.DeleteResult>, now: Long = System.currentTimeMillis()) = Entry(
         newId(now), now, request, title, "delete",
-        results.map { (f, res) -> FileRecord(f.uri.toString(), f.name, f.relPath, null, null, f.size, f.mime, f.isMedia, res) }
+        results.map { r ->
+            val f = r.item
+            FileRecord(r.binId?.let { BIN + it } ?: f.uri.toString(), f.name, f.relPath, null, null, f.size, f.mime, f.isMedia, r.result)
+        }
     )
 }

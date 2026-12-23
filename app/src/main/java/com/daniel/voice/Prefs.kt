@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 
 /** Réglages de l'application, stockés en privé sur le téléphone. */
-class Prefs(context: Context) {
+class Prefs(context: Context) : Tutorial.SeenStore {
     private val sp: SharedPreferences =
         context.applicationContext.getSharedPreferences("daniel", Context.MODE_PRIVATE)
 
@@ -28,10 +28,19 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("bubble", true)
         set(v) = sp.edit().putBoolean("bubble", v).apply()
 
-    /** Commande par les yeux et la tête (clignements, clins d'œil, clavier discret). Désactivée par défaut. */
-    var eyeControl: Boolean
-        get() = sp.getBoolean("eye_control", false)
-        set(v) = sp.edit().putBoolean("eye_control", v).apply()
+    /** Anti-arnaque : Daniel prévient à voix haute quand un message reçu ressemble à une arnaque. */
+    var scamGuard: Boolean
+        get() = sp.getBoolean("scam_guard", true)
+        set(v) = sp.edit().putBoolean("scam_guard", v).apply()
+
+    /** Accords donnés dans [ConsentActivity] (édition Google Play) : contrôle de l'écran, écoute en continu. */
+    var accessConsent: Boolean
+        get() = sp.getBoolean("consent_access", false)
+        set(v) = sp.edit().putBoolean("consent_access", v).apply()
+
+    var micConsent: Boolean
+        get() = sp.getBoolean("consent_mic", false)
+        set(v) = sp.edit().putBoolean("consent_mic", v).apply()
 
     var startOnBoot: Boolean
         get() = sp.getBoolean("boot", false)
@@ -72,7 +81,7 @@ class Prefs(context: Context) {
         get() = sp.getString("dl_model", "") ?: ""
         set(v) = sp.edit().putString("dl_model", v).apply()
 
-    /** true = utiliser Gemini en ligne même si une IA locale est installée. */
+    /** true = utiliser Gemini en ligne même si une IA du téléphone est installée. */
     var preferGemini: Boolean
         get() = sp.getBoolean("prefer_gemini", false)
         set(v) = sp.edit().putBoolean("prefer_gemini", v).apply()
@@ -118,7 +127,7 @@ class Prefs(context: Context) {
     fun aiModeRaw(usage: String): String = sp.getString("ai_mode_$usage", "default") ?: "default"
     fun setAiModeFor(usage: String, v: String) = sp.edit().putString("ai_mode_$usage", v).apply()
 
-    /** Garder sur le téléphone (IA locale) tout ce qui touche à la banque, la santé, les mots de passe… */
+    /** Garder sur le téléphone (IA du téléphone) tout ce qui touche à la banque, la santé, les mots de passe… */
     var protectSensitive: Boolean
         get() = sp.getBoolean("protect_sensitive", true)
         set(v) = sp.edit().putBoolean("protect_sensitive", v).apply()
@@ -166,7 +175,17 @@ class Prefs(context: Context) {
         get() = sp.getFloat("speech_rate", 1.12f)
         set(v) = sp.edit().putFloat("speech_rate", v.coerceIn(0.6f, 2f)).apply()
 
+    // ---- bulles d'aide : une clé par visite guidée déjà vue
+    override fun isTourSeen(key: String) = sp.getBoolean(TOUR_PREFIX + key, false)
+    override fun setTourSeen(key: String, seen: Boolean) = sp.edit().putBoolean(TOUR_PREFIX + key, seen).apply()
+    override fun resetTours() {
+        val e = sp.edit()
+        sp.all.keys.filter { it.startsWith(TOUR_PREFIX) }.forEach { e.remove(it) }
+        e.apply()
+    }
+
     companion object {
+        private const val TOUR_PREFIX = "tour_seen_"
         const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
     }
 }

@@ -19,6 +19,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.FrameLayout
 import android.widget.TextView
 import java.util.concurrent.CountDownLatch
@@ -34,8 +35,23 @@ class ControlService : AccessibilityService() {
         var instance: ControlService? = null
             private set
 
+        /** Notification reçue (paquet, texte) : sert à l'anti-arnaque et aux automatisations « Quand… alors… ». */
+        @Volatile
+        var onNotification: ((String, String) -> Unit)? = null
+
+        /** « Regarde-moi faire » : enregistrement des gestes en cours, sinon null. */
+        @Volatile
+        var recorder: TaskRecorder? = null
+
+        /** « Montre-moi comment » : appui de l'utilisateur observé (paquet, libellé). */
+        @Volatile
+        var onUserClick: ((String, String) -> Unit)? = null
+
         val isRunning: Boolean get() = instance != null
     }
+
+    /** Édition Google Play : activé depuis les réglages d'Android sans l'accord donné dans Daniel, le service ne lit rien. */
+    private val allowed get() = ConsentActivity.given(this, ConsentActivity.ACCESS)
 
     /** Un élément visible à l'écran, numéroté. */
     data class UiElement(
@@ -64,6 +80,7 @@ class ControlService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        if (!allowed) { ConsentActivity.open(this, ConsentActivity.ACCESS); return }
         instance = this
         val prefs = Prefs(this)
         if (Permissions.allGood(this)) Permissions.cancelNotification(this)
@@ -85,11 +102,58 @@ class ControlService : AccessibilityService() {
     /** Heure du dernier changement à l'écran (sert à attendre que l'écran soit stable). */
     @Volatile
     private var lastEventAt = 0L
+    @Volatile private var lastScrollAt = 0L
+    @Volatile private var lastWindowAt = 0L
+    @Volatile private var lastTextAt = 0L
+    /** En guidage, l'utilisateur doit faire défiler la page : on regarde alors ce qui défile. */
+    @Volatile var watchingScroll = false
+
+    /** En guidage : depuis [since], l'utilisateur a-t-il fait ce geste ([type] d'action de l'IA) ? Un contenu qui bouge seul ne compte pas. */
+    fun movedSince(type: String, since: Long): Boolean = when (type) {
+        "scroll", "swipe" -> lastScrollAt > since || lastWindowAt > since
+        "enter" -> lastTextAt > since || lastWindowAt > since
+        else -> lastWindowAt > since
+    }
+
+    /** En guidage : l'utilisateur a-t-il écrit depuis [since], sans rien ajouter depuis [quietMs] ? */
+    fun typedSince(since: Long, quietMs: Long): Boolean = lastTextAt > since && SystemClock.uptimeMillis() - lastTextAt >= quietMs
+
+    /** Ce qui défile est la page (au moins un tiers de l'écran), et non une publicité ou un bandeau de photos qui tourne tout seul. */
+    private fun isPage(e: AccessibilityEvent): Boolean = try {
+        e.source?.let { n -> Rect().also { n.getBoundsInScreen(it) }.height() >= resources.displayMetrics.heightPixels / 3 } ?: true
+    } catch (_: Exception) {
+        true
+    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event != null && event.packageName?.toString() != packageName) lastEventAt = SystemClock.uptimeMillis()
+        if (instance == null) { if (allowed) onServiceConnected() else return }
+        if (event != null && event.packageName?.toString() != packageName) {
+            val now = SystemClock.uptimeMillis()
+            lastEventAt = now
+            when (event.eventType) {
+                AccessibilityEvent.TYPE_VIEW_SCROLLED -> if (!watchingScroll || isPage(event)) lastScrollAt = now
+                AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> lastWindowAt = now
+                AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> lastTextAt = now
+            }
+        }
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.toString()?.let { if (it != packageName) currentPackage = it }
+        }
+        if (event != null) recorder?.onEvent(event)
+        if (event?.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED && event.packageName?.toString() != packageName) {
+            onUserClick?.let { cb -> cb(event.packageName?.toString().orEmpty(), event.text.joinToString(" ").ifBlank { event.contentDescription?.toString().orEmpty() }) }
+        }
+        if (event?.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+            val pkg = event.packageName?.toString().orEmpty()
+            if (pkg.isNotEmpty() && pkg != packageName) {
+                val n = event.parcelableData as? android.app.Notification
+                val extras = n?.extras
+                val text = listOfNotNull(
+                    extras?.getCharSequence(android.app.Notification.EXTRA_TITLE),
+                    extras?.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT) ?: extras?.getCharSequence(android.app.Notification.EXTRA_TEXT)
+                ).joinToString(" : ").ifBlank { event.text.joinToString(" ") }
+                if (text.isNotBlank()) onNotification?.invoke(pkg, text)
+            }
         }
     }
 
@@ -153,6 +217,8 @@ class ControlService : AccessibilityService() {
         val list = mutableListOf<AccessibilityNodeInfo>()
         try {
             for (w in windows) {
+                // La bulle et la carte de question de Daniel sont posées par-dessus l'appli : ce n'est pas l'écran de l'appli
+                if (w.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) continue
                 w.root?.let { list.add(it) }
             }
         } catch (_: Exception) {
@@ -193,7 +259,10 @@ class ControlService : AccessibilityService() {
      * Parcourt toutes les fenêtres et renvoie les éléments utiles (cliquables, éditables, avec du texte…),
      * numérotés de 1 à N dans l'ordre de lecture.
      */
-    fun collectElements(): List<UiElement> {
+    fun collectElements(): List<UiElement> = peek().also { lastElements = it }
+
+    /** Comme [collectElements], sans changer les numéros en cours : l'IA et « appuie sur 12 » s'en servent encore. */
+    fun peek(): List<UiElement> {
         val screen = screenBounds()
         val out = mutableListOf<UiElement>()
         for (root in roots()) {
@@ -201,10 +270,17 @@ class ControlService : AccessibilityService() {
         }
         // Ordre de lecture : haut → bas, gauche → droite
         out.sortWith(compareBy({ it.bounds.top / 24 }, { it.bounds.left }))
-        val numbered = out.mapIndexed { i, e -> e.copy(id = i + 1) }
-        lastElements = numbered
-        return numbered
+        return out.mapIndexed { i, e -> e.copy(id = i + 1) }
     }
+
+    /** L'appli au premier plan, d'après les fenêtres affichées (le dernier événement reçu peut venir du clavier). */
+    fun frontPackage(): String = try {
+        val w = windows
+        (w.firstOrNull { it.isActive && it.type != AccessibilityWindowInfo.TYPE_INPUT_METHOD && it.type != AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }
+            ?: w.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_APPLICATION })?.root?.packageName?.toString()
+    } catch (_: Exception) {
+        null
+    } ?: currentPackage
 
     private fun walk(n: AccessibilityNodeInfo, out: MutableList<UiElement>, screen: Rect, depth: Int) {
         if (depth > 60 || out.size > 400) return
@@ -447,13 +523,16 @@ class ControlService : AccessibilityService() {
         return setText(e.node, text, false)
     }
 
-    /** Valide le champ en cours (touche Entrée / Envoyer du clavier). */
-    fun pressEnter(): Boolean {
+    /**
+     * Valide le champ en cours (touche Entrée / Envoyer du clavier). [canSend] : sans touche Entrée, toucher aussi un bouton
+     * « Envoyer » visible (jamais pour l'IA tant que l'utilisateur n'a pas dit oui).
+     */
+    fun pressEnter(canSend: Boolean = true): Boolean {
         val f = focusedEditable()
         if (Build.VERSION.SDK_INT >= 30 && f != null) {
             if (f.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)) return true
         }
-        return clickByText("envoyer") || clickByText("send") || clickByText("rechercher")
+        return (canSend && (clickByText("envoyer") || clickByText("send"))) || clickByText("rechercher")
     }
 
     fun toggleById(id: Int): Boolean = clickById(id)
@@ -512,7 +591,7 @@ class ControlService : AccessibilityService() {
                 val tv = TextView(this).apply {
                     text = e.id.toString()
                     setTextColor(Color.WHITE)
-                    textSize = 12f
+                    textSize = 13f
                     setBackgroundColor(Color.argb(220, 230, 20, 90))
                     setPadding(6, 1, 6, 1)
                 }
@@ -563,5 +642,89 @@ class ControlService : AccessibilityService() {
             }
         }
         labelsOverlay = null
+    }
+
+    // ------------------------------------------------------------------ « Montre-moi comment » : cercle autour de l'élément à toucher
+
+    private var highlightOverlay: View? = null
+
+    /** Entoure [r] (coordonnées écran) d'un anneau animé, sans bloquer les appuis. */
+    fun showHighlight(r: Rect) {
+        main.post {
+            hideHighlightNow()
+            val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+            val d = resources.displayMetrics.density
+            val v = object : View(this) {
+                private val ring = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    style = android.graphics.Paint.Style.STROKE; strokeWidth = 4 * d; color = Color.rgb(34, 211, 238)
+                }
+                private val glow = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(50, 34, 211, 238) }
+                private val start = SystemClock.uptimeMillis()
+                override fun onDraw(c: android.graphics.Canvas) {
+                    val loc = IntArray(2); getLocationOnScreen(loc)
+                    val t = ((SystemClock.uptimeMillis() - start) % 1200) / 1200f
+                    val grow = 6 * d + 8 * d * kotlin.math.sin(t * Math.PI).toFloat()
+                    val rf = android.graphics.RectF(r.left - loc[0] - grow, r.top - loc[1] - grow, r.right - loc[0] + grow, r.bottom - loc[1] + grow)
+                    c.drawRoundRect(rf, 16 * d, 16 * d, glow)
+                    c.drawRoundRect(rf, 16 * d, 16 * d, ring)
+                    postInvalidateOnAnimation()
+                }
+            }
+            val params = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT
+            )
+            params.gravity = Gravity.TOP or Gravity.START
+            if (Build.VERSION.SDK_INT >= 28) params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            try {
+                wm.addView(v, params); highlightOverlay = v
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun hideHighlight() = main.post { hideHighlightNow() }
+
+    private fun hideHighlightNow() {
+        highlightOverlay?.let { try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it) } catch (_: Exception) {} }
+        highlightOverlay = null
+    }
+
+    private var pill: View? = null
+
+    /** Petit bouton en haut de l'écran, par-dessus l'appli en cours (« Daniel te regarde : c'est fini »). */
+    fun showPill(text: String, onTap: () -> Unit) {
+        main.post {
+            hidePillNow()
+            val d = resources.displayMetrics.density
+            fun dp(v: Int) = (v * d).toInt()
+            val v = android.widget.Button(this).apply {
+                this.text = text; isAllCaps = false; textSize = 15f; setTextColor(Color.WHITE); stateListAnimator = null
+                setPadding(dp(18), dp(10), dp(18), dp(10)); minHeight = dp(48); minimumHeight = dp(48)
+                setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_check, 0, 0, 0)
+                compoundDrawableTintList = android.content.res.ColorStateList.valueOf(Color.WHITE); compoundDrawablePadding = dp(8)
+                background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 24 * d; setColor(DanielScreen.NAVY); setStroke(dp(2), DanielScreen.CYAN) }
+                filterTouchesWhenObscured = true
+                setOnClickListener { hidePillNow(); onTap() }
+            }
+            val p = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT
+            ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = dp(56); title = "Daniel" }
+            try {
+                (getSystemService(WINDOW_SERVICE) as WindowManager).addView(v, p); pill = v
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun hidePill() = main.post { hidePillNow() }
+
+    private fun hidePillNow() {
+        pill?.let { try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it) } catch (_: Exception) {} }
+        pill = null
     }
 }

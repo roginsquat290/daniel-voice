@@ -1,32 +1,24 @@
 ---
 name: Signaler un problème
-about: Daniel ne fait pas ce qu'il devrait ? Raconte-nous.
-title: "[Bug] "
+about: Daniel ne fait pas ce qu'il devrait
+title: "Problème : "
 labels: bug
 ---
 
-Merci de prendre le temps de signaler ce problème ! Plus tu donnes de détails, plus vite on pourra le corriger.
+Ce message est public : n'y mets ni nom, ni numéro de téléphone, ni capture d'un message privé.
+As-tu regardé la page [Aide et dépannage](https://github.com/roginsquat290/daniel-voice/blob/main/docs/DEPANNAGE.md) ?
 
-**Modèle du téléphone** (ex. Xiaomi Redmi Note 12, Samsung Galaxy A54) :
-
-
-**Version d'Android** (Paramètres › À propos du téléphone) :
+**Ce que tu as dit ou touché**
 
 
-**Version de Daniel** (affichée en haut de l'accueil de l'appli) :
+**Ce que Daniel a fait**
 
 
-**Ce que tu as dit** (la phrase exacte, si possible) :
+**Ce que tu attendais**
 
 
-**Ce qui s'est passé** :
-
-
-**Ce que tu attendais** :
-
-
-**IA utilisée** (aucune / IA locale Qwen3 / IA locale Gemma 4 / Gemini / Claude / OpenAI / Mistral) et mode (Automatique / Local seulement / Gemini seulement / IA payante d'abord) :
-
-
-**Captures d'écran ou vidéo** (facultatif, vérifie qu'elles ne montrent rien de personnel) :
-
+**Ton téléphone**
+- Modèle :
+- Version d'Android :
+- Version de Daniel (en haut de ses paramètres) :
+- IA choisie (aucune, Gemini, IA du téléphone, autre) :

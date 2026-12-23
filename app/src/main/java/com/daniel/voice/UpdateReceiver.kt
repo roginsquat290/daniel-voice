@@ -13,7 +13,7 @@ class UpdateReceiver : BroadcastReceiver() {
         } else {
             Permissions.notifyMissing(
                 context,
-                "Daniel vient d'être mis à jour et Android a désactivé un réglage. Touchez ici pour le réactiver en un instant."
+                "Daniel vient d'être mis à jour et Android a désactivé un réglage. Touche ici pour le réactiver en un instant."
             )
         }
     }

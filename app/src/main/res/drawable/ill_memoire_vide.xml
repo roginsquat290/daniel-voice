@@ -1,0 +1,26 @@
+<!-- Mémoire vide : la boîte où Daniel range les tâches réussies. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="104dp" android:height="104dp" android:viewportWidth="104" android:viewportHeight="104">
+    <path android:fillColor="#FF12163F" android:strokeColor="#FF5B5BF7" android:strokeWidth="2" android:strokeLineJoin="round"
+        android:pathData="M14,48 h76 a6,6 0 0 1 6,6 V70 H8 V54 a6,6 0 0 1 6,-6 Z" />
+    <path android:fillColor="#FF1A1F5C" android:strokeColor="#FFC9CDFB" android:strokeWidth="2"
+        android:pathData="M27,3 h50 a7,7 0 0 1 7,7 V72 H20 V10 a7,7 0 0 1 7,-7 Z" />
+    <path android:fillColor="#FF22D3EE" android:pathData="M36,13 a7,7 0 1 1 0,14 a7,7 0 1 1 0,-14 Z" />
+    <path android:strokeColor="#FF0E1133" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M32.8,20.2 L35.2,22.6 L39.4,17.6" />
+    <path android:strokeColor="#FFC9CDFB" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M51,20 H72" />
+    <path android:strokeColor="#FFC9CDFB" android:strokeAlpha="0.4" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M31,39 H66" />
+    <path android:fillColor="#FF5B5BF7"
+        android:pathData="M7,55 H97 a5,5 0 0 1 5,5.6 L98.2,94 a9,9 0 0 1 -9,8 H14.8 a9,9 0 0 1 -9,-8 L2,60.6 a5,5 0 0 1 5,-5.6 Z" />
+    <path android:fillColor="#FF0E1133" android:pathData="M52,60 a18.5,18.5 0 1 1 0,37 a18.5,18.5 0 1 1 0,-37 Z" />
+    <group android:scaleX="0.3" android:scaleY="0.3" android:translateX="38.6" android:translateY="63">
+        <path android:pathData="M10.00,21.50 Q10.00,12.00 19.50,12.00 L45.00,12.00 A36.00,36.00 0 0 1 45.00,84.00 L25.00,84.00 Q21.50,84.00 18.75,86.25 L12.50,91.75 Q10.00,94.00 10.00,90.50 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="10.00" android:startY="12.00" android:endX="81.00" android:endY="84.00"
+                    android:startColor="#FF5B5BF7" android:endColor="#FF22D3EE" />
+            </aapt:attr>
+        </path>
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="6.5" android:strokeLineCap="round" android:pathData="M32.5,38.25 V44.25 M52.5,38.25 V44.25" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="5.5" android:strokeLineCap="round" android:pathData="M29.50,59.00 Q42.50,71.50 55.50,59.00" />
+    </group>
+</vector>

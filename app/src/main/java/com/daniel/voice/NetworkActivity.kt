@@ -32,7 +32,6 @@ import com.daniel.voice.HealthColors.CARD2
 import com.daniel.voice.HealthColors.CYAN
 import com.daniel.voice.HealthColors.DIM
 import com.daniel.voice.HealthColors.GOOD
-import com.daniel.voice.HealthColors.INDIGO
 import com.daniel.voice.HealthColors.LILAC
 import com.daniel.voice.HealthColors.NAVY
 import com.daniel.voice.HealthColors.STROKE
@@ -52,6 +51,7 @@ class NetworkActivity : Activity() {
 
     companion object {
         const val EXTRA_ACTION = "net_action"
+        const val TITLE = "Tester internet"
         private const val REQ_LOCATION = 61
 
         /** Ouvre le gestionnaire. [action] : "test" (latence et DNS), "speed" (test de débit), "data" (consommation). */
@@ -169,42 +169,14 @@ class NetworkActivity : Activity() {
             content.addView(tipsCard(), lp(dp(12)))
         }
         content.addView(usageCard().also { dataCard = it }, lp(dp(12)))
-        content.addView(nearbyCard(), lp(dp(12)))
+        if (Edition.LOCATION) content.addView(nearbyCard(), lp(dp(12)))
         content.addView(actionsCard(), lp(dp(12)))
         scroll.post { scroll.scrollTo(0, y) }
     }
 
-    private fun header(): View {
-        val band = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(16), dp(12), dp(16))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(INDIGO, CYAN)).apply { cornerRadius = dp(18).toFloat() }
-        }
-        band.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_network)
-            imageTintList = ColorStateList.valueOf(Color.WHITE)
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x33FFFFFF) }
-            setPadding(dp(10), dp(10), dp(10), dp(10))
-        }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(14) })
-        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        texts.addView(TextView(this).apply {
-            text = "Gestionnaire de réseau"; setTextColor(Color.WHITE); textSize = 21f; setTypeface(typeface, Typeface.BOLD)
-        })
-        texts.addView(TextView(this).apply {
-            text = "Connexion, tests, consommation et réglages, au même endroit."
-            setTextColor(0xFFEFF1FF.toInt()); textSize = 13.5f; setPadding(0, dp(4), 0, 0)
-        })
-        band.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        band.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_refresh)
-            imageTintList = ColorStateList.valueOf(Color.WHITE)
-            setPadding(dp(10), dp(10), dp(10), dp(10))
-            contentDescription = "Actualiser"
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x26FFFFFF) }
-            setOnClickListener { refresh(); if (NetworkInfo.hasUsageAccess(this@NetworkActivity)) loadUsage() }
-        }, LinearLayout.LayoutParams(dp(44), dp(44)))
-        return band
-    }
+    private fun header(): View = PanelViews.topBar(
+        this, TITLE, "La connexion, le débit, les données et les réglages", "Actualiser", onBack = { finish() }
+    ) { refresh(); if (NetworkInfo.hasUsageAccess(this)) loadUsage() }
 
     /** Carte principale : un gros bouton et une réponse en une phrase, sans vocabulaire technique. */
     private fun simpleCard(): View {
@@ -231,7 +203,7 @@ class NetworkActivity : Activity() {
         return card
     }
 
-    private fun detailsToggle(): View = button(if (detailsOpen) "Masquer les détails" else "Détails", false) {
+    private fun detailsToggle(): View = button(if (detailsOpen) "Masquer les détails" else "Voir les détails", false) {
         detailsOpen = !detailsOpen
         render()
     }
@@ -262,7 +234,10 @@ class NetworkActivity : Activity() {
             if (c.metered) "Facturé à l'usage" to LILAC else if (c.kind != Kind.NONE) "Illimité" to LILAC else null,
         )))
         if (c.kind == Kind.WIFI) {
-            if (c.ssid == null) {
+            if (c.ssid == null && !Edition.LOCATION) {
+                line(card, "Android affiche le nom de ton réseau dans ses réglages Wi-Fi.", DIM)
+                card.addView(button("Voir mon réseau Wi-Fi", false) { openPanel(Panel.WIFI) }, lp(dp(8)))
+            } else if (c.ssid == null) {
                 val why = if (!NetworkInfo.hasLocation(this)) "Android cache le nom du Wi-Fi sans l'autorisation de localisation."
                 else if (!NetworkInfo.locationEnabled(this)) "La localisation est coupée : Android cache alors le nom du Wi-Fi."
                 else "Le nom du réseau est masqué."
@@ -359,6 +334,11 @@ class NetworkActivity : Activity() {
 
     private fun usageCard(): LinearLayout {
         val card = detailCard(R.drawable.ic_storage, "Consommation de données")
+        if (!Edition.APP_USAGE) {
+            line(card, "Android compte les données de chaque appli, en Wi-Fi et en données mobiles.", DIM)
+            card.addView(button("Voir ma consommation", false) { openPanel(Panel.MOBILE_DATA) }.apply { tag = "reseau_donnees" }, lp(dp(10)))
+            return card
+        }
         if (!NetworkInfo.hasUsageAccess(this)) {
             line(card, "Pour compter les données par appli, Android demande l'« accès aux données d'utilisation ». Les chiffres restent sur ton téléphone.", DIM)
             card.addView(button("Autoriser l'accès", true) { openUsageAccess() }, lp(dp(10)))
@@ -366,7 +346,7 @@ class NetworkActivity : Activity() {
         }
         val u = usage
         if (u == null) {
-            line(card, if (usageLoading) "Calcul en cours…" else "Touche pour calculer.", DIM)
+            line(card, if (usageLoading) "Calcul en cours…" else "Ce que chaque appli a utilisé ce mois-ci, en Wi-Fi et en données mobiles.", DIM)
             if (!usageLoading) card.addView(button("Calculer", false) { loadUsage() }, lp(dp(8)))
             return card
         }
@@ -404,7 +384,7 @@ class NetworkActivity : Activity() {
                 card.addView(button("Actualiser", false) { scan() }, lp(dp(10)))
             }
         }
-        line(card, "Les réseaux enregistrés et leurs mots de passe ne sont pas lisibles par une appli : Android les protège. Pour les voir ou partager un mot de passe, passe par Réglages, Wi-Fi.", DIM)
+        line(card, "Les réseaux enregistrés et leurs mots de passe ne sont pas lisibles par une appli : Android les protège. Pour les voir ou partager un mot de passe, passe par Paramètres > Wi-Fi.", DIM)
         return card
     }
 
@@ -528,7 +508,7 @@ class NetworkActivity : Activity() {
             .setMessage("Android considère le nom des Wi-Fi comme une information de position. Pour afficher ton réseau et ceux autour de toi, il faut autoriser la localisation. Daniel ne s'en sert pas pour te localiser et rien ne quitte le téléphone.")
             .setPositiveButton("Continuer") { _, _ ->
                 pendingAfterLocation = then
-                requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), REQ_LOCATION)
+                Permissions.ask(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), REQ_LOCATION)
             }
             .setNegativeButton("Plus tard", null)
             .show()
@@ -540,10 +520,7 @@ class NetworkActivity : Activity() {
         val action = pendingAfterLocation
         pendingAfterLocation = null
         if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) action?.invoke()
-        else if (permissions.isNotEmpty() && !shouldShowRequestPermissionRationale(permissions[0])) {
-            toast("Autorisation refusée. Tu peux l'accorder dans les réglages de l'appli, rubrique Autorisations.")
-            tryStart(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-        } else render()
+        else if (!Permissions.openIfNotAsked(this, permissions, grantResults)) render()
     }
 
     private fun openUsageAccess() {
@@ -624,23 +601,14 @@ class NetworkActivity : Activity() {
         setPadding(0, dp(8), 0, dp(4))
         chips.forEach { (t, color) ->
             addView(TextView(this@NetworkActivity).apply {
-                text = t; setTextColor(color); textSize = 11.5f; setTypeface(typeface, Typeface.BOLD)
+                text = t; setTextColor(color); textSize = 13f; setTypeface(typeface, Typeface.BOLD)
                 background = round((color and 0x00FFFFFF) or 0x22000000, dp(10))
                 setPadding(dp(8), dp(3), dp(8), dp(3))
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = dp(6) })
         }
     }
 
-    private fun button(t: String, primary: Boolean, onClick: () -> Unit) = TextView(this).apply {
-        text = t
-        gravity = Gravity.CENTER
-        setTextColor(Color.WHITE); textSize = 14f; setTypeface(typeface, Typeface.BOLD)
-        background = if (primary) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(INDIGO, CYAN)).apply { cornerRadius = dp(14).toFloat() }
-        else round(0x00000000, dp(14), STROKE)
-        setPadding(dp(12), dp(10), dp(12), dp(10))
-        isClickable = true
-        setOnClickListener { onClick() }
-    }
+    private fun button(t: String, primary: Boolean, onClick: () -> Unit) = PanelViews.button(this, t, primary, onClick)
 
     private fun kv(card: LinearLayout, k: String, v: String, color: Int? = null) {
         card.addView(LinearLayout(this).apply {
@@ -660,7 +628,7 @@ class NetworkActivity : Activity() {
 
     private fun small(card: LinearLayout, t: String) {
         card.addView(TextView(this).apply {
-            text = t.uppercase(Locale.FRANCE); setTextColor(CYAN); textSize = 11f; letterSpacing = 0.1f; setPadding(0, dp(12), 0, dp(2))
+            text = t; setTextColor(CYAN); textSize = 13f; setTypeface(typeface, Typeface.BOLD); setPadding(0, dp(12), 0, dp(2))
         })
     }
 }

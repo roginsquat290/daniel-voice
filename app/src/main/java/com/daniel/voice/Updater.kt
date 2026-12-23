@@ -18,6 +18,7 @@ import java.net.URL
 /**
  * Mises à jour de l'appli : regarde la dernière version publiée sur GitHub,
  * la télécharge et lance l'installation (Android demande une confirmation).
+ * Édition play : rien de tout cela, c'est le Play Store qui met Daniel à jour ([storeIntents]).
  */
 object Updater {
     const val CHANGELOG_URL = "https://github.com/roginsquat290/daniel-voice/blob/main/CHANGELOG.md"
@@ -30,6 +31,12 @@ object Updater {
 
     fun currentVersion(ctx: Context): String =
         ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "0"
+
+    /** La fiche de Daniel dans le Play Store : l'appli Play Store, sinon la page web. */
+    fun storeIntents(ctx: Context) = listOf(
+        Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${ctx.packageName}")).setPackage("com.android.vending"),
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${ctx.packageName}"))
+    )
 
     /** "1.10" > "1.9" */
     fun isNewer(remote: String, local: String): Boolean {
@@ -45,6 +52,7 @@ object Updater {
 
     /** Appel réseau bloquant : à faire hors du thread principal. Renvoie null s'il n'y a rien de plus récent. */
     fun check(ctx: Context): Release? {
+        if (!Edition.SELF_UPDATE) return null
         val conn = URL(MANIFEST + "?t=" + System.currentTimeMillis()).openConnection() as HttpURLConnection
         try {
             conn.connectTimeout = 15_000
@@ -68,6 +76,7 @@ object Updater {
 
     /** Télécharge la nouvelle version (gestionnaire de téléchargement d'Android). */
     fun download(ctx: Context, r: Release): Long {
+        if (!Edition.SELF_UPDATE) return -1
         val f = apkFile(ctx)
         f.delete()
         val dm = ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
@@ -118,8 +127,9 @@ object Updater {
      * Retourne false si l'installation n'a pas été lancée (autorisation manquante ou déjà en cours).
      */
     fun install(ctx: Context, onResult: (String?) -> Unit): Boolean {
+        if (!Edition.SELF_UPDATE) return false
         if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
-            Toast.makeText(ctx, "Autorisez Daniel à installer ses mises à jour, puis revenez.", Toast.LENGTH_LONG).show()
+            Toast.makeText(ctx, "Autorise Daniel à installer ses mises à jour, puis reviens.", Toast.LENGTH_LONG).show()
             try {
                 ctx.startActivity(
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))

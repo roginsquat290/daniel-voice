@@ -1,0 +1,17 @@
+<!-- Montre-moi comment : un doigt sur le bouton que Daniel entoure. Coupée en bas : elle se pose sur le bord d'une carte. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="64dp" android:viewportWidth="96" android:viewportHeight="64">
+    <path android:fillColor="#FF1A1F5C" android:strokeColor="#FF5B5BF7" android:strokeWidth="2"
+        android:pathData="M14,66 V14 a11,11 0 0 1 11,-11 H63 a11,11 0 0 1 11,11 V66" />
+    <path android:strokeColor="#FF5B5BF7" android:strokeWidth="2.5" android:strokeLineCap="round" android:pathData="M40,8.5 H48" />
+    <path android:strokeColor="#FFC9CDFB" android:strokeAlpha="0.4" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M23,16.5 H45 M23,57 H36" />
+    <path android:fillColor="#3322D3EE" android:strokeColor="#3322D3EE" android:strokeWidth="8"
+        android:pathData="M34,24.5 h20 a8,8 0 0 1 8,8 v7 a8,8 0 0 1 -8,8 h-20 a8,8 0 0 1 -8,-8 v-7 a8,8 0 0 1 8,-8 Z" />
+    <path android:fillColor="#FF5B5BF7" android:pathData="M35,29.5 h18 a4,4 0 0 1 4,4 v5 a4,4 0 0 1 -4,4 h-18 a4,4 0 0 1 -4,-4 v-5 a4,4 0 0 1 4,-4 Z" />
+    <path android:strokeColor="#FF22D3EE" android:strokeWidth="3"
+        android:pathData="M34,24.5 h20 a8,8 0 0 1 8,8 v7 a8,8 0 0 1 -8,8 h-20 a8,8 0 0 1 -8,-8 v-7 a8,8 0 0 1 8,-8 Z" />
+    <group android:translateX="54" android:translateY="34" android:scaleX="0.86" android:scaleY="0.86">
+        <path android:fillColor="#FFC9CDFB" android:strokeColor="#FF080A1E" android:strokeWidth="3.4" android:strokeLineJoin="round" android:pathData="M-4.5,24 V4.5 a4.5,4.5 0 0 1 9,0 V16.6 a3.8,3.8 0 0 1 7.4,1 v1 a3.7,3.7 0 0 1 7.2,1 v1.2 a3.5,3.5 0 0 1 6.8,1 V33 c0,5.4 -1.7,9 -4.7,12 V60 H-0.6 V46.4 c-2.6,-1.6 -4.5,-3.6 -6.4,-6.2 L-14,30.6 a3.9,3.9 0 0 1 5.9,-5 Z" />
+        <path android:strokeColor="#FF8A90C9" android:strokeWidth="1.7" android:strokeLineCap="round" android:pathData="M4.5,18.5 V25 M11.9,20 V26 M19.1,22 V27.5" />
+    </group>
+</vector>

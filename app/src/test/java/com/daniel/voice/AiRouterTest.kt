@@ -42,6 +42,13 @@ class AiRouterTest {
     // ------------------------------------------------------------------ détection du sensible
 
     @Test
+    fun medicationTextStaysLocal() {
+        assertTrue(sens("Texte lu :\nDoliprane 1000 mg, 8 comprimés"))
+        assertTrue(sens("Posologie : 1 gélule matin et soir"))
+        assertFalse(sens("Concert de jazz le 14 mars à 20 h 30"))
+    }
+
+    @Test
     fun bankingAppsAreSensitive() {
         assertTrue(sens(pkg = "fr.creditagricole.androidapp"))
         assertTrue(sens(pkg = "com.boursorama.android.clients"))

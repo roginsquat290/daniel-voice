@@ -1,0 +1,16 @@
+<!-- Quand… alors… : la batterie est pleine, alors la cloche prévient. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="64dp" android:viewportWidth="96" android:viewportHeight="64">
+    <path android:fillColor="#FF1A1F5C" android:strokeColor="#FF5B5BF7" android:strokeWidth="2"
+        android:pathData="M12,16 H28 A10,10 0 0 1 38,26 V44 A10,10 0 0 1 28,54 H12 A10,10 0 0 1 2,44 V26 A10,10 0 0 1 12,16 Z" />
+    <path android:fillColor="#FF22D3EE" android:pathData="M17,22 h6 v3 h2.5 a3,3 0 0 1 3,3 v17 a3,3 0 0 1 -3,3 h-11 a3,3 0 0 1 -3,-3 v-17 a3,3 0 0 1 3,-3 h2.5 Z" />
+    <path android:strokeColor="#FF0E1133" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M16,36.8 L18.8,39.6 L24,33.6" />
+    <path android:strokeColor="#FF22D3EE" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M42.5,35 H53 M48,29 L54,35 L48,41" />
+    <path android:fillColor="#FF5B5BF7"
+        android:pathData="M69,15 H84 A11,11 0 0 1 95,26 V44 A11,11 0 0 1 84,55 H69 A11,11 0 0 1 58,44 V26 A11,11 0 0 1 69,15 Z" />
+    <group android:translateX="61.3" android:translateY="19.6" android:scaleX="1.27" android:scaleY="1.27">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M12,22c1.1,0 2,-0.9 2,-2h-4c0,1.1 0.89,2 2,2zM18,16v-5c0,-3.07 -1.64,-5.64 -4.5,-6.32V4c0,-0.83 -0.67,-1.5 -1.5,-1.5s-1.5,0.67 -1.5,1.5v0.68C7.63,5.36 6,7.92 6,11v5l-2,2v1h16v-1l-2,-2z" />
+    </group>
+</vector>

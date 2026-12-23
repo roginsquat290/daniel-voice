@@ -1,103 +1,92 @@
-# Publier une nouvelle version de Daniel
+# Publier une version
 
-Daniel ne passe pas par le Play Store ni par les GitHub Releases. Les mises à jour sont distribuées par la branche orpheline **`updates`** de ce dépôt :
+Daniel se met à jour tout seul, sans magasin d'applications. La branche `updates` de ce dépôt contient deux fichiers, et rien d'autre :
 
-| Fichier (branche `updates`) | Rôle |
+| Fichier | Rôle |
 |---|---|
-| `Daniel.apk` | Le dernier APK signé. Lien de téléchargement public : <https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk> |
-| `latest.json` | La fiche de la dernière version, lue par l'appli (`Updater`) pour savoir s'il y a une mise à jour |
+| `Daniel.apk` | La dernière version signée. C'est elle que [ce lien](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) télécharge. |
+| `latest.json` | Son numéro et son résumé. L'application le lit pour savoir si une mise à jour existe. |
 
-Les notes de version complètes vivent dans [`CHANGELOG.md`](../CHANGELOG.md) ; chaque entrée renvoie au commit de la version.
+- [1. Préparer](#1-préparer)
+- [2. Tester](#2-tester)
+- [3. Compiler et signer](#3-compiler-et-signer)
+- [4. Mettre la documentation en ligne](#4-mettre-la-documentation-en-ligne)
+- [5. Envoyer la mise à jour](#5-envoyer-la-mise-à-jour)
 
----
+## 1. Préparer
 
-## 1. Préparer la version (branche `main`)
+1. Dans `app/build.gradle.kts`, augmente `versionCode` d'une unité et change `versionName`. Android refuse une version dont le code n'est pas plus grand.
+2. Ajoute la version en haut de [`CHANGELOG.md`](../CHANGELOG.md), avec des mots que tout le monde comprend. L'application ouvre cette page.
+3. Change la ligne « Version » du [`README.md`](../README.md).
+4. Si une fonction change, mets à jour `Features` (le guide dans l'application), [les phrases à dire](COMMANDES.md) et [le guide](UTILISATION.md).
+5. Si un écran change, [refais les images](DEVELOPPEMENT.md#les-images-de-la-documentation).
+6. Si Daniel lit, garde ou envoie quelque chose de plus, mets à jour la [politique de confidentialité](CONFIDENTIALITE.md) et [les déclarations pour Google Play](play/DECLARATIONS.md).
 
-1. Dans `app/build.gradle.kts`, augmente :
-   - `versionCode` (entier, **toujours +1** — Android refuse d'installer un `versionCode` inférieur ou égal) ;
-   - `versionName` (ex. `"1.8"`), c'est lui que l'appli compare pour proposer la mise à jour.
-2. Si un modèle d'IA locale change, mets à jour `LocalAi.CATALOG` (changer un `id`/`url` propose le nouveau modèle aux utilisateurs). Si un modèle d'IA en ligne par défaut change (Gemini, Claude, OpenAI, Mistral), mets à jour `Prefs.DEFAULT_MODEL` ou `CloudAi.defaultModel`, et le tableau de la section IA du README.
-3. Si une fonction est ajoutée ou modifiée, mets à jour `Features.kt` (guide dans l'appli) et la section « Ce que Daniel sait faire » du [README](../README.md).
-4. Ajoute la nouvelle version en haut de [`CHANGELOG.md`](../CHANGELOG.md) (sections Ajouté / Amélioré / Corrigé) et le lien vers le commit de la version en bas du fichier.
-5. Mets à jour le badge de version et le résumé « Notes de version » du README.
-
-## 2. Compiler l'APK signé
-
-```bash
-# JDK 17, local.properties avec sdk.dir=…
-./gradlew assembleRelease
-# → app/build/outputs/apk/release/app-release.apk
-```
-
-**Attention :** L'APK **doit être signé avec la clé de publication** `keystore/daniel.jks` (conservée hors du dépôt). Sans elle, Gradle signe avec la clé de debug et **la mise à jour échouera** chez tous les utilisateurs (« Application non installée »). Vérifie :
+## 2. Tester
 
 ```bash
-apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+./gradlew -Probolectric=true -PtestForks=2 testCompletDebugUnitTest testPlayDebugUnitTest
+./gradlew lintCompletDebug lintPlayDebug
 ```
 
-Les mots de passe de signature **ne sont pas dans `build.gradle.kts`**. Gradle les lit dans `local.properties` (non suivi par git) :
+Rien ne se publie avec un test en échec. `DocsTest` et `DocsPhrasesTest` relisent la documentation : numéro de version, liens, images, boutons cités, phrases à dire.
+
+## 3. Compiler et signer
+
+```bash
+./gradlew assembleCompletRelease
+# app/build/outputs/apk/complet/release/app-complet-release.apk
+
+apksigner verify --print-certs app/build/outputs/apk/complet/release/app-complet-release.apk
+```
+
+L'APK doit être signé avec la clé de publication, `keystore/daniel.jks`, conservée hors du dépôt. Signé avec une autre clé, il ne s'installe pas par-dessus la version précédente.
+
+Gradle lit les mots de passe dans `local.properties`, que git ignore :
 
 ```properties
 daniel.storePassword=…
 daniel.keyPassword=…
-daniel.keyAlias=daniel   # facultatif, « daniel » par défaut
 ```
 
-ou, à défaut, dans les variables d'environnement `DANIEL_STORE_PASSWORD` et `DANIEL_KEY_PASSWORD`. **Ne les commite jamais** (ni dans `build.gradle.kts`, ni dans un autre fichier suivi).
+À défaut, il lit les variables d'environnement `DANIEL_STORE_PASSWORD` et `DANIEL_KEY_PASSWORD`. **Ne commite jamais ni la clé, ni ces mots de passe.**
 
-Teste l'APK sur un vrai téléphone, idéalement par-dessus la version précédente (mise à jour), pas seulement en installation neuve.
+Installe l'APK sur un vrai téléphone, par-dessus la version précédente, avant de l'envoyer.
 
-## 3. Publier sur la branche `updates`
+## 4. Mettre la documentation en ligne
+
+La page publique du dépôt est la branche `main`. Ouvre une pull request vers `main` et fusionne-la une fois les tests passés, à chaque version : le bouton « Toutes les notes de version » et la politique de confidentialité de l'application mènent à cette branche.
+
+## 5. Envoyer la mise à jour
+
+La branche `updates` n'a qu'un seul commit, remplacé à chaque version, pour que le dépôt ne grossisse pas de 80 Mo à chaque fois.
 
 ```bash
-git switch updates
-cp app/build/outputs/apk/release/app-release.apk Daniel.apk
-# édite latest.json (voir le format ci-dessous)
+git clone --branch updates --single-branch https://github.com/roginsquat290/daniel-voice.git ../daniel-updates
+cp app/build/outputs/apk/complet/release/app-complet-release.apk ../daniel-updates/Daniel.apk
+cd ../daniel-updates
+# modifie latest.json
 git add Daniel.apk latest.json
-git commit -m "Daniel 1.8"
-git push origin updates
-git switch main
+git commit --amend -m "Daniel 1.14.1"
+git push --force origin updates
 ```
-
-Dès le push, l'appli des utilisateurs voit la nouvelle version (« Rechercher une mise à jour », et vérification automatique).
-
-### Format de `latest.json`
 
 ```json
 {
-  "version": "1.8",
-  "versionCode": 9,
+  "version": "1.14.1",
+  "versionCode": 25,
   "apk": "https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk",
   "sizeMb": 77,
-  "notes": "Nouveau : … Amélioré : …"
+  "notes": "Ce qui change, en moins de 300 caractères."
 }
 ```
 
-| Champ | Description |
-|---|---|
-| `version` | Identique à `versionName`. L'appli ne propose la mise à jour que si cette valeur est plus récente que la version installée. |
-| `versionCode` | Identique à `versionCode` dans `build.gradle.kts`. |
-| `apk` | URL de téléchargement de l'APK. |
-| `sizeMb` | Taille approximative de l'APK en Mo (entier), affichée avant le téléchargement. |
-| `notes` | Résumé affiché dans l'appli. |
+- `version` et `versionCode` sont ceux de `app/build.gradle.kts`. L'application propose la mise à jour quand `version` est plus récente que la sienne.
+- `sizeMb` est la taille du fichier divisée par 1 048 576, arrondie.
+- `notes` s'affiche dans l'application. Les anciennes versions coupent ce texte à 400 caractères.
 
-> **Garde `notes` sous 300 caractères.** Les anciennes versions de l'appli coupent le texte à 400 caractères : un résumé court s'affiche entièrement partout. Le détail va dans `CHANGELOG.md`.
+L'application cherche une mise à jour quand on l'ouvre, deux fois par jour au plus. **Rechercher une mise à jour**, sur l'accueil, cherche tout de suite.
 
-## 4. Taguer la version (branche `main`, facultatif)
+## L'édition Google Play
 
-Si l'hébergeur le permet, crée et pousse un tag pour la version :
-
-```bash
-git push origin main
-git tag v1.8
-git push origin v1.8
-```
-
-## Liste de contrôle
-
-- [ ] `versionCode` +1 et `versionName` mis à jour
-- [ ] `CHANGELOG.md`, README (badge, résumé, fonctions) et `Features.kt` à jour
-- [ ] APK compilé et **signé avec la clé de publication**
-- [ ] Mise à jour testée sur un téléphone par-dessus la version précédente
-- [ ] `Daniel.apk` et `latest.json` (notes < 300 caractères) poussés sur `updates`
-- [ ] Tag `vX.Y` créé et poussé (facultatif, si l'hébergeur le permet)
+Elle n'est pas encore publiée. Elle se compile avec `./gradlew bundlePlayRelease` et ne va jamais sur la branche `updates`. La fiche, les déclarations et la marche à suivre sont dans [`docs/play`](play).

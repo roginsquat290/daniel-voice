@@ -3,7 +3,6 @@ package com.daniel.voice
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
-import android.provider.Settings
 
 /**
  * Le bilan de santé du téléphone : un score sur 100, six sous-scores et des optimisations concrètes,
@@ -11,7 +10,7 @@ import android.provider.Settings
  */
 object HealthAnalyzer {
 
-    data class Sub(val key: String, val label: String, val icon: Int, val score: Int, val detail: String, val partial: Boolean = false)
+    data class Sub(val key: String, val label: String, val icon: Int, val score: Int, val detail: String, val partial: Boolean = false, val known: Boolean = true)
 
     enum class Action {
         PLAN_APK, PLAN_LARGE, PLAN_DUPLICATES, PLAN_SCREENSHOTS, PLAN_MESSAGING, PLAN_DOWNLOADS,
@@ -31,8 +30,17 @@ object HealthAnalyzer {
         val network: DeviceInfo.Network, val apps: DeviceInfo.Apps, val files: StorageAssistant.FileIndex?,
         val score: Int, val subs: List<Sub>, val proposals: List<Proposal>, val time: Long = System.currentTimeMillis()
     ) {
-        val verdict get() = verdictOf(score)
+        val verdict get() = verdict(score, proposals)
     }
+
+    private val WATCHED = mapOf(
+        Action.SECURITY_PROTECT to "sécurité", Action.SECURITY_UPDATE to "sécurité", Action.STORAGE_SETTINGS to "stockage",
+        Action.BATTERY_SETTINGS to "batterie", Action.MEMORY_TIPS to "température"
+    )
+
+    /** « À surveiller : sécurité » tant qu'un point important reste ouvert : « Bonne santé » rassurerait à tort. */
+    fun verdict(score: Int, proposals: List<Proposal>): String =
+        proposals.firstNotNullOfOrNull { p -> WATCHED[p.action].takeIf { p.severity == 2 } }?.takeIf { score >= 70 }?.let { "À surveiller : $it" } ?: verdictOf(score)
 
     fun verdictOf(score: Int) = when {
         score >= 85 -> "Excellente santé"
@@ -85,7 +93,8 @@ object HealthAnalyzer {
         if (os.sdk < 29) sSystem -= 15
         if (os.uptimeMs > 14L * 86_400_000) sSystem -= 8
         sSystem = sSystem.coerceIn(5, 100)
-        val sApps = if (!apps.usageAccess) (100 - apps.exempt.size * 3 - apps.bgLocation.size * 2).coerceIn(50, 90)
+        // Sans accès aux données d'utilisation, la note reste sous 90 pour ne rien promettre ; édition play : rien à débloquer, la note est entière
+        val sApps = if (!apps.usageAccess) (100 - apps.exempt.size * 3 - apps.bgLocation.size * 2).coerceIn(50, if (Edition.APP_USAGE) 90 else 100)
         else (100 - apps.unused.size * 3 - apps.exempt.size * 3 - apps.bgLocation.size * 2 - (apps.totalCache / (1024L * 1024 * 1024)).toInt() * 3).coerceIn(10, 100)
         val temp = listOfNotNull(battery?.tempC, cpu.tempC?.minus(8)).maxOrNull()
         var sTemp = if (temp == null) 85 else lerp(temp, 34f, 100, 48f, 15)
@@ -98,18 +107,24 @@ object HealthAnalyzer {
         val subs = listOf(
             Sub("storage", "Stockage", R.drawable.ic_storage, sStorage, "${storage.usedPct} % utilisé"),
             Sub("ram", "Mémoire", R.drawable.ic_memory, sRam, "${ram.availPct} % libre"),
-            Sub("battery", "Batterie", R.drawable.ic_battery, sBattery, battery?.healthText ?: "Inconnue"),
+            Sub("battery", "Batterie", R.drawable.ic_battery, sBattery, battery?.healthText ?: "Inconnue", known = battery != null && (battery.healthText != "Inconnue" || battery.cycles != null)),
             Sub("system", "Sécurité", R.drawable.ic_shield, sSystem, when {
                 security?.unsupported == true && security.allDone -> "Protégé autant que possible"
                 security?.unsupported == true -> "Plus mis à jour"
                 os.patchAgeMonths >= 0 -> "Correctif : ${os.patchAgeMonths} mois"
                 else -> "Correctif inconnu"
             }),
-            Sub("apps", "Applis", R.drawable.ic_apps, sApps, if (apps.usageAccess) "${apps.unused.size} inutilisée${if (apps.unused.size > 1) "s" else ""}" else "Analyse partielle", !apps.usageAccess),
-            Sub("temp", "Température", R.drawable.ic_thermo, sTemp, temp?.let { String.format(java.util.Locale.FRANCE, "%.0f °C", battery?.tempC ?: it) } ?: "Inconnue"),
+            Sub("apps", "Applis", R.drawable.ic_apps, sApps, when {
+                apps.usageAccess -> "${apps.unused.size} inutilisée${if (apps.unused.size > 1) "s" else ""}"
+                Edition.APP_USAGE -> "Analyse partielle"
+                else -> "${apps.user} installée${if (apps.user > 1) "s" else ""}"
+            }, Edition.APP_USAGE && !apps.usageAccess),
+            Sub("temp", "Température", R.drawable.ic_thermo, sTemp, temp?.let { String.format(java.util.Locale.FRANCE, "%.0f °C", battery?.tempC ?: it) } ?: "Inconnue", known = temp != null),
         )
         val weights = mapOf("storage" to 22, "ram" to 14, "battery" to 18, "system" to 18, "apps" to 14, "temp" to 14)
-        val score = (subs.sumOf { it.score * (weights[it.key] ?: 10) } / weights.values.sum()).coerceIn(0, 100)
+        // Ce qu'Android ne mesure pas ne compte pas dans la note
+        val counted = subs.filter { it.known }
+        val score = (counted.sumOf { it.score * (weights[it.key] ?: 10) } / counted.sumOf { weights[it.key] ?: 10 }.coerceAtLeast(1)).coerceIn(0, 100)
 
         val proposals = proposals(app, storage, os, ram, cpu, battery, apps, files, security)
         return Report(storage, split, os, ram, cpu, gpu, battery, screen, network, apps, files, score, subs, proposals).also { cache = it }
@@ -124,15 +139,15 @@ object HealthAnalyzer {
         val now = System.currentTimeMillis()
         val full = storage.usedPct >= 85
 
-        // ---------------- autorisations qui débloquent l'analyse
-        if (files == null) out.add(
+        // ---------------- autorisations qui débloquent l'analyse (absentes de l'édition play)
+        if (Edition.ALL_FILES && files == null) out.add(
             Proposal(
                 Action.GRANT_MEDIA, R.drawable.ic_folder, 1, "Laisse-moi voir tes photos et fichiers",
                 "Pour trouver les doublons, les gros fichiers et les vieilles captures, j'ai besoin de lire la liste de tes médias. Rien ne quitte le téléphone.",
                 "Autoriser"
             )
         )
-        else if (Build.VERSION.SDK_INT >= 30 && !files.complete) out.add(
+        else if (Edition.ALL_FILES && Build.VERSION.SDK_INT >= 30 && files?.complete == false) out.add(
             Proposal(
                 Action.GRANT_ALL_FILES, R.drawable.ic_folder, 0, "Analyse aussi les APK et documents",
                 "Android cache les téléchargements des autres applis. Avec l'accès à tous les fichiers, je trouve aussi les vieux APK et documents oubliés. " +
@@ -140,7 +155,7 @@ object HealthAnalyzer {
                 "Autoriser"
             )
         )
-        if (!apps.usageAccess) out.add(
+        if (Edition.APP_USAGE && !apps.usageAccess) out.add(
             Proposal(
                 Action.GRANT_USAGE, R.drawable.ic_apps, 1, "Débloque l'analyse des applications",
                 "L'accès aux données d'utilisation me dit quelles applis tu n'ouvres plus, combien elles pèsent et leur cache. Tout reste sur le téléphone.",
@@ -153,7 +168,8 @@ object HealthAnalyzer {
             Proposal(
                 Action.STORAGE_SETTINGS, R.drawable.ic_storage, 2, "Stockage presque plein (${storage.usedPct} %)",
                 "Au-delà de 85 %, Android ralentit (moins de place pour la mémoire virtuelle et les mises à jour). " +
-                    "Commence par les propositions de nettoyage ci-dessous, puis vérifie le détail du stockage.",
+                    if (Edition.ALL_FILES) "Commence par les propositions de nettoyage ci-dessous, puis vérifie le détail du stockage."
+                    else "L'écran de stockage d'Android te montre ce qui prend de la place et ce que tu peux supprimer.",
                 "Voir le stockage"
             )
         )
@@ -275,15 +291,6 @@ object HealthAnalyzer {
                 "Redémarrer"
             )
         )
-        val anim = try { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) } catch (_: Exception) { 1f }
-        if (anim > 0.5f) out.add(
-            Proposal(
-                Action.ANIMATIONS, R.drawable.ic_bolt, 0, "Rends le téléphone plus vif",
-                "Astuce cachée : dans les Options pour les développeurs, mets les trois « Échelle d'animation » sur 0,5x. " +
-                    "Tout s'ouvre deux fois plus vite. (Pour les activer : Paramètres > À propos > touche 7 fois « Numéro de build ».)",
-                "Ouvrir"
-            )
-        )
 
         // ---------------- mémoire et batterie
         if (ram.low || (ram.total > 0 && ram.availPct < 15)) out.add(
@@ -324,12 +331,12 @@ object HealthAnalyzer {
 
     /** Une phrase à dire après l'analyse. */
     fun sentence(r: Report): String {
-        val worst = r.subs.minByOrNull { it.score }
+        val worst = r.subs.filter { it.known }.minByOrNull { it.score }
         val top = r.proposals.firstOrNull { it.severity >= 1 && it.action !in setOf(Action.GRANT_MEDIA, Action.GRANT_USAGE, Action.GRANT_ALL_FILES) }
         val gain = r.proposals.sumOf { it.gain }
         return buildString {
             append("Ton téléphone a ${r.score} sur 100 : ${r.verdict.lowercase()}.")
-            if (worst != null && worst.score < 70) append(" Point faible : ${worst.label.lowercase()}.")
+            if (worst != null && worst.score < 70 && ':' !in r.verdict) append(" Point faible : ${worst.label.lowercase()}.")
             if (top != null) append(" Je te conseille d'abord : ${top.title.replaceFirstChar { it.lowercase() }}.")
             if (gain > 200L shl 20) append(" Jusqu'à ${DeviceInfo.size(gain)} libérables, avec ton accord.")
         }

@@ -61,6 +61,9 @@ class ScoreGaugeView(ctx: Context) : View(ctx) {
         addUpdateListener { spin = it.animatedValue as Float; invalidate() }
     }
 
+    /** Ce qui s'écrit sous la note, s'il faut dire autre chose que ce qu'elle vaut (« À surveiller : sécurité »). */
+    var warning: String? = null
+
     fun setScore(score: Int?) {
         target = score
         anim?.cancel()
@@ -134,8 +137,8 @@ class ScoreGaugeView(ctx: Context) : View(ctx) {
         small.color = HealthColors.DIM
         c.drawText("sur 100", cx, cx + big.textSize * 0.28f + small.textSize * 1.5f, small)
         verdictP.textSize = w * 0.066f
-        verdictP.color = HealthColors.forScore(shown.toInt())
-        c.drawText(HealthAnalyzer.verdictOf(shown.toInt()), cx, w - pad * 0.55f, verdictP)
+        verdictP.color = if (warning != null) HealthColors.WARN else HealthColors.forScore(shown.toInt())
+        c.drawText(warning ?: HealthAnalyzer.verdictOf(shown.toInt()), cx, w - pad * 0.55f, verdictP)
     }
 }
 
@@ -148,8 +151,12 @@ class MiniRingView(ctx: Context) : View(ctx) {
     private val rect = RectF()
     private var value = 0f
     private var score = 0
+    private var known = true
 
-    fun setScore(s: Int) {
+    /** null = Android ne donne pas cette mesure : un tiret, pas une fausse note. */
+    fun setScore(note: Int?) {
+        known = note != null
+        val s = note ?: 0
         score = s
         ValueAnimator.ofFloat(0f, s.toFloat()).apply {
             duration = 900; interpolator = DecelerateInterpolator()
@@ -172,7 +179,7 @@ class MiniRingView(ctx: Context) : View(ctx) {
         c.drawArc(rect, 0f, 360f, false, track)
         c.drawArc(rect, -90f, 360f * value / 100f, false, arc)
         text.textSize = w * 0.3f
-        c.drawText(value.toInt().toString(), w / 2, w / 2 + text.textSize / 3, text)
+        c.drawText(if (known) value.toInt().toString() else "–", w / 2, w / 2 + text.textSize / 3, text)
     }
 }
 

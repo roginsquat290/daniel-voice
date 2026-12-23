@@ -37,6 +37,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import android.window.OnBackInvokedDispatcher
 import com.daniel.voice.HealthColors.CARD
 import com.daniel.voice.HealthColors.CARD2
 import com.daniel.voice.HealthColors.CYAN
@@ -62,10 +63,12 @@ import java.util.concurrent.Executors
 class FileManagerActivity : Activity() {
 
     companion object {
+        const val TITLE = "Fichiers et espace libre"
         private const val EXTRA_PATH = "path"
         private const val EXTRA_HISTORY = "history"
         private const val EXTRA_ENTRY = "entry"
         private const val EXTRA_UNDO_LAST = "undo_last"
+        private const val EXTRA_TRASH = "trash"
         private const val REQ_MEDIA = 51
         private const val REQ_WRITE_UNDO = 52
         private const val REQ_TRASH = 53
@@ -88,6 +91,9 @@ class FileManagerActivity : Activity() {
                 if (entryId != null) putExtra(EXTRA_ENTRY, entryId)
             })
         }
+
+        /** Ouvre la corbeille : remettre un fichier en place, ou la vider pour libérer la place. */
+        fun openTrash(ctx: Context) = start(ctx, Intent(ctx, FileManagerActivity::class.java).putExtra(EXTRA_TRASH, true))
 
         private fun start(ctx: Context, i: Intent) {
             try {
@@ -196,6 +202,10 @@ class FileManagerActivity : Activity() {
             insets
         }
         setContentView(page)
+        // Android 16 n'appelle plus onBackPressed : le retour arrive ici. Android 13 à 15 ignore ce rappel et garde onBackPressed.
+        if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
+            if (!goBack()) finish()
+        }
         handleIntent(intent)
         reload()
     }
@@ -213,7 +223,8 @@ class FileManagerActivity : Activity() {
             highlight = i.getStringExtra(EXTRA_ENTRY)
             undoLastAsked = i.getBooleanExtra(EXTRA_UNDO_LAST, false)
             i.removeExtra(EXTRA_UNDO_LAST)
-        } else i.getStringExtra(EXTRA_PATH)?.let {
+        } else if (i.getBooleanExtra(EXTRA_TRASH, false)) mode = Mode.TRASH
+        else i.getStringExtra(EXTRA_PATH)?.let {
             mode = Mode.FOLDER
             path = norm(it)
         }
@@ -233,14 +244,23 @@ class FileManagerActivity : Activity() {
         thumbs.shutdownNow()
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
+    /** Remonte d'un cran dans l'explorateur ; false s'il est déjà à l'accueil (l'écran peut se fermer). */
+    private fun goBack(): Boolean {
         when {
             mode == Mode.FOLDER && path.isNotEmpty() -> { path = path.substringBeforeLast('/', ""); shown = PAGE; renderAll() }
             mode == Mode.SEARCH -> searchField.setText("")
             mode != Mode.HOME -> { mode = Mode.HOME; shown = PAGE; renderAll() }
-            else -> @Suppress("DEPRECATION") super.onBackPressed()
+            else -> return false
         }
+        return true
+    }
+
+    /** Jusqu'à Android 15 ; Android 16 passe par le rappel posé dans [onCreate]. */
+    @Deprecated("Deprecated in Java")
+    @android.annotation.SuppressLint("GestureBackNavigation")
+    override fun onBackPressed() {
+        @Suppress("DEPRECATION")
+        if (!goBack()) super.onBackPressed()
     }
 
     private fun norm(p: String) = p.trim().trim('/')
@@ -281,7 +301,7 @@ class FileManagerActivity : Activity() {
     private val categories = listOf(
         Triple("images", "Images", R.drawable.ic_camera), Triple("videos", "Vidéos", R.drawable.ic_play),
         Triple("audio", "Audio", R.drawable.ic_music), Triple("documents", "Documents", R.drawable.ic_document),
-        Triple("downloads", "Téléchargements", R.drawable.ic_download), Triple("apk", "APK", R.drawable.ic_apps),
+        Triple("downloads", "Téléchargements", R.drawable.ic_download), Triple("apk", "Applis (APK)", R.drawable.ic_apps),
         Triple("daniel", "Rangés par Daniel", R.drawable.ic_folder)
     )
 
@@ -303,7 +323,7 @@ class FileManagerActivity : Activity() {
         if (fullAccess()) {
             val dir = if (p.isEmpty()) root else File(root, p)
             val files = try { dir.listFiles() } catch (_: Exception) { null }
-            if (files != null) return files.filter { !it.name.startsWith(".") }.map { f ->
+            if (files != null) return files.filter { !it.name.startsWith(".") && !(p.isEmpty() && it.name == DanielTrash.FOLDER) }.map { f ->
                 if (f.isDirectory) Row(f.name, true, if (p.isEmpty()) f.name else "$p/${f.name}", 0, f.lastModified(), null, f,
                     try { f.list()?.size ?: 0 } catch (_: Exception) { 0 })
                 else byPath[f.absolutePath]?.let { rowOf(it) } ?: Row(f.name, false, if (p.isEmpty()) "" else "$p/", f.length(), f.lastModified(), null, f)
@@ -347,9 +367,10 @@ class FileManagerActivity : Activity() {
         tabs.removeAllViews()
         fun tab(t: String, icon: Int, active: Boolean, onClick: () -> Unit) = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            background = if (active) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(INDIGO, CYAN)).apply { cornerRadius = dp(14).toFloat() }
-            else round(0, dp(14), STROKE)
+            background = if (active) PanelViews.accent(this@FileManagerActivity, 14) else round(0, dp(14), STROKE)
             setPadding(dp(10), dp(9), dp(10), dp(9))
+            minimumHeight = dp(48)
+            isSelected = active; isFocusable = true
             addView(ImageView(this@FileManagerActivity).apply { setImageResource(icon); imageTintList = ColorStateList.valueOf(Color.WHITE) },
                 LinearLayout.LayoutParams(dp(18), dp(18)).apply { rightMargin = dp(6) })
             addView(TextView(this@FileManagerActivity).apply { text = t; setTextColor(Color.WHITE); textSize = 14f; setTypeface(typeface, Typeface.BOLD) })
@@ -397,7 +418,7 @@ class FileManagerActivity : Activity() {
             Mode.HOME -> renderHome()
             Mode.CATEGORY -> {
                 val label = categories.firstOrNull { it.first == category }?.second ?: ""
-                crumb.text = "Mes fichiers > $label"
+                crumb.text = "Fichiers > $label"
                 if (category == "daniel") list.addView(info(
                     "Daniel range tout dans des dossiers « ${StorageAssistant.DANIEL_FOLDER} » : Pictures (photos et captures), Movies (vidéos), " +
                         "Music (audio) et Documents. Les rangements des versions précédentes restaient près de leur dossier d'origine " +
@@ -426,7 +447,7 @@ class FileManagerActivity : Activity() {
                 "Autorise Daniel à voir tes fichiers",
                 "Pour afficher tes photos, vidéos, audios et leur taille, Android me demande ton accord. La liste reste sur le téléphone.",
                 "Autoriser"
-            ) { requestPermissions(StorageAssistant.mediaPermissions(), REQ_MEDIA) }, lp().apply { topMargin = dp(4) })
+            ) { Permissions.ask(this, StorageAssistant.mediaPermissions(), REQ_MEDIA) }, lp().apply { topMargin = dp(4) })
         } else if (Build.VERSION.SDK_INT >= 30 && !fullAccess()) {
             list.addView(permissionCard(
                 "Voir tous les dossiers",
@@ -435,7 +456,8 @@ class FileManagerActivity : Activity() {
             ) { askAllFiles() }, lp().apply { topMargin = dp(4) })
         }
         val idx = index
-        list.addView(sectionTitle("Catégories"), lp().apply { topMargin = dp(10) })
+        list.addView(spaceCard(idx), lp().apply { topMargin = dp(4) })
+        list.addView(sectionTitle("Catégories"), lp().apply { topMargin = dp(16) })
         categories.chunked(2).forEach { pair ->
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             pair.forEachIndexed { i, (key, label, icon) ->
@@ -447,10 +469,36 @@ class FileManagerActivity : Activity() {
             if (pair.size == 1) line.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { leftMargin = dp(8) })
             list.addView(line, lp().apply { topMargin = dp(8) })
         }
-        list.addView(sectionTitle("Dossiers du stockage interne"), lp().apply { topMargin = dp(18) })
+        list.addView(sectionTitle("Dossiers du téléphone"), lp().apply { topMargin = dp(18) })
         val rows = folderRows("").sortedWith(compareByDescending<Row> { it.isDir }.thenBy { it.name.lowercase(Locale.FRANCE) })
         if (rows.isEmpty()) list.addView(info("Aucun dossier visible pour l'instant.", DIM))
         rows.forEach { list.addView(rowView(it)) }
+    }
+
+    private fun trashSize() = appTrash.sumOf { it.size } + androidTrash.sumOf { it.size }
+
+    /** Par où commencer : la place qui reste, ce qui en prend le plus, et ce que garde encore la corbeille. */
+    private fun spaceCard(idx: StorageAssistant.FileIndex?): View {
+        val s = DeviceInfo.storage(this)
+        val card = cardBase().apply { tag = "fichiers_espace" }
+        card.addView(TextView(this).apply {
+            text = if (s.total > 0) "Il reste ${DeviceInfo.size(s.free)} sur ${DeviceInfo.size(s.total)}" else "Android ne dit pas la place qui reste"
+            setTextColor(Color.WHITE); textSize = 17f; setTypeface(typeface, Typeface.BOLD)
+        })
+        if (s.total > 0) card.addView(LinearLayout(this).apply {
+            background = round(CARD2, dp(4))
+            addView(View(this@FileManagerActivity).apply { background = round(if (s.usedPct >= 85) WARN else CYAN, dp(4)) },
+                LinearLayout.LayoutParams(0, dp(8), s.usedPct.coerceIn(1, 100).toFloat()))
+            addView(View(this@FileManagerActivity), LinearLayout.LayoutParams(0, dp(8), (100 - s.usedPct).coerceIn(0, 99).toFloat()))
+        }, lp().apply { topMargin = dp(10) })
+        val heaviest = if (idx == null) null else categories.filter { it.first != "daniel" }.map { it to categoryItems(it.first).sumOf { f -> f.size } }.maxByOrNull { it.second }?.takeIf { it.second > 0 }
+        if (heaviest != null) card.addView(button("Le plus lourd : ${heaviest.first.second}, ${DeviceInfo.size(heaviest.second)}", false) {
+            category = heaviest.first.first; mode = Mode.CATEGORY; sort = "size"; shown = PAGE; renderAll()
+        }.apply { tag = "fichiers_plus_lourd" }, lp().apply { topMargin = dp(10) })
+        val trash = trashSize()
+        if (trash > 0) card.addView(button("La corbeille garde ${DeviceInfo.size(trash)}", false) { mode = Mode.TRASH; renderAll() }
+            .apply { tag = "fichiers_corbeille" }, lp().apply { topMargin = dp(8) })
+        return card
     }
 
     private fun renderRows(rows: List<Row>) {
@@ -459,7 +507,7 @@ class FileManagerActivity : Activity() {
             val files = rows.filter { !it.isDir }
             text = "${files.size} fichier${if (files.size > 1) "s" else ""}" + (if (rows.size > files.size) " · ${rows.size - files.size} dossier${if (rows.size - files.size > 1) "s" else ""}" else "") +
                 " · " + DeviceInfo.size(files.sumOf { it.size })
-            setTextColor(DIM); textSize = 12.5f; setPadding(dp(4), dp(2), 0, dp(4))
+            setTextColor(DIM); textSize = 13f; setPadding(dp(4), dp(2), 0, dp(4))
         })
         rows.take(shown).forEach { list.addView(rowView(it)) }
         if (rows.size > shown) list.addView(button("Afficher ${minOf(PAGE, rows.size - shown)} de plus", false) { shown += PAGE; renderList() }, lp().apply { topMargin = dp(8) })
@@ -506,13 +554,13 @@ class FileManagerActivity : Activity() {
             text = if (r.isDir) "${r.count} élément${if (r.count > 1) "s" else ""}" + (if (r.size > 0) " · ${DeviceInfo.size(r.size)}" else "")
             else DeviceInfo.size(r.size) + (if (r.modified > 0) " · " + dateFmt.format(Date(r.modified)) else "") +
                 (if (mode == Mode.SEARCH || mode == Mode.CATEGORY) " · " + r.rel.trimEnd('/').ifEmpty { "/" } else "")
-            setTextColor(DIM); textSize = 12f; maxLines = 1; ellipsize = TextUtils.TruncateAt.START
+            setTextColor(DIM); textSize = 13f; maxLines = 1; ellipsize = TextUtils.TruncateAt.START
         })
         val entryId = r.item?.let { entryFor(it) }
         val sortedByDaniel = r.item?.let { isDaniel(it) } == true || (r.isDir && r.name.equals(StorageAssistant.DANIEL_FOLDER, true))
         if (sortedByDaniel) col.addView(TextView(this).apply {
             text = if (entryId != null) "Rangé par Daniel · voir dans l'historique" else "Rangé par Daniel"
-            setTextColor(CYAN); textSize = 11.5f; setTypeface(typeface, Typeface.BOLD)
+            setTextColor(CYAN); textSize = 13f; setTypeface(typeface, Typeface.BOLD)
             setPadding(0, dp(2), 0, 0)
             if (entryId != null) setOnClickListener { mode = Mode.HISTORY; highlight = entryId; renderAll() }
         })
@@ -645,10 +693,14 @@ class FileManagerActivity : Activity() {
                     val src = (r.file ?: item.path?.let { File(it) })
                     val dir = try { DanielTrash.dir(this) } catch (_: Exception) { null }
                     val moved = if (src != null && dir != null) DanielTrash.moveToTrash(dir, src) else null
-                    if (moved != null) try {
-                        // Android oublie l'ancien emplacement ; le dossier de la corbeille est caché à la galerie (.nomedia).
-                        MediaScannerConnection.scanFile(this, arrayOf(moved.originalPath), null, null)
-                    } catch (_: Exception) {
+                    if (moved != null) {
+                        StorageHistory.add(this, StorageHistory.fromDeletes("Suppression depuis l'explorateur", "Supprimer « ${moved.name} »",
+                            listOf(StorageAssistant.DeleteResult(item, StorageHistory.TRASHED, moved.id))))
+                        try {
+                            // Android oublie l'ancien emplacement ; le dossier de la corbeille est caché à la galerie (.nomedia).
+                            MediaScannerConnection.scanFile(this, arrayOf(moved.originalPath), null, null)
+                        } catch (_: Exception) {
+                        }
                     }
                     main.post {
                         if (isFinishing || isDestroyed) return@post
@@ -695,11 +747,16 @@ class FileManagerActivity : Activity() {
     private fun renderTrash() {
         list.addView(info(
             "Un fichier supprimé arrive ici. Tu peux le remettre à sa place jusqu'à la date indiquée ; ensuite il est effacé pour de bon. " +
-                "La suppression définitive ne se fait que d'ici, toujours après confirmation.", DIM))
+                "La suppression définitive ne se fait que d'ici, toujours après confirmation.", LILAC))
         if (appTrash.isEmpty() && androidTrash.isEmpty()) {
             list.addView(info(if (loading) "Chargement…" else "La corbeille est vide.", LILAC))
             return
         }
+        // La corbeille protège, mais elle garde la place : le dire évite de chercher pourquoi rien ne s'est libéré
+        val last = (appTrash.map { it.expiresAt } + androidTrash.map { it.expires }).maxOrNull() ?: 0L
+        list.addView(info(
+            "${DeviceInfo.size(trashSize())} encore occupés ici. La place se libère toute seule" + (if (last > 0) " au plus tard le ${dayFmt.format(Date(last))}" else "") +
+                ", ou tout de suite si tu vides la corbeille.", Color.WHITE), lp().apply { topMargin = dp(6) })
         if (androidTrash.isNotEmpty()) {
             list.addView(sectionTitle("Corbeille d'Android (photos, vidéos, audios)"), lp().apply { topMargin = dp(12) })
             androidTrash.forEach { t ->
@@ -737,7 +794,7 @@ class FileManagerActivity : Activity() {
         col.addView(TextView(this).apply { text = name; setTextColor(Color.WHITE); textSize = 14.5f; maxLines = 2; ellipsize = TextUtils.TruncateAt.MIDDLE })
         col.addView(TextView(this).apply {
             text = "${DeviceInfo.size(size)} · venait de $from" + if (expires > 0) "\nRécupérable jusqu'au ${dayFmt.format(Date(expires))}" else ""
-            setTextColor(DIM); textSize = 12f
+            setTextColor(DIM); textSize = 13f
         })
         head.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         card.addView(head)
@@ -850,7 +907,7 @@ class FileManagerActivity : Activity() {
                 setOnClickListener { mode = Mode.FOLDER; path = folder; shown = PAGE; renderAll() }
             })
         }
-        if (folders.size > 12) card.addView(TextView(this).apply { text = "… et ${folders.size - 12} autres dossiers."; setTextColor(DIM); textSize = 12.5f })
+        if (folders.size > 12) card.addView(TextView(this).apply { text = "… et ${folders.size - 12} autres dossiers."; setTextColor(DIM); textSize = 13f })
         return card
     }
 
@@ -862,7 +919,7 @@ class FileManagerActivity : Activity() {
             LinearLayout.LayoutParams(dp(34), dp(34)).apply { rightMargin = dp(10) })
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(TextView(this).apply { text = e.title.ifBlank { if (e.op == "move") "Rangement" else "Suppression" }; setTextColor(Color.WHITE); textSize = 15f; setTypeface(typeface, Typeface.BOLD) })
-        col.addView(TextView(this).apply { text = dateTimeFmt.format(Date(e.time)); setTextColor(DIM); textSize = 12f })
+        col.addView(TextView(this).apply { text = dateTimeFmt.format(Date(e.time)); setTextColor(DIM); textSize = 13f })
         head.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         card.addView(head)
         if (e.request.isNotBlank() && e.request != e.title) card.addView(TextView(this).apply {
@@ -881,15 +938,15 @@ class FileManagerActivity : Activity() {
         e.destinations.take(4).forEach { d ->
             card.addView(TextView(this).apply {
                 text = "Vers : Stockage interne > " + d.replace("/", " > ")
-                setTextColor(CYAN); textSize = 12.5f; setPadding(0, dp(4), 0, dp(2))
+                setTextColor(CYAN); textSize = 13f; setPadding(0, dp(4), 0, dp(2))
                 setOnClickListener { mode = Mode.FOLDER; path = d; shown = PAGE; renderAll() }
             })
         }
-        if (e.destinations.size > 4) card.addView(TextView(this).apply { text = "… et ${e.destinations.size - 4} autres dossiers"; setTextColor(DIM); textSize = 12f })
-        if (e.undoneAt > 0) card.addView(TextView(this).apply { text = "Annulé le " + dateTimeFmt.format(Date(e.undoneAt)); setTextColor(GOOD); textSize = 12.5f; setPadding(0, dp(4), 0, 0) })
-        if (e.restoredAt > 0) card.addView(TextView(this).apply { text = "Restauré le " + dateTimeFmt.format(Date(e.restoredAt)); setTextColor(GOOD); textSize = 12.5f; setPadding(0, dp(4), 0, 0) })
+        if (e.destinations.size > 4) card.addView(TextView(this).apply { text = "… et ${e.destinations.size - 4} autres dossiers"; setTextColor(DIM); textSize = 13f })
+        if (e.undoneAt > 0) card.addView(TextView(this).apply { text = "Annulé le " + dateTimeFmt.format(Date(e.undoneAt)); setTextColor(GOOD); textSize = 13f; setPadding(0, dp(4), 0, 0) })
+        if (e.restoredAt > 0) card.addView(TextView(this).apply { text = "Restauré le " + dateTimeFmt.format(Date(e.restoredAt)); setTextColor(GOOD); textSize = 13f; setPadding(0, dp(4), 0, 0) })
         if (e.op == "delete" && e.deleted > 0) card.addView(TextView(this).apply {
-            text = "Les fichiers supprimés définitivement ne peuvent pas revenir."; setTextColor(DIM); textSize = 12f; setPadding(0, dp(4), 0, 0)
+            text = "Les fichiers supprimés définitivement ne peuvent pas revenir."; setTextColor(DIM); textSize = 13f; setPadding(0, dp(4), 0, 0)
         })
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         actions.addView(button("Détails", false) { details(e) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(8) })
@@ -974,22 +1031,50 @@ class FileManagerActivity : Activity() {
         }
     }
 
+    /** Les fichiers d'une suppression reviennent de deux corbeilles : celle de Daniel d'abord, puis celle d'Android, qui demande son propre accord. */
     private fun confirmRestore(e: StorageHistory.Entry) {
         val idx = StorageHistory.restorePlan(e)
-        if (idx.isEmpty() || Build.VERSION.SDK_INT < 30) { toast("Ces fichiers ne sont plus dans la corbeille."); return }
+        if (idx.isEmpty()) { toast("Ces fichiers ne sont plus dans la corbeille."); return }
         dialog().setTitle("Restaurer ces fichiers ?")
-            .setMessage("${idx.size} fichier${pl(idx.size)} vont sortir de la corbeille et retrouver leur place.")
-            .setPositiveButton("Restaurer") { _, _ ->
-                try {
-                    pendingRestore = e to idx
-                    val pi = MediaStore.createTrashRequest(contentResolver, idx.mapNotNull { e.files[it].uri?.let(Uri::parse) }, false)
-                    @Suppress("DEPRECATION")
-                    startIntentSenderForResult(pi.intentSender, REQ_RESTORE, null, 0, 0, 0)
-                } catch (_: Exception) {
-                    toast("Android ne trouve plus ces fichiers dans la corbeille (vidée ou plus de 30 jours).")
-                }
-            }
+            .setMessage("${idx.size} fichier${pl(idx.size)} ${if (idx.size > 1) "vont sortir de la corbeille et retrouver leur" else "va sortir de la corbeille et retrouver sa"} place.")
+            .setPositiveButton("Restaurer") { _, _ -> restore(e, idx) }
             .setNegativeButton("Non", null).show()
+    }
+
+    private fun restore(e: StorageHistory.Entry, idx: List<Int>) {
+        val (mine, android) = idx.partition { StorageHistory.binId(e.files[it]) != null }
+        if (mine.isEmpty()) { restoreFromAndroid(e, android); return }
+        worker.execute {
+            val dir = try { DanielTrash.dir(this) } catch (_: Exception) { null }
+            val back = mine.filter { i ->
+                val f = dir?.let { DanielTrash.restore(it, StorageHistory.binId(e.files[i])!!) }
+                if (f != null) try { MediaScannerConnection.scanFile(this, arrayOf(f.absolutePath), null, null) } catch (_: Exception) {}
+                f != null
+            }
+            val updated = StorageHistory.applyRestore(e, back, back.isNotEmpty())
+            StorageHistory.update(this, updated)
+            main.post {
+                if (isFinishing || isDestroyed) return@post
+                val lost = mine.size - back.size
+                toast((if (back.isEmpty()) "" else "${back.size} fichier${pl(back.size)} remis en place. ") +
+                    if (lost > 0) "$lost fichier${pl(lost)} n'${if (lost > 1) "étaient" else "était"} plus dans la corbeille." else "")
+                highlight = e.id
+                reload()
+                if (android.isNotEmpty()) restoreFromAndroid(updated, android)
+            }
+        }
+    }
+
+    private fun restoreFromAndroid(e: StorageHistory.Entry, idx: List<Int>) {
+        if (Build.VERSION.SDK_INT < 30) { toast("Ces fichiers ne sont plus dans la corbeille."); return }
+        try {
+            pendingRestore = e to idx
+            val pi = MediaStore.createTrashRequest(contentResolver, idx.mapNotNull { e.files[it].uri?.let(Uri::parse) }, false)
+            @Suppress("DEPRECATION")
+            startIntentSenderForResult(pi.intentSender, REQ_RESTORE, null, 0, 0, 0)
+        } catch (_: Exception) {
+            toast("Android ne trouve plus ces fichiers dans la corbeille (vidée ou plus de 30 jours).")
+        }
     }
 
     /** « Annule le dernier rangement » : montre l'entrée et demande confirmation. */
@@ -1023,7 +1108,7 @@ class FileManagerActivity : Activity() {
                 pendingTrash = emptyList()
                 if (resultCode == RESULT_OK && items.isNotEmpty()) worker.execute {
                     StorageHistory.add(this, StorageHistory.fromDeletes("Suppression depuis l'explorateur",
-                        if (items.size == 1) "Supprimer « ${items[0].name} »" else "Supprimer ${items.size} fichiers", items.map { it to StorageHistory.TRASHED }))
+                        if (items.size == 1) "Supprimer « ${items[0].name} »" else "Supprimer ${items.size} fichiers", items.map { StorageAssistant.DeleteResult(it, StorageHistory.TRASHED) }))
                     val until = dayFmt.format(Date(System.currentTimeMillis() + DanielTrash.KEEP_MS))
                     main.post { if (!isFinishing && !isDestroyed) { toast("Mis à la corbeille, récupérable jusqu'au $until (onglet Corbeille)."); reload() } }
                 }
@@ -1050,6 +1135,7 @@ class FileManagerActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_MEDIA) {
             if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) reload()
+            else if (Permissions.openIfNotAsked(this, permissions, grantResults)) refreshOnResume = true
             else toast("Sans cet accès, je ne peux pas afficher tes fichiers.")
         }
     }
@@ -1061,11 +1147,7 @@ class FileManagerActivity : Activity() {
                 "Je pourrai alors afficher tous les dossiers, documents et APK. Rien ne quitte le téléphone.")
             .setPositiveButton("Ouvrir le réglage") { _, _ ->
                 refreshOnResume = true
-                try {
-                    startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
-                } catch (_: Exception) {
-                    try { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) } catch (_: Exception) { toast("Réglage introuvable.") }
-                }
+                if (!Permissions.openFirst(this, Permissions.allFilesIntents(this))) toast("Réglage introuvable.")
             }
             .setNegativeButton("Plus tard", null).show()
     }
@@ -1093,41 +1175,13 @@ class FileManagerActivity : Activity() {
         setPadding(dp(16), dp(14), dp(16), dp(14))
     }
 
-    private fun header(): View {
-        val band = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(14), dp(14), dp(14))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(INDIGO, CYAN)).apply { cornerRadius = dp(18).toFloat() }
-        }
-        band.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_arrow_back)
-            imageTintList = ColorStateList.valueOf(Color.WHITE)
-            setPadding(dp(10), dp(10), dp(10), dp(10))
-            contentDescription = "Retour"
-            @Suppress("DEPRECATION")
-            setOnClickListener { onBackPressed() }
-        }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { rightMargin = dp(6) })
-        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        texts.addView(TextView(this).apply { text = "Mes fichiers"; setTextColor(Color.WHITE); textSize = 20f; setTypeface(typeface, Typeface.BOLD) })
-        texts.addView(TextView(this).apply {
-            text = "Tout ton stockage, clairement, et l'historique de ce que Daniel a rangé."
-            setTextColor(0xFFEFF1FF.toInt()); textSize = 13f
-        })
-        band.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        band.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_refresh)
-            imageTintList = ColorStateList.valueOf(Color.WHITE)
-            setPadding(dp(10), dp(10), dp(10), dp(10))
-            contentDescription = "Actualiser"
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0x26FFFFFF) }
-            setOnClickListener { reload() }
-        }, LinearLayout.LayoutParams(dp(42), dp(42)))
-        return band
-    }
+    private fun header(): View = PanelViews.topBar(
+        this, TITLE, "Voir ce qui prend de la place, ranger, récupérer", "Actualiser", onBack = { if (!goBack()) finish() }
+    ) { reload() }
 
     private fun sectionTitle(t: String) = TextView(this).apply {
-        text = t.uppercase(Locale.FRANCE)
-        setTextColor(CYAN); textSize = 12.5f; letterSpacing = 0.12f; setTypeface(typeface, Typeface.BOLD)
+        text = t
+        setTextColor(Color.WHITE); textSize = 17f; setTypeface(typeface, Typeface.BOLD)
         setPadding(dp(4), 0, 0, 0)
     }
 
@@ -1142,15 +1196,7 @@ class FileManagerActivity : Activity() {
         setPadding(dp(8), dp(8), dp(8), dp(8))
     }
 
-    private fun button(t: String, primary: Boolean, onClick: () -> Unit) = TextView(this).apply {
-        text = t
-        gravity = Gravity.CENTER
-        setTextColor(Color.WHITE); textSize = 14f; setTypeface(typeface, Typeface.BOLD)
-        background = if (primary) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(INDIGO, CYAN)).apply { cornerRadius = dp(14).toFloat() }
-        else round(0, dp(14), STROKE)
-        setPadding(dp(14), dp(10), dp(14), dp(10))
-        setOnClickListener { onClick() }
-    }
+    private fun button(t: String, primary: Boolean, onClick: () -> Unit) = PanelViews.button(this, t, primary, onClick)
 
     private fun categoryTile(label: String, icon: Int, sub: String, accent: Boolean, onClick: () -> Unit) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -1161,7 +1207,7 @@ class FileManagerActivity : Activity() {
         addView(iconBadge(icon, if (accent) CYAN else LILAC), LinearLayout.LayoutParams(dp(36), dp(36)).apply { rightMargin = dp(10) })
         val col = LinearLayout(this@FileManagerActivity).apply { orientation = LinearLayout.VERTICAL }
         col.addView(TextView(this@FileManagerActivity).apply { text = label; setTextColor(Color.WHITE); textSize = 14f; setTypeface(typeface, Typeface.BOLD); maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
-        col.addView(TextView(this@FileManagerActivity).apply { text = sub; setTextColor(DIM); textSize = 12f; maxLines = 1 })
+        col.addView(TextView(this@FileManagerActivity).apply { text = sub; setTextColor(DIM); textSize = 13f; maxLines = 1 })
         addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         setOnClickListener { onClick() }
     }

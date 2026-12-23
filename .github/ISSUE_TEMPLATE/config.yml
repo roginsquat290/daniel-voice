@@ -1,1 +1,5 @@
 blank_issues_enabled: true
+contact_links:
+  - name: Aide et dépannage
+    url: https://github.com/roginsquat290/daniel-voice/blob/main/docs/DEPANNAGE.md
+    about: Les réponses aux problèmes courants, à lire avant d'écrire.
