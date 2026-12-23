@@ -44,7 +44,7 @@ class MaintenanceActivity : DanielScreen() {
             FileManagerActivity.open(this)
         }
         // Édition play : pas d'accès aux fichiers, l'écran de stockage d'Android fait ce travail
-        else entry(R.drawable.ic_storage, "Espace libre", "Voir ce qui prend de la place et le supprimer, dans l'écran de stockage d'Android", "entretien_stockage") {
+        else entry(R.drawable.ic_storage, "Espace libre", "Voir ce qui prend de la place, dans l'écran d'Android. Ce que tu y supprimes, Daniel ne pourra pas le retrouver", "entretien_stockage") {
             PhoneActions(this).openSettings("stockage")
         }
         entry(

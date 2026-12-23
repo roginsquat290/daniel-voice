@@ -39,6 +39,8 @@ object Missions {
         /** null = pas de relecture (tâche simple ou pas d'IA disponible pour relire). */
         var verified: Boolean? = null,
         var check: String = "",
+        /** Envois, paiements, suppressions… faits avec l'accord de l'utilisateur. null : journal d'avant la 1.14.1, qui ne les notait pas. */
+        val acts: MutableList<String>? = mutableListOf(),
     )
 
     data class Verdict(val ok: Boolean, val missing: String, val report: String)
@@ -181,7 +183,7 @@ Réponds UNIQUEMENT en JSON : {"ok": true, "missing": "", "report": ""}
         .put("plan", JSONArray(m.plan)).put("notes", JSONArray(m.notes))
         .put("steps", JSONArray().also { a -> m.steps.forEach { a.put(JSONObject().put("t", it.time).put("x", it.text).put("ok", it.ok)) } })
         .put("report", m.report).put("check", m.check)
-        .also { if (m.verified != null) it.put("verified", m.verified) }
+        .also { if (m.verified != null) it.put("verified", m.verified); if (m.acts != null) it.put("acts", JSONArray(m.acts)) }
 
     fun decode(o: JSONObject): Mission {
         fun strings(a: JSONArray?) = MutableList(a?.length() ?: 0) { a!!.optString(it) }
@@ -197,6 +199,7 @@ Réponds UNIQUEMENT en JSON : {"ok": true, "missing": "", "report": ""}
             },
             report = o.optString("report"), check = o.optString("check"),
             verified = if (o.has("verified")) o.optBoolean("verified") else null,
+            acts = o.optJSONArray("acts")?.let(::strings),
         )
     }
 
@@ -225,6 +228,13 @@ Réponds UNIQUEMENT en JSON : {"ok": true, "missing": "", "report": ""}
         true -> "Relue par Daniel"
         false -> "Relue : incomplète" + (m.check.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "")
         null -> if (m.mission && m.status == Status.DONE) "Pas de relecture possible" else ""
+    }
+
+    /** Ce qui engage l'utilisateur, une ligne par geste ; le même geste fait plusieurs fois n'est écrit qu'une fois. Vide : journal ancien. */
+    fun actLines(m: Mission): List<String> {
+        val acts = m.acts ?: return emptyList()
+        if (acts.isEmpty()) return if (m.status == Status.RUNNING) emptyList() else listOf("Aucun envoi, paiement ni suppression repéré.")
+        return acts.groupingBy { it }.eachCount().map { (t, n) -> if (n > 1) "$t ($n fois)" else t }
     }
 
     /** Ce que Daniel répond à « où en es-tu ? ». */

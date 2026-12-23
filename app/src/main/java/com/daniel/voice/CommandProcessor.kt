@@ -234,6 +234,7 @@ class CommandProcessor(
     private fun runRules(raw: String, n: String): Boolean {
         fun m(p: String) = Regex("^(?:$p)$").find(n)
         fun has(p: String) = Regex(p).containsMatchIn(n)
+        if (EyesActivity.shootIfAiming(n)) return true
 
         // ---------------- aide
         if (m("aide|au secours|qu est ce que tu (sais|peux) faire|que sais tu faire|liste des commandes|(ouvre|montre|affiche)( moi)? (le guide|les fonctionnalites|tes fonctionnalites|l aide)|guide|fonctionnalites") != null) {

@@ -46,6 +46,11 @@ class SettingsPagesTest {
     private fun open(p: SettingsActivity.Page = SettingsActivity.Page.MENU) =
         Robolectric.buildActivity(SettingsActivity::class.java, SettingsActivity.pageIntent(app, p)).also { screens.add(it) }.setup().get()
 
+    /** L'utilisateur part dans une autre appli, y fait [there], puis revient. */
+    private fun leaveAndReturn(there: () -> Unit = {}) = screens.last().run {
+        pause().stop(); there(); restart().start().resume().visible().windowFocusChanged(true); ShadowLooper.idleMainLooper()
+    }
+
     private fun texts(v: View): List<TextView> = (if (v is TextView) listOf(v) else emptyList()) +
         if (v is ViewGroup) (0 until v.childCount).flatMap { texts(v.getChildAt(it)) } else emptyList()
     private fun Activity.shown() = texts(window.decorView).filter { it.isShown }.joinToString("\n") { it.text }
@@ -72,6 +77,70 @@ class SettingsPagesTest {
         assertEquals(MemoryActivity::class.java.name, shadowOf(menu).nextStartedActivity.component!!.className)
         menu.touch("param_automatisations")
         assertEquals(AutomationsActivity::class.java.name, shadowOf(menu).nextStartedActivity.component!!.className)
+    }
+
+    /** Allumé ne veut pas dire prêt : l'écran dit ce qui manque, avec le bouton qui le règle, puis se tait une fois que c'est fait. */
+    @Test fun aSwitchSaysWhatItStillNeeds() {
+        val a = open(SettingsActivity.Page.VOICE)
+        assertTrue(a.shown().contains("Daniel ne t'entend pas encore : il lui faut le micro."))
+        assertTrue("la bulle est allumée par défaut", a.tagged("param_voix_bulle")!!.isShown)
+        assertFalse("rien à dire d'un réglage éteint", a.tagged("param_voix_demarrage")!!.isShown)
+        texts(a.window.decorView).filterIsInstance<Switch>().first { it.text.startsWith("Démarrer Daniel avec") }.performClick()
+        assertTrue("dès qu'il est allumé", a.tagged("param_voix_demarrage")!!.isShown)
+
+        leaveAndReturn {
+            shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+            val me = android.content.ComponentName(app, ControlService::class.java).flattenToString()
+            android.provider.Settings.Secure.putString(app.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, me)
+        }
+        assertFalse(a.shown().contains("ne t'entend pas"))
+        assertTrue("il reste à le démarrer", a.tagged("param_voix_demarrer")!!.isShown)
+        assertFalse("la bulle passe par le contrôle de l'écran", a.tagged("param_voix_bulle")!!.isShown)
+        assertFalse(a.tagged("param_voix_demarrage")!!.isShown)
+    }
+
+    @Test fun everyPermissionIsListedWithWhatItIsFor() {
+        val shown = open(SettingsActivity.Page.ACCESS).shown()
+        assertTrue(shown.contains("Caméra")); assertTrue(shown.contains("pour lire, traduire et décrire ce que tu vises"))
+        listOf("Photos, vidéos et musique" to Edition.ALL_FILES, "Tous les fichiers" to Edition.ALL_FILES, "Données d'utilisation" to Edition.APP_USAGE, "Position" to Edition.LOCATION)
+            .forEach { (name, wanted) -> assertEquals("$name : seulement si cette édition s'en sert", wanted, shown.contains(name)) }
+    }
+
+    @Test fun whatGoesOnlineIsSaidPlainly() {
+        val shown = open(SettingsActivity.Page.PRIVACY).shown()
+        assertTrue(shown.contains("Le mot « Daniel » est reconnu sur ton téléphone."))
+        assertTrue(shown.contains("reconnaissance vocale d'Android")); assertTrue(shown.contains("qui peut la traiter sur internet"))
+        assertTrue(shown.contains(if (Edition.AUTONOMOUS_AI) "pendant une tâche, le texte de l'écran" else "le texte et l'image de l'écran"))
+    }
+
+    /** Dans Google AI Studio, Daniel n'est plus à l'écran : l'étape suivante reste en notification, et la clé copiée est proposée au retour. */
+    @Test fun theNextStepFollowsIntoTheBrowser() {
+        val a = open(SettingsActivity.Page.AI)
+        assertFalse("sans IA, il n'y a rien à couper", a.tagged("param_ia_active")!!.isShown)
+        val nm = app.getSystemService(android.app.NotificationManager::class.java)
+        fun help() = shadowOf(nm).allNotifications.filter { it.extras.getString(android.app.Notification.EXTRA_TEXT).orEmpty().contains("Create API key") }
+        a.tagged("param_studio")!!.performClick()
+        assertEquals(GeminiKey.URL, shadowOf(a).nextStartedActivity.dataString)
+        assertEquals(GeminiKey.NEXT, ShadowToast.getTextOfLatestToast())
+        assertEquals(1, help().size)
+        assertEquals("un appui ramène ici", SettingsActivity::class.java.name, shadowOf(help().single().contentIntent).savedIntent.component!!.className)
+
+        val key = "AQ." + "Zz1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV_wX-yZ1aB2cD3eF4gH5iJ"
+        leaveAndReturn { copy(key) }
+        assertTrue("l'étape est faite", help().isEmpty())
+        val d = org.robolectric.shadows.ShadowAlertDialog.getLatestDialog() as android.app.AlertDialog
+        assertEquals("Utiliser la clé copiée ?", shadowOf(d).title.toString())
+        d.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick(); ShadowLooper.idleMainLooper()
+        assertEquals(key, prefs.apiKey); assertTrue(a.tagged("param_ia_active")!!.isShown)
+
+        // Une clé en place : plus aucun coup d'œil au presse-papiers, sauf en revenant de Google AI Studio avec une nouvelle
+        org.robolectric.shadows.ShadowDialog.reset()
+        val other = key.dropLast(3) + "abc"
+        leaveAndReturn { copy(other) }
+        assertNull(org.robolectric.shadows.ShadowAlertDialog.getLatestDialog())
+        a.tagged("param_studio")!!.performClick()
+        leaveAndReturn()
+        assertTrue(shadowOf(org.robolectric.shadows.ShadowAlertDialog.getLatestDialog() as android.app.AlertDialog).message.contains("à la place de l'ancienne"))
     }
 
     @Test fun aNewGoogleKeyIsPastedInOneTouch() {

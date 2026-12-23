@@ -30,8 +30,17 @@ object HealthAnalyzer {
         val network: DeviceInfo.Network, val apps: DeviceInfo.Apps, val files: StorageAssistant.FileIndex?,
         val score: Int, val subs: List<Sub>, val proposals: List<Proposal>, val time: Long = System.currentTimeMillis()
     ) {
-        val verdict get() = verdictOf(score)
+        val verdict get() = verdict(score, proposals)
     }
+
+    private val WATCHED = mapOf(
+        Action.SECURITY_PROTECT to "sécurité", Action.SECURITY_UPDATE to "sécurité", Action.STORAGE_SETTINGS to "stockage",
+        Action.BATTERY_SETTINGS to "batterie", Action.MEMORY_TIPS to "température"
+    )
+
+    /** « À surveiller : sécurité » tant qu'un point important reste ouvert : « Bonne santé » rassurerait à tort. */
+    fun verdict(score: Int, proposals: List<Proposal>): String =
+        proposals.firstNotNullOfOrNull { p -> WATCHED[p.action].takeIf { p.severity == 2 } }?.takeIf { score >= 70 }?.let { "À surveiller : $it" } ?: verdictOf(score)
 
     fun verdictOf(score: Int) = when {
         score >= 85 -> "Excellente santé"
@@ -322,12 +331,12 @@ object HealthAnalyzer {
 
     /** Une phrase à dire après l'analyse. */
     fun sentence(r: Report): String {
-        val worst = r.subs.minByOrNull { it.score }
+        val worst = r.subs.filter { it.known }.minByOrNull { it.score }
         val top = r.proposals.firstOrNull { it.severity >= 1 && it.action !in setOf(Action.GRANT_MEDIA, Action.GRANT_USAGE, Action.GRANT_ALL_FILES) }
         val gain = r.proposals.sumOf { it.gain }
         return buildString {
             append("Ton téléphone a ${r.score} sur 100 : ${r.verdict.lowercase()}.")
-            if (worst != null && worst.score < 70) append(" Point faible : ${worst.label.lowercase()}.")
+            if (worst != null && worst.score < 70 && ':' !in r.verdict) append(" Point faible : ${worst.label.lowercase()}.")
             if (top != null) append(" Je te conseille d'abord : ${top.title.replaceFirstChar { it.lowercase() }}.")
             if (gain > 200L shl 20) append(" Jusqu'à ${DeviceInfo.size(gain)} libérables, avec ton accord.")
         }

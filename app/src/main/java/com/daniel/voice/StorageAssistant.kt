@@ -69,7 +69,7 @@ object StorageAssistant {
             .any { ctx.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
     /** Accès à tous les fichiers (Android 11+), nécessaire pour voir les APK et documents des autres applis. */
-    fun hasAllFiles(ctx: Context): Boolean = if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager()
+    fun hasAllFiles(ctx: Context): Boolean = if (Build.VERSION.SDK_INT >= 30) try { Environment.isExternalStorageManager() } catch (_: RuntimeException) { false }   // aucun stockage monté
     else ctx.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
 
     /** Liste tous les fichiers visibles du stockage partagé. Hors du fil principal. */
@@ -100,6 +100,7 @@ object StorageAssistant {
                     val rel = (if (iRel >= 0) c.getString(iRel) else null)
                         ?: data?.takeIf { it.startsWith(root) }?.removePrefix(root)?.substringBeforeLast('/', "")?.let { if (it.isEmpty()) "" else "$it/" }
                         ?: ""
+                    if (rel.startsWith(DanielTrash.FOLDER + "/")) continue   // déjà supprimé : il n'existe plus que dans la corbeille
                     val type = if (iType >= 0) c.getInt(iType) else 0
                     if (type == 0 && data != null && (if (iMime >= 0) c.getString(iMime) else null).isNullOrEmpty() && File(data).isDirectory) continue
                     val uri = when (type) {

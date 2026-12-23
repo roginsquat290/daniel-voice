@@ -40,6 +40,10 @@ class CameraScreenUiTest {
             val shown = texts(a.window.decorView).map { it.text.toString() }
             listOf("Lire", "Traduire", "Courrier", "Décrire", "Que faire ?").forEach { assertTrue("$it dans $shown", it in shown) }
             assertFalse(a.busy)
+            // Pour qui écoute l'écran au lieu de le voir : ce que fait le bouton, et s'il faut une IA
+            val read = texts(a.window.decorView).first { it.text.toString() == "Lire" }
+            assertEquals("Lire : je lis à voix haute le texte que tu vises", read.contentDescription)
+            assertTrue(texts(a.window.decorView).first { it.text.toString() == "Courrier" }.contentDescription.endsWith("avec une IA"))
         }
     }
 

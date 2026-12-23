@@ -50,7 +50,10 @@ class ConsentOnPhoneTest : AgentOnFakePhone() {
         end()
         assertEquals(listOf("écrit J'arrive à 18 h", "touche Envoyer"), done)
         assertEquals("une seule question", 1, asked.size)
-        assertTrue("l'accord est au journal", Missions.all(app).first().steps.any { it.text.contains("C'est d'accord ? (« Oui »)") })
+        val m = Missions.all(app).first()
+        assertTrue("l'accord est au journal", m.steps.any { it.text.contains("C'est d'accord ? (« Oui »)") })
+        assertEquals(listOf("Envoi à Paul Martin, dans WhatsApp : « J'arrive à 18 h »"), m.acts)
+        assertEquals("la question rappelle la mission", "Réponds à Paul que j'arrive à 18 h", q.mission)
     }
 
     @Test

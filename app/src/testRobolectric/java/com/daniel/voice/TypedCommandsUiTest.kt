@@ -20,6 +20,7 @@ import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -205,6 +206,27 @@ class TypedCommandsUiTest {
     }
 
     // ------------------------------------------------------------------ confier une tâche
+
+    /** Avant d'écrire la tâche : quelle IA s'en occupe, et si les écrans partent en ligne. */
+    @Test
+    fun theHubSaysWhoWillSeeTheScreens() {
+        fun hub() = Robolectric.buildActivity(TasksHubActivity::class.java).also { screens.add(it) }.setup().get()
+        hub().let { a ->
+            assertTrue("sans IA, on le sait avant d'écrire", a.tagged<View>("taches_ia")!!.isShown); assertFalse(a.tagged<View>("taches_ia_qui")!!.isShown)
+            a.tagged<View>("taches_ia")!!.performClick()
+            assertTrue(started().single().getBooleanExtra(SettingsActivity.EXTRA_GEMINI_GUIDE, false))
+        }
+        Prefs(app).apiKey = "cle-d-essai"
+        hub().let { a ->
+            assertFalse(a.tagged<View>("taches_ia")!!.isShown)
+            val line = a.tagged<TextView>("taches_ia_qui")!!.text.toString()
+            assertTrue(line, line.startsWith("Gemini, en ligne, voit les écrans traversés.") && line.contains("rien n'est envoyé"))
+        }
+        Prefs(app).protectSensitive = false
+        val line = hub().tagged<TextView>("taches_ia_qui")!!.text.toString()
+        assertFalse("la protection est coupée : ne pas la promettre", line.contains("sensible"))
+        Prefs(app).protectSensitive = true
+    }
 
     /** La mission s'écrit dans « Confier une tâche ». S'il manque une IA ou l'accessibilité, Daniel y mène et le texte n'est pas perdu. */
     @Test

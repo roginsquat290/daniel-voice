@@ -652,6 +652,20 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
 
     // ------------------------------------------------------------------ accord de l'utilisateur
 
+    /** Un geste sensible vient d'être fait : l'accord est consommé, et le journal garde une trace qu'on retrouve d'un coup d'œil. */
+    private fun done(need: ConsentGuard.Need) {
+        ledger.used(need)
+        val m = current ?: return
+        val act = ConsentGuard.trace(need)
+        synchronized(m) {
+            val acts = m.acts ?: return
+            // La fenêtre « Supprimer ? » confirme la suppression déjà notée
+            if (!need.confirms || acts.lastOrNull()?.startsWith(ConsentGuard.trace(need.kind)) != true) acts.add(act)
+            while (acts.size > Missions.MAX_NOTES) acts.removeAt(0)
+        }
+        Missions.save(context, m)
+    }
+
     /** Ce qu'a donné une action. [stop] : une question a été posée, le reste de l'étape attend une nouvelle décision. */
     private class Outcome(val result: String, val stop: Boolean = false, val refused: Boolean = false)
 
@@ -683,7 +697,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         } ?: return Outcome(execute(acc, a))
         if (ledger.covers(need)) {
             val r = execute(acc, a, agreed = true)
-            if (!failed(r)) ledger.used(need)
+            if (!failed(r)) done(need)
             return Outcome(r)
         }
         if (ledger.wasRefused(need)) return Outcome(
@@ -699,7 +713,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         ledger.yes(need)
         val r = afterYes(acc, a, type, target)
         if (failed(r)) return Outcome("accord donné par l'utilisateur, mais l'écran a changé pendant ce temps : regarde-le à nouveau avant de continuer", stop = true)
-        ledger.used(need)
+        done(need)
         return Outcome("$r (accord donné par l'utilisateur)", stop = true)
     }
 
@@ -741,7 +755,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             if (classifyAnswer(answer) != Answer.YES || cancelled) return false
             ledger.yes(need)
         }
-        ledger.used(need)
+        done(need)
         return true
     }
 
@@ -755,7 +769,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         repeat(3) {   // le prix ou le texte peuvent encore changer pendant la réponse : on redemande alors
             val now = acc.peek()
             val need = ConsentGuard.check(type, here?.label, sight(acc, here ?: now.firstOrNull { it.editable && isFocused(it) }, now)) ?: return true
-            if (ledger.covers(need)) { ledger.used(need); return true }
+            if (ledger.covers(need)) { done(need); return true }
             val answer = ask(need.question, need.content, Questions.YES_NO, cb)
             if (classifyAnswer(answer) != Answer.YES || cancelled) return false
             ledger.yes(need)
@@ -795,7 +809,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         val latch = java.util.concurrent.CountDownLatch(1)
         val answer = java.util.concurrent.atomic.AtomicReference<String?>(null)
         TaskStatus.step("J'attends ta réponse", -1)
-        val q = Questions.open(question, detail, choices) { answer.set(it); latch.countDown() }
+        val q = Questions.open(question, detail, choices, if (missionMode) current?.goal.orEmpty() else "") { answer.set(it); latch.countDown() }
         cb.onAsk(q)
         val start = android.os.SystemClock.uptimeMillis()
         var reminded = false

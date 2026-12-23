@@ -18,7 +18,9 @@ object Replies {
         val id: Long, val text: String, val detail: String = "", val waiting: Boolean = false, val choices: List<String> = emptyList(),
         val question: Long = 0L, val at: Long = SystemClock.uptimeMillis(),
         /** Écrit par une IA : la réponse peut être signalée. */
-        val ai: Boolean = false
+        val ai: Boolean = false,
+        /** Au-dessus de la question, la mission qui l'attend ; en dessous, ce qui se passe sans réponse. */
+        val head: String = "", val hint: String = ""
     )
 
     @Volatile
@@ -47,7 +49,7 @@ object Replies {
     fun ask(text: String) =
         set(Reply(ids.incrementAndGet(), text, waiting = true, choices = if (ConsentGuard.isYesNo(text)) Questions.YES_NO else emptyList()))
 
-    fun ask(q: Questions.Question) = set(Reply(ids.incrementAndGet(), q.text, q.detail, waiting = true, choices = q.choices, question = q.id))
+    fun ask(q: Questions.Question) = set(Reply(ids.incrementAndGet(), q.text, q.detail, waiting = true, choices = q.choices, question = q.id, head = q.reminder, hint = q.hint(VoiceService.isRunning)))
 
     /** La question n'attend plus de réponse. */
     fun answered() { if (current?.waiting == true) set(null) }

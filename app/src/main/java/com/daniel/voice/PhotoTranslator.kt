@@ -221,6 +221,7 @@ object PhotoTranslator {
             try {
                 // Tout le texte, morceau par morceau (un long document ne doit pas perdre sa fin)
                 val parts = chunks(text)
+                AiText.first(ctx, text)?.takeIf { !it.local }?.let { status("Je traduis avec ${it.label}, qui reçoit le texte, pas la photo…") }
                 val fr = parts.mapIndexed { i, part ->
                     if (parts.size > 1) status("Je traduis (partie ${i + 1} sur ${parts.size})…")
                     AiText.ask(ctx, AI_SYSTEM, part).trim().also { if (it.isBlank()) throw IllegalStateException("réponse vide") }

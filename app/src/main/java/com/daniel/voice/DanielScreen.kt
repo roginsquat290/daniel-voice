@@ -111,6 +111,8 @@ abstract class DanielScreen : Activity() {
         }.apply { tag = "reponse:fermer" }, LinearLayout.LayoutParams(dp(40), dp(40)))
         box.addView(head)
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun small(t: String) = TextView(this).apply { text = t; textSize = 14f; setTextColor(LILAC); setLineSpacing(0f, 1.1f) }
+        if (r.head.isNotEmpty()) body.addView(small(r.head).apply { setPadding(0, 0, 0, dp(6)) })
         body.addView(TextView(this).apply {
             text = r.text; tag = "reponse:texte"; textSize = 17f; setTextColor(Color.WHITE); setLineSpacing(0f, 1.1f); setTextIsSelectable(true)
         })
@@ -138,6 +140,7 @@ abstract class DanielScreen : Activity() {
             row.addView(newButton("Non").apply { tag = "reponse:non"; setOnClickListener { answer("Non") } }, half(0))
             row.addView(newButton("Oui", primary = true).apply { tag = "reponse:oui"; setOnClickListener { answer("Oui") } }, half(dp(10)))
             box.addView(row, lpFull(dp(10)))
+            if (r.hint.isNotEmpty()) box.addView(small(r.hint), lpFull(dp(8)))
         } else r.choices.forEachIndexed { i, c -> box.addView(newButton(c).apply { tag = "reponse:choix$i"; setOnClickListener { answer(c) } }, lpFull(dp(if (i == 0) 10 else 6))) }
     }
 
@@ -421,6 +424,22 @@ abstract class DanielScreen : Activity() {
         } finally {
             container = parent
         }
+    }
+
+    /** Bloc montré seulement quand [visible] est vrai (revu à chaque retour sur l'écran) : un choix n'apparaît que s'il y a un choix. */
+    protected fun onlyIf(visible: () -> Boolean, body: () -> Unit) {
+        val parent = container
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        parent.addView(box, lpFull())
+        container = box
+        try { body() } finally { container = parent }
+        refreshers.add { box.visibility = if (visible()) View.VISIBLE else View.GONE }
+    }
+
+    /** Un réglage allumé ne suffit pas toujours : ce qui l'empêche encore de marcher, et le bouton qui le règle. */
+    protected fun needs(text: String, action: String, tag: String, missing: () -> Boolean, fix: () -> Unit) = onlyIf(missing) {
+        para(text).apply { setTextColor(AMBER) }.icon(R.drawable.ic_warning, AMBER)
+        button(action) { fix() }.tag = tag
     }
 
     protected fun title(t: String) = TextView(this).apply {

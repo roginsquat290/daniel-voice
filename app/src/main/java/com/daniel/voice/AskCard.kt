@@ -97,7 +97,11 @@ class AskCard(private val appContext: Context, private val onAnswer: (Questions.
         })
         card.addView(head)
 
+        fun small(t: String, top: Int) = TextView(ctx).apply {
+            text = t; textSize = 14f; setTextColor(DanielScreen.LILAC); setLineSpacing(0f, 1.1f); setPadding(0, dp(ctx, top), 0, 0)
+        }
         val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        if (q.reminder.isNotEmpty()) body.addView(small(q.reminder, 8).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; tag = "question:mission" })
         body.addView(TextView(ctx).apply {
             text = q.text; textSize = 18f; setTextColor(Color.WHITE); setLineSpacing(0f, 1.1f); setPadding(0, dp(ctx, 10), 0, 0)
         })
@@ -137,6 +141,7 @@ class AskCard(private val appContext: Context, private val onAnswer: (Questions.
             row.addView(button("Non", false, "question:non") { reply("Non") }, lp(0))
             row.addView(button("Oui", true, "question:oui") { reply("Oui") }, lp(dp(ctx, 10)))
             card.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(ctx, 14) })
+            card.addView(small(q.hint(VoiceService.isRunning), 10).apply { tag = "question:aide" })
         } else {
             fun full(top: Int) = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(ctx, top) }
             q.choices.forEachIndexed { i, c -> card.addView(button(c, false, "question:choix$i") { reply(c) }, full(if (i == 0) 14 else 8)) }
@@ -179,7 +184,7 @@ object AskNotification {
             .setColor(DanielScreen.INDIGO)
             .setContentTitle("Daniel te demande")
             .setContentText(q.text)
-            .setStyle(Notification.BigTextStyle().bigText(q.text))
+            .setStyle(Notification.BigTextStyle().bigText(listOf(q.reminder, q.text).filter { it.isNotEmpty() }.joinToString("\n")))
             .setContentIntent(PendingIntent.getActivity(ctx, ID, screen, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setOngoing(true)
             .setOnlyAlertOnce(true)

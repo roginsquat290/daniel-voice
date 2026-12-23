@@ -371,7 +371,7 @@ class TutorialBubbles private constructor(
     private fun showStep(announce: Boolean) {
         val step = run.current ?: return close()
         anchorView = step.anchor?.let { a -> content?.let { findAnchor(it, a) } }
-        counter.text = if (run.total > 1) "Aide · ${run.counter()}" else "Aide"
+        counter.text = if (run.total > 1) "Visite guidée · ${run.counter()}" else "Aide"
         message.text = step.text
         nextBtn.text = if (run.isLast) "J'ai compris" else "Suivant"
         nextBtn.contentDescription = if (run.isLast) "J'ai compris, fermer l'aide" else "Bulle suivante"
@@ -380,7 +380,7 @@ class TutorialBubbles private constructor(
         anchorView?.let { scrollIntoView(it) }
         post { post { place(); bubble.visibility = View.VISIBLE } }
         if (announce) {
-            val intro = if (run.total > 1) "Aide, bulle ${run.counter()}. " else "Aide. "
+            val intro = if (run.total > 1) "Visite guidée, ${run.counter()}. " else "Aide. "
             announceForAccessibility(intro + step.text)
         }
     }

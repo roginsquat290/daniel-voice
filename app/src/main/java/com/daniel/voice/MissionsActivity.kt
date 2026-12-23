@@ -62,7 +62,7 @@ class MissionsActivity : DanielScreen() {
             topBar("Journal des missions", "Ce que Daniel a fait à ta place")
             container.addView(askBox, lpFull())
             para(
-                "Confie une longue tâche à Daniel. Il fait un plan, avance seul, te demande ton accord avant d'envoyer ou de supprimer, puis se relit. " +
+                "Confie une longue tâche à Daniel. Il fait un plan, avance seul, te demande ton accord avant d'envoyer, de payer ou de supprimer, puis se relit. " +
                     "Pendant la mission, demande-lui « où en es-tu ».", 14f
             )
         }
@@ -105,13 +105,15 @@ class MissionsActivity : DanielScreen() {
         container = askBox
         try {
             section("Daniel te demande", R.drawable.ic_help) {
+                if (q.reminder.isNotEmpty()) para(q.reminder)
                 para(q.text, 16f)
                 if (q.detail.isNotBlank() && !q.text.contains(q.detail)) para(q.detail, 14f).setTextIsSelectable(true)
                 // « Non » d'abord, comme sur la carte
                 (if (q.yesNo) q.choices.reversed() else q.choices).forEach { c ->
                     button(c, primary = c == "Oui") { if (!Questions.answer(q.id, c)) toast("Cette question n'attend plus de réponse.") }
                 }
-                if (!q.yesNo) {
+                if (q.yesNo) para(q.hint(VoiceService.isRunning))
+                else {
                     val f = field("Écris ta réponse", "")
                     button("Envoyer la réponse", primary = q.choices.isEmpty()) {
                         val t = f.text.toString().trim()
@@ -168,6 +170,7 @@ class MissionsActivity : DanielScreen() {
             section(m.goal.take(90), R.drawable.ic_history) {
                 para("$kind ${m.status.label.lowercase()} · ${date(m.started)} · ${Missions.duration(m)}", 13f)
                 Missions.checkText(m).takeIf { it.isNotBlank() }?.let { para(it, 13f) }
+                m.acts?.takeIf { it.isNotEmpty() }?.let { para("Fait avec ton accord : ${it.size} geste${if (it.size > 1) "s" else ""} sensible${if (it.size > 1) "s" else ""}", 13f) }
                 if (m.status == Missions.Status.RUNNING) {
                     if (m.plan.isNotEmpty()) para("Plan en ${m.plan.size} parties : ${m.plan.joinToString(", ").take(160)}", 13f)
                     m.steps.lastOrNull()?.let { para("Dernière étape : ${it.text}", 13.5f) }
@@ -206,6 +209,12 @@ class MissionsActivity : DanielScreen() {
             para("${if (m.mission) "Mission" else "Tâche"} ${m.status.label.lowercase()} · ${date(m.started)} · ${Missions.duration(m)}", 13f)
             Missions.checkText(m).takeIf { it.isNotBlank() }?.let { para(it, 13f) }
             if (m.status == Missions.Status.RUNNING) stopButton()
+        }
+        Missions.actLines(m).takeIf { it.isNotEmpty() }?.let { lines ->
+            section("Fait avec ton accord", R.drawable.ic_shield) {
+                container.tag = "mission_accords"
+                lines.forEach { para(it, 15f) }
+            }
         }
         if (m.report.isNotBlank()) section("Compte rendu", R.drawable.ic_document) {
             para(m.report, 15f).setTextIsSelectable(true)

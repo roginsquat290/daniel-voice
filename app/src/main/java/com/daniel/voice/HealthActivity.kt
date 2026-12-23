@@ -334,8 +334,8 @@ class HealthActivity : Activity() {
             gravity = Gravity.CENTER
         }
         val gauge = ScoreGaugeView(this)
-        gauge.setScore(if (analyzing && r == null) null else r?.score)
-        if (analyzing && r == null) gauge.setScore(null)
+        gauge.warning = r?.verdict?.takeIf { it != HealthAnalyzer.verdictOf(r.score) }
+        gauge.setScore(r?.score)
         wrap.addView(gauge, LinearLayout.LayoutParams(if (landscape) dp(210) else dp(230), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.CENTER
         })
@@ -466,14 +466,14 @@ class HealthActivity : Activity() {
         card.addView(head)
         content.addView(card, lp(top = dp(10)))
         content.addView(TextView(this).apply {
-            text = "« Sans risque » : un réglage ordinaire, tu peux revenir en arrière quand tu veux. " +
+            text = "« Sans risque » : tu peux revenir en arrière quand tu veux. « Sans retour » : c'est pour de bon. " +
                 "« Avancé » : passe par les options pour les développeurs, à réserver si tu es à l'aise."
             setTextColor(DIM); textSize = 13f; setPadding(dp(4), 0, dp(4), 0)
         }, lp(top = dp(12)))
         // L'essentiel d'abord : les points à améliorer qui rapportent le plus (8 au maximum)
         val essentials = OptimizerLogic.essentials(items)
         content.addView(TextView(this).apply {
-            text = if (essentials.isEmpty()) "L'essentiel est déjà bon" else "L'essentiel"
+            text = if (essentials.isEmpty()) "L'essentiel est déjà bon" else "À améliorer"
             setTextColor(CYAN); textSize = 14f; setTypeface(typeface, Typeface.BOLD)
             setPadding(dp(4), 0, dp(4), 0)
         }, lp(top = dp(16)))
@@ -513,7 +513,7 @@ class HealthActivity : Activity() {
         val chips = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         chips.addView(chip(if (marked) "Vérifié" else it.status.label, color))
         chips.addView(chip("Gain ${it.gain.label}", CYAN), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) })
-        chips.addView(chip(it.safety, if (it.advanced) WARN else GOOD), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) })
+        chips.addView(chip(it.safety, if (it.advanced || it.final) WARN else GOOD), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) })
         col.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) }, lp(top = dp(8)))
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.END or Gravity.CENTER_VERTICAL }
         if (!it.measurable) actions.addView(button(if (marked) "À revoir" else "C'est fait", false) {
@@ -839,8 +839,7 @@ class HealthActivity : Activity() {
             Action.GRANT_MEDIA -> requestPermissions(StorageAssistant.mediaPermissions(), REQ_MEDIA)
             Action.GRANT_ALL_FILES -> if (Build.VERSION.SDK_INT >= 30) {
                 refreshOnResume = true
-                if (!start(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName"))))
-                    start(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                Permissions.openFirst(this, Permissions.allFilesIntents(this))
             }
         }
     }

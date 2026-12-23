@@ -60,6 +60,20 @@ class MissionsTest {
         assertTrue(Missions.decodeAll("pas du json").isEmpty())
     }
 
+    /** Ce qui a engagé l'utilisateur se retrouve d'un coup d'œil ; un journal ancien ne prétend rien. */
+    @Test
+    fun theJournalListsWhatWasAgreed() {
+        val m = Missions.Mission(1, "Ranger mes mails", true, 0, 1000, Missions.Status.DONE)
+        assertEquals(listOf("Aucun envoi, paiement ni suppression repéré."), Missions.actLines(m))
+        assertTrue("trop tôt pour le dire", Missions.actLines(m.copy(status = Missions.Status.RUNNING)).isEmpty())
+        m.acts!! += listOf("Suppression, dans Gmail", "Envoi à Paul Martin, dans WhatsApp : « J'arrive »", "Suppression, dans Gmail")
+        val back = Missions.decode(Missions.encode(m))
+        assertEquals(m, back)
+        assertEquals(listOf("Suppression, dans Gmail (2 fois)", "Envoi à Paul Martin, dans WhatsApp : « J'arrive »"), Missions.actLines(back))
+        val old = Missions.decode(Missions.encode(m).apply { remove("acts") })
+        assertNull(old.acts); assertTrue(Missions.actLines(old).isEmpty())
+    }
+
     @Test
     fun texts() {
         val m = Missions.Mission(1, "Faire le point", true, 0, 125_000, Missions.Status.DONE, verified = true)

@@ -48,6 +48,20 @@ class QuestionsUiTest {
         assertEquals(listOf("Oui", "14 h", "voix"), got)
     }
 
+    /** Dix minutes après, on ne sait plus de quelle mission il s'agit, ni ce qui se passe si on ne répond pas. */
+    @Test
+    fun theQuestionSaysWhichMissionAsksAndWhatSilenceMeans() {
+        val card = AskCard(app, { _, _ -> }, {})
+        val q = Questions.Question(5, "J'envoie à « Paul Martin » ?", mission = "Retrouve mes factures")
+        val shown = allTexts(card.build(app, q))
+        assertTrue("$shown", "Pour ta mission : Retrouve mes factures" in shown)
+        assertTrue("$shown", "Sans réponse, je ne fais rien." in shown)
+        assertEquals("Tu peux aussi dire « oui » ou « non ». Sans réponse, je ne fais rien.", q.hint(voice = true))
+        val free = Questions.Question(6, "À quel nom ?", choices = emptyList())
+        assertEquals("", free.hint(voice = true)); assertEquals("", free.reminder)
+        assertTrue(allTexts(card.build(app, free)).none { it.startsWith("Pour ta mission") || it.contains("Sans réponse") })
+    }
+
     private fun allTexts(v: View): List<String> = when (v) {
         is TextView -> listOf(v.text.toString())
         is android.view.ViewGroup -> (0 until v.childCount).flatMap { allTexts(v.getChildAt(it)) }

@@ -82,7 +82,9 @@ object OptimizerLogic {
         val measurable get() = status != Status.UNKNOWN
         /** « Avancé » : demande les options pour les développeurs ou touche au fonctionnement interne d'Android. */
         val advanced get() = key in ADVANCED_KEYS
-        val safety get() = if (advanced) "Avancé" else "Sans risque"
+        /** On ne revient pas en arrière : à faire en le sachant. */
+        val final get() = key == "system_update"
+        val safety get() = if (advanced) "Avancé" else if (final) "Sans retour" else "Sans risque"
     }
 
     /** Points qui passent par les options pour les développeurs (animations, limite des processus). */
@@ -316,7 +318,7 @@ object OptimizerLogic {
         val U = Group.UPDATES
         val patch = s.patchAgeMonths
         out += Item("system_update", U, "Mise à jour du système",
-            "Les mises à jour corrigent failles et bugs, et améliorent souvent l'autonomie.",
+            "Une mise à jour corrige des failles et des bugs. On ne revient pas en arrière : fais une sauvegarde avant.",
             if (patch == null || patch < 0) "Date du correctif illisible" else "Correctif de sécurité de $patch mois",
             if (patch == null || patch < 0) Status.UNKNOWN else if (patch > 6) Status.IMPROVE else Status.GOOD,
             if ((patch ?: 0) > 12) Gain.HIGH else Gain.MEDIUM, "Chercher")
@@ -374,9 +376,8 @@ object OptimizerLogic {
     /** Points à améliorer d'abord : gros gain en premier. */
     fun priorities(items: List<Item>) = byGain(items.filter { it.status == Status.IMPROVE })
 
-    /** L'essentiel : les points à améliorer au gain fort ou moyen, sans risque d'abord, 8 au maximum. */
-    fun essentials(items: List<Item>, max: Int = 8): List<Item> =
-        priorities(items).filter { it.gain != Gain.LOW }.sortedBy { it.advanced }.take(max)
+    /** L'essentiel : les points à améliorer, du plus gros gain au plus petit, les « Avancé » à la fin, 8 au maximum. */
+    fun essentials(items: List<Item>, max: Int = 8): List<Item> = priorities(items).sortedBy { it.advanced }.take(max)
 
     fun brandFamily(manufacturer: String, brand: String): String {
         val m = "$manufacturer $brand".lowercase()

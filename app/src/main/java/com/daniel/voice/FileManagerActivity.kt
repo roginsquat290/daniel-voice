@@ -323,7 +323,7 @@ class FileManagerActivity : Activity() {
         if (fullAccess()) {
             val dir = if (p.isEmpty()) root else File(root, p)
             val files = try { dir.listFiles() } catch (_: Exception) { null }
-            if (files != null) return files.filter { !it.name.startsWith(".") }.map { f ->
+            if (files != null) return files.filter { !it.name.startsWith(".") && !(p.isEmpty() && it.name == DanielTrash.FOLDER) }.map { f ->
                 if (f.isDirectory) Row(f.name, true, if (p.isEmpty()) f.name else "$p/${f.name}", 0, f.lastModified(), null, f,
                     try { f.list()?.size ?: 0 } catch (_: Exception) { 0 })
                 else byPath[f.absolutePath]?.let { rowOf(it) } ?: Row(f.name, false, if (p.isEmpty()) "" else "$p/", f.length(), f.lastModified(), null, f)
@@ -456,7 +456,8 @@ class FileManagerActivity : Activity() {
             ) { askAllFiles() }, lp().apply { topMargin = dp(4) })
         }
         val idx = index
-        list.addView(sectionTitle("Catégories"), lp().apply { topMargin = dp(10) })
+        list.addView(spaceCard(idx), lp().apply { topMargin = dp(4) })
+        list.addView(sectionTitle("Catégories"), lp().apply { topMargin = dp(16) })
         categories.chunked(2).forEach { pair ->
             val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             pair.forEachIndexed { i, (key, label, icon) ->
@@ -472,6 +473,32 @@ class FileManagerActivity : Activity() {
         val rows = folderRows("").sortedWith(compareByDescending<Row> { it.isDir }.thenBy { it.name.lowercase(Locale.FRANCE) })
         if (rows.isEmpty()) list.addView(info("Aucun dossier visible pour l'instant.", DIM))
         rows.forEach { list.addView(rowView(it)) }
+    }
+
+    private fun trashSize() = appTrash.sumOf { it.size } + androidTrash.sumOf { it.size }
+
+    /** Par où commencer : la place qui reste, ce qui en prend le plus, et ce que garde encore la corbeille. */
+    private fun spaceCard(idx: StorageAssistant.FileIndex?): View {
+        val s = DeviceInfo.storage(this)
+        val card = cardBase().apply { tag = "fichiers_espace" }
+        card.addView(TextView(this).apply {
+            text = if (s.total > 0) "Il reste ${DeviceInfo.size(s.free)} sur ${DeviceInfo.size(s.total)}" else "Android ne dit pas la place qui reste"
+            setTextColor(Color.WHITE); textSize = 17f; setTypeface(typeface, Typeface.BOLD)
+        })
+        if (s.total > 0) card.addView(LinearLayout(this).apply {
+            background = round(CARD2, dp(4))
+            addView(View(this@FileManagerActivity).apply { background = round(if (s.usedPct >= 85) WARN else CYAN, dp(4)) },
+                LinearLayout.LayoutParams(0, dp(8), s.usedPct.coerceIn(1, 100).toFloat()))
+            addView(View(this@FileManagerActivity), LinearLayout.LayoutParams(0, dp(8), (100 - s.usedPct).coerceIn(0, 99).toFloat()))
+        }, lp().apply { topMargin = dp(10) })
+        val heaviest = if (idx == null) null else categories.filter { it.first != "daniel" }.map { it to categoryItems(it.first).sumOf { f -> f.size } }.maxByOrNull { it.second }?.takeIf { it.second > 0 }
+        if (heaviest != null) card.addView(button("Le plus lourd : ${heaviest.first.second}, ${DeviceInfo.size(heaviest.second)}", false) {
+            category = heaviest.first.first; mode = Mode.CATEGORY; sort = "size"; shown = PAGE; renderAll()
+        }.apply { tag = "fichiers_plus_lourd" }, lp().apply { topMargin = dp(10) })
+        val trash = trashSize()
+        if (trash > 0) card.addView(button("La corbeille garde ${DeviceInfo.size(trash)}", false) { mode = Mode.TRASH; renderAll() }
+            .apply { tag = "fichiers_corbeille" }, lp().apply { topMargin = dp(8) })
+        return card
     }
 
     private fun renderRows(rows: List<Row>) {
@@ -720,11 +747,16 @@ class FileManagerActivity : Activity() {
     private fun renderTrash() {
         list.addView(info(
             "Un fichier supprimé arrive ici. Tu peux le remettre à sa place jusqu'à la date indiquée ; ensuite il est effacé pour de bon. " +
-                "La suppression définitive ne se fait que d'ici, toujours après confirmation.", DIM))
+                "La suppression définitive ne se fait que d'ici, toujours après confirmation.", LILAC))
         if (appTrash.isEmpty() && androidTrash.isEmpty()) {
             list.addView(info(if (loading) "Chargement…" else "La corbeille est vide.", LILAC))
             return
         }
+        // La corbeille protège, mais elle garde la place : le dire évite de chercher pourquoi rien ne s'est libéré
+        val last = (appTrash.map { it.expiresAt } + androidTrash.map { it.expires }).maxOrNull() ?: 0L
+        list.addView(info(
+            "${DeviceInfo.size(trashSize())} encore occupés ici. La place se libère toute seule" + (if (last > 0) " au plus tard le ${dayFmt.format(Date(last))}" else "") +
+                ", ou tout de suite si tu vides la corbeille.", Color.WHITE), lp().apply { topMargin = dp(6) })
         if (androidTrash.isNotEmpty()) {
             list.addView(sectionTitle("Corbeille d'Android (photos, vidéos, audios)"), lp().apply { topMargin = dp(12) })
             androidTrash.forEach { t ->
@@ -1114,11 +1146,7 @@ class FileManagerActivity : Activity() {
                 "Je pourrai alors afficher tous les dossiers, documents et APK. Rien ne quitte le téléphone.")
             .setPositiveButton("Ouvrir le réglage") { _, _ ->
                 refreshOnResume = true
-                try {
-                    startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
-                } catch (_: Exception) {
-                    try { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) } catch (_: Exception) { toast("Réglage introuvable.") }
-                }
+                if (!Permissions.openFirst(this, Permissions.allFilesIntents(this))) toast("Réglage introuvable.")
             }
             .setNegativeButton("Plus tard", null).show()
     }

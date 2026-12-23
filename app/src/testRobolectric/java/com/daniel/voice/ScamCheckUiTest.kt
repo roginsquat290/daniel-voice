@@ -45,7 +45,7 @@ class ScamCheckUiTest {
         val a = open(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, fake))
         assertEquals("Prudence, vérifie avant d'agir", a.text("verif:titre"))
         assertTrue(a.text("verif:raisons")!!, a.text("verif:raisons")!!.contains("Il demande de payer en passant par un lien"))
-        assertTrue(a.text("verif:conseil")!!.startsWith("N'ouvre pas le lien."))
+        assertTrue(a.text("verif:conseil")!!.startsWith("N'ouvre pas le lien et ne rappelle pas ce numéro."))
         a.tagged<View>("verif:signaler")!!.performClick(); idle()
         val i = shadowOf(app).nextStartedActivity
         assertEquals("smsto:33700", i.dataString); assertEquals("transféré tel quel", fake, i.getStringExtra("sms_body"))

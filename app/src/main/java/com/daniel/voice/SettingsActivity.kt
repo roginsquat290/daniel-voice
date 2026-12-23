@@ -118,22 +118,12 @@ class SettingsActivity : DanielScreen() {
         CloudAi.label(prefs.paidProvider).takeIf { prefs.paidReady }
     )
 
-    /** Bloc montré seulement quand [visible] est vrai (revu à chaque retour sur l'écran) : un choix n'apparaît que s'il y a un choix. */
-    private fun onlyIf(visible: () -> Boolean, body: () -> Unit) {
-        val parent = container
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        parent.addView(box, lpFull())
-        container = box
-        try { body() } finally { container = parent }
-        refreshers.add { box.visibility = if (visible()) View.VISIBLE else View.GONE }
-    }
-
     // ---------------------------------------------------------------- aide
 
     private fun buildHelp() {
         button("Tout ce que Daniel sait faire", primary = true) { startActivity(Intent(this, GuideActivity::class.java)) }.icon(R.drawable.ic_guide)
         section("Bulles d'aide", R.drawable.ic_help) {
-            para("La première fois que tu ouvres un écran, des bulles t'expliquent à quoi il sert. Sur chaque écran, le point d'interrogation les remontre.")
+            para("La première fois que tu ouvres un écran, des bulles t'expliquent à quoi il sert. Le point d'interrogation, en haut de l'écran, les remontre.")
             button("Revoir toutes les aides") {
                 prefs.resetTours()
                 toast("C'est fait : les bulles d'aide reviendront sur chaque écran.", true)
@@ -230,7 +220,10 @@ class SettingsActivity : DanielScreen() {
                     "Android affiche « Paramètre restreint » ? Touche le bouton ci-dessous, puis le menu en haut à droite et " +
                         "« Autoriser les paramètres restreints ». Reviens ici et réessaie."
                 )
-                button("Infos sur l'appli") { open(Permissions.appInfoIntent(this)) }.icon(R.drawable.ic_settings)
+                button("Infos sur l'appli") {
+                    open(Permissions.appInfoIntent(this))
+                    toast("Menu en haut à droite, puis « Autoriser les paramètres restreints ».", true)
+                }.icon(R.drawable.ic_settings)
             }
         }
         section("Selon tes besoins", R.drawable.ic_check) {
@@ -242,6 +235,9 @@ class SettingsActivity : DanielScreen() {
                 if (Edition.DIRECT_SMS) "Contacts, appels et SMS" else "Contacts et appels",
                 if (Edition.DIRECT_SMS) "pour appeler et écrire à tes proches" else "pour appeler tes proches par leur nom", false, "autoriser", { people.all { granted(it) } }
             ) { requestPermissions(people.toTypedArray(), REQ_OPTIONAL) }
+            step("Caméra", "pour lire, traduire et décrire ce que tu vises", false, "autoriser", { granted(Manifest.permission.CAMERA) }) {
+                requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_OPTIONAL)
+            }
             step("Bulle par-dessus les applis", "pour parler à Daniel depuis n'importe quelle appli", false, "autoriser", { Settings.canDrawOverlays(this) }) {
                 open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             }
@@ -251,6 +247,25 @@ class SettingsActivity : DanielScreen() {
             step("Luminosité", "pour éclaircir ou assombrir l'écran", false, "autoriser", { Settings.System.canWrite(this) }) {
                 open(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName")))
             }
+        }
+        // L'édition play n'a aucune de ces trois autorisations
+        if (Edition.ALL_FILES || Edition.APP_USAGE || Edition.LOCATION) section("Pour ranger et surveiller le téléphone", R.drawable.ic_storage) {
+            if (Edition.ALL_FILES) {
+                step("Photos, vidéos et musique", "pour voir ce qui prend de la place", false, "autoriser", { StorageAssistant.hasMediaAccess(this) }) {
+                    requestPermissions(StorageAssistant.mediaPermissions(), REQ_OPTIONAL)
+                }
+                if (Build.VERSION.SDK_INT >= 30) step("Tous les fichiers", "pour ranger aussi tes documents et téléchargements", false, "autoriser", { StorageAssistant.hasAllFiles(this) }) {
+                    if (!Permissions.openFirst(this, Permissions.allFilesIntents(this))) toast("Impossible d'ouvrir cet écran sur ce téléphone", true)
+                }
+            }
+            if (Edition.APP_USAGE) step("Données d'utilisation", "pour connaître la taille des applis et celles qui ne servent plus", false, "autoriser", { NetworkInfo.hasUsageAccess(this) }) {
+                open(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                toast("Touche Daniel dans la liste, puis autorise l'accès.", true)
+            }
+            if (Edition.LOCATION) step("Position", "pour afficher le nom de ton Wi-Fi et les réseaux voisins", false, "autoriser", { granted(Manifest.permission.ACCESS_FINE_LOCATION) }) {
+                requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), REQ_OPTIONAL)
+            }
+            para("Daniel te les demande aussi au moment où elles servent. Rien de ce qu'elles montrent ne quitte ton téléphone.", 13f)
         }
         section("Si Android arrête Daniel tout seul", R.drawable.ic_battery) {
             step("Économie de batterie", "pour qu'elle ne coupe pas Daniel", false, "autoriser", { ignoringBattery() }) {
@@ -267,6 +282,10 @@ class SettingsActivity : DanielScreen() {
 
     private fun buildListening() {
         section("Appeler Daniel", R.drawable.ic_mic) {
+            needs("Daniel ne t'entend pas encore : il lui faut le micro.", "Autoriser le micro", "param_voix_micro", { !hasMic() }) { requestMic() }
+            needs("Daniel est arrêté : il n'écoute pas pour l'instant.", "Démarrer Daniel", "param_voix_demarrer", { hasMic() && !VoiceService.isRunning }) {
+                VoiceService.start(this); ui.postDelayed({ if (!isDestroyed) refreshAll() }, 900)
+            }
             switch("Réagir quand je dis « ${prefs.wakeWord} »", prefs.wakeWordEnabled) { prefs.wakeWordEnabled = it; refreshAll() }
             val how = para("")
             refreshers.add {
@@ -289,8 +308,19 @@ class SettingsActivity : DanielScreen() {
             switch("Afficher la bulle flottante", prefs.showBubble) {
                 prefs.showBubble = it
                 if (VoiceService.isRunning) VoiceService.start(this, VoiceService.ACTION_REFRESH)
+                refreshAll()
             }
-            switch("Démarrer Daniel avec le téléphone", prefs.startOnBoot) { prefs.startOnBoot = it }
+            // La bulle passe par le contrôle de l'écran quand il est activé : l'autorisation à part ne sert que sans lui
+            needs(
+                "La bulle ne peut pas encore s'afficher par-dessus tes applis.", "Autoriser la bulle", "param_voix_bulle",
+                { prefs.showBubble && !Settings.canDrawOverlays(this) && !accessibilityEnabled() }
+            ) { open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
+            switch("Démarrer Daniel avec le téléphone", prefs.startOnBoot) { prefs.startOnBoot = it; refreshAll() }
+            para("Pratique si tu ne peux pas toucher l'écran : après un redémarrage, il t'écoute de nouveau dès que le téléphone est déverrouillé.", 13f)
+            needs(
+                "Pour redémarrer tout seul, Daniel a besoin du contrôle de l'écran.", "Activer le contrôle de l'écran", "param_voix_demarrage",
+                { prefs.startOnBoot && !accessibilityEnabled() }
+            ) { openAccessibility() }
             button("L'ouvrir par un appui long sur Accueil") {
                 open(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS).takeIf { it.resolveActivity(packageManager) != null }
                     ?: Intent("android.settings.MANAGE_DEFAULT_APPS_SETTINGS"))
@@ -302,7 +332,10 @@ class SettingsActivity : DanielScreen() {
                 "Android sait piloter le téléphone avec le visage : un sourire pour avancer, un haussement de sourcils pour valider. " +
                     "Dans Accessibilité, active « Contacteurs » (Switch Access), puis choisis la caméra."
             )
-            button("Ouvrir les réglages d'accessibilité") { open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }.icon(R.drawable.ic_accessibility)
+            button("Ouvrir les réglages d'accessibilité") {
+                open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                toast("Touche « Contacteurs » (Switch Access), active-le, puis choisis la caméra.", true)
+            }.icon(R.drawable.ic_accessibility)
         }
     }
 
@@ -320,7 +353,9 @@ class SettingsActivity : DanielScreen() {
                 else -> "Prête${if (ready.size > 1) "s" else ""} : ${ready.joinToString(", ")}."
             }
         }
-        switch("Utiliser l'IA", prefs.aiEnabled) { prefs.aiEnabled = it; refreshAll() }
+        onlyIf({ readyAis().isNotEmpty() || !prefs.aiEnabled }) {
+            switch("Utiliser l'IA", prefs.aiEnabled) { prefs.aiEnabled = it; refreshAll() }.tag = "param_ia_active"
+        }
         container = page
 
         section("Gemini, gratuit et en ligne", R.drawable.ic_web) { buildGemini() }
@@ -351,7 +386,8 @@ class SettingsActivity : DanielScreen() {
     }
 
     private fun buildGemini() {
-        para("Le plus simple pour commencer. Il faut un compte Google et avoir 18 ans ou plus.")
+        para("Pour tes questions, tes photos${if (Edition.AUTONOMOUS_AI) " et les longues tâches" else ""}. Il faut un compte Google et avoir 18 ans ou plus.")
+        para("Moins de 18 ans ? Google ne le permet pas. Sans IA, tu peux déjà traduire une photo, la faire lire et scanner en PDF.", 13f)
         buildGeminiGuide()
         label("Ta clé Gemini")
         geminiField = field(CloudAi.keyHint("gemini"), prefs.apiKey, password = true).onText {
@@ -403,6 +439,8 @@ class SettingsActivity : DanielScreen() {
     private var geminiGuideHead: TextView? = null
     private var geminiResult: TextView? = null
     private var clipboardChecked = false
+    private var sentToStudio = false
+    private var declinedKey: String? = null
 
     /** Carte repliable « Obtenir ma clé Gemini gratuite » : les étapes, simplement. */
     private fun buildGeminiGuide() {
@@ -424,13 +462,17 @@ class SettingsActivity : DanielScreen() {
         container = box
         try {
             para("Deux minutes, sans carte bancaire.", 14f)
+            GeminiKey.PRIVACY.forEach { para(it, 14f) }
             GeminiKey.STEPS.forEachIndexed { i, t ->
                 para("${i + 1}. $t", 14f)
                 if (i == 0) button("Ouvrir Google AI Studio") {
+                    sentToStudio = true
                     open(Intent(Intent.ACTION_VIEW, Uri.parse(GeminiKey.URL)))
-                }.icon(R.drawable.ic_key)
+                    // Là-bas, cet écran n'est plus visible : l'étape suivante reste sous les yeux, et un appui ramène ici
+                    toast(GeminiKey.NEXT, true)
+                    Permissions.notifyHelp(this, "Ta clé Gemini", GeminiKey.NEXT + " Touche ici pour revenir.", pageIntent(this, Page.AI))
+                }.icon(R.drawable.ic_key).tag = "param_studio"
             }
-            para(GeminiKey.PRIVACY, 13f)
         } finally {
             container = parent
         }
@@ -465,6 +507,7 @@ class SettingsActivity : DanielScreen() {
     }
 
     private fun useGeminiKey(key: String) {
+        sentToStudio = false
         geminiField?.setText(key); prefs.apiKey = key; refreshAll()
         testGeminiKey()
     }
@@ -489,14 +532,26 @@ class SettingsActivity : DanielScreen() {
         // Le presse-papiers n'est lisible qu'une fois la fenêtre au premier plan (Android 10+)
         if (part != Page.AI || !hasFocus || clipboardChecked) return
         clipboardChecked = true
-        if (prefs.apiKey.isNotBlank()) return
-        val key = GeminiKey.extract(clipboardText()) ?: return
+        // Avec une clé déjà en place, seulement au retour de Google AI Studio : la personne vient peut-être d'en créer une nouvelle
+        if (prefs.apiKey.isNotBlank() && !sentToStudio) return
+        val key = GeminiKey.extract(clipboardText())?.takeIf { it != prefs.apiKey && it != declinedKey } ?: return
         android.app.AlertDialog.Builder(this)
             .setTitle("Utiliser la clé copiée ?")
-            .setMessage("Une clé Gemini (${GeminiKey.masked(key)}) est dans ton presse-papiers. La mettre dans Daniel ?")
+            .setMessage("Une clé Gemini (${GeminiKey.masked(key)}) est dans ton presse-papiers. " +
+                if (prefs.apiKey.isBlank()) "La mettre dans Daniel ?" else "La mettre à la place de l'ancienne ?")
             .setPositiveButton("Utiliser") { _, _ -> useGeminiKey(key) }
-            .setNegativeButton("Non merci", null)
+            .setNegativeButton("Non merci") { _, _ -> declinedKey = key }
             .show()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (part == Page.AI) Permissions.cancelHelp(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        clipboardChecked = false   // on revient peut-être avec une clé copiée
     }
 
     private val statusRefresh = Runnable { refreshAll() }
@@ -564,7 +619,7 @@ class SettingsActivity : DanielScreen() {
             }
             else -> {
                 status.text = (p?.takeIf { it.failed }?.text?.plus("\n\n") ?: "") +
-                    "Rien ne sort du téléphone, mais elle est plus lente et prend de la place.\nPour ton téléphone (environ $ram Go de mémoire) : ${rec.name}. ${rec.description}"
+                    "Pour ce qui est sensible, et quand internet manque. Rien ne sort du téléphone, mais elle est plus lente et prend de la place.\nPour ton téléphone (environ $ram Go de mémoire) : ${rec.name}. ${rec.description}"
                 action.text = "Installer ${rec.name}"; action.icon(R.drawable.ic_download)
                 action.setOnClickListener { LocalAi.download(this, rec); refreshAll() }
                 val alt = LocalAi.CATALOG.firstOrNull { it.id != rec.id }
@@ -609,7 +664,15 @@ class SettingsActivity : DanielScreen() {
         }
         section("Ce qui part en ligne", R.drawable.ic_web) {
             container.tag = "param_en_ligne"
-            para("Daniel n'a ni compte, ni serveur, ni publicité. Ce qu'il lit reste sur ton téléphone, sauf ce que tu confies à une IA en ligne avec ta clé.")
+            para("Daniel n'a ni compte, ni serveur, ni publicité.")
+            title("Ta voix")
+            para("Le mot « ${prefs.wakeWord} » est reconnu sur ton téléphone. La phrase qui suit passe par la reconnaissance vocale d'Android, " +
+                "souvent celle de Google, qui peut la traiter sur internet. Ce que tu écris n'y passe pas.")
+            title("Avec une IA en ligne")
+            para(
+                "Seulement si tu as ajouté ta clé. Elle reçoit ta question ou ta photo" + (if (Edition.AUTONOMOUS_AI) " et, pendant une tâche, le texte de l'écran."
+                else ". Quand Daniel te montre où toucher, elle reçoit aussi le texte et l'image de l'écran.")
+            )
             switch("Envoyer aussi l'image de l'écran à l'IA en ligne (plus précis)", prefs.aiUseScreenshots) { prefs.aiUseScreenshots = it }
             button("Politique de confidentialité") { open(Intent(Intent.ACTION_VIEW, Uri.parse(ConsentActivity.PRIVACY_URL))) }.icon(R.drawable.ic_web)
             if (AiReportActivity.available) button("Signaler une réponse de l'IA") { AiReportActivity.open(this, Replies.aiAnswer.orEmpty()) }
@@ -640,11 +703,15 @@ internal object GeminiKey {
         "Daniel la vérifie et l'enregistre tout seul. Quand tu lis « Clé valide », c'est fini.",
     )
 
-    const val PRIVACY =
-        "La clé reste sur ton téléphone. Ne la partage avec personne : elle donne accès à ton quota. " +
-            "Données : en France et dans l'Union européenne, Google applique à l'offre gratuite les mêmes règles que l'offre payante " +
-            "(tes échanges ne servent pas à améliorer ses produits) ; ailleurs, l'offre gratuite peut les utiliser et les faire relire par des personnes. " +
-            "Ce que Daniel repère comme sensible n'est pas envoyé, sauf si tu le permets."
+    /** À lire avant les étapes : ce que deviennent la clé et les échanges. */
+    val PRIVACY = listOf(
+        "Ta clé reste sur ton téléphone. Ne la donne à personne.",
+        "En France et dans l'Union européenne, tes échanges avec Gemini ne servent pas à améliorer les produits de Google. " +
+            "Ailleurs, l'offre gratuite peut les utiliser et les faire relire par des personnes."
+    )
+
+    /** Le geste suivant, une fois dans Google AI Studio. */
+    const val NEXT = "Touche « Create API key », copie la clé, puis reviens dans Daniel."
 
     /**
      * Depuis le 28 mai 2026, Google AI Studio crée des clés « AQ.… » ; les plus anciennes commencent par AIza.

@@ -6,12 +6,16 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Matrix
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
+import android.media.MediaActionSound
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.TextUtils
 import android.util.Size
 import android.view.Gravity
@@ -28,10 +32,12 @@ import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
+import androidx.camera.core.UseCaseGroup
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -57,7 +63,9 @@ class EyesActivity : ComponentActivity() {
         /** Raccourci de l'icône : décrire tout de suite. */
         const val ACTION_DESCRIBE = "com.daniel.voice.DESCRIBE"
         private const val REQ_CAMERA = 9
-        private const val HINT = "Vise, puis touche ce que tu veux"
+        /** Où part la photo : dit à voix haute la première fois, affiché ensuite. */
+        private var routeTold = false
+        private val READY = Regex("^(?:(?:allez )?vas? y|c est bon|(?:je suis )?prete?|maintenant|(?:prends|fais)(?: la| une)? photo|photo)$")
 
         @Volatile
         var instance: EyesActivity? = null
@@ -82,8 +90,17 @@ class EyesActivity : ComponentActivity() {
 
         fun stopScanIfRunning(): Boolean {
             val f = instance ?: return false
+            if (f.aim != null) { f.runOnUiThread { f.stopAiming() }; return true }
             if (!f.busy) return false
             f.cancelScan = true
+            return true
+        }
+
+        /** « Daniel, vas-y » pendant le cadrage : la photo tout de suite. */
+        fun shootIfAiming(n: String): Boolean {
+            val f = instance ?: return false
+            val a = f.aim?.takeIf { READY.matches(n) } ?: return false
+            f.runOnUiThread { f.perform(a.action, null) }
             return true
         }
     }
@@ -153,7 +170,7 @@ class EyesActivity : ComponentActivity() {
             maxLines = 2; ellipsize = TextUtils.TruncateAt.END
             setPadding(dp(14), dp(8), dp(14), dp(8))
             background = glass()
-            text = HINT
+            text = idleHint()
         }
         top.addView(status, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         top.addView(ImageView(this).apply {
@@ -254,7 +271,8 @@ class EyesActivity : ComponentActivity() {
             Triple("Lire", R.drawable.ic_volume, ACT_READ), Triple("Traduire", R.drawable.ic_translate, ACT_TRANSLATE),
             Triple("Courrier", R.drawable.ic_document, ACT_LETTER), Triple("Décrire", R.drawable.ic_eye, ACT_DESCRIBE), Triple("Que faire ?", R.drawable.ic_bolt, ACT_ACT)
         ).forEachIndexed { i, (label, icon, action) ->
-            buttons.addView(pill(label, icon) { perform(action, null) },
+            // Au doigt, on a déjà visé : la photo part tout de suite. Avec un lecteur d'écran, Daniel aide d'abord à viser
+            buttons.addView(pill(label, icon) { if (aim == null && screenReader()) begin(action, null) else perform(action, null) }.apply { contentDescription = told(action) },
                 LinearLayout.LayoutParams(0, dp(66), 1f).apply { if (i < 4) rightMargin = dp(5) })
         }
         bottom.addView(buttons)
@@ -278,14 +296,27 @@ class EyesActivity : ComponentActivity() {
             if (missingAi(it) != null) main.post { perform(it, null) } else pending = it to intent?.getStringExtra(EXTRA_QUERY)
         }
         ensureCamera()
-        // Bulles d'aide (une seule fois) : après l'ouverture de la caméra et la première réponse
-        if (savedInstanceState == null) TutorialBubbles.autoStart(this, Tours.EYES, delayMs = 2500)
+        // Bulles d'aide (une seule fois), si on est venu découvrir l'écran et pas pour une demande précise
+        if (savedInstanceState == null && asked(intent) == null) TutorialBubbles.autoStart(this, Tours.EYES, delayMs = 2500)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         begin(asked(intent), intent.getStringExtra(EXTRA_QUERY))
     }
+
+    /** Ce que fait chaque bouton, en entier, pour qui l'entend au lieu de le voir. */
+    private fun told(action: String) = when (action) {
+        ACT_READ -> "Lire : je lis à voix haute le texte que tu vises"
+        ACT_TRANSLATE -> "Traduire : je traduis en français le texte que tu vises"
+        ACT_LETTER -> "Courrier : je t'explique la lettre que tu vises, avec une IA"
+        ACT_ACT -> "Que faire : je propose d'ajouter ce que tu vises à ton agenda ou à tes contacts"
+        else -> "Décrire : je te dis ce que voit la caméra, avec une IA"
+    }
+
+    private fun screenReader() = getSystemService(android.view.accessibility.AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
+
+    private fun idleHint() = if (VoiceService.isRunning) "Vise, puis touche ce que tu veux, ou dis « Daniel, lis ce texte »" else "Vise, puis touche ce que tu veux"
 
     private fun asked(i: Intent?) = i?.getStringExtra(EXTRA_ACTION) ?: ACT_DESCRIBE.takeIf { i?.action == ACTION_DESCRIBE }
 
@@ -298,6 +329,7 @@ class EyesActivity : ComponentActivity() {
     override fun onPause() {
         super.onPause()
         cancelScan = true
+        stopAiming()
         provider?.unbindAll()
         capture = null
         if (instance === this) instance = null
@@ -312,6 +344,7 @@ class EyesActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         localSpeaker?.shutdown()
+        shutter?.release()
         camExec.shutdown()
         work.shutdown()
     }
@@ -417,13 +450,17 @@ class EyesActivity : ComponentActivity() {
             .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
             .setResolutionSelector(
                 ResolutionSelector.Builder()
-                    .setResolutionStrategy(ResolutionStrategy(Size(1600, 1200), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
+                    // L'écran, plus étroit que la photo, n'en montre qu'un peu plus de la moitié : une page A4 qui le remplit n'aurait que
+                    // 700 points de large en 1600 × 1200, et ses lettres seraient trop petites pour être lues
+                    .setResolutionStrategy(ResolutionStrategy(Size(3264, 2448), ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER))
                     .build()
             )
             .build()
         return try {
             p.unbindAll()
-            p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, pv, cap)
+            // La photo est coupée à ce que montre l'écran : Daniel ne lit pas l'étiquette d'à côté, et n'envoie rien qu'on n'ait vu
+            val both = UseCaseGroup.Builder().addUseCase(pv).addUseCase(cap).apply { preview.viewPort?.let { setViewPort(it) } }.build()
+            p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, both)
             capture = cap
             true
         } catch (_: Exception) {
@@ -439,12 +476,7 @@ class EyesActivity : ComponentActivity() {
         var done = false
         cap.takePicture(camExec, object : ImageCapture.OnImageCapturedCallback() {
             override fun onCaptureSuccess(image: ImageProxy) {
-                try {
-                    val bmp = image.toBitmap()
-                    val rot = image.imageInfo.rotationDegrees
-                    out = if (rot != 0) Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rot.toFloat()) }, true) else bmp
-                } catch (_: Exception) {
-                }
+                try { out = upright(image) } catch (_: Throwable) {}
                 image.close()
                 synchronized(lock) { done = true; lock.notifyAll() }
             }
@@ -457,6 +489,23 @@ class EyesActivity : ComponentActivity() {
         return out
     }
 
+    /** La photo dans le bon sens, coupée à ce que montrait l'écran. Si la mémoire manque, la même en deux fois plus petit. */
+    private fun upright(image: ImageProxy): Bitmap? {
+        // Avec un lecteur d'écran, l'aperçu ne compte pas : autant garder tout ce que voit la caméra
+        val crop = if (screenReader()) null else image.cropRect
+        fun turn(b: Bitmap, scale: Int): Bitmap {
+            val all = Rect(0, 0, b.width, b.height)
+            val r = crop?.let { Rect(it.left / scale, it.top / scale, it.right / scale, it.bottom / scale) }?.takeIf { it.intersect(all) && !it.isEmpty } ?: all
+            return Bitmap.createBitmap(b, r.left, r.top, r.width(), r.height(), Matrix().apply { postRotate(image.imageInfo.rotationDegrees.toFloat()) }, true)
+        }
+        return try {
+            turn(image.toBitmap(), 1)
+        } catch (_: OutOfMemoryError) {
+            val data = image.planes[0].buffer.apply { rewind() }.let { buf -> ByteArray(buf.remaining()).also { buf.get(it) } }
+            BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = 2 })?.let { turn(it, 2) }
+        }
+    }
+
     private fun jpeg(b: Bitmap, maxSide: Int = 1024): ByteArray =
         ByteArrayOutputStream().also { scaled(b, maxSide).compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
 
@@ -467,24 +516,73 @@ class EyesActivity : ComponentActivity() {
 
     // ------------------------------------------------------------------ analyses
 
-    /** Demande venue d'ailleurs (voix, tuile, raccourci). Un courrier se cadre : la photo attend le bouton, ou « vas-y ». */
+    /**
+     * Demande venue d'ailleurs (voix, tuile, raccourci) : le téléphone n'est pas encore devant ce qu'il faut voir. Daniel aide à viser et
+     * prend la photo tout seul.
+     */
     private fun begin(action: String?, query: String?) {
-        when {
-            action == null || busy -> return
-            action == ACT_LETTER && missingAi(ACT_LETTER) == null -> {
-                val aim = "Pose la lettre bien à plat et vise-la en entier. Puis touche « Courrier »"
-                val vs = VoiceService.instance
-                if (vs == null) { say("$aim."); return }
-                showCaption("$aim, ou dis « vas-y ».")
-                vs.expectFollowUp("$aim, ou dis « vas-y ».") { a ->
-                    runOnUiThread { if (SeeAndAct.isYes(a) || READY.containsMatchIn(TextUtil.norm(a))) perform(ACT_LETTER, null) }
-                }
+        if (action == null || busy) return
+        // Chercher un objet se fait en bougeant le téléphone, avec ses propres photos
+        if (action == ACT_FIND || missingAi(action) != null) { perform(action, query); return }
+        if (provider == null || capture == null) { pending = action to query; ensureCamera(); return }
+        clearResults()
+        val text = action != ACT_DESCRIBE
+        status.text = if (text) "Vise le texte : la photo se prend toute seule" else "Vise : la photo se prend toute seule"
+        when (action) {
+            ACT_DESCRIBE -> {}
+            ACT_LETTER -> speakOnly("Pose la lettre à plat et vise-la en entier. Je prends la photo tout seul.")
+            else -> speakOnly("Vise le texte, je prends la photo tout seul.")
+        }
+        // Un menu en japonais ne se voit pas dans l'aperçu, lu en lettres latines : pour traduire, on n'attend pas aussi longtemps
+        val guide = AimGuide(SystemClock.uptimeMillis(), wholePage = action == ACT_LETTER, maxMs = if (action == ACT_TRANSLATE) 8_000L else AimGuide.MAX_MS)
+        look(Aim(action, guide).also { aim = it })
+    }
+
+    private class Aim(val action: String, val guide: AimGuide)
+
+    /** Le cadrage en cours, ou null. Il s'arrête dès qu'on touche un bouton, qu'on dit « stop » ou qu'on quitte l'écran. */
+    @Volatile
+    private var aim: Aim? = null
+    private var shutter: MediaActionSound? = null
+
+    private fun stopAiming() { if (aim != null) { aim = null; status.text = idleHint() } }
+
+    /** Un coup d'œil à l'aperçu, puis un conseil, la photo, ou un autre coup d'œil. */
+    private fun look(a: Aim) {
+        if (aim !== a) return
+        val b = try { preview.bitmap } catch (_: Exception) { null }
+        work.execute {
+            val step = try {
+                val now = SystemClock.uptimeMillis()
+                if (a.action == ACT_DESCRIBE) a.guide.nextScene(b?.let(::gray) ?: IntArray(0), now) else a.guide.next(b?.let(::lines).orEmpty(), now)
+            } catch (_: Throwable) {
+                AimGuide.Step(shoot = true)   // sans aide au cadrage, on revient à la photo immédiate
             }
-            else -> perform(action, query)
+            main.post {
+                if (aim !== a) return@post
+                if (step.shoot) {
+                    (shutter ?: MediaActionSound().also { shutter = it }).play(MediaActionSound.SHUTTER_CLICK)
+                    perform(a.action, null)
+                    return@post
+                }
+                step.say?.let { status.text = it; speakOnly(it) }
+                main.postDelayed({ look(a) }, 350)
+            }
         }
     }
 
-    private val READY = Regex("\\b(vas y|va y|c est bon|pret|prete|maintenant|courrier|photo|explique)\\b")
+    private fun lines(b: Bitmap): List<AimGuide.Line> {
+        val w = b.width.toFloat(); val h = b.height.toFloat()
+        val seen = Tasks.await(ocr.process(InputImage.fromBitmap(b, 0)), 3, java.util.concurrent.TimeUnit.SECONDS)
+        return seen.textBlocks.flatMap { it.lines }.filter { it.text.trim().length >= 2 }
+            .mapNotNull { l -> l.boundingBox?.let { AimGuide.Line(it.left / w, it.top / h, it.right / w, it.bottom / h) } }
+    }
+
+    private fun gray(b: Bitmap): IntArray {
+        val px = IntArray(256)
+        Bitmap.createScaledBitmap(b, 16, 16, true).getPixels(px, 0, 16, 0, 0, 16, 16)
+        return IntArray(256) { i -> (Color.red(px[i]) + Color.green(px[i]) + Color.blue(px[i])) / 3 }
+    }
 
     /** Ce qui manque pour cette action, dit avant de prendre la photo. null : on peut y aller. */
     private fun missingAi(action: String): String? = when (action) {
@@ -494,19 +592,26 @@ class EyesActivity : ComponentActivity() {
         else -> null
     }
 
-    fun perform(action: String, query: String?) {
-        if (busy) return
-        missingAi(action)?.let { say(it); aiButton.visibility = View.VISIBLE; return }
-        aiButton.visibility = View.GONE
-        if (provider == null || capture == null) {
-            pending = action to query; ensureCamera(); return
-        }
+    /** Efface le résultat précédent. */
+    private fun clearResults() {
         cancelScan = false
+        aiButton.visibility = View.GONE
         clearTranslation()
         showCaption("")
         reportBtn.visibility = View.GONE
         choice = null
         proposalCard.visibility = View.GONE
+    }
+
+    fun perform(action: String, query: String?) {
+        if (busy) return
+        val aimed = aim?.action == action
+        aim = null
+        missingAi(action)?.let { say(it); aiButton.visibility = View.VISIBLE; return }
+        if (provider == null || capture == null) {
+            pending = action to query; ensureCamera(); return
+        }
+        clearResults()
         val online = AiVision.provider(this).let { it != null && it != "local" }
         TaskStatus.start(
             when (action) {
@@ -535,7 +640,7 @@ class EyesActivity : ComponentActivity() {
             else -> "Je regarde…"
         }
         inBackground {
-            Thread.sleep(700) // laisse la caméra régler l'exposition
+            if (!aimed) Thread.sleep(700) // laisse la caméra régler l'exposition
             when (action) {
                 ACT_READ -> doRead()
                 ACT_FIND -> doFind(query ?: "")
@@ -559,7 +664,7 @@ class EyesActivity : ComponentActivity() {
                 main.post {
                     TaskStatus.finish()
                     busy = false
-                    status.text = HINT
+                    status.text = idleHint()
                 }
             }
         }
@@ -585,6 +690,7 @@ class EyesActivity : ComponentActivity() {
                 if (r.isNotBlank() && !cancelScan) {
                     status.text = r
                     TaskStatus.step(r)
+                    if (!routeTold) { routeTold = true; speakOnly("$r.") }
                 }
             },
             onQuick = { t ->
@@ -615,7 +721,7 @@ class EyesActivity : ComponentActivity() {
         val b = snap() ?: throw RuntimeException("photo impossible")
         setStatus("Je lis et je cherche quoi faire…")
         TaskStatus.step("Photo prise, je lis le texte (sans internet)")
-        val text = localOcr(b, 6000)
+        val text = localOcr(b, 10_000)
         // Un long texte (lettre, facture, avis) : Daniel l'explique d'abord, puis propose le rappel
         if (text.length > 350 && AiText.ready(this, "chat")) { doLetter(text); return }
         TaskStatus.step("Je cherche une action utile (agenda, contact, rappel)")
@@ -668,7 +774,9 @@ class EyesActivity : ComponentActivity() {
     private fun explainLetter(text: String, agreed: Boolean) {
         // Une arnaque par courrier (faux avis, fausse facture) est signalée avant tout
         val scam = ScamDetector.analyze(text)
-        setStatus("Je lis le courrier et je te l'explique…")
+        val ai = AiText.first(this, text, agreed = agreed)
+        if (ai == null || ai.local || agreed) setStatus("Je lis le courrier et je te l'explique…")
+        else "J'envoie le texte à ${ai.label}, sans les numéros de compte ni de téléphone, pour te l'expliquer.".let { t -> main.post { status.text = t; speakOnly(t) } }
         TaskStatus.step("Je résume le courrier en mots simples")
         val e = try { LetterExplainer.explain(this, text, agreed) } catch (ex: Exception) {
             main.post { say("Je n'ai pas pu l'expliquer : ${ex.message ?: "erreur inconnue"}") }; return
@@ -685,7 +793,8 @@ class EyesActivity : ComponentActivity() {
 
     private fun doTranslate() {
         val b = snap() ?: throw RuntimeException("photo impossible")
-        main.post { frozen.setImageBitmap(b); frozen.visibility = View.VISIBLE }
+        val shown = scaled(b, 2048)
+        main.post { frozen.setImageBitmap(shown); frozen.visibility = View.VISIBLE }
         try {
             translateFrozen(b)
         } catch (e: Throwable) {

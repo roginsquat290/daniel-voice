@@ -137,16 +137,8 @@ object AiVision {
     /** Phrase courte qui dit où part l'image (« Analyse sur le téléphone », « Analyse en ligne avec Gemini et recherche web »). */
     internal fun routeLabel(plan: DeepPlan): String {
         val first = plan.engines.firstOrNull() ?: return ""
-        if (first.local) return if (plan.sensitive) "Analyse sur le téléphone (image sensible, rien n'est envoyé)" else "Analyse sur le téléphone"
-        val name = when (first.id) {
-            "gemini" -> "Gemini"
-            "claude" -> "Claude"
-            "openai" -> "ChatGPT"
-            "mistral" -> "Mistral"
-            else -> first.id
-        }
-        return if (first.id == "gemini" || first.id == "claude") "Analyse en ligne avec $name et recherche web"
-        else "Analyse en ligne avec $name"
+        if (first.local) return if (plan.sensitive) "Photo sensible : je l'analyse sur ton téléphone, rien n'est envoyé" else "J'analyse la photo sur ton téléphone, rien n'est envoyé"
+        return "J'envoie la photo à ${first.label}, en ligne"
     }
 
     /**

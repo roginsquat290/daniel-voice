@@ -47,7 +47,17 @@ class ScamActivity : DanielScreen() {
         result = card().apply { tag = "verif_resultat"; visibility = android.view.View.GONE }
         page.addView(result)
 
-        section("Colle le message ici", R.drawable.ic_shield) {
+        section("Depuis le message, en trois gestes", R.drawable.ic_share) {
+            container.tag = "verif_partage"
+            listOf(
+                "Garde le doigt appuyé sur le texte du message, sans toucher le lien.",
+                "Touche « Partager ». Il est parfois caché derrière trois points.",
+                "Choisis « Vérifier avec Daniel »."
+            ).forEachIndexed { i, t -> para("${i + 1}. $t", 15f) }
+            para("Une capture d'écran se partage de la même façon.", 13f)
+        }
+
+        section("Ou colle-le ici", R.drawable.ic_shield) {
             input = field("Le message qui te paraît louche", "").apply {
                 tag = "verif:champ"
                 contentDescription = "Message à vérifier"
@@ -64,10 +74,6 @@ class ScamActivity : DanielScreen() {
                 if (text.isBlank()) toast("Colle d'abord le message à vérifier.") else check(text)
             }.icon(R.drawable.ic_shield).apply { tag = "verif:verifier"; contentDescription = "Vérifier si ce message est une arnaque" }
             para("L'analyse se fait sur ton téléphone, sans internet. Rien n'est envoyé.", 13f)
-        }
-
-        section("Plus rapide", R.drawable.ic_share) {
-            para("Dans tes messages, garde le doigt appuyé sur le texte, touche « Partager », puis « Vérifier avec Daniel ». Une capture d'écran marche aussi.")
         }
 
         steps = section("J'ai déjà cliqué, payé ou donné un code", R.drawable.ic_warning) {
@@ -159,6 +165,11 @@ class ScamActivity : DanielScreen() {
                     open(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${ScamDetector.REPORT_SMS}")).putExtra("sms_body", text))
                 }
             }, lpFull(dp(10)))
+            // La réponse automatique du 33700 pourrait passer pour une autre arnaque
+            result.addView(TextView(this).apply {
+                this.text = "Le SMS s'ouvre tout prêt : il ne te reste qu'à l'envoyer. Le 33700 te demandera ensuite qui te l'a envoyé, c'est normal."
+                textSize = 13.5f; setTextColor(LILAC); setPadding(dp(4), dp(4), dp(4), dp(4)); setLineSpacing(0f, 1.1f)
+            }, lpFull())
             result.addView(newButton("J'ai déjà cliqué ou payé").apply {
                 icon(R.drawable.ic_help); tag = "verif:trop_tard"
                 setOnClickListener { (page.parent as? android.widget.ScrollView)?.smoothScrollTo(0, steps.top) }

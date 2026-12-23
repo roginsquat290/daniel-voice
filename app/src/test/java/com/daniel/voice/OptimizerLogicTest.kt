@@ -127,16 +127,19 @@ class OptimizerLogicTest {
         assertEquals("storage_free", sorted.first().key)
         assertEquals("Avancé", sorted.first { it.key == "animations" }.safety)
         assertEquals("Sans risque", sorted.first { it.key == "screen_timeout" }.safety)
+        assertEquals("on ne revient pas d'une mise à jour d'Android", "Sans retour", sorted.first { it.key == "system_update" }.safety)
         assertTrue(sorted.drop(improve.size).none { it.status == Status.IMPROVE })
     }
 
     @Test
-    fun essentialsKeepOnlyWorthwhilePoints() {
+    fun essentialsShowEveryPointAnnounced() {
         assertTrue(OptimizerLogic.essentials(OptimizerLogic.evaluate(good)).isEmpty())
         val bad = good.copy(screenTimeoutMs = 600_000, storageFreePct = 5, animScales = listOf(1f, 1f, 1f), ramAvailPct = 10, thermalStatus = 2)
         val ess = OptimizerLogic.essentials(OptimizerLogic.evaluate(bad))
         assertTrue(ess.isNotEmpty() && ess.size <= 8)
-        assertTrue(ess.all { it.status == Status.IMPROVE && it.gain != Gain.LOW })
+        assertTrue(ess.all { it.status == Status.IMPROVE })
+        // « n à améliorer » : les n points sont montrés, pas seulement les plus gros
+        assertEquals(minOf(8, OptimizerLogic.summary(OptimizerLogic.evaluate(bad)).improve), ess.size)
         // « Sans risque » toujours avant « Avancé »
         val firstAdvanced = ess.indexOfFirst { it.advanced }
         if (firstAdvanced >= 0) assertTrue(ess.drop(firstAdvanced).all { it.advanced })

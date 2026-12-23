@@ -39,7 +39,7 @@ object Features {
                 ),
                 Item(
                     "Écrire",
-                    "Sur l'accueil, sous « Démarrer Daniel », écris ta demande, puis touche la flèche d'envoi. Il la fait comme si tu l'avais dite."
+                    "Sur l'accueil, écris ta demande dans le champ, au-dessus des exemples, puis touche la flèche d'envoi. Il la fait comme si tu l'avais dite."
                 ),
                 Item("Annuler", "Dis « stop » ou « annule » pendant qu'il travaille.", listOf("!stop", "!annule")),
             )

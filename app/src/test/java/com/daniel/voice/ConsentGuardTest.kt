@@ -27,6 +27,18 @@ class ConsentGuardTest {
 
     private fun kind(label: String, s: Sight = other) = ConsentGuard.kindOf(label, s)
 
+    /** La ligne du journal : à qui, où, combien, quoi. */
+    @Test
+    fun theTraceSaysWhatWasDone() {
+        fun trace(label: String, s: Sight) = ConsentGuard.trace(ConsentGuard.check("tap", label, s)!!)
+        assertEquals("Envoi à Paul Martin, dans WhatsApp : « J'arrive »", trace("Envoyer", whatsapp.with(text("Paul Martin"), field("J'arrive"), button("Envoyer"))))
+        assertEquals("Paiement de 23,90 €, dans Amazon", trace("Passer la commande", amazon.with(text("Total : 23,90 €"), button("Passer la commande"))))
+        assertEquals("Suppression, dans Gmail", trace("Supprimer", gmail.with(button("Supprimer"))))
+        assertEquals("Publication, dans Facebook : « Bonnes fêtes »", trace("Publier", facebook.with(field("Bonnes fêtes", "Exprimez-vous"), button("Publier"))))
+        assertEquals("Envoi à Marie, dans un SMS : « À demain »", ConsentGuard.trace(ConsentGuard.check("sms", null, Sight("", ""), "Marie", "À demain")!!))
+        assertEquals("Appel à Marie", ConsentGuard.trace(ConsentGuard.check("call", null, Sight("", ""), "Marie")!!))
+    }
+
     // ------------------------------------------------------------------ boutons
 
     @Test

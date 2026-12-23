@@ -13,9 +13,17 @@ object Questions {
     /**
      * [text] : la question, dite et affichée. [detail] : le texte complet concerné, affiché seulement.
      * [choices] : les réponses à toucher (« Oui », « Non » par défaut) ; vide = réponse libre.
+     * [mission] : la mission qui attend cette réponse. Elle a pu être confiée il y a dix minutes : on le rappelle.
      */
-    data class Question(val id: Long, val text: String, val detail: String = "", val choices: List<String> = YES_NO) {
+    data class Question(val id: Long, val text: String, val detail: String = "", val choices: List<String> = YES_NO, val mission: String = "") {
         val yesNo: Boolean get() = choices == YES_NO
+
+        /** Sous les boutons : les façons de répondre, et ce qui se passe si on ne répond pas. [voice] : Daniel écoute en ce moment. */
+        fun hint(voice: Boolean): String =
+            if (!yesNo) "" else (if (voice) "Tu peux aussi dire « oui » ou « non ». " else "") + "Sans réponse, je ne fais rien."
+
+        /** Le rappel de la mission, à afficher au-dessus de la question. */
+        val reminder: String get() = if (mission.isBlank()) "" else "Pour ta mission : ${mission.trim()}"
 
         /** Cette phrase répond-elle à la question ? (sinon c'est une autre demande) */
         fun accepts(said: String): Boolean = when {
@@ -57,8 +65,8 @@ object Questions {
     fun watch(w: (Question?) -> Unit) { watchers.add(w) }
     fun unwatch(w: (Question?) -> Unit) { watchers.remove(w) }
 
-    fun open(text: String, detail: String = "", choices: List<String> = YES_NO, onReply: (String?) -> Unit): Question {
-        val q = Question(ids.incrementAndGet(), text, detail, choices)
+    fun open(text: String, detail: String = "", choices: List<String> = YES_NO, mission: String = "", onReply: (String?) -> Unit): Question {
+        val q = Question(ids.incrementAndGet(), text, detail, choices, mission)
         val before = synchronized(this) { reply.also { reply = onReply; current = q } }
         before?.invoke(null)
         tell(q)

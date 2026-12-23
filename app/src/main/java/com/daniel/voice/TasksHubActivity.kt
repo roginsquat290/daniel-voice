@@ -3,6 +3,7 @@ package com.daniel.voice
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.EditText
 
 /**
@@ -39,6 +40,7 @@ class TasksHubActivity : DanielScreen() {
         if (Edition.AUTONOMOUS_AI) section("Confier une longue tâche", ill = R.drawable.ill_liste) {
             container.tag = "taches_missions"
             para("Écris-la : Daniel fait un plan et se sert du téléphone à ta place, pose-le pendant ce temps. Il te demande ton accord avant d'envoyer, de payer ou de supprimer.")
+            whoSees()
             lateinit var goal: EditText
             goal = sendRow("Ex. : retrouve mes factures du mois", "Confier cette tâche", "taches_missions", submit = { text ->
                 // Le journal s'ouvre : on y suit la mission, et on peut l'arrêter
@@ -54,6 +56,7 @@ class TasksHubActivity : DanielScreen() {
         section("Montre-moi comment", ill = R.drawable.ill_montre) {
             container.tag = "taches_montre"
             para("Écris ce que tu veux apprendre. Daniel entoure l'endroit à toucher et explique chaque étape. C'est toi qui fais le geste.")
+            if (!Edition.AUTONOMOUS_AI) whoSees()
             sendRow("Ex. : envoyer une photo sur WhatsApp", "Me montrer comment faire", "taches_montre") { ScreenAccess.howTo(it) }
         }
 
@@ -85,6 +88,24 @@ class TasksHubActivity : DanielScreen() {
             button("Mes automatisations") { AutomationsActivity.open(this) }.icon(R.drawable.ic_bolt).apply {
                 tag = "taches_automatisations:liste"
                 contentDescription = "Mes automatisations : voir, mettre en pause ou supprimer"
+            }
+        }
+    }
+
+    /** Avant d'écrire la tâche : l'IA qui va s'en occuper, et ce qu'elle voit. Sans IA, le bouton pour en choisir une. */
+    private fun whoSees() {
+        needs("Pour ça, il faut une IA. Gemini est gratuit.", "Choisir mon IA", "taches_ia", { !AiRouter.anyReady(this) }) {
+            startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_GEMINI_GUIDE, true))
+        }
+        val line = para("", 13f).apply { tag = "taches_ia_qui" }
+        refreshers.add {
+            val ai = AiRouter.order(this, sensitive = false, needVision = false).firstOrNull()
+            line.visibility = if (ai == null) View.GONE else View.VISIBLE
+            line.text = when {
+                ai == null -> ""
+                ai.local -> "L'IA de ton téléphone s'en occupe : rien n'est envoyé."
+                else -> "${ai.label}, en ligne, voit les écrans traversés." +
+                    if (prefs.protectSensitive) " Devant ce que Daniel repère comme sensible (banque, santé, mots de passe), rien n'est envoyé." else ""
             }
         }
     }

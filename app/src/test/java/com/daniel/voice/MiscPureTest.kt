@@ -36,6 +36,17 @@ class MiscPureTest {
         assertEquals("Besoin de soins", HealthAnalyzer.verdictOf(10))
     }
 
+    /** Une bonne note ne cache pas un point important. */
+    @Test
+    fun anImportantPointShowsInTheVerdict() {
+        fun p(a: HealthAnalyzer.Action, severity: Int) = HealthAnalyzer.Proposal(a, 0, severity, "", "", "")
+        val old = p(HealthAnalyzer.Action.SECURITY_UPDATE, 2)
+        assertEquals("À surveiller : sécurité", HealthAnalyzer.verdict(88, listOf(p(HealthAnalyzer.Action.PLAN_LARGE, 1), old)))
+        assertEquals("la note le dit déjà", "Besoin de soins", HealthAnalyzer.verdict(40, listOf(old)))
+        assertEquals("Excellente santé", HealthAnalyzer.verdict(88, listOf(p(HealthAnalyzer.Action.SECURITY_UPDATE, 1))))
+        assertEquals("Bonne santé", HealthAnalyzer.verdict(75, emptyList()))
+    }
+
     @Test
     fun sizes() {
         assertEquals("0 o", DeviceInfo.size(0))

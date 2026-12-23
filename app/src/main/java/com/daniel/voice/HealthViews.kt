@@ -61,6 +61,9 @@ class ScoreGaugeView(ctx: Context) : View(ctx) {
         addUpdateListener { spin = it.animatedValue as Float; invalidate() }
     }
 
+    /** Ce qui s'écrit sous la note, s'il faut dire autre chose que ce qu'elle vaut (« À surveiller : sécurité »). */
+    var warning: String? = null
+
     fun setScore(score: Int?) {
         target = score
         anim?.cancel()
@@ -134,8 +137,8 @@ class ScoreGaugeView(ctx: Context) : View(ctx) {
         small.color = HealthColors.DIM
         c.drawText("sur 100", cx, cx + big.textSize * 0.28f + small.textSize * 1.5f, small)
         verdictP.textSize = w * 0.066f
-        verdictP.color = HealthColors.forScore(shown.toInt())
-        c.drawText(HealthAnalyzer.verdictOf(shown.toInt()), cx, w - pad * 0.55f, verdictP)
+        verdictP.color = if (warning != null) HealthColors.WARN else HealthColors.forScore(shown.toInt())
+        c.drawText(warning ?: HealthAnalyzer.verdictOf(shown.toInt()), cx, w - pad * 0.55f, verdictP)
     }
 }
 

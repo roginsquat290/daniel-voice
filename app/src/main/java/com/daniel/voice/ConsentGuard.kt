@@ -339,6 +339,26 @@ object ConsentGuard {
         return Need(Kind.SEND, "J'ouvre $host en lui donnant « ${short(carried, 80)} », lu sur ton écran. C'est d'accord ?", content = carried, key = key(Kind.SEND, "", host, carried))
     }
 
+    // ------------------------------------------------------------------ ce que garde le journal
+
+    fun trace(k: Kind): String = when (k) {
+        Kind.SEND -> "Envoi"
+        Kind.CALL -> "Appel"
+        Kind.PUBLISH -> "Publication"
+        Kind.PAY -> "Paiement"
+        Kind.DELETE -> "Suppression"
+        Kind.INSTALL -> "Installation"
+        Kind.ALLOW -> "Autorisation donnée"
+    }
+
+    /** Le geste fait, en une ligne : « Envoi à Paul Martin, dans WhatsApp : « J'arrive » ». */
+    fun trace(n: Need): String {
+        val who = n.contact.ifBlank { n.to }
+        val where = n.app.ifBlank { if (n.kind == Kind.SEND && n.contact.isNotBlank()) "un SMS" else "" }
+        return trace(n.kind) + (if (who.isNotEmpty()) " à $who" else "") + (if (n.amount.isNotEmpty()) " de ${n.amount}" else "") +
+            (if (where.isNotEmpty()) ", dans $where" else "") + (if (n.content.isNotBlank()) " : « ${short(n.content, 120)} »" else "")
+    }
+
     // ------------------------------------------------------------------ ce que dit une question ou une demande
 
     private val VERBS = linkedMapOf(
