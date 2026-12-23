@@ -35,7 +35,7 @@ Un Daniel plus clair : une page par besoin, des réglages qui disent ce qui leur
 - Deux autorisations qui ne servaient à rien (empêcher la mise en veille, modifier les réglages audio).
 
 ### Projet
-- @C@ tests automatiques dans l'édition complète, @P@ dans l'édition Google Play. Rien n'a encore été essayé sur un vrai téléphone.
+- 464 tests automatiques dans l'édition complète, 474 dans l'édition Google Play. Rien n'a encore été essayé sur un vrai téléphone.
 - Remarques des sept profils et suite donnée : [docs/RETOURS-UTILISATEURS.md](docs/RETOURS-UTILISATEURS.md). Ces profils sont joués par une IA, ce ne sont pas de vrais utilisateurs.
 
 ## [1.14] - 2026-12-22

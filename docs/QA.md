@@ -4,7 +4,28 @@ Tenu par l'ingénieur qualité (`.claude/agents/ingenieur-qa.md`). Un problème 
 
 Gravité : **bloquant** (plantage ou perte de données probable), **majeur** (fonction fausse ou trompeuse pour l'utilisateur), **mineur** (cas limite, texte, documentation, hygiène du dépôt).
 
-## Dernier passage : 21 décembre 2026 (version 1.8.2 en préparation, changements depuis 5034a1f)
+## Dernier passage : 23 décembre 2026 (version 1.14.1)
+
+| Vérification | Résultat |
+|---|---|
+| Suite complète, édition complète (`testCompletDebugUnitTest`) | 464 tests, 0 échec (38 ignorés : captures d'écran et tests propres à l'autre édition) |
+| Suite complète, édition Google Play (`testPlayDebugUnitTest`) | 474 tests, 0 échec (64 ignorés) |
+| `lintCompletDebug`, `lintPlayDebug` | 0 erreur |
+| Captures des écrans modifiés, dans les deux éditions | Relues une à une : bilan, fichiers et corbeille, paramètres (huit pages), clé Gemini, confier une tâche, journal, question, caméra |
+| Émojis, « Daniel » avec majuscule, tutoiement | OK (`ScreenTextsTest`) |
+
+Ce que ces tests ne voient pas : l'image de la caméra, le micro et la voix. Le téléphone simulé n'en a pas.
+
+| Id | Fichier | Gravité | Constat | Statut |
+|---|---|---|---|---|
+| QA-21 | `Permissions.kt`, tous les écrans qui demandent une autorisation | majeur | Après deux refus, Android ne pose plus la question et répond « non » aussitôt : « Autoriser le micro » restait sans effet, sans explication. Seul `PermissionActivity` le gérait. | corrigé (1.14.1) : `Permissions.ask` et `openIfNotAsked` ouvrent la page où l'autorisation se donne encore. Tests : `FirstLaunchUiTest`, `CameraScreenUiTest` |
+| QA-22 | `SettingsActivity.kt` | majeur | La clé copiée dans Google AI Studio n'était jamais proposée au retour : le presse-papiers n'était lu qu'à la première ouverture de la page. | corrigé (1.14.1). Test : `SettingsPagesTest.theNextStepFollowsIntoTheBrowser` |
+| QA-23 | `EyesActivity.kt` | majeur | `ProcessCameraProvider.get()` sans protection : l'appli s'arrêtait si le téléphone interdit la caméra. Et l'écran restait noir après avoir autorisé la caméra dans les réglages. | corrigé (1.14.1) |
+| QA-24 | `EyesActivity.kt` | majeur | Photo de 1600 x 1200 dont l'écran ne montre qu'une partie : une page A4 n'avait que 700 points de large, trop peu pour lire ses petites lettres. | corrigé (1.14.1) : 3264 x 2448, coupée à ce que montre l'écran. À vérifier sur un vrai téléphone |
+| QA-25 | `HealthAnalyzer.kt` | mineur | « Bonne santé » s'affichait avec un point important ouvert. | corrigé (1.14.1) : « À surveiller : sécurité » |
+| QA-26 | `StorageAssistant.kt` | mineur | `isExternalStorageManager` lève une exception quand aucun stockage n'est monté : la page Autorisations ne s'ouvrait pas. | corrigé (1.14.1) |
+
+### Passage du 21 décembre 2026 (version 1.8.2 en préparation, changements depuis 5034a1f)
 
 | Vérification | Résultat |
 |---|---|
