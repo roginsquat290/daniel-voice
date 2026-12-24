@@ -11,7 +11,12 @@ import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.Message
+import com.google.ai.edge.litertlm.MessageCallback
+import com.google.ai.edge.litertlm.ThinkingConfig
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * IA du téléphone : un modèle qui tourne dans le téléphone (LiteRT-LM de Google), sans clé ni internet.
@@ -220,6 +225,31 @@ object LocalAi {
                 Contents.of(Content.ImageBytes(jpeg), Content.Text(prompt))
             else Contents.of(Content.Text(prompt))
             return conv.sendMessage(contents).toString()
+        } finally {
+            conv.close()
+        }
+    }
+
+    /** Comme [generate], mais chaque morceau est donné à [onText] dès qu'il est écrit, et sans phase de réflexion. */
+    fun stream(ctx: Context, system: String, prompt: String, jpeg: ByteArray?, call: CloudAi.Call, onText: (String) -> Unit) {
+        val m = installed(ctx) ?: throw IllegalStateException("aucune IA du téléphone installée")
+        val e = engineFor(ctx, m)
+        val conv = try {
+            e.createConversation(ConversationConfig(systemInstruction = Contents.of(system), thinkingConfig = ThinkingConfig(enableThinking = false, thinkingTokenBudget = 0)))
+        } catch (_: Throwable) {
+            e.createConversation(ConversationConfig(systemInstruction = Contents.of(system)))
+        }
+        try {
+            val contents = if (jpeg != null && m.vision) Contents.of(Content.ImageBytes(jpeg), Content.Text(prompt)) else Contents.of(Content.Text(prompt))
+            val over = CountDownLatch(1)
+            var failure: Throwable? = null
+            conv.sendMessageAsync(contents, object : MessageCallback {
+                override fun onMessage(message: Message) { if (!call.cancelled) onText(message.toString()) }
+                override fun onDone() = over.countDown()
+                override fun onError(throwable: Throwable) { failure = throwable; over.countDown() }
+            })
+            while (!over.await(100, TimeUnit.MILLISECONDS)) if (call.cancelled) { conv.cancelProcess(); over.await(2, TimeUnit.SECONDS); return }
+            failure?.let { if (!call.cancelled) throw it }
         } finally {
             conv.close()
         }

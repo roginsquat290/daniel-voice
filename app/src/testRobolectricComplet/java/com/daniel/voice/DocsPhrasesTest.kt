@@ -45,8 +45,8 @@ class DocsPhrasesTest {
         val all = (phrases("README.md") + phrases("docs/COMMANDES.md") + drawn()).distinct()
         assertTrue("trop peu de phrases lues : ${all.size}", all.size > 120)
         val missed = mutableListOf<String>()
-        // Comprises seulement pendant une action : un arrêt, la photo qu'on déclenche, la fin d'une démonstration
-        for (phrase in all - setOf("stop", "annule", "vas-y", "c'est fini")) {
+        // Comprises seulement pendant une action : la photo qu'on déclenche, un geste montré, la fin d'une démonstration
+        for (phrase in all - setOf("vas-y", "c'est fait", "c'est fini")) {
             said.clear()
             cp.handle(phrase) { missed.add(phrase) }
             ShadowLooper.idleMainLooper()

@@ -4,19 +4,44 @@ Ce qui a été vérifié, ce qui a été corrigé, et ce qui reste à essayer. S
 
 Gravité : **bloquant**, l'application s'arrête ou des données sont perdues ; **majeur**, une fonction se trompe ou trompe ; **mineur**, un cas rare, un texte.
 
-## Dernier passage : version 1.14.1, 23 décembre 2026
+## Dernier passage : version 1.15, 24 décembre 2026
 
 | Vérification | Résultat |
 |---|---|
-| Tests, édition complète | 464 tests, 0 échec |
-| Tests, édition Google Play | 474 tests, 0 échec |
+| Tests, édition complète | 532 tests, 0 échec |
+| Tests, édition Google Play | 510 tests, 0 échec |
 | Analyse Android (lint), deux éditions | 0 erreur |
-| Écrans modifiés, deux éditions | Captures relues une à une |
+| Écrans modifiés | Captures relues une à une |
 
 Ces tests tournent sur un téléphone simulé. Il n'a ni micro, ni caméra, ni voix.
 
+### La vitesse de « Montre-moi comment »
+
+| Entre deux gestes | Version 1.14.1 | Version 1.15 |
+|---|---|---|
+| Demandes à l'IA | Une à chaque geste | Une seule, au début, pour tout le chemin |
+| Pauses fixes | Jusqu'à 2,4 secondes | Aucune |
+| L'appli ne signale pas les touchers | Jusqu'à 90 secondes d'attente | Le toucher est vu quand même |
+| Chemin déjà montré | Tout recommence | Refait sans IA |
+
+Sur le téléphone simulé, l'endroit suivant s'entoure 0,4 seconde après le toucher, dont 0,3 seconde pour que l'écran change. Sur un vrai téléphone, compte en plus le temps que l'appli met à s'ouvrir ou à changer de page.
+
+### Couper la parole à Daniel
+
+Essais dans le vrai code, avec des voix de synthèse : Daniel lit un texte, quelqu'un lui donne un ordre par-dessus.
+
+| Ce que le micro entend | Daniel se tait | Il suit le bon ordre |
+|---|---|---|
+| Ta voix nettement plus forte que la sienne (15 dB) | 75 fois sur 85 | 66 fois sur 85 |
+| Ta voix un peu plus forte (10 dB) | 60 fois sur 85 | 45 fois sur 85 |
+| Personne ne parle, 13 minutes de lecture | 4 fois à tort | |
+
+Quand l'ordre n'est pas compris, Daniel se tait et t'écoute. Quand personne n'a parlé, il reprend sa lecture. Un appui sur la bulle ou sur **Arrêter la lecture** le coupe toujours.
+
 ## À essayer sur un vrai téléphone
 
+- « Montre-moi comment » : la vitesse entre deux gestes, dans plusieurs applis.
+- « Daniel, stop » pendant une longue lecture, avec le son fort et du bruit autour.
 - Le mot « Daniel » : la distance, le bruit autour, le temps de réponse.
 - La photo guidée : le rythme des conseils, le moment où la photo part, les petites lettres.
 - La réponse à la voix quand Daniel pose une question.
@@ -28,15 +53,18 @@ Ces tests tournent sur un téléphone simulé. Il n'a ni micro, ni caméra, ni v
 
 ## Problèmes ouverts
 
-| N° | Gravité | Constat |
-|---|---|---|
-| QA-27 | mineur | Courrier expliqué quand Daniel est arrêté : la question du rappel remplace l'explication à l'écran. Correction prévue dans la prochaine version. |
-| QA-28 | mineur | « Supprime les dossiers vides » n'est pas compris à la voix sans IA. La demande marche quand elle est écrite dans la page **Ranger mes fichiers**. Correction prévue dans la prochaine version. |
+Aucun problème connu dans cette version.
 
 ## Problèmes corrigés
 
 | N° | Version | Gravité | Constat |
 |---|---|---|---|
+| QA-32 | 1.15 | majeur | « Montre-moi comment » interrogeait l'IA à chaque geste et faisait des pauses fixes : trop lent sur un vrai téléphone. |
+| QA-31 | 1.15 | majeur | Dans les applis qui ne signalent pas les touchers, le guidage attendait jusqu'à 90 secondes avant l'étape suivante. |
+| QA-30 | 1.15 | majeur | « Regarde-moi faire » prenait les Paramètres pour l'écran d'accueil à partir d'Android 11. Ce qu'on y touchait n'était pas retenu. |
+| QA-29 | 1.15 | majeur | Sur un téléphone sans synthèse vocale, le micro restait fermé après la première réponse. |
+| QA-28 | 1.15 | mineur | « Supprime les dossiers vides » n'était pas compris à la voix sans IA. |
+| QA-27 | 1.15 | majeur | La question du rappel coupait l'explication d'un courrier, ou l'effaçait de l'écran quand Daniel était arrêté. |
 | QA-26 | 1.14.1 | mineur | La page Autorisations ne s'ouvrait pas quand aucun stockage n'était monté. |
 | QA-25 | 1.14.1 | mineur | Le bilan affichait « Bonne santé » avec un point important ouvert. |
 | QA-24 | 1.14.1 | majeur | La photo était trop petite pour lire les petites lettres d'une page A4. |

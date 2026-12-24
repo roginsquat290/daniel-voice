@@ -33,6 +33,9 @@ class WakeWordEngine(
     private var wantRunning = false
 
     val ready: Boolean get() = model != null
+
+    /** Le modèle déjà chargé, pour [BargeIn]. */
+    val loaded: Model? get() = model
     val running: Boolean get() = service != null
 
     /** Charge le modèle (copie depuis l'APK la première fois, quelques secondes). */

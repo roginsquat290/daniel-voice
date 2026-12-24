@@ -84,7 +84,7 @@ object Features {
         ),
         Section(
             R.drawable.ic_accessibility, "Sans parler ni toucher",
-            "Pour piloter le téléphone avec le visage, Android propose les « contacteurs caméra » : plus fiables que des clignements.",
+            "Pour piloter le téléphone avec le visage, Android propose les « contacteurs caméra » : un sourire ou un sourcil levé vaut un appui.",
             listOf(
                 Item(
                     "Contacteurs caméra d'Android",
@@ -99,7 +99,7 @@ object Features {
             "Daniel regarde autour de toi avec la caméra de derrière. Tiens le téléphone face à ce que tu veux lui montrer.",
             listOf(
                 Item("Décrire ce qu'il voit", "Il décrit la scène en quelques phrases, comme à un ami.", listOf("qu'est-ce que tu vois", "décris ce qu'il y a devant moi"), NEEDS_VISION),
-                Item("Lire un texte", "Il lit à voix haute un courrier, un panneau, une étiquette ou un menu. Marche sans internet.", listOf("lis ce texte", "lis ce panneau"), NEEDS_CAM),
+                Item("Lire un texte", "Il lit à voix haute un courrier, un panneau, une étiquette ou un menu, du début à la fin. Marche sans internet.", listOf("lis ce texte", "lis ce panneau"), NEEDS_CAM),
                 Item(
                     "Se laisser guider pour viser",
                     "Demande à la voix : Daniel te dit où bouger le téléphone (« Recule un peu ») et prend la photo tout seul quand le texte est entier. " +
@@ -181,7 +181,8 @@ object Features {
                 ),
                 Item(
                     "Montre-moi comment",
-                    "Daniel trouve chaque étape, entoure l'endroit à toucher et explique ; c'est toi qui fais le geste. Idéal pour apprendre, ou pour aider un proche. Au doigt : Accueil > $TASKS.",
+                    "Daniel entoure l'endroit à toucher et explique ; c'est toi qui fais le geste, et le suivant s'affiche aussitôt. Dis « suivant » pour passer, « répète » pour réentendre. " +
+                        "Ce qu'il t'a déjà montré revient tout de suite, même sans internet. Au doigt : Accueil > $TASKS.",
                     listOf("montre-moi comment envoyer une photo sur WhatsApp", "apprends-moi à bloquer un numéro"), NEEDS_AI
                 ),
             )
@@ -447,7 +448,7 @@ object Features {
         ),
         Section(
             R.drawable.ic_bookmark, "La mémoire",
-            "Tout ce que Daniel a appris (${if (ACTS) "tâches rejouées" else "tâches que tu lui as montrées"} et tes raccourcis), et toi qui choisis ce qu'il garde. Paramètres > Mémoire.",
+            "Tout ce que Daniel a appris (${if (ACTS) "tâches rejouées" else "tâches que tu lui as montrées"}, gestes qu'il t'a montrés et tes raccourcis), et toi qui choisis ce qu'il garde. Paramètres > Mémoire.",
             listOfNotNull(
                 Item("Chercher", "Le champ de recherche en haut retrouve une tâche ou un raccourci par un mot (une appli, un contact, une phrase)."),
                 Item(
@@ -482,6 +483,13 @@ object Features {
                 ),
                 Item("Vitesse de parole", "Le curseur règle la vitesse, de plus lent à plus rapide. Daniel lit un exemple pour que tu compares."),
                 Item("Plus de voix", "Un bouton ouvre l'installation de nouvelles voix (moteur de synthèse vocale de Google)."),
+                Item(
+                    "L'interrompre, puis continuer",
+                    "Pendant qu'il lit un long texte, dis « Daniel, stop » : il se tait. « Continue » reprend au début de la phrase. S'il ne t'entend pas, répète plus fort, " +
+                        "touche la bulle ou le bouton « Arrêter la lecture ».",
+                    listOf("!Daniel, stop", "continue")
+                ),
+                Item("Le faire répéter ou ralentir", "Il redit sa dernière réponse, ou change de vitesse et la garde.", listOf("répète", "parle plus lentement", "parle plus vite")),
                 Item("Répondre à voix haute", "Tu peux couper les réponses parlées : Daniel affiche alors seulement le texte."),
             )
         ),

@@ -14,7 +14,7 @@ object TaskStatus {
         DIRECT("Commande directe"),
         SHORTCUT("Raccourci appris"),
         AI("IA"),
-        /** Guidage de l'édition play : la durée dépend de l'utilisateur. */
+        /** « Montre-moi comment » : la durée dépend de l'utilisateur. */
         GUIDE("Je te montre"),
         CAMERA("Caméra")
     }

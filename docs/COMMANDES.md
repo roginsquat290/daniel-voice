@@ -103,10 +103,12 @@ Avec une IA. Daniel fait un plan, avance seul, te demande ton accord quand il le
 
 ### Te montrer comment faire
 
-Avec une IA. Daniel entoure l'endroit à toucher, et c'est toi qui fais le geste.
+Avec une IA, la première fois. Daniel entoure l'endroit à toucher, et c'est toi qui fais le geste. Un chemin déjà montré revient tout de suite, même sans internet.
 
 - « montre-moi comment envoyer une photo sur WhatsApp »
 - « apprends-moi à bloquer un numéro »
+- « suivant » ou « c'est fait » : passer au geste d'après
+- « répète » : réentendre la consigne
 
 ### Apprendre en te regardant
 
@@ -178,6 +180,7 @@ Plus de quarante réglages s'ouvrent par leur nom.
 - « range mes captures d'écran par mois »
 - « trouve les gros fichiers »
 - « supprime les doublons de photos »
+- « supprime les dossiers vides »
 - « historique des rangements », « annule le dernier rangement »
 - « ouvre mes fichiers »
 
@@ -185,6 +188,10 @@ Tu vérifies la liste avant de confirmer. Ce qui est supprimé va d'abord à la 
 
 ## Daniel lui-même
 
-- « stop », « annule » : il arrête ce qu'il fait
+- « stop », « annule » : il arrête ce qu'il fait. S'il ne fait rien, « stop » met la musique en pause
+- « Daniel, stop », pendant qu'il lit un long texte : il se tait
+- « continue » : il reprend la lecture à la phrase coupée
+- « répète » : il redit sa dernière réponse
+- « parle plus lentement », « parle plus vite », « parle normalement »
 - « arrête d'écouter » : il s'arrête complètement, jusqu'à ce que tu touches **Démarrer Daniel**
 - « revoir l'aide » : les bulles d'aide reviennent

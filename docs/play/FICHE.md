@@ -33,7 +33,7 @@ Où les coller : dans la Play Console, **Grow users > Store presence > Store lis
 
 ## 3. Description longue
 
-3 442 caractères.
+3 451 caractères.
 
 ```text
 Ton téléphone te résiste ? Demande à Daniel. Il fait le geste que tu demandes, ou il te montre où toucher. Tu n'as plus à chercher dans les menus.
@@ -48,7 +48,7 @@ Dis « Daniel », puis ta demande. Tu peux aussi l'écrire.
 - Fais défiler, touche un bouton par son nom, écris dans une case, fais lire l'écran.
 
 Apprends à ton rythme
-- « Montre-moi comment envoyer une photo » : Daniel entoure l'endroit et explique chaque étape. C'est toi qui touches.
+- « Montre-moi comment envoyer une photo » : Daniel entoure l'endroit à toucher. Tu fais le geste, la suite s'affiche aussitôt.
 - « Regarde-moi faire » : montre une tâche une fois. Daniel la refait à l'identique quand tu la demandes.
 - « Quand… alors… » : crée tes règles, par exemple « quand la batterie est pleine, préviens-moi ».
 
@@ -97,7 +97,7 @@ Une question, une idée ? L'adresse pour nous écrire est sur cette fiche.
 | `Speak or type in French: Daniel opens, reads, translates, scans and guides you.` | 79 | Montre l'étendue |
 | `Stuck on your phone? Ask in French: Daniel does it or shows you where to tap.` | 77 | Pour ceux qui sont bloqués |
 
-Description longue, 3 164 caractères :
+Description longue, 3 166 caractères :
 
 ```text
 Stuck on your phone? Ask Daniel. It does what you ask, or shows you where to tap. No more digging through menus.
@@ -112,7 +112,7 @@ Say "Daniel", then your request. You can also type it.
 - Scroll, tap a button by its name, type in a field, have the screen read aloud.
 
 Learn at your own pace
-- "Show me how to send a photo": Daniel circles the right spot and explains each step. You do the tapping.
+- "Show me how to send a photo": Daniel circles the spot to tap. You tap, and the next step appears at once.
 - "Watch me do it": show a task once. Daniel repeats exactly the same steps when you ask for it.
 - "When… then…": create your own rules, such as "when the battery is full, tell me".
 

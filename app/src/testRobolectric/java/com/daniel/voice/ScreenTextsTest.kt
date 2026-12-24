@@ -63,7 +63,7 @@ class ScreenTextsTest {
             override fun expectFollowUp(prompt: String, handler: (String) -> Unit) {}
         })
         // Valables seulement pendant une action en cours, ou avec une application installée sur le téléphone
-        val contextual = setOf("stop", "annule", "c'est fini", "ouvre WhatsApp", "notifications de WhatsApp", "autorisations de Maps")
+        val contextual = setOf("c'est fini", "ouvre WhatsApp", "notifications de WhatsApp", "autorisations de Maps")
         val missed = mutableListOf<String>()
         Features.sections.flatMap { it.items }.flatMap { it.examples }
             .map { it.removePrefix("!").trim() }

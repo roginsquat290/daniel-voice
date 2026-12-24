@@ -174,11 +174,12 @@ object PhotoTranslator {
 
     private fun letters(t: Text?) = t?.text?.count { Character.isLetter(it) } ?: 0
 
-    /** Lit le texte de la photo (latin d'abord, puis chinois, japonais, coréen, devanagari si besoin). Bloquant. */
-    fun read(b: Bitmap): String {
-        val best = bestPass(
+    /** Lit le texte de la photo, paragraphe par paragraphe (latin d'abord, puis chinois, japonais, coréen, devanagari si besoin). Bloquant. */
+    fun read(b: Bitmap, latinOnly: Boolean = false): String {
+        val latin = { recognize(b, TextRecognizerOptions.DEFAULT_OPTIONS) }
+        val best = if (latinOnly) latin() else bestPass(
             listOf<() -> Text?>(
-                { recognize(b, TextRecognizerOptions.DEFAULT_OPTIONS) },
+                latin,
                 { recognize(b, ChineseTextRecognizerOptions.Builder().build()) },
                 { recognize(b, JapaneseTextRecognizerOptions.Builder().build()) },
                 { recognize(b, KoreanTextRecognizerOptions.Builder().build()) },

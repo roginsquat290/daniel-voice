@@ -1,6 +1,7 @@
 package com.daniel.voice
 
 import android.content.Context
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 
@@ -28,6 +29,17 @@ class AppLauncher(private val context: Context) {
         is AppMatch.One -> m.app
         is AppMatch.Several -> m.apps.first()
         else -> null
+    }
+
+    /**
+     * Les paquets qui servent d'écran d'accueil. Les Paramètres d'Android se déclarent aussi, pour le tout premier démarrage du
+     * téléphone : ce n'est pas un écran d'accueil.
+     */
+    fun homes(): Set<String> = try {
+        context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
+            .mapNotNull { it.activityInfo?.packageName }.toSet() - "com.android.settings"
+    } catch (_: Exception) {
+        emptySet()
     }
 
     /** Lance l'appli. false si elle n'est plus là (l'index est alors corrigé) ou si Android refuse. */

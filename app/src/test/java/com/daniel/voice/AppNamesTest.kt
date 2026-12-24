@@ -294,4 +294,21 @@ class AppNamesTest {
             if (s == "applis") assertEquals(AppQuestion.Q.All, q) else assertNull("$s -> $q", q)
         }
     }
+
+    @Test
+    fun theAppWhereItHappensOpensWithoutTheAi() {
+        fun place(said: String) = AppNames.place(said, phone)?.label
+        mapOf(
+            "envoyer une photo sur WhatsApp" to "WhatsApp",
+            "créer un groupe dans l'appli WhatsApp" to "WhatsApp",
+            "envoyer des messages qui disparaissent sur whats app" to "WhatsApp",
+            "mettre une story sur Instagram sans la partager" to "Instagram",
+            "changer la sonnerie dans les paramètres" to "Paramètres",
+            "joindre un fichier avec Gmail" to "Gmail",
+        ).forEach { (said, app) -> assertEquals(said, app, place(said)) }
+        listOf(
+            "bloquer un numéro", "désinstaller WhatsApp", "couper les notifications dans WhatsApp", "mettre à jour l'application sur Facebook", "supprimer Facebook",
+            "partager une vidéo YouTube sur WhatsApp", "envoyer une photo sur Signal", "poser le téléphone sur la table"
+        ).forEach { assertNull(it, place(it)) }
+    }
 }

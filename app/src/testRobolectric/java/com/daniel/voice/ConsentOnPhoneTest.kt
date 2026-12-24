@@ -162,24 +162,6 @@ class ConsentOnPhoneTest : AgentOnFakePhone() {
         assertEquals(listOf("écrit Avec plaisir", "touche Envoyer"), done)
     }
 
-    /** « Montre-moi comment » attend le geste demandé, pas la première chose qui bouge à l'écran. */
-    @Test
-    fun aGuidedStepWaitsForTheRightGesture() {
-        screen(text("Actualités"), text("Paul a publié une photo"))
-        ai({ _ -> step(act("type" to "scroll", "direction" to "down")) })
-        fun event(type: Int) = service.get().onAccessibilityEvent(AccessibilityEvent(type).apply { packageName = WHATSAPP })
-        cp.agent.run("montre-moi comment voir la suite", cp.agentCallback(), guideMode = true)
-        until("consigne") { said.any { it.contains("Fais défiler vers le bas") } }
-        repeat(12) {   // une vidéo, une pub, une notification
-            event(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED); event(AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED)
-            ShadowLooper.idleMainLooper(300, TimeUnit.MILLISECONDS); Thread.sleep(20)
-        }
-        assertTrue("l'étape attend encore", cp.agent.running); assertEquals(1, seen.size)
-        event(AccessibilityEvent.TYPE_VIEW_SCROLLED)
-        end()
-        assertTrue(seen.last(), seen.last().contains("l'utilisateur l'a fait"))
-    }
-
     // ------------------------------------------------------------------ tâche apprise, rejouée sans IA
 
     private fun learned(name: String, vararg actions: JSONObject) {
@@ -220,24 +202,6 @@ class ConsentOnPhoneTest : AgentOnFakePhone() {
         assertEquals("J'envoie ce SMS à 06 00 00 00 00 : « Je pars ». C'est d'accord ?", question().text)
         cp.handle("non"); end()
         assertNull(shadowOf(app.getSystemService(SmsManager::class.java)).lastSentMultipartTextMessageParams)
-    }
-
-    /** Une publicité qui défile toute seule n'est pas le geste demandé. */
-    @Test
-    fun aMovingBannerIsNotTheUser() {
-        screen(text("Actualités"), text("Paul a publié une photo"))
-        ai({ _ -> step(act("type" to "scroll", "direction" to "down")) })
-        cp.agent.run("montre-moi comment voir la suite", cp.agentCallback(), guideMode = true)
-        until("consigne") { said.any { it.contains("Fais défiler vers le bas") } }
-        fun scrolled(height: Int) = service.get().onAccessibilityEvent(AccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SCROLLED).apply {
-            packageName = WHATSAPP
-            shadowOf(this).setSourceNode(AccessibilityNodeInfo().apply { setBoundsInScreen(android.graphics.Rect(0, 300, 1200, 300 + height)) })
-        })
-        repeat(5) { scrolled(260); ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS); Thread.sleep(20) }
-        assertTrue("l'étape attend encore", cp.agent.running); assertEquals(1, seen.size)
-        scrolled(2000)
-        end()
-        assertTrue(seen.last(), seen.last().contains("l'utilisateur l'a fait"))
     }
 
     // ------------------------------------------------------------------ le journal

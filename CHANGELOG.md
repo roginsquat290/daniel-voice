@@ -4,6 +4,34 @@ Ce qui change à chaque version, de la plus récente à la plus ancienne.
 
 Pour mettre à jour, ouvre Daniel : la carte de mise à jour est en bas de l'accueil, et remonte dès qu'une version t'attend. Tu peux aussi [télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) et l'installer par-dessus : tes réglages restent.
 
+## 1.15 (24 décembre 2026)
+
+« Montre-moi comment » suit tes gestes sans te faire attendre, et tu peux couper la parole à Daniel.
+
+**Nouveau**
+
+- Un chemin que Daniel t'a déjà montré revient tout de suite, sans IA et même sans internet. La liste est dans Paramètres > Mémoire.
+- Pendant qu'il te montre, dis « suivant » pour passer un geste, ou « répète » pour réentendre la consigne.
+- Couper la parole à Daniel : pendant qu'il lit un long texte, dis « Daniel, stop », « Daniel, moins vite » ou « Daniel, plus fort ». « Continue » reprend à la phrase coupée. Un bouton à l'écran fait la même chose.
+- « Répète » redit sa dernière réponse, « parle plus lentement » ou « parle plus vite » change sa vitesse.
+
+**Amélioré**
+
+- « Montre-moi comment » est beaucoup plus rapide. L'IA donne tout le chemin d'un coup, puis Daniel suit tes gestes sans elle : l'endroit suivant s'entoure dès que tu as touché. Avant, il l'interrogeait à chaque geste.
+- L'appli que tu nommes s'ouvre aussitôt, pendant que Daniel cherche le chemin.
+- La consigne se place à côté de l'endroit à toucher, sans le couvrir ni cacher le clavier. L'écran ne s'éteint plus pendant que tu la lis.
+- Pendant ce guidage, l'IA ne voit plus le texte de tes messages : seulement les noms des boutons, des titres et des personnes.
+- « Lis ce texte » lit la page entière. Avant, il s'arrêtait après quelques paragraphes.
+- « Stop » est toujours compris. Quand Daniel ne fait rien, il met la musique en pause.
+
+**Corrigé**
+
+- Dans certaines applis, Daniel ne voyait pas que tu avais touché l'écran et attendait longtemps.
+- « Regarde-moi faire » retenait mal l'ouverture d'une appli depuis l'écran d'accueil, et ce que tu touchais dans les Paramètres d'Android.
+- Courrier expliqué : la question du rappel coupait l'explication. Elle vient maintenant après.
+- « Supprime les dossiers vides » est compris à la voix.
+- Sur un téléphone sans synthèse vocale, le micro restait fermé après la première réponse.
+
 ## 1.14.1 (23 décembre 2026)
 
 Une photo qui se cadre à la voix, une page par besoin, et plus rien ne se supprime sans passer par la corbeille.

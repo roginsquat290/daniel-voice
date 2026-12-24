@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
@@ -20,6 +21,9 @@ import java.util.UUID
 class Speaker(context: Context, private val prefs: Prefs) {
     private val main = Handler(Looper.getMainLooper())
     private var ready = false
+
+    /** Pas de synthèse vocale sur ce téléphone : tout reste écrit, et le micro se rouvre comme après une phrase. */
+    private var mute = false
     private val pending = mutableListOf<Pair<String, (() -> Unit)?>>()
     private val callbacks = mutableMapOf<String, () -> Unit>()
 
@@ -31,6 +35,16 @@ class Speaker(context: Context, private val prefs: Prefs) {
     var speaking = false
         private set
 
+    /** Les morceaux du texte en cours, leurs identifiants, et celui qu'on entend : pour reprendre une lecture là où elle a été coupée. */
+    @Volatile
+    private var parts = emptyList<String>()
+
+    @Volatile
+    private var ids = emptyList<String>()
+
+    @Volatile
+    private var at = 0
+
     /** Voix utilisée en ce moment (pour l'affichage). */
     var currentVoice: Voice? = null
         private set
@@ -41,7 +55,7 @@ class Speaker(context: Context, private val prefs: Prefs) {
             applyVoice()
             tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String?) {
-                    speaking = true
+                    ids.indexOf(id).let { if (it >= 0) at = it }
                 }
 
                 override fun onDone(id: String?) = finished(id)
@@ -51,8 +65,13 @@ class Speaker(context: Context, private val prefs: Prefs) {
 
                 override fun onError(id: String?, errorCode: Int) = finished(id)
             })
-            pending.toList().forEach { speak(it.first, it.second) }
+            // Tout ce qui a été demandé avant que la voix soit prête, d'un seul tenant : une parole coupe la précédente
+            val waiting = pending.toList()
             pending.clear()
+            if (waiting.isNotEmpty()) speak(waiting.joinToString(" ") { it.first }) { waiting.forEach { it.second?.invoke() } }
+        } else {
+            mute = true
+            dropPending()
         }
     }
 
@@ -114,17 +133,21 @@ class Speaker(context: Context, private val prefs: Prefs) {
 
     /** Dit le texte puis appelle [onDone] (sur le thread principal). */
     fun speak(text: String, onDone: (() -> Unit)? = null) {
-        if (text.isBlank() || !prefs.speakReplies) {
+        if (text.isNotBlank() && text !in SMALL_TALK) said = text
+        if (text.isBlank() || !prefs.speakReplies || mute) {
             onDone?.let { main.post(it) }
             return
         }
         if (!ready) {
             pending.add(text to onDone)
+            // Une synthèse qui ne démarre pas ne garde pas le micro fermé : la réponse reste écrite
+            if (pending.size == 1) main.postDelayed({ if (!ready) dropPending() }, START_MS)
             return
         }
         val parts = chunks(text.replace('\u00A0', ' '))   // l'espace insécable ne sert qu'à l'affichage
         val ids = parts.map { UUID.randomUUID().toString() }
         val last = ids.last()
+        this.parts = parts; this.ids = ids; at = 0
         synchronized(callbacks) {
             // Les phrases interrompues ne rappelleront pas : on garde seulement la nouvelle
             callbacks.clear()
@@ -139,9 +162,29 @@ class Speaker(context: Context, private val prefs: Prefs) {
     }
 
     fun stop() {
+        pending.clear()
         lastId = null
         tts.stop()
         speaking = false
+    }
+
+    /**
+     * Se tait au milieu du texte. La suite, depuis le début de la phrase en cours, attend [takeRest].
+     * [handBack] : rendre la main comme à la fin du texte (le micro se rouvre).
+     */
+    fun hush(handBack: Boolean = true) {
+        dropPending(handBack)
+        val id = lastId ?: return
+        cut = Cut(parts, at, SystemClock.elapsedRealtime())
+        stop()
+        if (handBack) finished(id)
+    }
+
+    /** Oublie ce qui attendait que la voix soit prête, sans laisser le micro fermé. */
+    private fun dropPending(handBack: Boolean = true) {
+        val waiting = pending.toList()
+        pending.clear()
+        if (handBack) waiting.forEach { w -> w.second?.let { main.post(it) } }
     }
 
     fun shutdown() {
@@ -155,13 +198,61 @@ class Speaker(context: Context, private val prefs: Prefs) {
         const val FEMALE = -1
         const val UNKNOWN = 0
 
+        /** Le temps laissé à la synthèse vocale du téléphone pour démarrer. */
+        private const val START_MS = 8_000L
+
         private val all = mutableListOf<WeakReference<Speaker>>()
 
+        private fun open() = synchronized(all) { all.mapNotNull { it.get() } }
+
         /** Réapplique la voix sur toutes les synthèses ouvertes (après un réglage). */
-        fun refreshAll() {
-            val list = synchronized(all) { all.mapNotNull { it.get() } }
-            list.forEach { s -> s.main.post { s.applyVoice() } }
+        fun refreshAll() = open().forEach { s -> s.main.post { s.applyVoice() } }
+
+        /** Un cran plus vite (+1) ou plus lentement (-1), 0 pour la vitesse d'origine. Renvoie false si la voix est déjà au bout. */
+        fun pace(prefs: Prefs, step: Int): Boolean {
+            val old = prefs.speechRate
+            prefs.speechRate = if (step == 0) Prefs.DEFAULT_RATE else (old + step * 0.15f).coerceIn(0.7f, 1.75f)
+            open().forEach { it.applyVoice() }
+            return prefs.speechRate != old
         }
+
+        // ------------------------------------------------------------------ se taire, continuer, répéter
+
+        /** Daniel parle en ce moment, quel que soit l'écran ou le service qui l'a fait parler. */
+        val talking: Boolean get() = open().any { it.speaking || it.pending.isNotEmpty() }
+
+        /** Le fait taire partout. */
+        fun hushAll() = open().forEach { it.hush() }
+
+        /** Un texte coupé en route : ses morceaux, celui qu'on entendait, et quand. */
+        private class Cut(val parts: List<String>, val at: Int, val time: Long)
+
+        @Volatile
+        private var cut: Cut? = null
+
+        /** « Continue » vaut dix minutes : au-delà, on ne sait plus de quoi il parlait. */
+        private const val REST_MS = 10 * 60_000L
+
+        /** Une lecture a été coupée depuis [time], et peut reprendre. */
+        fun cutSince(time: Long) = cut?.let { it.time >= time && SystemClock.elapsedRealtime() - it.time < REST_MS } == true
+
+        /** Ce qu'il restait à dire quand on l'a fait taire, il y a moins de [within] ms. [back] : autant de phrases plus tôt. Rendu une seule fois. */
+        fun takeRest(within: Long = REST_MS, back: Int = 0): String? {
+            val c = cut?.takeIf { SystemClock.elapsedRealtime() - it.time < within } ?: return null
+            cut = null
+            return c.parts.drop(maxOf(0, c.at - back)).joinToString(" ")
+        }
+
+        /** Quand on l'appelle pendant qu'il lit, sans rien demander de plus. */
+        const val CALLED = "Oui ? Dis « continue » pour que je reprenne."
+
+        /** Petits mots de l'écoute, qu'on ne répète pas. */
+        private val SMALL_TALK = setOf("Oui ?", "Pardon ?", "Pardon, répète ?", "Je m'en occupe.", "Annulé.", "J'arrête.", CALLED)
+
+        /** La dernière chose dite, pour « répète ». */
+        @Volatile
+        var said: String? = null
+            private set
 
         // Voix connues du moteur Google : fr-FR a/c/e et la voix par défaut « vlf » sont féminines, b/d masculines.
         private val GOOGLE_MALE = Regex("(^|[^a-z])(fr-fr-x-fr[bd]|fr-ca-x-ca[bd]|fr-be-x-be[bd]|fr-ch-x-ch[bd])($|[^a-z])")

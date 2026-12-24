@@ -56,7 +56,8 @@ class CommandProcessorTest {
 
     @Test fun storageRequestIsPassedToHealthScreen() {
         assumeTrue("pas d'accès aux fichiers dans l'édition play", Edition.ALL_FILES)
-        assertOpens("supprime les doublons", HealthActivity::class.java, HealthActivity.EXTRA_REQUEST, "supprime les doublons")
+        for (p in listOf("supprime les doublons", "supprime les dossiers vides", "trouve les dossiers vides"))
+            assertOpens(p, HealthActivity::class.java, HealthActivity.EXTRA_REQUEST, p)
     }
 
     @Test fun guide() = assertOpens("qu'est-ce que tu sais faire", GuideActivity::class.java)

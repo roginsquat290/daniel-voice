@@ -3,8 +3,14 @@ package com.daniel.voice
 import android.app.Application
 import android.graphics.Rect
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import android.view.inspector.WindowInspector
+import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import org.json.JSONArray
 import org.json.JSONObject
@@ -116,6 +122,32 @@ abstract class AgentOnFakePhone {
             if (prompt.contains("éléments (id |", ignoreCase = true)) { seen.add(prompt); steps.getOrNull(i++)?.invoke(prompt) ?: finish() }
             else """{"ok": true, "missing": "", "report": "Relu."}"""
         }
+    }
+
+    // ------------------------------------------------------------------ « montre-moi comment »
+
+    /** Un trajet entier par demande ; ensuite l'IA dit que c'est fini. */
+    protected fun routes(vararg answers: String) {
+        var i = 0
+        cp.agent.brain = { prompt -> seen.add(prompt); answers.getOrNull(i++) ?: route(act("do" to "end", "say" to "C'est fini.")) }
+    }
+
+    protected fun route(vararg steps: JSONObject) = JSONObject().put("route", JSONArray(steps.toList())).toString()
+    protected fun tap(label: String, say: String = "") = act("do" to "tap", "on" to JSONArray(listOf(label)), "say" to say)
+
+    /** Les fenêtres de Daniel : l'anneau et la carte. */
+    protected fun windows(): List<View> = WindowInspector.getGlobalWindowViews()
+    protected fun <T : View> onCard(tag: String): T? = windows().firstNotNullOfOrNull { it.findViewWithTag<T>(tag) }
+    protected fun consigne(): String = onCard<TextView>("guide:consigne")?.text?.toString().orEmpty()
+
+    protected fun event(type: Int, pkg: String = WHATSAPP, fill: AccessibilityEvent.() -> Unit = {}) =
+        service.get().onAccessibilityEvent(AccessibilityEvent(type).apply { packageName = pkg; fill() })
+
+    /** Un doigt touche l'appli : la carte de Daniel l'apprend toujours, l'appli ne le dit que si [told]. */
+    protected fun touch(label: String, told: Boolean = true) {
+        val t = SystemClock.uptimeMillis()
+        windows().filter { it.findViewWithTag<View>("guide:consigne") != null }.forEach { it.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_OUTSIDE, 0f, 0f, 0)) }
+        if (told) event(AccessibilityEvent.TYPE_VIEW_CLICKED) { contentDescription = label }
     }
 
     protected fun until(what: String, maxMs: Long = 60_000, ok: () -> Boolean) {

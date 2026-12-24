@@ -261,6 +261,41 @@ class ScreenCapturesTest {
         Questions.Question(3, "J'envoie à « cabinet@exemple.fr », dans Gmail : « Bonjour Madame, je vous confirme notre rendez-vous… ». C'est d'accord ?",
             "Bonjour Madame, je vous confirme notre rendez-vous de mardi à 10 heures. Pouvez-vous me dire quels papiers apporter ? Merci d'avance et bonne journée."), "10-question-grand")
 
+    /** « Montre-moi comment », par-dessus une fausse conversation : l'anneau, la carte et la flèche qui les relie. */
+    private fun show(card: GuideCard, name: String, keyboard: Int = 0) {
+        val c = Robolectric.buildActivity(Activity::class.java).setup()
+        val a = c.get()
+        val d = a.resources.displayMetrics.density
+        a.setContentView(android.widget.FrameLayout(a).apply {
+            setBackgroundColor(0xFFEDE6DC.toInt())
+            addView(View(a).apply { setBackgroundColor(Color.WHITE) }, android.widget.FrameLayout.LayoutParams(-1, (90 * d).toInt()))
+            addView(View(a).apply { setBackgroundColor(Color.WHITE) }, android.widget.FrameLayout.LayoutParams(-1, (56 * d).toInt(), android.view.Gravity.BOTTOM).apply { bottomMargin = (40 * d).toInt() })
+            if (keyboard > 0) addView(View(a).apply { setBackgroundColor(0xFFD5D9DE.toInt()) }, android.widget.FrameLayout.LayoutParams(-1, -1).apply { topMargin = keyboard })
+        })
+        val o = GuideOverlay(a, {}, {})
+        o.show(card, keyboard); settle()
+        val all = draw(a.window.decorView)
+        android.view.inspector.WindowInspector.getGlobalWindowViews().filter { (it.layoutParams as? android.view.WindowManager.LayoutParams)?.title == "Daniel" }.forEach { v ->
+            val p = v.layoutParams as android.view.WindowManager.LayoutParams
+            Canvas(all).run { translate(p.x.toFloat(), p.y.toFloat()); v.draw(this) }
+        }
+        save(all, name)
+        o.close(); settle(300)
+        c.pause().stop().destroy()
+    }
+
+    @Test fun montreMoi() {
+        show(GuideCard("Touche le trombone.", "2 sur 4", Zone(860, 2440, 980, 2540)), "15-montre-bas")
+        show(GuideCard("Touche les trois points pour ouvrir le menu.", "Étape 1", Zone(1090, 120, 1200, 230)), "15-montre-haut")
+        show(GuideCard("Touche « Notifications ».", "1 sur 3", Zone(0, 1100, 1233, 1300)), "15-montre-ligne")
+        show(GuideCard("Ouvre Amazon.", "", null, "Ouvrir Amazon"), "15-montre-ouvrir")
+        show(GuideCard("Écris « J'arrive dans dix minutes ».", "3 sur 4", Zone(40, 1450, 1000, 1580)), "15-montre-clavier", keyboard = 1620)
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi", fontScale = 1.6f)
+    fun montreMoiEnGrand() = show(GuideCard("Touche la flèche verte. Attention, ça part tout de suite.", "3 sur 4", Zone(1060, 2440, 1190, 2560)), "15-montre-grand")
+
     @Test fun journalQuestion() {
         sampleMissions()
         val q = Questions.open("J'envoie à « Paul Martin », dans WhatsApp : « J'arrive à 12 h 30 ». C'est d'accord ?") {}

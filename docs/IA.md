@@ -18,6 +18,7 @@ Sans IA, Daniel sait déjà :
 - lire un texte à voix haute, traduire une photo, scanner en PDF
 - vérifier un message, dépanner, analyser la santé du téléphone
 - suivre tes règles « Quand… alors… » et refaire une tâche que tu lui as montrée
+- te montrer à nouveau un chemin qu'il t'a déjà montré
 
 Avec une IA, il sait aussi :
 
@@ -80,7 +81,13 @@ Tu paies ce que tu utilises, directement au fournisseur. Un abonnement Claude Pr
 
 <p align="center"><img src="images/ia.png" width="100%" alt="Daniel connaît la phrase : il le fait tout de suite, sans IA. Banque, santé, mots de passe : l'IA du téléphone, ou rien ne part. Tout le reste : l'IA que tu as choisie."></p>
 
-Une IA en ligne reçoit ce qu'il lui faut pour ta demande : ta question, une photo à décrire, le texte d'un courrier ou d'une traduction et, pendant une tâche, le texte et l'image de l'écran avec le nom de tes applications. L'image peut être coupée dans **Paramètres** > **Confidentialité et sécurité**.
+Une IA en ligne reçoit ce qu'il lui faut pour ta demande :
+
+- une question, une photo à décrire, le texte d'un courrier ou d'une traduction
+- pour « montre-moi comment », ta demande, le nom des boutons, des titres et des personnes à l'écran, et le nom de tes applications. Le texte de tes messages n'y est pas. Une seule demande suffit en général pour tout le chemin
+- pendant une tâche ou une mission, le texte et l'image de l'écran à chaque étape, avec le nom de tes applications
+
+« montre-moi comment » n'envoie une image de l'écran que si les boutons n'ont pas de nom. Ces images peuvent être coupées dans **Paramètres** > **Confidentialité et sécurité**.
 
 Daniel repère ce qui est privé : applis de banque et de santé, champs de mot de passe, numéros de carte et d'IBAN, mots comme « code secret » ou « virement ». Il le confie à l'IA du téléphone, ou s'arrête. Pour un courrier, il te demande d'abord. Tu peux ajouter tes propres mots dans **À protéger aussi**.
 

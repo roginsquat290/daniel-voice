@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Réponses aux questions de l'IA (ask_user) et gestes montrés en guidage. */
+/** Réponses aux questions de l'IA (ask_user). */
 class AiAgentAnswerTest {
 
     @Test
@@ -30,16 +30,5 @@ class AiAgentAnswerTest {
             assertTrue(it.toString(), AiAgent.askResult(it).contains("refus") && AiAgent.askResult(it).contains("ne fais pas cette action"))
         }
         assertTrue(AiAgent.SYSTEM_PROMPT.contains("dernière action de l'étape"))
-    }
-
-    @Test
-    fun guideShowsGesturesAndLetsDanielTypeOrWait() {
-        listOf("tap", "tap_xy", "long_press", "scroll", "swipe", "back", "home", "open_app", "enter").forEach {
-            assertTrue(it, AiAgent.guideShows(it, aiActs = true)); assertTrue(it, AiAgent.guideShows(it, aiActs = false))
-        }
-        listOf("type", "clear", "wait", "sms", "call", "read_screen").forEach { assertFalse(it, AiAgent.guideShows(it, aiActs = true)) }
-        // Édition Google Play : Daniel n'écrit pas non plus, il montre où écrire
-        listOf("type", "clear", "recents", "notifications", "quick_settings").forEach { assertTrue(it, AiAgent.guideShows(it, aiActs = false)) }
-        listOf("wait", "sms", "call", "open_url", "read_screen").forEach { assertFalse(it, AiAgent.guideShows(it, aiActs = false)) }
     }
 }

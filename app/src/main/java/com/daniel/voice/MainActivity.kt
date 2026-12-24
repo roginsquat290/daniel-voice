@@ -68,7 +68,7 @@ class MainActivity : DanielScreen() {
         // Réglages bons et Daniel arrêté alors qu'il tournait avant la mise à jour : on le relance
         if (Permissions.allGood(this) && prefs.wasRunning && !VoiceService.isRunning) VoiceService.start(this)
         // Mémoire sélective : oubli automatique des éléments non gardés (si activé)
-        Thread { try { Shortcuts(this).pruneStale() } catch (_: Exception) {} }.start()
+        Thread { try { Shortcuts(this).pruneStale(); RouteBook(this).pruneStale() } catch (_: Exception) {} }.start()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

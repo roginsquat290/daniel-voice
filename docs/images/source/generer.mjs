@@ -55,6 +55,7 @@ const STYLE_SCENE = `
   .autre { position: absolute; background: rgba(255,255,255,.16); color: #fff; font-weight: 500; border-radius: 40px; border-bottom-left-radius: 10px; padding: 26px 42px 30px;
        box-shadow: inset 0 0 0 2px rgba(255,255,255,.22); }
   .grand { position: absolute; border-radius: 40px; background: ${COULEUR.nuit}; box-shadow: 0 0 0 2.5px rgba(255,255,255,.26), 0 34px 90px rgba(4,6,26,.55); }
+  .pointe { position: absolute; border: 24px solid transparent; border-top-color: ${COULEUR.cyan}; border-bottom: 0; z-index: 1; }
   .flotte { position: absolute; filter: drop-shadow(0 0 1.5px rgba(255,255,255,.7)) drop-shadow(0 22px 44px rgba(4,6,26,.6)); }
   .disque { position: absolute; border-radius: 50%; background: ${COULEUR.nuit}; display: grid; place-items: center; box-shadow: 0 0 0 11px rgba(255,255,255,.14), 0 20px 56px rgba(8,10,40,.4); }
   .disque svg { width: 70%; height: 70%; }
@@ -126,6 +127,12 @@ const grand = (nom, x, y, l, rayon) => {
 const bulle = (nom, x, y, zoom) => {
   const l = (taille(capture(nom)).l / 3) * zoom;
   return `<div class="flotte" style="left:${x}px;top:${y}px">${[0, 1, 2].map((i) => image(nom, `width:${l}px;${i ? "position:absolute;left:0;top:0" : ""}`)).join("")}</div>`;
+};
+
+/** La vraie carte de « Montre-moi comment », de [l] points de large, posée sur [bas] ; sa pointe est tournée vers l'endroit entouré, en [px]. */
+const carte = (nom, x, bas, l, px) => {
+  const t = taille(capture(nom)), h = (l * t.h) / t.l;
+  return `<i class="pointe" style="left:${px - 24}px;top:${bas - 3}px"></i>` + grand(nom, x, bas - h, l, (20 * 3 * l) / t.l);
 };
 
 const pageHtml = (contenu) => `<!doctype html><html lang="fr"><meta charset="utf-8"><style>${STYLE}${STYLE_SCENE}</style><body>${contenu}</body></html>`;
@@ -215,7 +222,7 @@ const IMAGES = [
     ${telephone({ x: 950, y: 66, l: 540, h: 838, clair: true, contenu: `<div style="height:436px;overflow:hidden">${conversation("Marie", "M", [["", "Tu me montres ton gâteau ?"], ["moi", "Oui, je t’envoie une photo"], ["", "Super, merci !"]])}</div>
       <nav class="joindre"><div class="vise">${icone("ic_camera")}Photo</div><div>${icone("ic_document")}Fichier</div><div>${icone("ic_face")}Contact</div></nav>` })}
     ${dit("« Montre-moi comment<br>envoyer une photo »", 90, 150, 64)}
-    ${bulle("bulle-montre", 400, 596, 2.8)}`)],
+    ${carte("carte-montre", 470, 672, 690, 1046)}`)],
 
   // Dépanner : il cherche la cause, puis demande avant de corriger
   ["il-depanne", 900, () => scene(900, `
@@ -261,7 +268,7 @@ const IMAGES = [
 const ECRANS = [
   ["premiers-pas", "premier-lancement"], ["autorisations", "autorisations"], ["bulle-aide", "bulle-aide"], ["accueil", "accueil-boutons"],
   ["voix", "voix"], ["cle-gemini", "cle-gemini"],
-  ["courrier", "camera-courrier", vue(facture, 78, 150, 1.12, -2)], ["traduction", "camera-traduction", vue(menu, 60, 130, 1.17, 1.5)], ["agenda", "camera-agenda", vue(affiche, 116, 150, .98, -2)],
+  ["courrier", "camera-courrier", vue(facture, 78, 150, 1.12, -2)], ["traduction", "camera-traduction", vue(menu, 110, 126, .92, 1.5)], ["agenda", "camera-agenda", vue(affiche, 116, 150, .98, -2)],
   ["applis", "applis"], ["mission", "taches-mission"], ["journal", "journal"], ["regarde-moi", "taches-regarde"], ["automatisations", "automatisations"],
   ["verifier", "verifier"], ["entretien", "entretien"], ["bilan", "bilan"], ["fichiers", "fichiers"], ["memoire", "memoire"],
 ];

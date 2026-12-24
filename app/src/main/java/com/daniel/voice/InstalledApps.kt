@@ -352,6 +352,28 @@ object AppNames {
         return apps.filter { a -> a.forms.any { it.length >= 3 && it in grams } || services.any { a.pkg in it.pkgs } }.distinctBy { it.label }
     }
 
+    /** « … sur WhatsApp », « … dans l'appli Photos » : la suite de la phrase nomme l'endroit. */
+    private val PLACE = Regex(" (?:sur|dans|avec|depuis|via)(?: (?:l |mon |ma |mes |la |le |les )?(?:appli|application|app))?(?: (?:l|la|le|les|mon|ma|mes))? ")
+    /** La demande porte sur l'appli elle-même (la désinstaller, la mettre à jour, ses notifications) : c'est ailleurs que ça se passe. */
+    private val ABOUT_APP = Regex("\\b(?:desinstall\\w*|install\\w*|mettre a jour|mise a jour|notifications?|autorisations?|permissions?|cache|batterie|raccourcis?|icones?|verrouill\\w*|clon\\w*|dupliqu\\w*|temps d ecran|par defaut)\\b")
+
+    /**
+     * L'appli où se passe la demande (« envoyer une photo sur WhatsApp ») : elle peut s'ouvrir tout de suite, sans attendre l'IA.
+     * Null si la phrase n'en nomme aucune, cite aussi un autre service (« une vidéo YouTube sur WhatsApp »), ou parle de l'appli elle-même.
+     */
+    fun place(request: String, apps: List<InstalledApp>): InstalledApp? {
+        val w = " " + AppCatalog.words(request) + " "
+        if (ABOUT_APP.containsMatchIn(w)) return null
+        val after = PLACE.findAll(w).map { w.substring(it.range.last + 1).trim().split(' ') }.toList()
+        fun here(a: InstalledApp): Boolean {
+            val names = a.forms + AppCatalog.SERVICES.filter { a.pkg in it.pkgs }.flatMap { it.spoken + it.name }.map { AppCatalog.compact(it) }
+            return after.any { next -> (1..minOf(4, next.size)).any { n -> next.take(n).joinToString("") in names } }
+        }
+        val named = mentioned(request, apps)
+        val app = named.singleOrNull { here(it) } ?: return null
+        return app.takeIf { named.none { it != app && AppCatalog.byPackage(it.pkg) != null } }
+    }
+
     /** Services connus cités dans la phrase mais pas installés. */
     fun missing(request: String, apps: List<InstalledApp>): List<AppCatalog.Service> {
         val grams = grams(request)
@@ -474,10 +496,7 @@ class InstalledApps private constructor(private val context: Context) {
          */
         fun promptBlock(apps: List<InstalledApp>, request: String = "", maxChars: Int = 900): String {
             if (maxChars <= RULE.length) return RULE.take(maxChars.coerceAtLeast(0))
-            val named = AppNames.mentioned(request, apps)
-            val others = apps.filter { it !in named && !AppNames.isPrivate(it) && it.pkg != "com.daniel.voice" }
-                .sortedByDescending { AppCatalog.byPackage(it.pkg) != null }
-            val labels = (named + others).map { it.label.replace('\n', ' ').trim() }.filter { it.isNotEmpty() }.distinct()
+            val labels = namesFor(apps, request)
             val missing = AppNames.missing(request, apps).joinToString(", ") { it.name }
                 .let { if (it.isEmpty()) "" else "Pas installé : $it.\n" }
             val head = "Applications installées : "
@@ -492,6 +511,14 @@ class InstalledApps private constructor(private val context: Context) {
             }
             if (kept.isEmpty()) return (missing + RULE).takeIf { it.length <= maxChars } ?: RULE
             return head + kept.joinToString(", ") + (if (kept.size < labels.size) more else "") + ".\n" + missing + RULE
+        }
+
+        /** Les noms à donner à l'IA, les plus utiles d'abord : ceux cités dans [request], les grands services, puis les autres. Jamais une appli intime qui n'est pas citée. */
+        fun namesFor(apps: List<InstalledApp>, request: String): List<String> {
+            val named = AppNames.mentioned(request, apps)
+            val others = apps.filter { it !in named && !AppNames.isPrivate(it) && it.pkg != "com.daniel.voice" }
+                .sortedByDescending { AppCatalog.byPackage(it.pkg) != null }
+            return (named + others).map { it.label.replace('\n', ' ').trim() }.filter { it.isNotEmpty() }.distinct()
         }
 
         private fun view(uri: Uri) = Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)

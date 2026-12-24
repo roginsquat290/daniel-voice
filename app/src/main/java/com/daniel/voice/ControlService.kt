@@ -43,9 +43,9 @@ class ControlService : AccessibilityService() {
         @Volatile
         var recorder: TaskRecorder? = null
 
-        /** « Montre-moi comment » : appui de l'utilisateur observé (paquet, libellé). */
+        /** « Montre-moi comment » : reçoit chaque événement de l'écran, sinon null ([GuidePhone]). */
         @Volatile
-        var onUserClick: ((String, String) -> Unit)? = null
+        var watcher: ((AccessibilityEvent) -> Unit)? = null
 
         val isRunning: Boolean get() = instance != null
     }
@@ -102,47 +102,33 @@ class ControlService : AccessibilityService() {
     /** Heure du dernier changement à l'écran (sert à attendre que l'écran soit stable). */
     @Volatile
     private var lastEventAt = 0L
-    @Volatile private var lastScrollAt = 0L
-    @Volatile private var lastWindowAt = 0L
-    @Volatile private var lastTextAt = 0L
-    /** En guidage, l'utilisateur doit faire défiler la page : on regarde alors ce qui défile. */
-    @Volatile var watchingScroll = false
 
-    /** En guidage : depuis [since], l'utilisateur a-t-il fait ce geste ([type] d'action de l'IA) ? Un contenu qui bouge seul ne compte pas. */
-    fun movedSince(type: String, since: Long): Boolean = when (type) {
-        "scroll", "swipe" -> lastScrollAt > since || lastWindowAt > since
-        "enter" -> lastTextAt > since || lastWindowAt > since
-        else -> lastWindowAt > since
-    }
+    private var usualDelay = -1L
 
-    /** En guidage : l'utilisateur a-t-il écrit depuis [since], sans rien ajouter depuis [quietMs] ? */
-    fun typedSince(since: Long, quietMs: Long): Boolean = lastTextAt > since && SystemClock.uptimeMillis() - lastTextAt >= quietMs
-
-    /** Ce qui défile est la page (au moins un tiers de l'écran), et non une publicité ou un bandeau de photos qui tourne tout seul. */
-    private fun isPage(e: AccessibilityEvent): Boolean = try {
-        e.source?.let { n -> Rect().also { n.getBoundsInScreen(it) }.height() >= resources.displayMetrics.heightPixels / 3 } ?: true
-    } catch (_: Exception) {
-        true
+    /**
+     * Android regroupe d'habitude les événements pendant un dixième de seconde avant de les donner. Pendant un guidage ([on]), Daniel les
+     * reçoit tout de suite : l'endroit suivant s'affiche d'autant plus tôt.
+     */
+    fun instantEvents(on: Boolean) {
+        try {
+            val i = serviceInfo ?: return
+            if (usualDelay < 0) usualDelay = i.notificationTimeout
+            i.notificationTimeout = if (on) 0L else usualDelay
+            serviceInfo = i
+        } catch (_: Exception) {
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (instance == null) { if (allowed) onServiceConnected() else return }
         if (event != null && event.packageName?.toString() != packageName) {
-            val now = SystemClock.uptimeMillis()
-            lastEventAt = now
-            when (event.eventType) {
-                AccessibilityEvent.TYPE_VIEW_SCROLLED -> if (!watchingScroll || isPage(event)) lastScrollAt = now
-                AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> lastWindowAt = now
-                AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> lastTextAt = now
-            }
+            lastEventAt = SystemClock.uptimeMillis()
+            watcher?.invoke(event)
         }
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.toString()?.let { if (it != packageName) currentPackage = it }
         }
         if (event != null) recorder?.onEvent(event)
-        if (event?.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED && event.packageName?.toString() != packageName) {
-            onUserClick?.let { cb -> cb(event.packageName?.toString().orEmpty(), event.text.joinToString(" ").ifBlank { event.contentDescription?.toString().orEmpty() }) }
-        }
         if (event?.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
             val pkg = event.packageName?.toString().orEmpty()
             if (pkg.isNotEmpty() && pkg != packageName) {
@@ -335,7 +321,7 @@ class ControlService : AccessibilityService() {
             .map { it.label }
             .distinct()
             .joinToString(". ")
-            .take(3000)
+            .take(8000)
     }
 
     /** Description compacte de l'écran pour le mode IA. */
@@ -642,55 +628,6 @@ class ControlService : AccessibilityService() {
             }
         }
         labelsOverlay = null
-    }
-
-    // ------------------------------------------------------------------ « Montre-moi comment » : cercle autour de l'élément à toucher
-
-    private var highlightOverlay: View? = null
-
-    /** Entoure [r] (coordonnées écran) d'un anneau animé, sans bloquer les appuis. */
-    fun showHighlight(r: Rect) {
-        main.post {
-            hideHighlightNow()
-            val wm = getSystemService(WINDOW_SERVICE) as WindowManager
-            val d = resources.displayMetrics.density
-            val v = object : View(this) {
-                private val ring = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                    style = android.graphics.Paint.Style.STROKE; strokeWidth = 4 * d; color = Color.rgb(34, 211, 238)
-                }
-                private val glow = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(50, 34, 211, 238) }
-                private val start = SystemClock.uptimeMillis()
-                override fun onDraw(c: android.graphics.Canvas) {
-                    val loc = IntArray(2); getLocationOnScreen(loc)
-                    val t = ((SystemClock.uptimeMillis() - start) % 1200) / 1200f
-                    val grow = 6 * d + 8 * d * kotlin.math.sin(t * Math.PI).toFloat()
-                    val rf = android.graphics.RectF(r.left - loc[0] - grow, r.top - loc[1] - grow, r.right - loc[0] + grow, r.bottom - loc[1] + grow)
-                    c.drawRoundRect(rf, 16 * d, 16 * d, glow)
-                    c.drawRoundRect(rf, 16 * d, 16 * d, ring)
-                    postInvalidateOnAnimation()
-                }
-            }
-            val params = WindowManager.LayoutParams(
-                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                PixelFormat.TRANSLUCENT
-            )
-            params.gravity = Gravity.TOP or Gravity.START
-            if (Build.VERSION.SDK_INT >= 28) params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            try {
-                wm.addView(v, params); highlightOverlay = v
-            } catch (_: Exception) {
-            }
-        }
-    }
-
-    fun hideHighlight() = main.post { hideHighlightNow() }
-
-    private fun hideHighlightNow() {
-        highlightOverlay?.let { try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it) } catch (_: Exception) {} }
-        highlightOverlay = null
     }
 
     private var pill: View? = null

@@ -171,8 +171,8 @@ class StoreCapturesTest {
         scroll(decor)?.isVerticalScrollBarEnabled = false
         val screen = draw(decor, Color.BLACK)
         save(screen, "fiche-arnaque")
-        piece(screen, decor.findViewWithTag("verif:champ"), "fiche-arnaque-message")
         piece(screen, decor.findViewWithTag("verif_resultat"), "fiche-arnaque-verdict")
+        piece(null, decor.findViewWithTag("verif:champ"), "fiche-arnaque-message")   // plus bas que l'écran
     }
 
     @Test
@@ -262,8 +262,16 @@ class StoreCapturesTest {
         bubble(Bubble.State.LISTENING, said, "fiche-bulle-corrige")
     }
 
-    /** « Montre-moi comment » : la consigne donnée pour un bouton nommé « Photo ». */
-    @Test fun bulleMontre() = bubble(Bubble.State.WAITING, "Touche « Photo ».", "fiche-bulle-montre")
+    /** « Montre-moi comment » : la carte, avec la consigne donnée pour un bouton nommé « Photo ». */
+    @Test
+    fun carteMontre() {
+        val card = GuideOverlay(app, {}, {}).build()
+        card.findViewWithTag<TextView>("guide:consigne").text = "Touche « Photo »."
+        card.findViewWithTag<TextView>("guide:compteur").text = "2 sur 4"
+        card.measure(View.MeasureSpec.makeMeasureSpec((330 * app.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+        card.layout(0, 0, card.measuredWidth, card.measuredHeight)
+        save(draw(card), "fiche-carte-montre")
+    }
 
     /** La carte « Daniel te demande » (édition complète : les tâches de l'IA). */
     @Test

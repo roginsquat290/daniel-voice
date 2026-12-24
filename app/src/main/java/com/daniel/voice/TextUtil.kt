@@ -16,6 +16,19 @@ object TextUtil {
         return n.trim()
     }
 
+    /** [text] en entier s'il tient en [max] caractères ; sinon coupé à la fin d'une phrase, et Daniel dit qu'il en reste. */
+    fun upTo(text: String, max: Int): String {
+        if (text.length <= max) return text
+        val cut = text.take(max)
+        val end = cut.indexOfLast { it in ".!?\n" }.takeIf { it > max / 2 } ?: cut.lastIndexOf(' ').takeIf { it > 0 } ?: (max - 1)
+        return cut.take(end + 1).trim() + " Il y a encore du texte : je m'arrête là."
+    }
+
+    /** Des paragraphes à lire à voix haute : un titre ou une adresse sans point à la fin marque quand même une pause. */
+    fun aloud(paragraphs: String): String =
+        paragraphs.split(Regex("\n{2,}")).map { it.replace(Regex("\\s+"), " ").trim() }.filter { it.isNotEmpty() }
+            .joinToString(" ") { if (it.last() in ".!?:;,…") it else "$it." }
+
     fun levenshtein(a: String, b: String): Int {
         if (a == b) return 0
         if (a.isEmpty()) return b.length

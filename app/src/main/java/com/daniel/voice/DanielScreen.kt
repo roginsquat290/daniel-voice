@@ -43,6 +43,8 @@ import android.widget.Toast
 abstract class DanielScreen : Activity() {
 
     companion object {
+        /** Au-delà, une réponse met plus de sept secondes à se dire : on propose de l'arrêter ([TalkButton]). */
+        const val LONG_REPLY = 120
         const val BG = 0xFF080A1E.toInt()
         const val NAVY = 0xFF0E1133.toInt()
         const val STROKE = 0xFF20256A.toInt()
@@ -131,7 +133,12 @@ abstract class DanielScreen : Activity() {
             paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
             setOnClickListener { AiReportActivity.open(this@DanielScreen, r.text) }
         }, lpFull())
-        if (!r.waiting) return
+        if (!r.waiting) {
+            box.addView(TalkButton(this, wanted = { r.text.length > LONG_REPLY }) { VoiceService.instance?.read(it) ?: QuietDaniel.read(this, it) }.apply {
+                background = round(FIELD, dp(12)); minHeight = dp(44)
+            }, lpFull(dp(8)))
+            return
+        }
         fun answer(text: String) { if (r.question == 0L) sendToDaniel(text, feedback = null) else if (!Questions.answer(r.question, text)) Replies.dismiss() }
         if (r.choices.isEmpty()) sendRow("Écris ta réponse", "Répondre à Daniel", "reponse", parent = box, submit = ::answer)
         else if (r.choices == Questions.YES_NO) {

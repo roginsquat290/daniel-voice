@@ -203,11 +203,18 @@ class DocCapturesTest {
 
     @Test fun bulles() {
         bubble(Bubble.State.LISTENING, "« ouvre la météo »", "bulle-ecoute")
-        bubble(Bubble.State.WAITING, "Touche « Photo ».", "bulle-montre")
         bubble(Bubble.State.SPEAKING, "J'appelle Marie.", "bulle-appelle")
         // « Je n'entends pas mes appels » : ce que Daniel répond vraiment
         val found = Troubleshoot.sound(Troubleshoot.Issue.RING, Troubleshoot.SoundState(ring = 80, media = 60, call = 80, ringer = 0, dnd = false, bluetoothAudio = false))
         bubble(Bubble.State.LISTENING, Troubleshoot.speech(found), "bulle-corrige")
+    }
+
+    /** La vraie carte de « Montre-moi comment ». */
+    @Test fun carteMontre() {
+        val card = GuideOverlay(app, {}, {}).build()
+        card.findViewWithTag<TextView>("guide:consigne").text = "Touche « Photo »."
+        card.findViewWithTag<TextView>("guide:compteur").text = "2 sur 4"
+        alone(card, "carte-montre", 330)
     }
 
     // ---------------------------------------------------------------- voir : les boutons et les réponses, par-dessus la caméra
