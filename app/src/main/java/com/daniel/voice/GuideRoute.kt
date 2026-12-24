@@ -106,6 +106,12 @@ data class GuideStep(
     /** Il y a un endroit précis à entourer. « Garde le doigt sur le message de ton choix » n'en a pas. */
     val located: Boolean get() = act.target && (act == Act.TYPE || on.isNotEmpty() || spot != null)
 
+    /** L'IA oublie parfois de nommer à part le bouton dont elle parle : sa phrase suffit souvent à le retrouver. */
+    fun named(): GuideStep = if (on.isNotEmpty() || spot != null || act != Act.TAP && act != Act.LONG) this else GuideText.named(say).let { if (it.isEmpty()) this else copy(on = listOf(it)) }
+
+    /** Un micro : le geste ne finit pas quand le doigt se pose, mais quand on a fini de parler. */
+    val talks: Boolean get() = (act == Act.LONG || act == Act.TAP) && (on + spot?.label.orEmpty()).any { GuideMatch.name(it, "micro") >= GuideMatch.SURE }
+
     fun toJson(): JSONObject = JSONObject().put("do", act.names.first()).apply {
         if (on.isNotEmpty()) put("on", JSONArray(on))
         if (at.isNotEmpty()) put("at", at)
@@ -125,11 +131,17 @@ data class GuideStep(
                 else -> emptyList()
             }.map { it.trim().take(60) }.filter { it.isNotEmpty() }.distinct().take(5)
             val xy = (o.optJSONArray("xy")?.takeIf { it.length() == 2 }?.let { it.optInt(0, -1) to it.optInt(1, -1) })?.takeIf { it.first >= 0 && it.second >= 0 }
-            return GuideStep(
-                act, names, GuideMatch.words(o.optString("at")), o.optString("text").trim().take(400), o.optString("app").ifBlank { o.optString("name") }.trim().take(60),
-                GuideMatch.words(o.optString("dir").ifBlank { o.optString("direction") }), o.optInt("n", o.optInt("id", 0)), xy, GuideText.clean(o.optString("say").ifBlank { o.optString("summary") })
+            val n = o.optInt("n", o.optInt("id", 0))
+            val at = GuideMatch.words(o.optString("at"))
+            val (say, where) = GuideText.clean(o.optString("say").ifBlank { o.optString("summary") }).let { if (act.target) GuideText.placeless(it, names) else it to "" }
+            val step = GuideStep(
+                act, names, if (sides(where) > sides(at)) where else at, o.optString("text").trim().take(400), o.optString("app").ifBlank { o.optString("name") }.trim().take(60),
+                GuideMatch.words(o.optString("dir").ifBlank { o.optString("direction") }), n, xy, say
             )
+            return if (n == 0 && xy == null) step.named() else step
         }
+
+        private fun sides(at: String) = listOf("haut", "bas", "gauche", "droite").count { it in at }
     }
 }
 
@@ -169,7 +181,7 @@ class RouteReader {
 
 /** Le trajet en cours : les gestes arrivent de l'IA pendant que l'utilisateur fait déjà les premiers. */
 class Route(steps: List<GuideStep> = emptyList(), closed: Boolean = false) {
-    private val list = ArrayList(steps)
+    private val list = ArrayList<GuideStep>().apply { steps.forEach { put(it) } }
 
     /** Plus aucun geste n'arrivera. */
     @Volatile
@@ -182,7 +194,10 @@ class Route(steps: List<GuideStep> = emptyList(), closed: Boolean = false) {
         private set
 
     @Synchronized
-    fun add(s: GuideStep) { if (!closed && list.none { it.act == Act.END } && list.size < MAX_STEPS) list.add(s) }
+    fun add(s: GuideStep) { if (!closed && list.none { it.act == Act.END } && list.size < MAX_STEPS) list.put(s) }
+
+    /** « Relâche pour envoyer » termine l'appui qui précède : ce n'est pas un geste de plus. */
+    private fun ArrayList<GuideStep>.put(s: GuideStep) { if (s.act == Act.END || !GuideText.releases(s.say) || lastOrNull()?.act !in setOf(Act.LONG, Act.SWIPE)) add(s) }
 
     @Synchronized
     fun close(error: String? = null) { if (!closed) { this.error = error; closed = true } }
@@ -213,10 +228,11 @@ object GuideMatch {
 
     /** Chaque ligne : des noms du même bouton d'une appli ou d'une langue à l'autre. */
     private val SAME = """
-envoyer, send, envoi
+envoyer, send, envoi, fleche verte, fleche d envoi, avion en papier
 rechercher, recherche, chercher, search, loupe, find, trouver
-plus d options, autres options, options supplementaires, more options, more, plus, menu, trois points
-parametres, reglages, settings, preferences
+plus d options, autres options, options supplementaires, more options, more, plus, menu, trois points, trois petits points, trois points verticaux
+menu, trois traits, trois barres, menu de navigation, ouvrir le menu de navigation, afficher le menu de navigation, navigation drawer, open navigation drawer
+parametres, reglages, settings, preferences, roue dentee, roue crantee, engrenage
 retour, precedent, back, navigate up, revenir en haut de la page, revenir en arriere, remonter
 joindre, piece jointe, pieces jointes, ajouter une piece jointe, joindre un fichier, attach, attachment, attach file, trombone
 galerie, gallery, photos, album, albums, photos et videos, phototheque
@@ -224,25 +240,26 @@ appareil photo, camera, prendre une photo, take photo, take a photo
 partager, share, partage
 supprimer, delete, effacer, corbeille, mettre a la corbeille, placer dans la corbeille, trash, remove
 ajouter, add, nouveau, nouvelle, new, creer, create
-nouveau message, nouvelle discussion, nouvelle conversation, demarrer une discussion, new message, new chat, start chat, composer, compose, rediger, ecrire
+nouveau message, nouvelle discussion, nouvelle conversation, demarrer une discussion, new message, new chat, start chat, composer, compose, rediger, ecrire, crayon
 suivant, next, continuer, continue
 valider, confirmer, confirm, terminer, termine, done, ok
 enregistrer, save, sauvegarder
 annuler, cancel
 fermer, close, dismiss
-modifier, edit, editer
+modifier, edit, editer, crayon
 copier, copy
 coller, paste
 selectionner, select
 tout selectionner, select all
-appeler, call, appel vocal, voice call, audio call, passer un appel
+appeler, call, appel vocal, voice call, audio call, passer un appel, combine, telephone vert
 appel video, video call, appel visio
 contacts, contact, repertoire, people
 discussions, chats, conversations, messages
-accueil, home, page d accueil
+accueil, home, page d accueil, maison
 profil, profile, compte, account, mon compte, mon profil
+photo de profil, avatar, profile picture, profile photo
 confidentialite, privacy, confidentialite et securite
-notifications, notification, notifications et barre d etat, notifications et centre de controle
+notifications, notification, notifications et barre d etat, notifications et centre de controle, cloche
 affichage, ecran, display, affichage et luminosite
 son, sons, sound, sons et vibrations, sons et vibration, son et vibration, sound and vibration
 batterie, battery, batterie et performances
@@ -250,7 +267,9 @@ bloquer, block, liste noire, ajouter a la liste noire, bloquer le contact, bloqu
 telecharger, download, telechargement
 installer, install
 mettre a jour, update, mise a jour
-micro, microphone, message vocal, voice message, enregistrer un message vocal
+micro, microphone, message vocal, voice message, enregistrer un message vocal, enregistrement vocal, note vocale, voice note, message audio, record voice message, record audio
+emoji, emojis, smiley, emoticone, emoticones
+j aime, like, coeur, aimer
 activer, allumer, turn on, enable
 desactiver, eteindre, turn off, disable
 se connecter, connexion, sign in, log in, login
@@ -301,6 +320,9 @@ document, documents, fichier, fichiers, file, files
         return 0
     }
 
+    /** Un nom de bouton courant, sous une forme ou une autre. [n] : passé par [words]. */
+    fun known(n: String) = n in BY_NAME
+
     /** À quel point [label], lu à l'écran, est le bouton que l'IA appelle [name] : 0 (rien à voir) à 100 (le même nom). */
     fun name(name: String, label: String): Int {
         if (name.isBlank() || label.isBlank()) return 0
@@ -308,7 +330,9 @@ document, documents, fichier, fichiers, file, files
         val n = words(name)
         val core = n.replace(LEAD, "").replace(TAIL, "").ifEmpty { n }
         var best = 0
-        for ((i, part) in (listOf(label) + label.split(" – ").filter { it != label }).withIndex()) {
+        // « Message vocal, appuyez longuement pour enregistrer » : le nom du bouton vient avant son mode d'emploi
+        val head = label.split(PART_END, 2).first()
+        for ((i, part) in (listOf(label) + label.split(" – ").filter { it != label } + head.takeIf { it != label && it.length in 2..40 }).filterNotNull().withIndex()) {
             val l = words(part)
             val less = if (i == 0) 0 else 3
             var s = direct(n, l)
@@ -434,89 +458,5 @@ document, documents, fichier, fichiers, file, files
         val v = when { z.cy < s.height * 0.15 -> "haut"; z.cy > s.height * 0.85 -> "bas"; else -> "" }
         val h = if (z.width > s.width * 0.4) "" else when { z.cx < s.width * 0.33 -> "gauche"; z.cx > s.width * 0.67 -> "droite"; else -> "" }
         return listOf(v, h).filter { it.isNotEmpty() }.joinToString(" ").let { if (it.isEmpty()) "" else " $it" }
-    }
-}
-
-/** Les mots de Daniel pendant qu'il montre. */
-object GuideText {
-    const val START = "Je te montre."
-    const val SEARCHING = "Je cherche le chemin le plus simple."
-    const val STOPPED = "D'accord, j'arrête de te montrer."
-    const val IDLE = "Je m'arrête là. Redemande-moi quand tu veux que je te montre."
-    const val LOST = "Je ne retrouve pas la suite sur cet écran. Redemande-moi depuis l'écran où tu es."
-    const val OVER = "Voilà, tu connais le chemin."
-    const val LOOKING = "Je regarde où c'est."
-    const val PRIVATE = "Écran privé : je ne l'envoie pas. Continue, je reprends juste après."
-    const val YOUR_CHOICE = "À toi de choisir."
-    const val MORE = "Continue à faire défiler."
-
-    /** Une phrase d'IA, prête à être dite et écrite : une ligne, sans pictogramme, courte. */
-    fun clean(s: String, max: Int = 160): String {
-        val t = s.filter { c -> !c.isSurrogate() && Character.getType(c).toByte() != Character.OTHER_SYMBOL && c != '\uFE0F' && c != '\u200D' }
-            .replace(Regex("[\\s*#`]+"), " ").trim()
-        val cut = if (t.length <= max) t else t.take(max).substringBeforeLast(' ') + "…"
-        return cut.replaceFirstChar { it.uppercaseChar() }.let { if (it.isEmpty() || it.last() in ".!?…:;,") it else "$it." }
-    }
-
-    /** La consigne du geste : l'explication de l'IA si elle en donne une. Un texte à écrire y est toujours en entier, un mot de passe jamais. */
-    fun of(step: GuideStep, label: String = "", password: Boolean = false): String {
-        val own = plain(step, label, password)
-        return when {
-            step.say.isEmpty() || password -> own
-            step.act == Act.TYPE && step.text.isNotEmpty() && !written(step.text, step.say) -> step.say.trimEnd('.', ' ') + ". " + own
-            else -> step.say
-        }
-    }
-
-    private fun plain(step: GuideStep, label: String, password: Boolean): String {
-        val name = label.ifBlank { step.name }.substringBefore(" – ").trim().take(50)
-        return when (step.act) {
-            Act.OPEN -> "Ouvre ${step.app.ifBlank { "l'application" }}."
-            Act.TAP -> "Touche ${if (name.isEmpty()) where(step) else "« $name »"}."
-            Act.LONG -> "Garde le doigt appuyé sur ${if (name.isEmpty()) where(step) else "« $name »"}."
-            Act.PICK -> "Choisis dans la liste."
-            Act.TYPE -> if (password) "Écris ton mot de passe." else if (step.text.isEmpty()) "Écris ton texte." else "Écris « ${step.text} »."
-            Act.ENTER -> "Valide avec la touche Entrée ou Envoyer de ton clavier."
-            Act.SCROLL -> "Fais défiler ${side(step.dir, "vers le bas")}${if (step.on.isEmpty()) "" else " jusqu'à « $name »"}."
-            Act.SWIPE -> "Fais glisser ton doigt ${side(step.dir, "sur l'écran")}."
-            Act.BACK -> "Reviens en arrière, avec le geste ou le bouton retour."
-            Act.HOME -> "Va sur l'écran d'accueil."
-            Act.RECENTS -> "Ouvre la liste des applications récentes."
-            Act.NOTIFICATIONS -> "Fais glisser le haut de l'écran vers le bas pour voir tes notifications."
-            Act.QUICK -> "Fais glisser le haut de l'écran vers le bas, avec deux doigts, pour ouvrir les réglages rapides."
-            Act.END -> "C'est fini."
-        }
-    }
-
-    private fun where(step: GuideStep) = if (step.located) "l'endroit entouré" else "ce que tu veux"
-
-    private fun side(dir: String, otherwise: String) = when (dir) {
-        "up", "haut" -> "vers le haut"
-        "down", "bas" -> "vers le bas"
-        "left", "gauche" -> "vers la gauche"
-        "right", "droite" -> "vers la droite"
-        else -> otherwise
-    }
-
-    /** Le texte demandé est-il écrit ? Sans tenir compte des majuscules, des accents ni de la ponctuation. */
-    fun written(expected: String, actual: String): Boolean {
-        val e = TextUtil.norm(expected)
-        return when {
-            expected.isBlank() -> actual.isBlank()
-            e.isEmpty() -> actual.contains(expected.trim())
-            else -> TextUtil.norm(actual).contains(e)
-        }
-    }
-
-    /** Un bouton qui engage prévient toujours, même si l'IA a oublié de le dire. */
-    fun warning(kind: ConsentGuard.Kind?, said: String): String = when (kind) {
-        null -> ""
-        in ConsentGuard.kindsIn(said) -> ""
-        ConsentGuard.Kind.SEND -> "Attention, ça part tout de suite."
-        ConsentGuard.Kind.CALL -> "Attention, l'appel part tout de suite."
-        ConsentGuard.Kind.PUBLISH -> "Attention, ce sera visible par les autres."
-        ConsentGuard.Kind.PAY -> "Attention, c'est un paiement."
-        ConsentGuard.Kind.DELETE -> "Attention, ce bouton supprime."
-        else -> ""
     }
 }

@@ -4,16 +4,28 @@ Ce qui a été vérifié, ce qui a été corrigé, et ce qui reste à essayer. S
 
 Gravité : **bloquant**, l'application s'arrête ou des données sont perdues ; **majeur**, une fonction se trompe ou trompe ; **mineur**, un cas rare, un texte.
 
-## Dernier passage : version 1.15, 24 décembre 2026
+## Dernier passage : version 1.15.1, 24 décembre 2026
 
 | Vérification | Résultat |
 |---|---|
-| Tests, édition complète | 532 tests, 0 échec |
-| Tests, édition Google Play | 510 tests, 0 échec |
+| Tests, édition complète | 566 tests, 0 échec |
+| Tests, édition Google Play | 544 tests, 0 échec |
 | Analyse Android (lint), deux éditions | 0 erreur |
 | Écrans modifiés | Captures relues une à une |
 
 Ces tests tournent sur un téléphone simulé. Il n'a ni micro, ni caméra, ni voix.
+
+### La place de la consigne de « Montre-moi comment »
+
+Sur des écrans dessinés comme les vrais, la consigne ne couvre jamais ce qu'il faut toucher, même quand Daniel ne l'a pas encore reconnu.
+
+| Essai | Conditions |
+|---|---|
+| Message vocal sur WhatsApp, doigt posé sur le micro | Petit, moyen et grand téléphone, tablette, grande écriture, clavier ouvert |
+| Message vocal qui s'enregistre sans le doigt | Téléphone moyen |
+| Photo sur WhatsApp, du choix de la discussion à l'envoi | Petit et moyen téléphone, grande écriture |
+| Chaque ligne d'une page de réglages, de haut en bas | Téléphone moyen |
+| Bouton sans nom, ou que l'IA ne nomme pas | Téléphone moyen |
 
 ### La vitesse de « Montre-moi comment »
 
@@ -40,7 +52,7 @@ Quand l'ordre n'est pas compris, Daniel se tait et t'écoute. Quand personne n'a
 
 ## À essayer sur un vrai téléphone
 
-- « Montre-moi comment » : la vitesse entre deux gestes, dans plusieurs applis.
+- « Montre-moi comment » : la place de la consigne dans WhatsApp (message vocal, photo) et dans d'autres applis.
 - « Daniel, stop » pendant une longue lecture, avec le son fort et du bruit autour.
 - Le mot « Daniel » : la distance, le bruit autour, le temps de réponse.
 - La photo guidée : le rythme des conseils, le moment où la photo part, les petites lettres.
@@ -59,6 +71,10 @@ Aucun problème connu dans cette version.
 
 | N° | Version | Gravité | Constat |
 |---|---|---|---|
+| QA-36 | 1.15.1 | mineur | Avec une grande taille d'écriture, le numéro de l'étape était coupé. |
+| QA-35 | 1.15.1 | majeur | Un écran lu vide pendant qu'il se redessinait passait pour un geste terminé. |
+| QA-34 | 1.15.1 | majeur | Message vocal : le guidage passait à la suite pendant qu'on parlait, et la voix de Daniel pouvait s'entendre dans l'enregistrement. |
+| QA-33 | 1.15.1 | majeur | La consigne de « Montre-moi comment » couvrait le micro de WhatsApp. Signalé sur un vrai téléphone. |
 | QA-32 | 1.15 | majeur | « Montre-moi comment » interrogeait l'IA à chaque geste et faisait des pauses fixes : trop lent sur un vrai téléphone. |
 | QA-31 | 1.15 | majeur | Dans les applis qui ne signalent pas les touchers, le guidage attendait jusqu'à 90 secondes avant l'étape suivante. |
 | QA-30 | 1.15 | majeur | « Regarde-moi faire » prenait les Paramètres pour l'écran d'accueil à partir d'Android 11. Ce qu'on y touchait n'était pas retenu. |

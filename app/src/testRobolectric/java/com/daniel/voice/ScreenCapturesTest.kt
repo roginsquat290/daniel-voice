@@ -261,20 +261,85 @@ class ScreenCapturesTest {
         Questions.Question(3, "J'envoie à « cabinet@exemple.fr », dans Gmail : « Bonjour Madame, je vous confirme notre rendez-vous… ». C'est d'accord ?",
             "Bonjour Madame, je vous confirme notre rendez-vous de mardi à 10 heures. Pouvez-vous me dire quels papiers apporter ? Merci d'avance et bonne journée."), "10-question-grand")
 
-    /** « Montre-moi comment », par-dessus une fausse conversation : l'anneau, la carte et la flèche qui les relie. */
-    private fun show(card: GuideCard, name: String, keyboard: Int = 0) {
+    // ------------------------------------------------------------------ « Montre-moi comment »
+
+    /** Une conversation inventée. Ce qu'elle dessine est exactement ce que Daniel lit pour placer sa carte. */
+    private class FakeTalk(ctx: Context, private val state: State, private val keyboard: Int) : View(ctx) {
+        enum class State { WAITING, HELD, LOCKED, ALBUM }
+
+        val spots = ArrayList<Spot>()
+        private val d = resources.displayMetrics.density
+        private val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        private fun zone(l: Float, t: Float, r: Float, b: Float) = Zone((l * d).toInt(), (t * d).toInt(), (r * d).toInt(), (b * d).toInt())
+
+        override fun onDraw(c: Canvas) {
+            spots.clear()
+            val w = width / d
+            val low = (if (keyboard > 0) keyboard / d else height / d - 48)
+            c.scale(d, d)
+            fun fill(color: Long) { p.color = color.toInt() }
+            fun box(l: Float, t: Float, r: Float, b: Float, round: Float, color: Long) { fill(color); c.drawRoundRect(l, t, r, b, round, round, p) }
+            fun text(t: String, x: Float, y: Float, size: Float, color: Long, bold: Boolean = false) { fill(color); p.textSize = size; p.isFakeBoldText = bold; c.drawText(t, x, y, p) }
+            fun icon(res: Int, cx: Float, cy: Float, color: Long, size: Float = 24f) = androidx.core.content.ContextCompat.getDrawable(context, res)!!.mutate().run {
+                setTint(color.toInt()); setBounds((cx - size / 2).toInt(), (cy - size / 2).toInt(), (cx + size / 2).toInt(), (cy + size / 2).toInt()); draw(c)
+            }
+            fun button(label: String, l: Float, t: Float, r: Float, b: Float, field: Boolean = false) = spots.add(Spot(label, zone(l, t, r, b), clickable = true, editable = field)).let { }
+            if (state == State.ALBUM) {
+                fill(0xFFFFFFFF); c.drawRect(0f, 0f, w, height / d, p); icon(R.drawable.ic_close, 28f, 64f, 0xFF1F2937); text("Récents", 64f, 70f, 19f, 0xFF1F2937, true)
+                val side = w / 3
+                for (k in 0 until 21) { val x = side * (k % 3); val y = 96 + side * (k / 3); box(x + 1, y + 1, x + side - 1, y + side - 1, 0f, listOf(0xFFBFD7EA, 0xFFF4D6A0, 0xFFCDE7C9, 0xFFE8C7D8, 0xFFD8D2F0)[(k * 7) % 5]); button("Photo $k", x, y, x + side, y + side) }
+                return
+            }
+            fill(0xFFEFE7DD); c.drawRect(0f, 0f, w, height / d, p)
+            box(0f, 0f, w, 92f, 0f, 0xFFFFFFFF); icon(R.drawable.ic_arrow_back, 24f, 64f, 0xFF1F2937); button("Retour", 0f, 36f, 48f, 92f)
+            fill(0xFF93C5FD); c.drawCircle(68f, 64f, 18f, p); text("M", 61f, 70f, 17f, 0xFFFFFFFF, true); text("Marie", 96f, 70f, 19f, 0xFF1F2937, true)
+            icon(R.drawable.ic_camera, w - 120, 64f, 0xFF1F2937); button("Appel vidéo", w - 144, 36f, w - 96, 92f); icon(R.drawable.ic_phone, w - 72, 64f, 0xFF1F2937); button("Appel vocal", w - 96, 36f, w - 48, 92f)
+            icon(R.drawable.ic_more, w - 24, 64f, 0xFF1F2937); button("Plus d'options", w - 48, 36f, w, 92f)
+            listOf("On mange ensemble dimanche ?" to false, "Avec plaisir" to true, "Parfait, vers midi alors" to false, "J'apporte le dessert" to true, "Super, à dimanche" to false).forEachIndexed { k, (t, mine) ->
+                val y = low - 392 + 64 * k
+                p.textSize = 16f; val tw = p.measureText(t) + 24
+                val x = if (mine) w - 10 - tw else 10f
+                if (y > 100) { box(x, y, x + tw, y + 44, 12f, if (mine) 0xFFD9FDD3 else 0xFFFFFFFF); text(t, x + 12, y + 28, 16f, 0xFF1F2937); spots.add(Spot(t, zone(x, y, x + tw, y + 44), long = true)) }
+            }
+            val y = low - 28
+            when (state) {
+                State.WAITING -> {
+                    box(6f, y - 24, w - 62, y + 24, 24f, 0xFFFFFFFF); icon(R.drawable.ic_face, 30f, y, 0xFF6B7280); button("Émoji", 6f, y - 24, 52f, y + 24); text("Message", 58f, y + 6, 17f, 0xFF9CA3AF); button("Message", 52f, y - 24, w - 158, y + 24, field = true)
+                    p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = 2f; fill(0xFF6B7280)
+                    c.save(); c.rotate(40f, w - 134, y); c.drawRoundRect(w - 139, y - 11, w - 129, y + 11, 5f, 5f, p); c.drawLine(w - 134, y - 5, w - 134, y + 5, p); c.restore(); p.style = android.graphics.Paint.Style.FILL
+                    button("Joindre", w - 158, y - 24, w - 110, y + 24); icon(R.drawable.ic_camera, w - 86, y, 0xFF6B7280); button("Appareil photo", w - 110, y - 24, w - 62, y + 24)
+                    fill(0xFF1DAA61); c.drawCircle(w - 30, y, 24f, p); icon(R.drawable.ic_mic, w - 30, y, 0xFFFFFFFF); button("Message vocal", w - 54, y - 24, w - 6, y + 24)
+                }
+                State.HELD -> {
+                    box(6f, y - 24, w - 62, y + 24, 24f, 0xFFFFFFFF); fill(0xFFEF4444); c.drawCircle(26f, y, 6f, p); text("0:04", 42f, y + 6, 17f, 0xFF1F2937); text("Fais glisser pour annuler", 110f, y + 6, 15f, 0xFF6B7280)
+                    box(w - 50, y - 150, w - 10, y - 60, 20f, 0xFFFFFFFF); icon(R.drawable.ic_key, w - 30, y - 126, 0xFF6B7280)
+                    fill(0xFF1DAA61); c.drawCircle(w - 30, y, 40f, p); icon(R.drawable.ic_mic, w - 30, y, 0xFFFFFFFF, 32f); button("Message vocal", w - 70, y - 40, w, y + 28)
+                }
+                State.LOCKED -> {
+                    box(0f, y - 72, w, y + 28, 0f, 0xFFFFFFFF); text("0:12", 20f, y - 42, 17f, 0xFF1F2937); fill(0xFF9CA3AF); for (k in 0 until 40) c.drawRect(70f + 7 * k, y - 48 - (k * 37 % 11), 73f + 7 * k, y - 48 + (k * 37 % 11), p)
+                    icon(R.drawable.ic_delete, 32f, y, 0xFF6B7280); button("Supprimer", 8f, y - 24, 56f, y + 24); icon(R.drawable.ic_pause, w / 2, y, 0xFFEF4444); button("Pause", w / 2 - 24, y - 24, w / 2 + 24, y + 24)
+                    fill(0xFF1DAA61); c.drawCircle(w - 30, y, 24f, p); icon(R.drawable.ic_send, w - 30, y, 0xFFFFFFFF); button("Envoyer", w - 54, y - 24, w - 6, y + 24)
+                }
+                else -> {}
+            }
+            if (keyboard > 0) { fill(0xFFD5D9DE); c.drawRect(0f, low, w, height / d, p); for (r in 0 until 4) for (k in 0 until 10) box(4 + k * (w - 8) / 10 + 2, low + 10 + 54 * r, 4 + (k + 1) * (w - 8) / 10 - 2, low + 56 + 54 * r, 6f, 0xFFFFFFFF) }
+            else { fill(0xFF111827); c.drawRect(0f, height / d - 48, w, height / d, p) }
+        }
+    }
+
+    /** L'anneau, la carte et ce qui les relie, là où Daniel les met vraiment. [target] : le bouton entouré, vide s'il n'est pas encore trouvé. */
+    private fun shows(name: String, target: String, say: String, act: Act = Act.TAP, at: String = "", counter: String = "2 sur 3", state: FakeTalk.State = FakeTalk.State.WAITING, keyboard: Int = 0, button: String = "") {
         val c = Robolectric.buildActivity(Activity::class.java).setup()
         val a = c.get()
-        val d = a.resources.displayMetrics.density
-        a.setContentView(android.widget.FrameLayout(a).apply {
-            setBackgroundColor(0xFFEDE6DC.toInt())
-            addView(View(a).apply { setBackgroundColor(Color.WHITE) }, android.widget.FrameLayout.LayoutParams(-1, (90 * d).toInt()))
-            addView(View(a).apply { setBackgroundColor(Color.WHITE) }, android.widget.FrameLayout.LayoutParams(-1, (56 * d).toInt(), android.view.Gravity.BOTTOM).apply { bottomMargin = (40 * d).toInt() })
-            if (keyboard > 0) addView(View(a).apply { setBackgroundColor(0xFFD5D9DE.toInt()) }, android.widget.FrameLayout.LayoutParams(-1, -1).apply { topMargin = keyboard })
-        })
-        val o = GuideOverlay(a, {}, {})
-        o.show(card, keyboard); settle()
+        val talk = FakeTalk(a, state, keyboard)
+        a.actionBar?.hide(); a.setContentView(talk); settle(300)
         val all = draw(a.window.decorView)
+        val screen = GuideScreen("com.exemple", talk.spots.toList(), all.width, all.height, keyboardTop = keyboard)
+        val spot = screen.spots.firstOrNull { it.label == target }
+        val o = GuideOverlay(a, {}, {})
+        o.around(GuidePlace.things(screen))
+        o.show(GuideCard(say, counter, spot?.zone, button, place = if (say == GuideText.TALK) "" else if (spot != null) GuideText.place(spot.zone, screen) else GuideText.expected(at), at = at, free = act == Act.PICK, long = act == Act.LONG), keyboard)
+        settle()
         android.view.inspector.WindowInspector.getGlobalWindowViews().filter { (it.layoutParams as? android.view.WindowManager.LayoutParams)?.title == "Daniel" }.forEach { v ->
             val p = v.layoutParams as android.view.WindowManager.LayoutParams
             Canvas(all).run { translate(p.x.toFloat(), p.y.toFloat()); v.draw(this) }
@@ -284,17 +349,29 @@ class ScreenCapturesTest {
         c.pause().stop().destroy()
     }
 
-    @Test fun montreMoi() {
-        show(GuideCard("Touche le trombone.", "2 sur 4", Zone(860, 2440, 980, 2540)), "15-montre-bas")
-        show(GuideCard("Touche les trois points pour ouvrir le menu.", "Étape 1", Zone(1090, 120, 1200, 230)), "15-montre-haut")
-        show(GuideCard("Touche « Notifications ».", "1 sur 3", Zone(0, 1100, 1233, 1300)), "15-montre-ligne")
-        show(GuideCard("Ouvre Amazon.", "", null, "Ouvrir Amazon"), "15-montre-ouvrir")
-        show(GuideCard("Écris « J'arrive dans dix minutes ».", "3 sur 4", Zone(40, 1450, 1000, 1580)), "15-montre-clavier", keyboard = 1620)
+    private val hold = "Garde ton doigt appuyé sur le micro pour enregistrer."
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w393dp-h873dp-440dpi")
+    fun montreMoi() {
+        shows("15-montre-micro", "Message vocal", hold, Act.LONG)
+        shows("15-montre-micro-cherche", "", hold, Act.LONG, at = "bas droite")
+        shows("15-montre-micro-parle", "Message vocal", GuideText.TALK, Act.LONG, state = FakeTalk.State.HELD)
+        shows("15-montre-micro-envoi", "Envoyer", GuideText.LOCKED, state = FakeTalk.State.LOCKED)
+        shows("15-montre-bas", "Joindre", "Touche le trombone.", counter = "2 sur 4")
+        shows("15-montre-haut", "Plus d'options", "Touche les trois points pour ouvrir le menu.", counter = "Étape 1")
+        shows("15-montre-choix", "", "Choisis ta photo.", Act.PICK, counter = "3 sur 4", state = FakeTalk.State.ALBUM)
+        shows("15-montre-ouvrir", "", "Ouvre Amazon.", counter = "", button = "Ouvrir Amazon")
+        shows("15-montre-clavier", "Message", "Écris « J'arrive dans dix minutes ».", Act.TYPE, counter = "3 sur 4", keyboard = 1530)
     }
 
     @Test
-    @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi", fontScale = 1.6f)
-    fun montreMoiEnGrand() = show(GuideCard("Touche la flèche verte. Attention, ça part tout de suite.", "3 sur 4", Zone(1060, 2440, 1190, 2560)), "15-montre-grand")
+    @Config(sdk = [35], qualifiers = "w393dp-h873dp-440dpi", fontScale = 1.6f)
+    fun montreMoiEnGrand() = shows("15-montre-grand", "Message vocal", hold, Act.LONG)
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w873dp-h393dp-land-440dpi")
+    fun montreMoiCouche() = shows("15-montre-couche", "Message vocal", hold, Act.LONG)
 
     @Test fun journalQuestion() {
         sampleMissions()

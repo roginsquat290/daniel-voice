@@ -128,7 +128,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
         ControlService.onNotification = { pkg, text -> main.post { onNotificationSeen(pkg, text) } }
         automations = AutomationEngine(this) { r, text -> runAutomation(r, text) }
         automations.start()
-        bubble = Bubble(this, onTap = { listenNow() }, onLongPress = { openApp() })
+        bubble = Bubble(this, onTap = { listenNow() }, onLongPress = { openApp() }).apply { whileQuiet = { processor.agent.guideListens(it) } }
         askCard = AskCard(this, onAnswer = { q, text -> Questions.answer(q.id, text) }, onSpeak = { listenNow() })
         Questions.watch(questionWatcher)
         wake = WakeWordEngine(

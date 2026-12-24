@@ -265,8 +265,9 @@ class StoreCapturesTest {
     /** « Montre-moi comment » : la carte, avec la consigne donnée pour un bouton nommé « Photo ». */
     @Test
     fun carteMontre() {
-        val card = GuideOverlay(app, {}, {}).build()
-        card.findViewWithTag<TextView>("guide:consigne").text = "Touche « Photo »."
+        val overlay = GuideOverlay(app, {}, {})
+        val card = overlay.build()
+        card.findViewWithTag<TextView>("guide:consigne").text = overlay.words(GuideCard("Touche « Photo ».", place = "En bas à gauche"))
         card.findViewWithTag<TextView>("guide:compteur").text = "2 sur 4"
         card.measure(View.MeasureSpec.makeMeasureSpec((330 * app.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
         card.layout(0, 0, card.measuredWidth, card.measuredHeight)

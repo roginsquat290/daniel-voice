@@ -122,13 +122,17 @@ Le **Journal des missions** garde le compte rendu, le plan, les étapes et ce qu
 
 ### Apprendre à faire toi-même
 
-« montre-moi comment envoyer une photo sur WhatsApp » : Daniel ouvre l'application, entoure l'endroit à toucher et explique. Tu fais le geste, et l'endroit suivant s'affiche aussitôt. Pratique pour apprendre, ou pour aider un proche. Il faut une [IA](IA.md) et le contrôle de l'écran.
+« montre-moi comment envoyer une photo sur WhatsApp » : Daniel ouvre l'application, entoure l'endroit à toucher et te dit où il est, par exemple « En bas à droite, touche le trombone ». Tu fais le geste, et l'endroit suivant s'affiche aussitôt. Pratique pour apprendre, ou pour aider un proche. Il faut une [IA](IA.md) et le contrôle de l'écran.
 
-<p align="center"><img src="images/montre-moi.png" width="100%" alt="Quelqu'un dit : « Montre-moi comment envoyer une photo ». Daniel entoure le bouton Photo et dit : « Touche Photo »."></p>
+<p align="center"><img src="images/montre-moi.png" width="100%" alt="Quelqu'un dit : « Montre-moi comment envoyer une photo ». Daniel entoure le bouton Photo et dit : « En bas à gauche, touche Photo »."></p>
 
 - « suivant », ou le bouton **C'est fait** : passer au geste d'après
 - « répète » : réentendre la consigne
 - « stop », ou le bouton **Arrêter**
+
+La consigne se place à côté du bouton, jamais dessus. Si elle cache quelque chose que tu veux voir, déplace-la avec le doigt.
+
+Pour un message vocal, garde le doigt sur le micro et parle. Daniel se tait dès que tu le touches : sa voix ne sera pas dans ton message. Si ton application enregistre sans le doigt, il te montre le bouton Envoyer.
 
 Daniel retient le chemin. Redemandé, il s'affiche tout de suite, sans IA et même sans internet. Si l'application a changé depuis, il cherche à nouveau.
 

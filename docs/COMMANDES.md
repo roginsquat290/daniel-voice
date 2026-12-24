@@ -103,9 +103,10 @@ Avec une IA. Daniel fait un plan, avance seul, te demande ton accord quand il le
 
 ### Te montrer comment faire
 
-Avec une IA, la première fois. Daniel entoure l'endroit à toucher, et c'est toi qui fais le geste. Un chemin déjà montré revient tout de suite, même sans internet.
+Avec une IA, la première fois. Daniel entoure l'endroit à toucher et te dit où il est : c'est toi qui fais le geste. Un chemin déjà montré revient tout de suite, même sans internet.
 
 - « montre-moi comment envoyer une photo sur WhatsApp »
+- « montre-moi comment envoyer un message vocal »
 - « apprends-moi à bloquer un numéro »
 - « suivant » ou « c'est fait » : passer au geste d'après
 - « répète » : réentendre la consigne

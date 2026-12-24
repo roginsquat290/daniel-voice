@@ -211,8 +211,9 @@ class DocCapturesTest {
 
     /** La vraie carte de « Montre-moi comment ». */
     @Test fun carteMontre() {
-        val card = GuideOverlay(app, {}, {}).build()
-        card.findViewWithTag<TextView>("guide:consigne").text = "Touche « Photo »."
+        val overlay = GuideOverlay(app, {}, {})
+        val card = overlay.build()
+        card.findViewWithTag<TextView>("guide:consigne").text = overlay.words(GuideCard("Touche « Photo ».", place = "En bas à gauche"))
         card.findViewWithTag<TextView>("guide:compteur").text = "2 sur 4"
         alone(card, "carte-montre", 330)
     }

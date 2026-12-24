@@ -4,6 +4,29 @@ Ce qui change à chaque version, de la plus récente à la plus ancienne.
 
 Pour mettre à jour, ouvre Daniel : la carte de mise à jour est en bas de l'accueil, et remonte dès qu'une version t'attend. Tu peux aussi [télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) et l'installer par-dessus : tes réglages restent.
 
+## 1.15.1 (24 décembre 2026)
+
+La consigne de « Montre-moi comment » ne se pose plus sur le bouton à toucher, et elle te dit où il est.
+
+**Nouveau**
+
+- Daniel te dit où regarder : « En bas à droite, touche le trombone ». L'endroit est mesuré sur ton écran, et la phrase suit le bouton s'il se déplace ou si le clavier s'ouvre.
+- Message vocal : Daniel se tait dès que tu touches le micro, attend que tu aies fini de parler, et te prévient si tu as relâché trop vite.
+- Tu peux déplacer la consigne avec le doigt.
+
+**Amélioré**
+
+- La consigne se place toute seule près de l'endroit à toucher, sans le couvrir. Tant que Daniel ne l'a pas trouvé, elle évite tous les boutons.
+- Un trait relie la consigne au bouton quand ils sont éloignés.
+- La bulle de Daniel reste cachée pendant qu'il te montre. « Je t'écoute » s'affiche sur la consigne.
+- Il reconnaît plus de boutons par leur dessin : crayon, roue dentée, trois traits, cloche, combiné.
+
+**Corrigé**
+
+- Sur WhatsApp, la consigne couvrait le micro pendant l'exemple du message vocal.
+- Daniel pouvait passer à la suite pendant que tu parlais dans le micro, ou pendant qu'un écran se redessinait.
+- Avec une grande taille d'écriture, le numéro de l'étape était coupé.
+
 ## 1.15 (24 décembre 2026)
 
 « Montre-moi comment » suit tes gestes sans te faire attendre, et tu peux couper la parole à Daniel.

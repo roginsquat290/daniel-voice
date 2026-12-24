@@ -92,7 +92,7 @@ class ShowMeOnPhoneTest : AgentOnFakePhone() {
         said.clear(); seen.clear()
         cp.handle("montre-moi comment envoyer une photo à Paul")
         sendsThePhoto()
-        assertEquals("tout de suite la première consigne", "Touche le trombone.", said.first())
+        assertEquals("tout de suite la première consigne", "En bas à droite, touche le trombone.", said.first())
         assertEquals("Ta photo est partie.", said.last())
         assertEquals(2, RouteBook(app).find("envoyer une photo à Paul")!!.uses)
         // Un autre trajet a toujours besoin d'une IA
@@ -127,7 +127,7 @@ class ShowMeOnPhoneTest : AgentOnFakePhone() {
         routes(photoRoute)
         conversation()
         cp.handle("Montre-moi comment envoyer une photo à Paul")
-        until("consigne dite") { "Touche le trombone." in said }
+        until("consigne dite") { "En bas à droite, touche le trombone." in said }
         val heard = said.toList()
         shadowOf(app.getSystemService(android.os.PowerManager::class.java)).turnScreenOn(false)
         end()
@@ -160,12 +160,12 @@ class ShowMeOnPhoneTest : AgentOnFakePhone() {
         routes(route(tap("Joindre", "Touche le trombone."), tap("Document", "Touche Document."), act("do" to "end", "say" to "Voilà.")))
         screen(text("Paul Martin"), button("Joindre"), button("Document"))
         cp.handle("Montre-moi comment joindre un document")
-        until("consigne") { said.lastOrNull() == "Touche le trombone." }
+        until("consigne") { said.lastOrNull() == "En haut à gauche, touche le trombone." }
         said.clear()
         cp.handle("répète")
-        until("répétée") { said.lastOrNull() == "Touche le trombone." }
+        until("répétée") { said.lastOrNull() == "En haut à gauche, touche le trombone." }
         cp.handle("où en es-tu")
-        until("où il en est") { said.last() == "Je te montre où toucher. Touche le trombone." }
+        until("où il en est") { said.last() == "Je te montre où toucher. En haut à gauche, touche le trombone." }
         assertFalse("un mot entendu sans « Daniel » : seulement les plus sûrs", cp.guideWord("ok", named = false) || cp.guideWord("continue", named = false))
         cp.handle("suivant")
         until("la suite") { consigne() == "Touche Document." }
@@ -196,7 +196,7 @@ class ShowMeOnPhoneTest : AgentOnFakePhone() {
         routes(photoRoute)
         conversation()
         cp.handle("Montre-moi comment envoyer une photo à Paul")
-        until("consigne") { said.lastOrNull() == "Touche le trombone." }
+        until("consigne") { said.lastOrNull() == "En bas à droite, touche le trombone." }
         said.clear()
         cp.cancelAgent(); end()
         assertTrue(said.toString(), said.isEmpty())

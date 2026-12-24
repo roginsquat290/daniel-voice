@@ -58,9 +58,15 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
 
     val guiding: Boolean get() = running && guide
 
-    /** « C'est fait » et « répète », dits pendant un guidage. */
-    fun guideNext() { runner?.next() }
-    fun guideRepeat() { runner?.repeat() }
+    /** « C'est fait » et « répète », dits pendant un guidage. Dans un message vocal, ces mots ne sont pas pour Daniel. */
+    fun guideNext() { runner?.takeIf { !it.recording }?.next() }
+    fun guideRepeat() { runner?.takeIf { !it.recording }?.repeat() }
+
+    @Volatile
+    private var guidePhone: GuidePhone? = null
+
+    /** Daniel écoute, ou n'écoute plus, pendant un guidage : la carte le montre, la bulle reste cachée. */
+    fun guideListens(on: Boolean) { guidePhone?.listening(on) }
 
     /** Ce trajet a déjà été montré : aucune IA n'est nécessaire. */
     fun knowsRoute(goal: String) = RouteBook(context).find(goal) != null
@@ -512,6 +518,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             val route = rest?.let { Route(it, closed = true) } ?: ai.ask(ai.first(goal, here, place)) ?: run { cb.onDone(noGuide(goal)); return }
             val g = GuideRunner(goal, phone, ai, Edition.AUTONOMOUS_AI, setOfNotNull(named?.pkg))
             runner = g
+            guidePhone = phone
             if (cancelled) g.stop()
             if (rest == null) { cb.onSay(lead); if (place == null) phone.show(GuideCard(GuideText.SEARCHING)) }
             val r = g.run(route, place?.label.orEmpty())
@@ -528,6 +535,7 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
             })
         } finally {
             runner = null
+            guidePhone = null
             ai.cancelAll()
             phone.close()
             TaskStatus.finish()

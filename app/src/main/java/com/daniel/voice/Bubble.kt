@@ -32,10 +32,13 @@ class Bubble(private val appContext: Context, private val onTap: () -> Unit, pri
     /** Cache ou réaffiche la bulle. */
     fun setHidden(h: Boolean) { hidden = h; refreshVisibility() }
 
-    /** Pendant un guidage, la carte dit déjà tout, et la bulle couvrirait un bouton : elle ne revient que pour montrer qu'elle écoute. */
+    /** Pendant un guidage, la carte dit déjà tout, et la bulle couvrirait un bouton. C'est la carte qui montre que Daniel écoute ([whileQuiet]). */
     fun setQuiet(q: Boolean) { quiet = q; refreshVisibility() }
 
-    private val visibility get() = if (hidden || quiet && lastState != State.LISTENING) View.GONE else View.VISIBLE
+    /** Appelée à la place de la bulle cachée : Daniel écoute, ou n'écoute plus. */
+    var whileQuiet: (listening: Boolean) -> Unit = {}
+
+    private val visibility get() = if (hidden || quiet) View.GONE else View.VISIBLE
 
     private fun refreshVisibility() = main.post { root?.visibility = visibility }.let { }
 
@@ -175,7 +178,7 @@ class Bubble(private val appContext: Context, private val onTap: () -> Unit, pri
     fun setState(s: State) {
         lastState = s
         main.post { icon?.state = s }
-        if (quiet) refreshVisibility()
+        if (quiet) whileQuiet(s == State.LISTENING)
     }
 
     /** Niveau de la voix entendue pendant l'écoute (0 à 1) : la bouche du visage le suit. */
