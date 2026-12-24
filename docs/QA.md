@@ -4,16 +4,31 @@ Ce qui a été vérifié, ce qui a été corrigé, et ce qui reste à essayer. S
 
 Gravité : **bloquant**, l'application s'arrête ou des données sont perdues ; **majeur**, une fonction se trompe ou trompe ; **mineur**, un cas rare, un texte.
 
-## Dernier passage : version 1.15.1, 24 décembre 2026
+## Dernier passage : version 1.16, 24 décembre 2026
 
 | Vérification | Résultat |
 |---|---|
-| Tests, édition complète | 566 tests, 0 échec |
-| Tests, édition Google Play | 544 tests, 0 échec |
+| Tests, édition complète | 599 tests, 0 échec |
+| Tests, édition Google Play | 577 tests, 0 échec |
 | Analyse Android (lint), deux éditions | 0 erreur |
 | Écrans modifiés | Captures relues une à une |
 
 Ces tests tournent sur un téléphone simulé. Il n'a ni micro, ni caméra, ni voix.
+
+### La vitesse de « Montre-moi comment »
+
+Exemple : « montre-moi comment envoyer un message vocal sur WhatsApp ».
+
+| | Version 1.15.1 | Version 1.16 |
+|---|---|---|
+| Première consigne, demande courante | Après la réponse de l'IA | 0,5 seconde après la demande, dont 0,4 pour que WhatsApp s'ouvre. Aucune IA |
+| Première consigne, autre demande | L'IA est interrogée quand la phrase est finie et reconnue | Elle l'est dès que la phrase semble finie, sur une connexion déjà ouverte |
+| Gemini tarde | On attend qu'il renonce avant d'essayer une autre IA | Son second modèle est interrogé au bout de 1,2 seconde |
+| Gemini a atteint sa limite gratuite | Autre IA, sinon une erreur | Son second modèle répond aussitôt |
+| Fin de la phrase, demande déjà comprise | 0,85 seconde de silence, puis le résultat définitif | 0,6 seconde de silence |
+| Entre deux gestes | 0,4 seconde, dont 0,3 pour que l'écran change | Pareil |
+
+Ces temps viennent du téléphone simulé. Un vrai téléphone ajoute le temps d'ouvrir l'appli et de lire son écran. La réponse de Gemini n'a pas été chronométrée, faute de clé ici : Daniel affiche le temps du dernier guidage dans Paramètres > Intelligence artificielle.
 
 ### La place de la consigne de « Montre-moi comment »
 
@@ -26,17 +41,6 @@ Sur des écrans dessinés comme les vrais, la consigne ne couvre jamais ce qu'il
 | Photo sur WhatsApp, du choix de la discussion à l'envoi | Petit et moyen téléphone, grande écriture |
 | Chaque ligne d'une page de réglages, de haut en bas | Téléphone moyen |
 | Bouton sans nom, ou que l'IA ne nomme pas | Téléphone moyen |
-
-### La vitesse de « Montre-moi comment »
-
-| Entre deux gestes | Version 1.14.1 | Version 1.15 |
-|---|---|---|
-| Demandes à l'IA | Une à chaque geste | Une seule, au début, pour tout le chemin |
-| Pauses fixes | Jusqu'à 2,4 secondes | Aucune |
-| L'appli ne signale pas les touchers | Jusqu'à 90 secondes d'attente | Le toucher est vu quand même |
-| Chemin déjà montré | Tout recommence | Refait sans IA |
-
-Sur le téléphone simulé, l'endroit suivant s'entoure 0,4 seconde après le toucher, dont 0,3 seconde pour que l'écran change. Sur un vrai téléphone, compte en plus le temps que l'appli met à s'ouvrir ou à changer de page.
 
 ### Couper la parole à Daniel
 
@@ -52,7 +56,7 @@ Quand l'ordre n'est pas compris, Daniel se tait et t'écoute. Quand personne n'a
 
 ## À essayer sur un vrai téléphone
 
-- « Montre-moi comment » : la place de la consigne dans WhatsApp (message vocal, photo) et dans d'autres applis.
+- « Montre-moi comment » : le temps de la première consigne, le nom des boutons des demandes connues d'avance (WhatsApp, Messages, Contacts, Gmail…), la place de la consigne.
 - « Daniel, stop » pendant une longue lecture, avec le son fort et du bruit autour.
 - Le mot « Daniel » : la distance, le bruit autour, le temps de réponse.
 - La photo guidée : le rythme des conseils, le moment où la photo part, les petites lettres.
@@ -71,6 +75,9 @@ Aucun problème connu dans cette version.
 
 | N° | Version | Gravité | Constat |
 |---|---|---|---|
+| QA-39 | 1.16 | mineur | « Montre-moi comment activer le partage de connexion » partait à l'IA, alors que Daniel sait ouvrir ce réglage. |
+| QA-38 | 1.16 | mineur | Les mots avec « œ », comme « sœur », étaient coupés en deux. |
+| QA-37 | 1.16 | majeur | « Montre-moi comment » attendait l'IA avant la première consigne, même pour les demandes les plus courantes. Signalé lent sur un vrai téléphone. |
 | QA-36 | 1.15.1 | mineur | Avec une grande taille d'écriture, le numéro de l'étape était coupé. |
 | QA-35 | 1.15.1 | majeur | Un écran lu vide pendant qu'il se redessinait passait pour un geste terminé. |
 | QA-34 | 1.15.1 | majeur | Message vocal : le guidage passait à la suite pendant qu'on parlait, et la voix de Daniel pouvait s'entendre dans l'enregistrement. |

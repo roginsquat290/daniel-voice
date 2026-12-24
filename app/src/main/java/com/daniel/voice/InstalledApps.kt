@@ -353,7 +353,9 @@ object AppNames {
     }
 
     /** « … sur WhatsApp », « … dans l'appli Photos » : la suite de la phrase nomme l'endroit. */
-    private val PLACE = Regex(" (?:sur|dans|avec|depuis|via)(?: (?:l |mon |ma |mes |la |le |les )?(?:appli|application|app))?(?: (?:l|la|le|les|mon|ma|mes))? ")
+    private val PLACE = Regex(" (?:sur|dans|avec|depuis|via|par)(?: (?:l |mon |ma |mes |la |le |les )?(?:appli|application|app))?(?: (?:l|la|le|les|mon|ma|mes))? ")
+    /** « Un message WhatsApp », « l'historique de Chrome ». */
+    private val KIND = Regex("(?<= )(?:messages?|vocal|vocaux|vocale|vocales|appels?|photos?|videos?|groupes?|statuts?|conversations?|discussions?|comptes?|profil|historique|corbeille|police|ecriture|texte)(?: de)?(?= )")
     /** La demande porte sur l'appli elle-même (la désinstaller, la mettre à jour, ses notifications) : c'est ailleurs que ça se passe. */
     private val ABOUT_APP = Regex("\\b(?:desinstall\\w*|install\\w*|mettre a jour|mise a jour|notifications?|autorisations?|permissions?|cache|batterie|raccourcis?|icones?|verrouill\\w*|clon\\w*|dupliqu\\w*|temps d ecran|par defaut)\\b")
 
@@ -364,15 +366,22 @@ object AppNames {
     fun place(request: String, apps: List<InstalledApp>): InstalledApp? {
         val w = " " + AppCatalog.words(request) + " "
         if (ABOUT_APP.containsMatchIn(w)) return null
-        val after = PLACE.findAll(w).map { w.substring(it.range.last + 1).trim().split(' ') }.toList()
-        fun here(a: InstalledApp): Boolean {
-            val names = a.forms + AppCatalog.SERVICES.filter { a.pkg in it.pkgs }.flatMap { it.spoken + it.name }.map { AppCatalog.compact(it) }
-            return after.any { next -> (1..minOf(4, next.size)).any { n -> next.take(n).joinToString("") in names } }
+        val after = listOf(PLACE, KIND).flatMap { r -> r.findAll(w).map { w.substring(it.range.last + 1).trim().split(' ') } }
+        /** Combien de mots de la phrase la nomment : « Google Photos » est l'appli Photos, pas l'appli Google. */
+        fun words(a: InstalledApp): List<String> {
+            val names = names(a)
+            return after.flatMap { next -> (1..minOf(4, next.size)).map { next.take(it) } }.filter { it.joinToString("") in names }.maxByOrNull { it.size }.orEmpty()
         }
-        val named = mentioned(request, apps)
-        val app = named.singleOrNull { here(it) } ?: return null
-        return app.takeIf { named.none { it != app && AppCatalog.byPackage(it.pkg) != null } }
+        val named = mentioned(request, apps).associateWith { words(it) }.filterValues { it.isNotEmpty() }
+        val most = named.values.maxOfOrNull { it.size } ?: return null
+        val (app, said) = named.entries.singleOrNull { it.value.size == most } ?: return null
+        return app.takeIf { mentioned(w.replaceFirst(" ${said.joinToString(" ")} ", " "), apps).none { it != app && AppCatalog.byPackage(it.pkg) != null } }
     }
+
+    /** Toutes les façons de nommer cette appli, sans espaces : son libellé, les surnoms de son service, « Google Photos » pour « Photos ». */
+    fun names(a: InstalledApp): Set<String> =
+        a.forms + AppCatalog.SERVICES.filter { a.pkg in it.pkgs }.flatMap { it.spoken + it.name }.map { AppCatalog.compact(it) } +
+            BRANDS.filterValues { it.containsMatchIn(a.pkg.lowercase()) }.keys.flatMap { brand -> a.forms.map { brand + it } }
 
     /** Services connus cités dans la phrase mais pas installés. */
     fun missing(request: String, apps: List<InstalledApp>): List<AppCatalog.Service> {

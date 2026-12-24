@@ -182,8 +182,13 @@ object Features {
                 Item(
                     "Montre-moi comment",
                     "Daniel entoure l'endroit à toucher et te dit où il est ; c'est toi qui fais le geste, et le suivant s'affiche aussitôt. Dis « suivant » pour passer, « répète » pour réentendre. " +
-                        "La consigne se déplace avec le doigt. Ce qu'il t'a déjà montré revient tout de suite, même sans internet. Au doigt : Accueil > $TASKS.",
-                    listOf("montre-moi comment envoyer une photo sur WhatsApp", "montre-moi comment envoyer un message vocal", "apprends-moi à bloquer un numéro"), NEEDS_AI
+                        "La consigne se déplace avec le doigt. Il connaît d'avance les demandes les plus courantes, comme ces exemples : elles s'affichent tout de suite, sans IA. " +
+                        "Pour les autres, ton IA cherche le chemin la première fois. Au doigt : Accueil > $TASKS.",
+                    listOf(
+                        "montre-moi comment envoyer un message vocal sur WhatsApp", "montre-moi comment envoyer une photo sur WhatsApp", "montre-moi comment créer un groupe sur WhatsApp",
+                        "montre-moi comment ajouter un contact", "montre-moi comment écrire un mail", "montre-moi comment mettre à jour mes applications",
+                        "montre-moi comment faire une capture d'écran", "apprends-moi à bloquer un numéro"
+                    ), NEEDS_ACC
                 ),
             )
         ),

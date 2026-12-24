@@ -106,7 +106,7 @@ class GuideCardOnPhoneTest : AgentOnFakePhone() {
     /** Le cas signalé, mot pour mot : l'IA parle du micro sans le nommer à part, et la carte s'était posée dessus. */
     private fun voiceMessage() {
         show(conversation()); goal = el("Message vocal")
-        begin("envoyer un message vocal à Marie", long("Garde ton doigt appuyé sur le micro en bas à droite pour enregistrer."), tap("Envoyer", "Relâche pour envoyer."), act("do" to "end", "say" to "Ton message vocal est parti."))
+        begin("répondre à Marie de vive voix", long("Garde ton doigt appuyé sur le micro en bas à droite pour enregistrer."), tap("Envoyer", "Relâche pour envoyer."), act("do" to "end", "say" to "Ton message vocal est parti."))
         until("consigne") { sentence() == "En bas à droite, garde ton doigt appuyé sur le micro pour enregistrer." }
         free("avant de toucher")
         finger(); show(recording(), window = false)
@@ -131,7 +131,7 @@ class GuideCardOnPhoneTest : AgentOnFakePhone() {
     fun voiceMessageWithTheKeyboardOpen() {
         val top = low - 270
         show(conversation(under = top), keyboard = top); goal = el("Message vocal")
-        begin("envoyer un message vocal à Marie", long("Garde ton doigt appuyé sur le micro.", "Micro"), act("do" to "end"))
+        begin("répondre à Marie de vive voix", long("Garde ton doigt appuyé sur le micro.", "Micro"), act("do" to "end"))
         until("consigne") { sentence() == "Juste au-dessus du clavier, à droite, garde ton doigt appuyé sur le micro." }
         free("clavier ouvert")
         show(conversation()); goal = el("Message vocal")
@@ -144,7 +144,7 @@ class GuideCardOnPhoneTest : AgentOnFakePhone() {
     @Test
     fun aLockedRecording() {
         show(conversation()); goal = el("Message vocal")
-        begin("envoyer un message vocal à Marie", tap("Micro", "Touche le micro."), tap("Envoyer", "Touche Envoyer."), act("do" to "end", "say" to "C'est parti."))
+        begin("répondre à Marie de vive voix", tap("Micro", "Touche le micro."), tap("Envoyer", "Touche Envoyer."), act("do" to "end", "say" to "C'est parti."))
         until("consigne") { sentence() == "En bas à droite, touche le micro." }
         finger(); show(locked(), window = false); goal = el("Envoyer")
         until("Envoyer") { sentence() == "En bas à droite, touche Envoyer quand tu as fini de parler." }
@@ -159,7 +159,7 @@ class GuideCardOnPhoneTest : AgentOnFakePhone() {
     fun aButtonWithoutAName() {
         show(conversation(mic = "")); goal = shown.last()
         routes(route(long("Garde ton doigt appuyé sur le micro en bas à droite."), act("do" to "end")), route(act("do" to "long", "n" to 15, "say" to "Garde ton doigt appuyé sur le micro."), act("do" to "end")))
-        cp.handle("Montre-moi comment envoyer un message vocal à Marie")
+        cp.handle("Montre-moi comment répondre à Marie de vive voix")
         until("première consigne") { sentence() == "En bas à droite, garde ton doigt appuyé sur le micro." }
         assertFalse("pas encore reconnu, mais libre", on(goal!!))
         until("l'IA a regardé") { seen.size == 2 }
@@ -172,7 +172,7 @@ class GuideCardOnPhoneTest : AgentOnFakePhone() {
     /** Envoyer une photo, du choix de la discussion à l'envoi : à chaque écran, ce qu'il faut toucher reste libre. */
     private fun photo() {
         show(discussions()); goal = el("Marie")
-        begin("envoyer une photo à Marie", tap("Marie", "Touche Marie."), tap("Pièce jointe", "Touche le trombone."), tap("Galerie", "Touche Galerie."), act("do" to "pick", "say" to "Choisis ta photo."),
+        begin("envoyer un dessin à Marie", tap("Marie", "Touche Marie."), tap("Pièce jointe", "Touche le trombone."), tap("Galerie", "Touche Galerie."), act("do" to "pick", "say" to "Choisis ta photo."),
             tap("Envoyer", "Touche Envoyer, la photo part."), act("do" to "end", "say" to "Ta photo est partie."))
         fun then(label: String, next: List<El>, target: String?) { touch(label); show(next); goal = target?.let { el(it) } }
         until("Marie") { consigne() == "Touche Marie." }; free("discussions")
@@ -194,6 +194,45 @@ class GuideCardOnPhoneTest : AgentOnFakePhone() {
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun aPhotoOnASmallPhone() = photo()
     @Test @Config(qualifiers = XIAOMI, fontScale = 1.6f) fun aPhotoInLargeText() = photo()
 
+    // ------------------------------------------------------------------ les demandes que Daniel connaît d'avance
+
+    /** Le même exemple sans aucune IA, de la liste des discussions à l'envoi : à chaque écran, ce qu'il faut toucher reste libre. */
+    private fun byHeart(ask: String, vararg screens: Triple<List<El>, String, String>, after: () -> Unit) {
+        cp.agent.brain = null; Prefs(app).apiKey = ""
+        for ((k, s) in screens.withIndex()) {
+            show(s.first); goal = el(s.second)
+            if (k == 0) cp.handle("Montre-moi comment $ask")
+            until(s.second) { sentence() == s.third }
+            free(s.second)
+            if (k < screens.lastIndex) touch(s.second)
+        }
+        after()
+        assertTrue("aucune IA n'a été interrogée : $said", !cp.agent.running && RouteBook(app).all().isEmpty())
+    }
+
+    private fun voiceMessageByHeart() = byHeart("envoyer un message vocal à Marie", Triple(discussions(), "Marie", "En haut de l'écran, touche la discussion avec Marie."),
+        Triple(conversation(), "Message vocal", "En bas à droite, garde le doigt appuyé sur le micro et parle.")) {
+        finger(); show(recording(), window = false)
+        until("il a vu que l'on parle") { sentence() == GuideText.TALK }
+        free("pendant qu'on parle")
+        show(conversation(), window = false)
+        end()
+        assertEquals("Ton message vocal est parti.", said.last())
+    }
+
+    @Test fun voiceMessageByHeartOnAXiaomi() = voiceMessageByHeart()
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun voiceMessageByHeartOnASmallPhone() = voiceMessageByHeart()
+    @Test @Config(qualifiers = XIAOMI, fontScale = 1.6f) fun voiceMessageByHeartInLargeText() = voiceMessageByHeart()
+
+    @Test
+    fun aPhotoByHeart() = byHeart("envoyer une photo à Marie", Triple(discussions(), "Marie", "En haut de l'écran, touche la discussion avec Marie."),
+        Triple(conversation(), "Joindre", "En bas à droite, touche le trombone."), Triple(menu(), "Galerie", "En bas à gauche, touche Galerie."),
+        Triple(album(), "Photo 1", "Choisis ta photo."), Triple(preview(), "Envoyer", "En bas à droite, touche Envoyer, la photo part.")) {
+        touch("Envoyer"); show(conversation())
+        end()
+        assertEquals("Ta photo est partie.", said.last())
+    }
+
     // ------------------------------------------------------------------ d'autres applis
 
     /** Chaque ligne des réglages, l'une après l'autre : la carte est toujours ailleurs, et dit où regarder. */
@@ -203,7 +242,7 @@ class GuideCardOnPhoneTest : AgentOnFakePhone() {
         val places = LinkedHashSet<String>()
         for (e in all.filter { it.kind == 'b' }) {
             show(all); goal = e
-            begin("régler ${e.label}", tap(e.label), act("do" to "end"))
+            begin("toucher ${e.label}", tap(e.label), act("do" to "end"))
             until(e.label) { consigne() == "Touche « ${e.label} »." }
             free(e.label)
             places.add(sentence().substringBefore(","))
@@ -227,7 +266,7 @@ class GuideCardOnPhoneTest : AgentOnFakePhone() {
     @Test
     fun theCardCanBeMoved() {
         show(conversation()); goal = el("Message vocal")
-        begin("joindre un document", tap("Joindre"), tap("Document"), act("do" to "end"))
+        begin("joindre une facture", tap("Joindre"), tap("Document"), act("do" to "end"))
         until("consigne") { consigne() == "Touche « Joindre »." }
         idle(500)
         val card = windows().first { it.findViewWithTag<View>("guide:consigne") != null }
@@ -245,7 +284,7 @@ class GuideCardOnPhoneTest : AgentOnFakePhone() {
     @Test
     fun theCardShowsThatDanielListens() {
         show(conversation())
-        begin("joindre un document", tap("Joindre"), tap("Document"), act("do" to "end"))
+        begin("joindre une facture", tap("Joindre"), tap("Document"), act("do" to "end"))
         until("consigne") { consigne() == "Touche « Joindre »." }
         val counter = { onCard<TextView>("guide:compteur")!!.text.toString() }
         assertEquals("1 sur 2", counter())

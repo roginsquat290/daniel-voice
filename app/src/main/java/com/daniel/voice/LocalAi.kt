@@ -215,6 +215,11 @@ object LocalAi {
         engineModelId = null
     }
 
+    /** Charge le modèle d'avance : la réponse qui suit n'attend plus que lui. Bloquant, sans erreur. */
+    fun warm(ctx: Context) {
+        try { installed(ctx)?.let { engineFor(ctx, it) } } catch (_: Throwable) {}
+    }
+
     /** Génère une réponse (appel bloquant, à faire hors du thread principal). */
     fun generate(ctx: Context, system: String, prompt: String, jpeg: ByteArray?): String {
         val m = installed(ctx) ?: throw IllegalStateException("aucune IA du téléphone installée")

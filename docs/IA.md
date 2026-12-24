@@ -18,14 +18,14 @@ Sans IA, Daniel sait déjà :
 - lire un texte à voix haute, traduire une photo, scanner en PDF
 - vérifier un message, dépanner, analyser la santé du téléphone
 - suivre tes règles « Quand… alors… » et refaire une tâche que tu lui as montrée
-- te montrer à nouveau un chemin qu'il t'a déjà montré
+- te montrer une cinquantaine de gestes courants, et ceux qu'il t'a déjà montrés
 
 Avec une IA, il sait aussi :
 
 - répondre à tes questions
 - expliquer un courrier
 - décrire une photo et chercher un objet dans la pièce
-- te montrer où toucher pour faire quelque chose
+- trouver le chemin d'un geste plus rare, puis te montrer où toucher
 - mener une tâche compliquée du début à la fin
 
 ## Laquelle choisir
@@ -56,7 +56,7 @@ Dans Daniel, ouvre **Paramètres** > **Intelligence artificielle** et touche **O
 
 Garde ta clé pour toi. Elle reste sur ton téléphone et n'est envoyée qu'à Google. Si quelqu'un d'autre l'a vue, supprime-la dans Google AI Studio et crées-en une autre.
 
-L'offre gratuite a une limite d'utilisation. Quand elle est atteinte, Daniel te le dit : elle se remet à zéro, en général le lendemain.
+L'offre gratuite a une limite d'utilisation pour chaque modèle de Gemini. Quand elle est atteinte, Daniel passe à un second modèle, gratuit lui aussi. S'il est épuisé à son tour, il te le dit : la limite se remet à zéro, en général le lendemain.
 
 ## Installer l'IA du téléphone
 
@@ -84,10 +84,12 @@ Tu paies ce que tu utilises, directement au fournisseur. Un abonnement Claude Pr
 Une IA en ligne reçoit ce qu'il lui faut pour ta demande :
 
 - une question, une photo à décrire, le texte d'un courrier ou d'une traduction
-- pour « montre-moi comment », ta demande, le nom des boutons, des titres et des personnes à l'écran, et le nom de tes applications. Le texte de tes messages n'y est pas. Une seule demande suffit en général pour tout le chemin
+- pour « montre-moi comment », ta demande, le nom des boutons, des titres et des personnes à l'écran, et le nom de tes applications. Le texte de tes messages n'y est pas. Une seule demande suffit en général pour tout le chemin, et rien ne part pour les gestes courants que Daniel connaît d'avance
 - pendant une tâche ou une mission, le texte et l'image de l'écran à chaque étape, avec le nom de tes applications
 
 « montre-moi comment » n'envoie une image de l'écran que si les boutons n'ont pas de nom. Ces images peuvent être coupées dans **Paramètres** > **Confidentialité et sécurité**.
+
+Pour te répondre plus vite, Daniel envoie cette demande dès que ta phrase semble finie. Si l'IA tarde, il interroge aussi la suivante dans l'ordre que tu as choisi : d'abord le second modèle de Gemini, puis ton IA payante si tu en as une.
 
 Daniel repère ce qui est privé : applis de banque et de santé, champs de mot de passe, numéros de carte et d'IBAN, mots comme « code secret » ou « virement ». Il le confie à l'IA du téléphone, ou s'arrête. Pour un courrier, il te demande d'abord. Tu peux ajouter tes propres mots dans **À protéger aussi**.
 

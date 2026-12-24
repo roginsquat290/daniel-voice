@@ -1,11 +1,14 @@
 package com.daniel.voice
 
 import android.content.Context
+import android.content.Intent
+import android.os.SystemClock
 import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 
 /**
@@ -68,8 +71,59 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
     /** Daniel écoute, ou n'écoute plus, pendant un guidage : la carte le montre, la bulle reste cachée. */
     fun guideListens(on: Boolean) { guidePhone?.listening(on) }
 
-    /** Ce trajet a déjà été montré : aucune IA n'est nécessaire. */
-    fun knowsRoute(goal: String) = RouteBook(context).find(goal) != null
+    /** Ce trajet est connu d'avance, ou a déjà été montré : aucune IA n'est nécessaire. */
+    fun knowsRoute(goal: String) = readyRoute(goal, ControlService.instance?.frontPackage().orEmpty()) != null || RouteBook(context).find(goal) != null
+
+    private fun readyRoute(goal: String, here: String) = GuideLibrary.find(goal, index.all(), here)?.steps
+
+    // ---------------- pendant que l'utilisateur parle encore
+
+    /** Un trajet demandé avant la fin de la phrase. [key] : la demande, sans ses petits mots ([RouteBook.key]). */
+    private class Early(val key: String, val ai: GuideAi, val request: GuidePlanner.Request, val route: Route) {
+        private val at = System.nanoTime()
+        val fresh: Boolean get() = System.nanoTime() - at < EARLY_MS * 1_000_000
+        /** Il vaut pour [r] : même situation, même écran, et l'IA n'a pas échoué. */
+        fun fits(r: GuidePlanner.Request): Boolean = r.situation == request.situation && !(route.closed && route[0] == null) &&
+            if (r.screen == null || request.screen == null) r.screen === request.screen else r.screen.likeness(request.screen) >= 0.6f
+    }
+
+    private val ahead = Executors.newSingleThreadExecutor()
+    /** Lu et changé seulement dans [ahead]. */
+    private var early: Early? = null
+    /** La dernière demande entendue : celles d'avant ne sont plus à préparer. */
+    @Volatile
+    private var latest = ""
+
+    /** « Montre-moi comment… » : la suite n'est pas encore dite, et l'IA qui répondra se tient déjà prête. */
+    fun warm() {
+        val first = AiRouter.order(context, sensitive = false, needVision = false).firstOrNull() ?: return
+        if (running || brain != null) return
+        Thread({ if (first.local) LocalAi.warm(context) else if (first.id == "gemini") CloudAi.warm(prefs) }, "daniel-connexion").start()
+    }
+
+    /** [goal] est sans doute toute la demande : son trajet est cherché avant la fin de la phrase, et ne sert que si elle finit bien ainsi. */
+    fun prepare(goal: String) {
+        val key = RouteBook.key(goal)
+        latest = key
+        ahead.execute {
+            val acc = ControlService.instance ?: return@execute
+            if (latest != key || early?.let { it.key == key && it.fresh } == true || running && !guide || TaskStatus.active && RouteBook.key(TaskStatus.goal) == key || knowsRoute(goal)) return@execute
+            forget()
+            val ai = GuideAi(context, prefs, brain)
+            val r = ai.first(goal, GuidePhone(acc, launcher, {}, {}, {}).screen(), AppNames.place(goal, index.all()))
+            // Une image de l'écran montrerait aussi la phrase en train de s'écrire : elle attendra la fin
+            if (latest == key && !ai.needsPicture(r)) early = ai.ask(r)?.let { Early(key, ai, r, it) }
+        }
+    }
+
+    private fun forget() { early?.ai?.cancelAll(); early = null }
+
+    /** Ce qui a été demandé d'avance, si c'était pour cette demande. Celle qui est en train de partir est attendue, plutôt que refaite. */
+    private fun soon(goal: String): Early? {
+        val key = RouteBook.key(goal)
+        latest = key
+        return ahead.submit(Callable { early?.takeIf { it.key == key && it.fresh }?.also { early = null } ?: run { forget(); null } }).get()
+    }
 
     /** Tâche en cours, inscrite au journal (null en guidage, et toujours dans l'édition play : l'IA n'y fait rien seule). */
     @Volatile
@@ -493,10 +547,12 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
     // ------------------------------------------------------------------ « Montre-moi comment »
 
     /**
-     * Montre le trajet geste par geste. S'il a déjà été montré, il vient de la mémoire ; sinon l'IA le donne en entier, en une seule
-     * réponse, pendant que l'appli nommée par l'utilisateur s'ouvre. Voir [GuideRunner].
+     * Montre le trajet geste par geste. Une demande courante est connue d'avance ([GuideLibrary]) ; un trajet déjà montré vient de la
+     * mémoire. Pour le reste, l'IA le donne en entier, en une seule réponse, pendant que l'appli nommée par l'utilisateur s'ouvre.
+     * Voir [GuideRunner].
      */
     private fun guideMe(goal: String, lead: String, cb: Callback) {
+        val from = SystemClock.uptimeMillis()
         val acc = ControlService.instance ?: run { cb.onDone(NO_SCREEN); return }
         val phone = GuidePhone(acc, launcher, speak = { cb.onSay(it) }, onButton = { b ->
             when (b) {
@@ -505,28 +561,41 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
                 GuideOverlay.Button.ACTION -> runner?.press()
             }
         }, onLost = { runner?.stop() })
-        val ai = GuideAi(context, prefs, brain).apply { onStep = phone::wake; picture = phone::picture }
+        var ai = GuideAi(context, prefs, brain)
         val book = RouteBook(context)
         TaskStatus.start(goal, TaskStatus.Mode.GUIDE, 0)
         phone.start()
         try {
             val here = phone.screen()
-            val known = book.find(goal)
+            val byHeart = readyRoute(goal, here.pkg)
+            val known = book.find(goal)?.takeIf { !it.old || byHeart == null }
             val rest = known?.from(here, phone::packageOf)
+            val ready = rest ?: byHeart
             val named = AppNames.place(goal, index.all())
-            val place = named.takeIf { rest == null }
-            val route = rest?.let { Route(it, closed = true) } ?: ai.ask(ai.first(goal, here, place)) ?: run { cb.onDone(noGuide(goal)); return }
-            val g = GuideRunner(goal, phone, ai, Edition.AUTONOMOUS_AI, setOfNotNull(named?.pkg))
+            val place = named.takeIf { ready == null }
+            val soon = if (ready == null) soon(goal) else { latest = ""; ahead.execute(::forget); null }
+            soon?.let { ai = it.ai }
+            ai.onStep = phone::wake
+            ai.picture = phone::picture
+            val route = ready?.let { Route(it, closed = true) } ?: ai.first(goal, here, place).let { r ->
+                soon?.route?.takeIf { soon.fits(r) } ?: run { soon?.let { ai.drop(it.route) }; ai.ask(r) }
+            } ?: run { cb.onDone(noGuide(goal)); return }
+            val slow = onlyPhoneAi(goal)
+            val g = GuideRunner(goal, phone, ai, Edition.AUTONOMOUS_AI, setOfNotNull(named?.pkg), if (slow) GuideCard(GuideText.SEARCHING_LOCAL, button = GuideText.FASTER) else GuideCard(GuideText.SEARCHING))
             runner = g
             guidePhone = phone
             if (cancelled) g.stop()
-            if (rest == null) { cb.onSay(lead); if (place == null) phone.show(GuideCard(GuideText.SEARCHING)) }
+            if (route[0] == null) cb.onSay(lead)
             val r = g.run(route, place?.label.orEmpty())
+            if (g.began != 0L) prefs.lastGuide = timing(g.began - from, if (rest != null) "trajet déjà montré" else if (ready != null) "trajet connu d'avance" else "", ai)
             when {
+                // Connu d'avance, et l'IA n'a rien eu à corriger : il n'y a rien à retenir
+                ready != null && rest == null && ai.asked == 0 -> {}
                 r.steps.isNotEmpty() -> book.keep(goal, (if (rest == null) emptyList() else known.steps.dropLast(rest.size)) + r.steps)
                 // Ce trajet ne mène plus au bout : la prochaine fois, l'IA en cherchera un autre
                 rest != null && r.lost -> book.forget(goal)
             }
+            if (r.end == GuideRunner.End.FASTER) this.phone.start(Intent(context, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(SettingsActivity.EXTRA_GEMINI_GUIDE, true))
             cb.onDone(when {
                 cancelled || phone.asleep -> ""   // celui qui a arrêté Daniel le dit déjà ; écran éteint, personne ne regarde
                 ControlService.instance !== acc -> NO_SCREEN
@@ -542,9 +611,19 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         }
     }
 
+    /** « 1,2 s, trajet connu d'avance » : de la demande comprise à la première consigne. */
+    private fun timing(ms: Long, known: String, ai: GuideAi): String {
+        val help = ai.by?.label?.let { if (ai.asked > 1) "$it, ${ai.asked} demandes" else it }
+        return "${ms / 1000},${ms % 1000 / 100} s, " + listOfNotNull(known.ifEmpty { null }, help).joinToString(", puis ").ifEmpty { "IA" }
+    }
+
+    /** L'IA du téléphone est la seule, faute de clé et non par choix. */
+    private fun onlyPhoneAi(goal: String) = brain == null && !prefs.geminiReady && prefs.aiModeFor("tasks") != "local" && !AiRouter.isSensitive(context, goal) &&
+        AiRouter.order(context, sensitive = false, needVision = false).firstOrNull()?.local == true
+
     /** Aucune IA ne peut donner ce trajet. */
     private fun noGuide(goal: String) =
-        if (AiRouter.isSensitive(context, goal) && AiRouter.anyReady(context)) AiRouter.sensitiveBlockedMessage(context) else "Pour te guider à l'écran, il me faut une IA : Gemini gratuit ou l'IA du téléphone."
+        if (AiRouter.isSensitive(context, goal) && AiRouter.anyReady(context)) AiRouter.sensitiveBlockedMessage(context) else GuideText.NEEDS_AI
 
     /** Demande + étapes déjà faites + écran, en un seul message (IA du téléphone et IA payantes). */
     private fun summaryPrompt(goal: String, history: List<String>, lastResults: String, screen: String, local: Boolean = false) = buildString {
@@ -1075,6 +1154,8 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
         /** Après autant de refus, l'IA insiste pour rien : la tâche s'arrête. */
         const val MAX_REFUSALS = 4
 
+        /** Un trajet demandé d'avance ne sert plus passé ce temps : l'écran a sans doute changé. */
+        private const val EARLY_MS = 10_000L
         private const val NO_SCREEN = "Le contrôle de l'écran est coupé. Réactive-le, et je pourrai te montrer."
 
         /** Ajouté au prompt en mode mission (tâche longue, en plusieurs parties). */

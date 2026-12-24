@@ -347,6 +347,175 @@ class GuideRunnerTest {
         assertTrue(v.phone.clock > v.to && v.heard().isEmpty() && v.phone.cards.any { it.second.text == GuideText.TALK })
     }
 
+    // ------------------------------------------------------------------ les demandes courantes, connues d'avance
+
+    /** WhatsApp, sa liste et ses discussions : ce que Daniel sait montrer sans IA ([GuideLibrary]). */
+    private inner class Chats(signals: Signals = Signals.TOUCH, home: Boolean = true) {
+        private val bar = listOf("Émoji", "Message", "Joindre", "Appareil photo", "Message vocal")
+        private fun Page.barred() = apply {
+            bar.forEachIndexed { k, l -> zones[l] = Zone(k * 200, 2100, k * 200 + 180, 2230) }
+            zones["Envoyer"] = zones.getValue("Message vocal"); zones["#0:01"] = Zone(210, 2130, 330, 2200)
+            listOf("Appel vidéo", "Appel vocal", "Plus d'options").forEachIndexed { k, l -> zones[l] = Zone(600 + k * 150, 120, 740 + k * 150, 260) }
+        }
+        private fun chat(name: String) = Page(WHATSAPP, "#$name", "Appel vidéo", "Appel vocal", "Plus d'options", "#Tu viens ?", "Émoji", "Joindre", "Appareil photo", "Message vocal", fields = listOf("Message")).barred()
+        /** Paul vient d'envoyer un message vocal : sa ligne en parle. */
+        val list = Page(WHATSAPP, "#WhatsApp", "Plus d'options", "Paul – Message vocal – 12:30", "Marie Dupont – Tu viens ? – 11:02", "Famille – Marie : ok – Hier", "Nouvelle discussion")
+            .apply { zones["Plus d'options"] = Zone(900, 120, 1040, 260); zones["Nouvelle discussion"] = Zone(850, 2000, 1040, 2190) }
+        val paul = chat("Paul")
+        val marie = chat("Marie Dupont")
+        val held = Page(WHATSAPP, "#Marie Dupont", "Appel vidéo", "Appel vocal", "Plus d'options", "#Tu viens ?", "#0:01", "#Faites glisser pour annuler", "Message vocal").barred()
+        val phone = Phone(if (home) Page(HOME, "WhatsApp", "Chrome", "Photos") else list, signals).apply { obeys = false; fronts[WHATSAPP] = list }
+        val ai = Ai(phone, null)
+        var ended = 0L
+
+        init { phone.link(list, "Paul – Message vocal – 12:30", paul); phone.link(list, "Marie Dupont – Tu viens ? – 11:02", marie) }
+
+        /** Dès que cette consigne est affichée, l'utilisateur fait [what], au bout d'une seconde. */
+        fun on(text: String, what: () -> Unit) {
+            fun watch() { phone.at(50) { if (phone.cards.lastOrNull()?.second?.text == text) phone.at(1000) { what() } else watch() } }
+            watch()
+        }
+        fun speaks(on: Page = marie) {
+            phone.marks.touch = phone.clock
+            phone.at(200) { phone.page = held; phone.marks.content = phone.clock }
+            phone.at(5000) { phone.page = on; phone.marks.content = phone.clock }
+        }
+        fun run(goal: String): GuideRunner.Result {
+            val route = GuideLibrary.find(goal, listOf(InstalledApp("WhatsApp", WHATSAPP)), phone.page.pkg)!!.steps
+            return GuideRunner(goal, phone, ai, acts = true).run(Route(route, closed = true)).also { ended = phone.clock }
+        }
+        fun texts() = phone.cards.map { it.second.text }.distinct()
+        fun at(text: String) = phone.cards.first { it.second.text == text }.first - 100_000
+    }
+
+    private val mic = "Garde le doigt appuyé sur le micro et parle."
+
+    /** L'exemple de Florian. Aucune IA n'est interrogée : la première consigne vient avec l'appli. */
+    @Test
+    fun aVoiceMessageNeedsNoAi() {
+        for (signals in listOf(Signals.CLICK, Signals.TOUCH)) {
+            val c = Chats(signals)
+            c.on("Touche la discussion de ton choix.") { c.phone.touch("Marie Dupont – Tu viens ? – 11:02") }
+            c.on(mic) { c.speaks() }
+            val r = c.run("envoyer un message vocal sur WhatsApp")
+            assertEquals("Ton message vocal est parti.", r.text)
+            assertEquals("sans IA", 0, c.ai.asked.size)
+            assertEquals(listOf("J'ouvre WhatsApp.", "Touche la discussion de ton choix.", mic, GuideText.TALK), c.texts())
+            assertTrue("l'appli met 400 ms à s'ouvrir, la consigne suit : ${c.at("Touche la discussion de ton choix.")}", c.at("Touche la discussion de ton choix.") < 1100)
+            assertTrue("jamais autour d'une ligne de la liste", c.phone.rings.all { it.second.zone == c.marie.zone("Message vocal") })
+            val opened = c.phone.touches.single().first + 320
+            assertTrue("le micro est entouré dès que la discussion est ouverte", c.phone.rings.first().first - opened < 300)
+            assertEquals("1 sur 2", c.phone.cards.first { it.second.text.startsWith("Touche la") }.second.counter)
+        }
+    }
+
+    @Test
+    fun theRightConversationMayAlreadyBeOpen() {
+        for (goal in listOf("envoyer un message vocal à Marie sur WhatsApp", "envoyer un message vocal sur WhatsApp")) {
+            val c = Chats(home = false)
+            c.phone.page = c.marie
+            c.on(mic) { c.speaks() }
+            assertEquals("Ton message vocal est parti.", c.run(goal).text)
+            assertEquals("directement le micro", mic, c.texts().first())
+            assertTrue("${c.at(mic)}", c.at(mic) < 300)
+            assertEquals("un seul geste : pas de compteur", "", c.phone.cards.first().second.counter)
+        }
+    }
+
+    /** Un message vocal pour Marie ne doit pas partir chez Paul, dont la discussion est restée ouverte. */
+    @Test
+    fun anotherConversationIsLeftFirst() {
+        val c = Chats()
+        c.phone.fronts[WHATSAPP] = c.paul
+        c.on(GuideText.GO_BACK) { c.phone.marks.touch = c.phone.clock; c.phone.at(200) { c.phone.go(c.list) } }
+        c.on("Touche la discussion avec Marie.") { c.phone.touch("Marie Dupont – Tu viens ? – 11:02") }
+        c.on(mic) { c.speaks() }
+        val r = c.run("envoyer un message vocal à Marie sur WhatsApp")
+        assertEquals("Ton message vocal est parti.", r.text)
+        assertEquals(listOf("J'ouvre WhatsApp.", GuideText.GO_BACK, "Touche la discussion avec Marie.", mic, GuideText.TALK), c.texts())
+        val row = c.phone.rings.first().second
+        assertEquals("la ligne de Marie est entourée, pas celle du groupe où elle a écrit", c.list.zone("Marie Dupont – Tu viens ? – 11:02"), row.zone)
+        assertTrue("le micro de Paul n'est jamais montré", c.phone.rings.filter { it.second.text == mic }.all { it.first > c.phone.touches.last().first })
+        assertEquals(0, c.ai.asked.size)
+    }
+
+    /** L'utilisateur s'est trompé de discussion et revient à la liste : Daniel redemande laquelle, sans chercher plus loin. */
+    @Test
+    fun backToTheListDanielAsksAgain() {
+        val c = Chats()
+        c.on("Touche la discussion de ton choix.") {
+            c.phone.touch("Paul – Message vocal – 12:30")
+            c.phone.at(2500) { c.phone.marks.touch = c.phone.clock; c.phone.go(c.list) }
+            c.phone.at(6000) { c.phone.touch("Marie Dupont – Tu viens ? – 11:02") }
+            c.phone.at(9000) { c.speaks() }
+        }
+        assertEquals("Ton message vocal est parti.", c.run("envoyer un message vocal sur WhatsApp").text)
+        val asks = c.phone.cards.map { it.second.text }
+        assertEquals("$asks", listOf("Touche la discussion de ton choix.", mic, "Touche la discussion de ton choix.", mic, GuideText.TALK), asks.drop(1).fold(listOf<String>()) { l, t -> if (l.lastOrNull() == t) l else l + t })
+        assertEquals(0, c.ai.asked.size)
+    }
+
+    /** WhatsApp demande parfois de confirmer un appel, parfois non : dans les deux cas, Daniel suit. */
+    @Test
+    fun aConfirmationMayOrMayNotAppear() {
+        for (signals in listOf(Signals.CLICK, Signals.TOUCH)) for (asks in listOf(true, false)) {
+            val c = Chats(signals, home = false)
+            c.phone.page = c.marie
+            val calling = Page(WHATSAPP, "#Marie Dupont", "#Appel en cours", "Haut-parleur", "Raccrocher")
+            val question = Page(WHATSAPP, "#Démarrer un appel vocal ?", "Annuler", "Appeler")
+            c.phone.link(c.marie, "Appel vocal", if (asks) question else calling)
+            c.phone.link(question, "Appeler", calling)
+            c.on("Touche le téléphone, l'appel part.") { c.phone.touch("Appel vocal") }
+            c.on("Confirme, l'appel part.") { c.phone.touch("Appeler") }
+            val r = c.run("appeler Marie sur WhatsApp")
+            assertEquals("Ça sonne.", r.text)
+            assertEquals("$signals $asks", if (asks) listOf("Appel vocal", "Appeler") else listOf("Appel vocal"), c.phone.touches.map { it.second })
+            assertEquals("$signals $asks ${c.phone.rings}", listOf(c.marie.zone("Appel vocal")) + if (asks) listOf(question.zone("Appeler")) else emptyList(), c.phone.rings.map { it.second.zone }.distinct())
+            if (!asks) assertTrue("il n'attend pas une question qui ne vient pas : ${c.ended - c.phone.touches.last().first}", c.ended - c.phone.touches.last().first < 2000)
+            assertEquals(0, c.ai.asked.size)
+        }
+    }
+
+    /** Les réglages partent de la liste : une discussion ouverte a aussi trois points, mais pas le même menu. */
+    @Test
+    fun theListIsReachedFirst() {
+        for (inside in listOf(true, false)) {
+            val c = Chats(home = false)
+            if (inside) c.phone.page = c.paul
+            val menu = Page(WHATSAPP, "Nouveau groupe", "Appareils connectés", "Paramètres")
+            val devices = Page(WHATSAPP, "#Appareils connectés", "Connecter un appareil", "#Vos messages personnels sont chiffrés")
+            c.phone.link(c.list, "Plus d'options", menu); c.phone.link(menu, "Appareils connectés", devices); c.phone.link(devices, "Connecter un appareil", Page(WHATSAPP, "#Scanner le code QR", "Retour", "Aide"))
+            c.on(GuideText.GO_BACK) { c.phone.marks.touch = c.phone.clock; c.phone.at(200) { c.phone.go(c.list) } }
+            c.phone.obeys = true
+            val r = c.run("utiliser WhatsApp sur mon ordinateur")
+            assertEquals("Sur l'ordinateur, ouvre web.whatsapp.com, puis vise le carré affiché.", r.text)
+            assertEquals(listOfNotNull(GuideText.GO_BACK.takeIf { inside }, "Touche les trois points.", "Touche Appareils connectés.", "Touche Connecter un appareil."), c.texts())
+            assertEquals("le menu de la liste, jamais celui de Paul", c.list.zone("Plus d'options"), c.phone.rings.first().second.zone)
+            assertEquals(0, c.ai.asked.size)
+        }
+    }
+
+    /** Le bouton n'a pas le nom prévu sur ce téléphone : l'IA regarde l'écran et donne la suite, comme avant. */
+    @Test
+    fun theAiTakesOverWhenAButtonIsMissing() {
+        val c = Chats(home = false)
+        c.phone.page = c.marie
+        c.marie.labels = c.marie.labels.map { if (it == "Joindre") "Ajouter du contenu" else it }
+        c.marie.zones["Ajouter du contenu"] = c.marie.zones.getValue("Joindre")
+        val menu = Page(WHATSAPP, "Document", "Galerie", "Contact")
+        c.phone.link(c.marie, "Ajouter du contenu", menu)
+        c.phone.obeys = true
+        val ai = Ai(c.phone, listOf(tap("Ajouter du contenu", say = "Touche le plus."), end("Choisis ton document.")))
+        val route = GuideLibrary.find("envoyer un document sur WhatsApp", listOf(InstalledApp("WhatsApp", WHATSAPP)))!!.steps
+        val r = GuideRunner("envoyer un document sur WhatsApp", c.phone, ai, acts = true).run(Route(route, closed = true))
+        assertEquals("Choisis ton document.", r.text)
+        assertEquals(1, ai.asked.size)
+        assertTrue(ai.asked.single().missing.contains("Joindre"))
+        assertEquals("ce qui a été sauté n'est pas un geste fait", listOf("Ouvre WhatsApp."), ai.asked.single().done)
+        assertEquals("corrigé, ce trajet peut resservir, même depuis la liste", listOf(Act.OPEN, Act.PICK, Act.TAP, Act.END), r.steps.map { it.act })
+        assertEquals(Skip.IN_CHAT, r.steps[1].skip)
+    }
+
     // ------------------------------------------------------------------ quand l'écran n'est pas celui prévu
 
     @Test
@@ -521,7 +690,7 @@ class GuideRunnerTest {
         val ai = Ai(phone, listOf(GuideStep(Act.SCROLL, listOf("Confidentialité"), dir = "bas"), tap("Confidentialité"), end("Voilà.")))
         val r = GuideRunner("voir la confidentialité", phone, ai, acts = true).run(ai.first())
         assertEquals("Voilà.", r.text)
-        assertEquals("Fais défiler vers le bas jusqu'à « Confidentialité ».", phone.cards.first { it.second.text != GuideText.START }.second.text)
+        assertEquals("Fais défiler vers le bas jusqu'à « Confidentialité ».", phone.cards.first { it.second.text != GuideText.SEARCHING }.second.text)
         assertTrue(phone.cards.any { it.second.text == GuideText.MORE })
         val ring = phone.rings.first { it.second.text == "Touche « Confidentialité »." }.first
         assertTrue("${ring - 104_000}", ring - 104_000 < 600)

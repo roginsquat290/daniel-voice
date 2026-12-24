@@ -8,7 +8,7 @@ object TextUtil {
     /** minuscules, sans accents, ponctuation remplacée par des espaces. */
     fun norm(s: CharSequence?): String {
         if (s == null) return ""
-        val n = Normalizer.normalize(s.toString().lowercase(), Normalizer.Form.NFD)
+        val n = Normalizer.normalize(s.toString().lowercase().replace("œ", "oe").replace("æ", "ae"), Normalizer.Form.NFD)
             .replace(diacritics, "")
             .replace("’", "'")
             .replace("[^a-z0-9' ]".toRegex(), " ")

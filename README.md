@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  Version 1.15.1 · Android 8 ou plus récent · environ 80 Mo<br>
+  Version 1.16 · Android 8 ou plus récent · environ 80 Mo<br>
   Gratuit, sans publicité, sans compte, en français
 </p>
 
@@ -88,9 +88,9 @@ Android affiche un avertissement, ou tu as un Xiaomi, un Redmi, un POCO ou un Sa
 
 ## Avec ou sans IA
 
-**Sans intelligence artificielle**, Daniel sait déjà ouvrir, appeler, écrire un SMS, régler le téléphone, lire et traduire un texte, scanner en PDF, vérifier un message et dépanner.
+**Sans intelligence artificielle**, Daniel sait déjà ouvrir, appeler, écrire un SMS, te montrer les gestes les plus courants, régler le téléphone, lire et traduire un texte, scanner en PDF, vérifier un message et dépanner.
 
-**Avec une IA**, il comprend aussi les demandes libres : il explique un courrier, décrit une photo, répond à tes questions, te montre comment faire et mène une tâche compliquée du début à la fin.
+**Avec une IA**, il comprend aussi les demandes libres : il explique un courrier, décrit une photo, répond à tes questions, trouve le chemin des gestes plus rares et mène une tâche compliquée du début à la fin.
 
 Deux IA sont gratuites : Gemini, de Google, ou une IA installée sur ton téléphone, qui marche sans internet. Daniel te guide pas à pas. [Choisir une IA](docs/IA.md)
 

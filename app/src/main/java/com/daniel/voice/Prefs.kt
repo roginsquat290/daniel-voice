@@ -155,6 +155,11 @@ class Prefs(context: Context) : Tutorial.SeenStore {
     fun aiProvider(localInstalled: Boolean): String? =
         if (!aiEnabled) null else if (geminiReady || paidReady || localInstalled) "mixte" else null
 
+    /** « 1,2 s, trajet connu d'avance » : le temps mis par le dernier guidage pour donner sa première consigne, et ce qui l'a donnée. */
+    var lastGuide: String
+        get() = sp.getString("last_guide", "") ?: ""
+        set(v) = sp.edit().putString("last_guide", v).apply()
+
     /** Mémoire sélective : Daniel retient tout seul les tâches réussies pour les refaire sans IA. */
     var learnTasks: Boolean
         get() = sp.getBoolean("learn_tasks", true)

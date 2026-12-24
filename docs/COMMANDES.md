@@ -103,11 +103,16 @@ Avec une IA. Daniel fait un plan, avance seul, te demande ton accord quand il le
 
 ### Te montrer comment faire
 
-Avec une IA, la première fois. Daniel entoure l'endroit à toucher et te dit où il est : c'est toi qui fais le geste. Un chemin déjà montré revient tout de suite, même sans internet.
+Daniel entoure l'endroit à toucher et te dit où il est : c'est toi qui fais le geste. Les demandes courantes, comme celles-ci, s'affichent tout de suite, sans IA. Les autres en demandent une la première fois.
 
+- « montre-moi comment envoyer un message vocal sur WhatsApp »
 - « montre-moi comment envoyer une photo sur WhatsApp »
-- « montre-moi comment envoyer un message vocal »
+- « montre-moi comment créer un groupe sur WhatsApp »
+- « montre-moi comment ajouter un contact »
+- « montre-moi comment écrire un mail »
+- « montre-moi comment mettre à jour mes applications »
 - « apprends-moi à bloquer un numéro »
+- « montre-moi comment activer le partage de connexion » : Daniel ouvre directement ce réglage
 - « suivant » ou « c'est fait » : passer au geste d'après
 - « répète » : réentendre la consigne
 

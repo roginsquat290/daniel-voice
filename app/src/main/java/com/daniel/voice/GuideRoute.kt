@@ -60,6 +60,9 @@ class GuideScreen(
         }
     }
 
+    /** Une conversation : on y écrit en bas. */
+    val chat: Boolean by lazy { (if (keyboardTop > 0) keyboardTop else height).let { h -> spots.any { it.editable && it.zone.cy > h / 2 } } }
+
     /** Ressemblance avec un autre écran, de 0 (rien en commun) à 1 (le même). */
     fun likeness(o: GuideScreen): Float {
         if (pkg != o.pkg || shade != o.shade) return 0f
@@ -92,13 +95,29 @@ enum class Act(vararg val names: String, val target: Boolean = false) {
     }
 }
 
+/** Un trajet connu d'avance ([GuideLibrary]) part de n'importe quel écran de l'appli. Son geste n'a pas lieu d'être si… */
+enum class Skip {
+    /** la discussion est déjà ouverte, et c'est celle de la personne nommée ; */
+    IN_CHAT,
+    /** aucune discussion n'est ouverte : il n'y a rien à quitter ; */
+    NO_CHAT,
+    /** le bouton suivant est déjà à l'écran ; */
+    NEXT_HERE,
+    /** ce menu, ou cette confirmation, n'existe pas sur ce téléphone. */
+    ABSENT;
+
+    companion object {
+        fun of(name: String): Skip? = entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+    }
+}
+
 /**
  * Un geste du trajet. [on] : les noms possibles du bouton, le plus probable d'abord. [spot] : l'élément que l'IA a désigné dans l'écran
  * qu'elle a reçu. [at] : où il se trouve (haut, bas, gauche, droite). [xy] : un point, pour une icône vue seulement sur l'image.
  */
 data class GuideStep(
     val act: Act, val on: List<String> = emptyList(), val at: String = "", val text: String = "", val app: String = "",
-    val dir: String = "", val n: Int = 0, val xy: Pair<Int, Int>? = null, val say: String = "", val spot: Spot? = null
+    val dir: String = "", val n: Int = 0, val xy: Pair<Int, Int>? = null, val say: String = "", val spot: Spot? = null, val skip: Skip? = null
 ) {
     /** Le nom à dire ou à écrire pour ce geste. */
     val name: String get() = on.firstOrNull { it.isNotBlank() } ?: spot?.label.orEmpty()
@@ -119,6 +138,7 @@ data class GuideStep(
         if (app.isNotEmpty()) put("app", app)
         if (dir.isNotEmpty()) put("dir", dir)
         if (say.isNotEmpty()) put("say", say)
+        skip?.let { put("skip", it.name.lowercase()) }
     }
 
     companion object {
@@ -136,7 +156,8 @@ data class GuideStep(
             val (say, where) = GuideText.clean(o.optString("say").ifBlank { o.optString("summary") }).let { if (act.target) GuideText.placeless(it, names) else it to "" }
             val step = GuideStep(
                 act, names, if (sides(where) > sides(at)) where else at, o.optString("text").trim().take(400), o.optString("app").ifBlank { o.optString("name") }.trim().take(60),
-                GuideMatch.words(o.optString("dir").ifBlank { o.optString("direction") }), n, xy, say
+                GuideMatch.words(o.optString("dir").ifBlank { o.optString("direction") }), n, xy, say,
+                skip = Skip.of(o.optString("skip"))
             )
             return if (n == 0 && xy == null) step.named() else step
         }
@@ -368,12 +389,15 @@ document, documents, fichier, fichiers, file, files
         same(step.spot, screen)?.let { return it }
         val writes = step.act == Act.TYPE
         val whole = screen.width.toLong() * screen.height
+        val mic = step.talks
         var best: Found? = null
         for (s in screen.spots) {
-            if (s.zone.area > whole / 2) continue
+            // Une ligne qui résume un message vocal reçu n'est pas un micro
+            if (s.zone.area > whole / 2 || mic && s.zone.width > screen.width * 0.45) continue
             var score = name(step.on, s.label)
             if (score < ENOUGH - 13) continue // aucun bonus ne la rattraperait
             val row = row(s, screen, step.act == Act.LONG)
+            if (mic && row != null && row.zone.width > screen.width * 0.45) continue
             if (row == null) score -= 20
             if (writes) score += if (s.editable) 10 else -8
             score += place(step.at, (row ?: s).zone, screen)
@@ -397,6 +421,26 @@ document, documents, fichier, fichiers, file, files
     }
 
     fun fields(screen: GuideScreen): List<Spot> = screen.spots.filter { it.editable }
+
+    /** « Marie Dupont » est Marie. « Marie, Paul et Léa », « Marie : à demain » et « Marie écrit… » ne sont pas elle. */
+    private fun isPerson(name: String, title: String): Boolean {
+        val n = words(name)
+        val t = words(title)
+        return n.isNotEmpty() && (t == n || t.startsWith("$n ") && title.none { it in ",:…" } && "..." !in title)
+    }
+
+    /** La discussion ouverte est celle de cette personne : son nom est le titre, tout en haut. */
+    fun titled(name: String, screen: GuideScreen): Boolean {
+        val bar = screen.height * if (screen.width > screen.height) 0.22 else 0.12
+        return screen.spots.any { !it.editable && it.zone.cy < bar && isPerson(name, it.label.substringBefore(" – ")) }
+    }
+
+    /** La ligne de cette personne dans une liste, si une seule y ressemble. Elle est nommée au début de la ligne, pas dans le message affiché dessous. */
+    fun person(name: String, screen: GuideScreen): Spot? {
+        val rows = screen.spots.filter { (it.clickable || it.long) && !it.editable && it.zone.cy > screen.height * 0.1 }.map { it to it.label.split(" – ") }
+        val exact = rows.filter { (_, parts) -> parts.take(2).any { words(it) == words(name) } }
+        return (exact.ifEmpty { rows.filter { (_, parts) -> isPerson(name, parts.first()) } }).singleOrNull()?.first
+    }
 
     /** L'un de ces noms est-il visible ? (ce que l'on cherche en faisant défiler) */
     fun visible(names: List<String>, screen: GuideScreen): Found? = if (names.isEmpty()) null else find(GuideStep(Act.TAP, names), screen)
@@ -428,7 +472,7 @@ document, documents, fichier, fichiers, file, files
         fun touch(s: Spot) = s.clickable || s.editable || s.checked != null || s.long
         // Une question d'Android, une petite fenêtre : tous ses textes comptent. Une conversation (on y écrit en bas) : son titre seulement.
         val dialog = !letters && screen.spots.size <= FEW && screen.spots.none { it.editable || it.long }
-        val talk = (if (screen.keyboardTop > 0) screen.keyboardTop else screen.height).let { h -> screen.spots.any { it.editable && it.zone.cy > h / 2 } }
+        val talk = screen.chat
         val bar = screen.height * 0.12
         val top = if (talk || letters) bar else screen.height * 0.3
         // Un message se garde appuyé, ou en dit trop long pour un bouton

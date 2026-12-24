@@ -52,12 +52,16 @@ Daniel peut utiliser une IA installée sur ton téléphone : dans ce cas, rien n
 | fais décrire une photo | la photo et le texte lu dessus |
 | cherches un objet avec l'appareil photo | plusieurs photos, pendant une minute au plus |
 | scannes un document en PDF | l'image et le texte de chaque page |
-| demandes « montre-moi comment » | ta demande, les noms des boutons, des titres et des personnes à l'écran, sans le texte de tes messages, les noms de tes applis, la marque du téléphone et sa version d'Android. Si les boutons n'ont pas de nom, une capture d'écran (tu peux la couper dans les paramètres). Un chemin que Daniel t'a déjà montré n'envoie rien, sauf si l'appli a changé |
+| demandes « montre-moi comment » | ta demande, les noms des boutons, des titres et des personnes à l'écran, sans le texte de tes messages, les noms de tes applis, la marque du téléphone et sa version d'Android. Si les boutons n'ont pas de nom, une capture d'écran (tu peux la couper dans les paramètres). Rien ne part pour les demandes courantes que Daniel connaît d'avance, ni pour un chemin qu'il t'a déjà montré, sauf si l'appli a changé |
 | demandes à l'IA de trier la mémoire de Daniel | la liste de tes tâches apprises et de tes raccourcis |
 | confies une tâche ou une mission à l'IA (édition complète) | ta demande, le texte de l'écran, les noms de tes applis et une capture d'écran, à chaque étape (tu peux couper la capture dans les paramètres) |
 | demandes un rangement de tes fichiers (édition complète) | ta demande et des totaux (nombre de photos, taille…), jamais les fichiers ni leurs noms |
 
 Pour décrire une photo, Gemini et Claude peuvent aussi chercher sur internet.
+
+Pour que « montre-moi comment » réponde vite, Daniel ouvre la connexion avec Gemini dès que tu prononces ces mots : à ce moment, seule ta clé est envoyée. La demande part dès que ta phrase semble finie. Si tu continues de parler, elle est abandonnée et la bonne la remplace.
+
+Si l'IA choisie ne répond pas ou tarde, Daniel peut envoyer la même demande à la suivante, dans l'ordre que tu as réglé : un second modèle de Gemini, puis une autre IA dont tu as collé la clé. Avec « IA du téléphone seulement », rien de tout cela ne part.
 
 Chaque service applique ses propres règles : [Gemini](https://ai.google.dev/gemini-api/terms), [Claude](https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training), [OpenAI](https://developers.openai.com/api/docs/guides/your-data), [Mistral](https://legal.mistral.ai/terms/privacy-policy/). Attention à la clé gratuite de Gemini : hors de l'Espace économique européen, de la Suisse et du Royaume-Uni, Google peut utiliser tes échanges pour améliorer ses produits et les faire relire par des personnes.
 
@@ -115,7 +119,7 @@ Tout est rangé dans l'espace privé de Daniel, que les autres applis ne peuvent
 
 | Ce qui est gardé | Comment l'effacer |
 |---|---|
-| Tes réglages et tes clés d'IA | Paramètres de Daniel |
+| Tes réglages, tes clés d'IA et la durée du dernier guidage | Paramètres de Daniel |
 | Les tâches apprises, avec les textes que tu as écrits en les montrant (jamais les mots de passe), et tes raccourcis | Paramètres > Mémoire. Une tâche que tu ne valides pas est oubliée après 7 jours |
 | Les chemins que Daniel t'a montrés : ta demande et les noms des boutons. Rien si cela touche à la banque, à la santé ou à un mot de passe | Paramètres > Mémoire, où tu peux aussi couper « Retenir les gestes que Daniel t'a montrés » |
 | Tes règles « Quand… alors… » | Paramètres > Mes automatisations |
@@ -160,7 +164,7 @@ Daniel (`com.daniel.voice`) is an Android app that lets you use your phone by vo
 - **We receive nothing from your phone**, except what you write to us. No account, no server of ours, no ads, no tracking tool.
 - **Screen (accessibility service), notifications and contacts** are read on your phone, to do what you ask, show you where to tap, follow the rules you created and warn you about suspicious messages. Screen text leaves your phone only when you use an online AI. In the Google Play edition, Daniel neither listens nor reads the screen until you have agreed in the app; you can withdraw that consent in Paramètres > Confidentialité et sécurité.
 - **Your voice**: the word "Daniel" is recognised on the phone. Your requests go through your phone's speech recognition service, usually Google's, which may process them online. While Daniel reads a long text aloud, the microphone stays open so that you can interrupt it; this is recognised on the phone only and can be turned off. If you turn the wake word off, or if offline listening fails, that service listens for as long as Daniel is running. Listening may resume after a restart if Daniel was running. Daniel keeps no recordings. If you pick an "online" voice, the sentences Daniel reads aloud are sent to your phone's text-to-speech provider.
-- **Online AI is optional and uses your own key** (Google Gemini, Anthropic Claude, OpenAI or Mistral). Depending on your request, it receives your question, the text on screen, a screenshot (can be turned off), a photo, a scanned page, the names of your installed apps, your phone's brand and Android version, or your list of learned tasks. When Daniel shows you where to tap, it receives the names of the buttons, titles and people on screen, not the text of your messages; a screenshot is sent only if the buttons have no name. Data is sent directly from your phone over HTTPS. The provider's own terms apply.
+- **Online AI is optional and uses your own key** (Google Gemini, Anthropic Claude, OpenAI or Mistral). Depending on your request, it receives your question, the text on screen, a screenshot (can be turned off), a photo, a scanned page, the names of your installed apps, your phone's brand and Android version, or your list of learned tasks. When Daniel shows you where to tap, it receives the names of the buttons, titles and people on screen, not the text of your messages; a screenshot is sent only if the buttons have no name. Nothing is sent for the common requests Daniel already knows. To answer faster, this request may leave just before you finish your sentence, and if the AI is slow, the next one you have set up may receive it too. Data is sent directly from your phone over HTTPS. The provider's own terms apply.
 - **Camera**: used only on Daniel's camera screens. When you ask by voice, Daniel helps you aim and takes the photo by itself, with a shutter sound. Photos are not kept, except the PDF of a scan.
 - **Letters**: account, card, social security and phone numbers are removed before a letter is sent to an online AI, and Daniel asks first if the letter is about money or health.
 - **Reporting an AI answer** (Google Play edition): we receive the text you have reviewed, the reason and the app version. We do not ask for your name. Reports are deleted after one year at most.

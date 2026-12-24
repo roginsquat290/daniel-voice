@@ -69,6 +69,17 @@ class CommandProcessorTest {
         assertOpens("scanne le qr code", ViewerActivity::class.java, ViewerActivity.EXTRA_MODE, "qr")
     }
 
+    /** Ni IA ni contrôle de l'écran : la bonne page s'ouvre quand même, sans chemin à suivre. */
+    @Test fun aKnownSettingToSeeOpensDirectly() {
+        for (ask in listOf("montre-moi comment activer le partage de connexion", "Explique-moi comment activer le partage de connexion", "comment je fais pour activer le partage de connexion")) {
+            said.clear()
+            cp.handle(ask)
+            assertNotNull("« $ask » n'ouvre rien : $said", started())
+            assertTrue(said.toString(), said.single().startsWith("Voici le partage de connexion."))
+        }
+        assertTrue("les autres demandes ne sont pas des réglages", !cp.knowsAll("montre-moi comment activer le partage de connexion") && cp.asksToSee("montre-moi comment envoyer une photo"))
+    }
+
     @Test fun forgetShortcuts() {
         val sc = Shortcuts(app, onlyTaught = false)
         sc.saveLearned("ouvre la météo", org.json.JSONArray().put(org.json.JSONObject().put("type", "open_app").put("app", "Météo")))

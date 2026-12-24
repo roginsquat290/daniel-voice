@@ -241,6 +241,29 @@ class CommandProcessor(
         return r.find(raw)?.groupValues?.get(1)?.trim()
     }
 
+    private fun wanted(n: String): String? = Regex("^(?:$SHOW_ME) (.+)$").find(n)?.groupValues?.get(1)
+
+    /** « Montre-moi comment activer le partage de connexion » : Daniel sait ouvrir cette page, le chemin jusqu'à elle est inutile. */
+    private fun settingToSee(n: String): String? = wanted(n)?.let { "comment $it" }?.takeIf { SettingsGuide.find(it) != null }
+
+    /** « Montre-moi comment envoyer une photo » : « envoyer une photo ». */
+    private fun showMe(raw: String, n: String): String? = wanted(n)?.takeIf { settingToSee(n) == null }
+        ?.let { rawAfter(raw, SHOW_ME.replace(" moi ", "[- ]moi ").replace(" a|", " [àa]|")) ?: it }
+
+    // ---------------- une phrase pas encore finie : seulement ce qui prépare la suite, sans rien faire ni dire
+
+    /** L'utilisateur dit « montre-moi comment… ». */
+    fun asksToSee(partial: String): Boolean = Regex("(?:^| )(?:$SHOW_ME)(?: |$)").containsMatchIn(norm(partial))
+
+    /** La connexion à l'IA s'ouvre pendant qu'il termine sa phrase. */
+    fun warm() = agent.warm()
+
+    /** Il semble avoir fini : le trajet est déjà demandé. */
+    fun prepare(partial: String) { showMe(partial, norm(partial))?.takeIf { ' ' in it.trim() }?.let { agent.prepare(it) } }
+
+    /** Daniel sait déjà montrer exactement cela : il n'a rien de plus à entendre. */
+    fun knowsAll(partial: String): Boolean = asksToSee(partial) && showMe(partial, norm(partial))?.let { agent.knowsRoute(it) } == true
+
     private fun dirOf(w: String): ControlService.Dir? = when {
         w.contains("bas") || w.contains("descend") || w.contains("suivant") -> ControlService.Dir.DOWN
         w.contains("haut") || w.contains("monte") || w.contains("precedent") -> ControlService.Dir.UP
@@ -261,11 +284,10 @@ class CommandProcessor(
         }
 
         // ---------------- « Montre-moi comment » : Daniel montre où toucher, l'utilisateur fait les gestes
-        // (un réglage connu s'ouvre directement : « comment je fais pour activer le partage de connexion »)
-        if (SettingsGuide.find(n) == null) m("(?:$SHOW_ME) (.+)")?.let {
-            val goal = rawAfter(raw, SHOW_ME.replace(" moi ", "[- ]moi ").replace(" a|", " [àa]|")) ?: it.groupValues[1]
-            // Un trajet déjà montré ne demande plus d'IA
-            if (!aiReady() && !agent.knowsRoute(goal)) { listener.say("Pour te guider à l'écran, il me faut une IA : Gemini gratuit ou l'IA du téléphone."); return true }
+        settingToSee(n)?.let { return helpdesk.openSetting(it) }
+        showMe(raw, n)?.let { goal ->
+            // Une demande courante ou un trajet déjà montré ne demandent pas d'IA
+            if (!aiReady() && !agent.knowsRoute(goal)) { listener.say(GuideText.NEEDS_AI); return true }
             if (acc == null) { listener.needAccessibility(); return true }
             guide(goal); return true
         }
