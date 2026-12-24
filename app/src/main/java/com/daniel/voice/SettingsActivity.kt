@@ -361,6 +361,10 @@ class SettingsActivity : DanielScreen() {
         onlyIf({ readyAis().isNotEmpty() || !prefs.aiEnabled }) {
             switch("Utiliser l'IA", prefs.aiEnabled) { prefs.aiEnabled = it; refreshAll() }.tag = "param_ia_active"
         }
+        onlyIf({ prefs.lastGuide.isNotEmpty() }) {
+            val last = para("", 13f).apply { tag = "param_dernier_guidage" }
+            refreshers.add { last.text = "Dernier « montre-moi comment » : première consigne en ${prefs.lastGuide.replaceFirst(' ', '\u00A0')}." }
+        }
         container = page
 
         section("Gemini, gratuit et en ligne", R.drawable.ic_web) { buildGemini() }

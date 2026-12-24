@@ -18,6 +18,9 @@ class WordingTest {
         "Shortcuts.kt",       // formules de politesse retirées des phrases de l'utilisateur
     )
 
+    /** Des boutons d'autres applis, écrits comme à l'écran : Daniel doit les reconnaître, il ne les dit pas. */
+    private val buttons = setOf("Envoyer votre localisation actuelle", "Envoyer votre position actuelle", "Sélectionner votre propre plan")
+
     private val vouvoiement = Regex(
         "(?<![\\p{L}-])(vous|votre|vos|veuillez|touchez|dites|ouvrez|appuyez|activez|désactivez|réactivez|installez|autorisez|" +
             "réessayez|essayez|revenez|acceptez|choisissez|vérifiez|cliquez|téléchargez|redémarrez|saisissez|collez)(?![\\p{L}])",
@@ -31,7 +34,7 @@ class WordingTest {
 
     /** Les défauts d'un texte (liste vide = texte correct). */
     private fun faults(text: String): List<String> {
-        if (pattern.containsMatchIn(text)) return emptyList()
+        if (pattern.containsMatchIn(text) || text in buttons) return emptyList()
         val out = mutableListOf<String>()
         if (vouvoiement.containsMatchIn(text)) out.add("vouvoiement")
         if (emoji.containsMatchIn(text)) out.add("émoji")

@@ -112,15 +112,21 @@ class GuideRunner(
     /** Daniel ouvre lui-même les applis du trajet et écrit les textes connus. Sinon (édition play), l'utilisateur fait tout. */
     private val acts: Boolean,
     /** L'appli que Daniel peut ouvrir même sans [acts] : celle que l'utilisateur a nommée (docs/play/DECLARATIONS.md le promet). */
-    private val free: Set<String> = emptySet()
+    private val free: Set<String> = emptySet(),
+    /** Ce qui s'affiche tant que l'IA n'a pas donné le premier geste. */
+    private val searching: GuideCard = GuideCard(GuideText.SEARCHING)
 ) {
-    enum class End { DONE, ANSWER, STOPPED, IDLE, FAILED }
+    /** [FASTER] : pendant l'attente, l'utilisateur a choisi une IA plus rapide. */
+    enum class End { DONE, ANSWER, STOPPED, IDLE, FAILED, FASTER }
 
     /** [steps] : le trajet vraiment suivi, avec les noms lus à l'écran ; vide s'il n'est pas à retenir. [lost] : l'endroit cherché n'était nulle part. */
     class Result(val end: End, val text: String, val steps: List<GuideStep> = emptyList(), val lost: Boolean = false)
 
-    /** Un geste fait, à la place [index] de [route]. [sure] : vu avec certitude ; sinon, on peut y revenir si la suite ne vient pas. */
-    private class Made(val step: GuideStep, val route: Route, val index: Int, val screen: GuideScreen?, val pkg: String, val sure: Boolean)
+    /**
+     * Un geste fait, à la place [index] de [route]. [sure] : vu avec certitude ; sinon, on peut y revenir si la suite ne vient pas.
+     * [zone] : l'endroit touché. [skipped] : il n'y avait rien à faire.
+     */
+    private class Made(val step: GuideStep, val route: Route, val index: Int, val screen: GuideScreen?, val pkg: String, val sure: Boolean, val zone: Zone? = null, val skipped: Boolean = false)
 
     private sealed class Next {
         object Done : Next()
@@ -149,6 +155,11 @@ class GuideRunner(
     /** Un message vocal vient de partir. */
     private var sent = false
 
+    /** L'heure de la première consigne affichée, 0 s'il n'y en a pas eu. */
+    var began = 0L
+        private set
+    private var showing = false
+
     /** L'utilisateur enregistre un message vocal : Daniel se tait, sa voix y serait. */
     @Volatile var recording = false
         private set
@@ -169,6 +180,7 @@ class GuideRunner(
     fun run(first: Route, app: String = ""): Result {
         route = first
         if (app.isNotEmpty()) (open(GuideStep(Act.OPEN, app = app)) as? Next.Over)?.let { return it.result }
+        else if (first[0] == null) card(searching)
         while (true) {
             val step = arrive() ?: rest() ?: return over(null)
             if (stop) return stopped()
@@ -186,7 +198,8 @@ class GuideRunner(
         }
     }
 
-    private fun stopped() = Result(End.STOPPED, GuideText.STOPPED)
+    private fun stopped() = if (faster) Result(End.FASTER, GuideText.TO_KEY) else Result(End.STOPPED, GuideText.STOPPED)
+    private var faster = false
 
     /** Le geste à montrer, dès qu'il est arrivé. Null : il n'y en a plus. */
     private fun arrive(): GuideStep? {
@@ -194,7 +207,9 @@ class GuideRunner(
         while (!stop) {
             route[i]?.let { return it }
             if (route.closed || device.now() - from > ANSWER_MS) return null
-            if (made.any { it.step.act != Act.OPEN } && device.now() - from > 700) card(GuideText.LOOKING)
+            if (pressed && searching.button.isNotEmpty() && shown?.button == searching.button) { faster = true; stop = true; return null }
+            // L'appli est ouverte, l'IA réfléchit encore
+            if (device.now() - from > 700) if (made.any { it.step.act != Act.OPEN }) card(GuideText.LOOKING) else card(searching)
             device.await(200)
         }
         return null
@@ -229,7 +244,10 @@ class GuideRunner(
 
     private fun card(text: String, button: String = "") = card(GuideCard(text, button = button))
 
-    private fun card(c: GuideCard) = c.copy(counter = counter()).let { if (it != shown) { shown = it; device.show(it) } }
+    private fun card(c: GuideCard) = c.copy(counter = counter()).let {
+        if (showing && began == 0L) began = device.now()
+        if (it != shown) { shown = it; device.show(it) }
+    }
 
     /** Le geste [step], avant que l'endroit soit trouvé : la carte laisse libre la partie de l'écran où il devrait apparaître. */
     private fun awaited(step: GuideStep) = GuideCard(
@@ -239,9 +257,11 @@ class GuideRunner(
 
     /** « 2 sur 4 » quand tout le trajet est connu, « Étape 2 » tant qu'il arrive. */
     private fun counter(): String {
-        fun Act.gesture() = this != Act.OPEN && this != Act.END
-        val k = made.count { it.step.act.gesture() } + 1
-        val total = k - 1 + route.steps().drop(i).count { it.act.gesture() }
+        fun GuideStep.gesture() = act != Act.OPEN && act != Act.END
+        if (route[0] == null && made.none { it.step.gesture() }) return ""
+        val k = made.count { it.step.gesture() && !it.skipped } + 1
+        // Un geste qui n'aura peut-être pas lieu n'est compté qu'une fois affiché
+        val total = k - 1 + route.steps().drop(i).withIndex().count { (n, it) -> it.gesture() && (n == 0 || it.skip != Skip.ABSENT && it.skip != Skip.NO_CHAT) }
         return when { !route.complete -> "Étape $k"; total <= 1 || k > total -> ""; else -> "$k sur $total" }
     }
 
@@ -260,7 +280,7 @@ class GuideRunner(
         var since = device.now()
         // L'IA a choisi cette appli, et dans l'édition play c'est l'utilisateur qui l'ouvre
         var waiting = !acts && pkg !in free
-        if (waiting) { card("Ouvre $name.", button = "Ouvrir $name"); device.say("Ouvre $name.") }
+        if (waiting) { showing = true; card("Ouvre $name.", button = "Ouvrir $name"); device.say("Ouvre $name.") }
         else if (device.open(pkg)) card("J'ouvre $name.")
         else return Next.Over(Result(End.FAILED, "Je n'arrive pas à ouvrir $name."))
         while (!stop) {
@@ -294,6 +314,8 @@ class GuideRunner(
         var nextAt = 0L
         /** La consigne a été dite ; l'avertissement aussi. */
         var told = false
+        /** Ce qui a été proposé pour un geste d'un trajet connu d'avance ([offer]). */
+        var offered = ""
         var warned = false
         val notes = HashSet<String>()
         var spokenAt = t0
@@ -312,6 +334,8 @@ class GuideRunner(
         var hushedAt = 0L
         /** Depuis quand l'écran se lit vide. */
         var blankAt = 0L
+        /** La liste des discussions a été affichée pendant ce geste : celle qui s'ouvre ensuite, l'utilisateur l'a choisie. */
+        var listed = false
         init { ahead = 0L }
 
         /** Le nom de l'endroit cherché, pour les phrases. */
@@ -320,9 +344,28 @@ class GuideRunner(
 
     private val marks get() = device.marks
     private fun following(): GuideStep? = route[i + 1]
-    private fun nextFound(s: GuideScreen): GuideMatch.Found? = following()?.takeIf { it.located }?.let { GuideMatch.find(it, s) }
+
+    /** Le bouton suivant, s'il est à l'écran. Un geste qui n'aura peut-être pas lieu ne cache pas celui d'après. */
+    private fun nextFound(s: GuideScreen): GuideMatch.Found? {
+        var k = i + 1
+        while (true) {
+            val n = route[k++] ?: return null
+            if (n.located) GuideMatch.find(n, s)?.let { return it }
+            if (n.skip != Skip.ABSENT) return null
+        }
+    }
+
+    private fun nextSure(s: GuideScreen) = (nextFound(s)?.score ?: 0) >= GuideMatch.SURE
+
+    /** C'est le dernier geste du trajet. */
+    private fun ending(): Boolean {
+        var k = i + 1
+        while (route[k]?.skip == Skip.ABSENT) k++
+        return route[k].let { it == null || it.act == Act.END }
+    }
 
     private fun follow(step: GuideStep): Next {
+        showing = true
         val last = made.lastOrNull()
         val sends = step.act == Act.TAP && GuideMatch.name(step.on, "envoyer") >= GuideMatch.SURE
         // Le message vocal est parti quand le doigt s'est levé : « Touche Envoyer » n'a plus d'objet
@@ -330,8 +373,8 @@ class GuideRunner(
         val w = Watch(step)
         // L'enregistrement tourne peut-être encore
         if (sends && last?.step?.talks == true) { w.told = true; w.warned = true }
-        // La consigne tout de suite ; l'anneau dès que l'endroit est trouvé
-        card(if (step.act == Act.TYPE && acts && step.text.isNotEmpty()) GuideCard(step.say.ifEmpty { "J'écris « ${step.text} »." }, at = step.at) else awaited(step))
+        // La consigne tout de suite ; l'anneau dès que l'endroit est trouvé. Un geste peut-être inutile attend d'avoir vu l'écran.
+        if (step.skip == null) card(if (step.act == Act.TYPE && acts && step.text.isNotEmpty()) GuideCard(step.say.ifEmpty { "J'écris « ${step.text} »." }, at = step.at) else awaited(step))
         var looked = 0L
         var cost = 0L
         try {
@@ -343,7 +386,7 @@ class GuideRunner(
                 if (w.seenAt != 0L && marks.touch > maxOf(w.seenAt, w.hushedAt) && speaks(w)) { w.hushedAt = marks.touch; device.hush() }
 
                 // L'appui est signalé par l'appli : inutile de relire l'écran, le geste suivant s'affiche aussitôt
-                if (step.located && step.act != Act.TYPE && !step.talks) marks.clicksSince(w.t0).firstOrNull { hits(it, w) }?.let { lastHit = it; return done(w) }
+                reported(w)?.let { lastHit = it; return done(w) }
 
                 // Relire l'écran coûte : souvent juste après un geste, plus rarement quand seul le contenu bouge
                 val gap = maxOf(if (device.now() - maxOf(w.t0, marks.user) < 2500) 60L else 300L, cost)
@@ -359,7 +402,11 @@ class GuideRunner(
                 if (w.blankAt != 0L && now - w.blankAt < BLANK_MS) { device.await(60); continue }
                 if (last?.screen != null && s.likeness(last.screen) < CHANGED) w.left = true
 
-                if (step.located) {
+                val needed = if (step.skip == null) true else needed(w, s, now, last)
+                if (needed == false) return if (w.told) done(w) else passed(w, s)
+                if (needed == null) {
+                    // Rien d'autre à suivre : la fin de ce geste se lit dans needed()
+                } else if (step.located) {
                     val f = GuideMatch.find(step, s)
                     if (step.talks) talk(w, s, now)?.let { return it }
                     if (!recording) {
@@ -372,9 +419,9 @@ class GuideRunner(
                         w.nextBefore = nextFound(s) != null
                     }
                     free(w, s, now)?.let { return it }
-                    if (away(s, last)) comeBack(w, last)
+                    if (away(s, last)) comeBack(w, last) else if (shown?.button?.isNotEmpty() == true) card(awaited(step))
                 }
-                if (!w.told && (!step.located || now - w.t0 >= SPEAK_MS)) { w.told = true; say(w, shown?.said ?: GuideText.of(step)) }
+                if (!w.told && needed == true && (!step.located || now - w.t0 >= SPEAK_MS)) { w.told = true; say(w, shown?.said ?: GuideText.of(step)) }
 
                 // Personne ne touche rien : Daniel répète une fois, puis s'arrête
                 val still = now - maxOf(w.t0, w.spokenAt, marks.user)
@@ -390,12 +437,75 @@ class GuideRunner(
         return Next.Done
     }
 
-    private fun say(w: Watch, text: String) { w.spokenAt = device.now(); if (!recording) device.say(text) }
+    private fun say(w: Watch, text: String) {
+        w.spokenAt = device.now()
+        if (!recording) device.say(text)
+    }
 
     /** Une phrase affichée à la place de la consigne, et dite une seule fois pendant ce geste. */
     private fun note(w: Watch, text: String, button: String = "") {
         card(text, button)
         if (w.notes.add(text)) { w.told = true; say(w, text) }
+    }
+
+    /**
+     * Un trajet connu d'avance part de n'importe quel écran de l'appli : ce geste est-il à faire ? False : il est fait, ou n'a pas lieu
+     * d'être. Null : on ne le sait pas encore (l'appli s'ouvre), ou la suite se lit ici, et non dans [tapped] ou [free].
+     */
+    private fun needed(w: Watch, s: GuideScreen, now: Long, last: Made?): Boolean? {
+        val step = w.step
+        val settled = now - marks.last >= SETTLED_MS
+        if (step.skip == Skip.ABSENT) {
+            if (w.seenAt != 0L) return true
+            val f = GuideMatch.find(step, s)
+            // Le bouton qui vient d'être touché est encore là un instant : ce n'est pas la confirmation attendue
+            if (f != null && last?.zone?.near(f.zone, 8) != true) return true
+            shown?.let { card(it.copy(zone = null, place = "", next = null)) }
+            val age = now - w.t0
+            return if (nextSure(s) || age >= ABSENT_MS && settled || age >= LOOK_MS) false else null
+        }
+        if (permission(s)) { note(w, GuideText.YOUR_CHOICE); return null }
+        if (away(s, last)) { if (now - w.t0 >= SLOW_MS) comeBack(w, last); return null }
+        if (s.shade || s.spots.size < 3 || last != null && last.pkg.isNotEmpty() && s.pkg != last.pkg) return null
+        val calm = settled || now - w.t0 >= SLOW_MS
+        when (step.skip) {
+            Skip.NEXT_HERE -> {
+                if (nextSure(s)) return false
+                offer(w, awaited(step), sure = calm)
+            }
+            Skip.NO_CHAT -> {
+                if (!s.chat) return if (calm || nextSure(s)) false else null
+                offer(w, awaited(step))
+                return null
+            }
+            else -> {
+                if (s.chat) {
+                    if (step.on.isEmpty() || w.listed || GuideMatch.titled(step.name, s)) return false
+                    // Une autre discussion est ouverte : ce serait envoyé à quelqu'un d'autre
+                    offer(w, GuideCard(GuideText.GO_BACK))
+                    return null
+                }
+                if (calm || marks.touch > w.t0) w.listed = true
+                val row = if (step.on.isEmpty()) null else GuideMatch.person(step.name, s)
+                offer(w, if (row == null) awaited(step) else GuideCard(GuideText.of(step), zone = row.zone, place = GuideText.place(row.zone, s)), sure = w.listed)
+            }
+        }
+        // L'utilisateur a choisi, l'écran a changé, et la suite ne vient pas : l'appli n'est pas comme prévu, on cherche plus loin
+        if (w.before == null && calm) w.before = s
+        val start = w.before
+        return if (start != null && w.tapAt > w.t0 && now - maxOf(w.tapAt, marks.window) >= LOST_MS && s.likeness(start) < CHANGED) false else null
+    }
+
+    /** La consigne d'un geste qui a bien lieu d'être. Affichée aussitôt ; dite quand c'est [sure], l'écran ne bougeant plus : une phrase ne se reprend pas. */
+    private fun offer(w: Watch, c: GuideCard, sure: Boolean = true) {
+        card(c)
+        if (sure && c.text != w.offered) { w.offered = c.text; w.told = true; say(w, shown!!.said) }
+    }
+
+    /** Il n'y avait rien à faire : on passe à la suite sans rien montrer. */
+    private fun passed(w: Watch, s: GuideScreen): Next {
+        made.add(Made(w.step, route, i, null, s.pkg, sure = true, skipped = true))
+        return Next.Done
     }
 
     private fun done(w: Watch, sure: Boolean = true): Next {
@@ -405,7 +515,7 @@ class GuideRunner(
         val names = if (w.step.act == Act.TYPE || label.isEmpty() || label.length > 40) w.step.on else (listOf(label) + w.step.on).distinct().take(5)
         val screen = w.before ?: device.screen()
         if (w.step.located && w.step.act != Act.TYPE && names.isEmpty()) private = true
-        made.add(Made(w.step.copy(on = names, spot = null, n = 0, xy = null), route, i, screen, screen.pkg, sure))
+        made.add(Made(w.step.copy(on = names, spot = null, n = 0, xy = null), route, i, screen, screen.pkg, sure, w.target?.zone))
         stuck = 0
         return Next.Done
     }
@@ -434,6 +544,9 @@ class GuideRunner(
         if (!w.told) { w.told = true; say(w, shown!!.said) } else if (warn.isNotEmpty() && !w.warned) say(w, warn)
         w.warned = warn.isNotEmpty()
     }
+
+    /** L'appui de ce geste, si l'appli l'a signalé. */
+    private fun reported(w: Watch): Click? = if (!w.step.located || w.step.act == Act.TYPE || w.step.talks) null else marks.clicksSince(w.t0).firstOrNull { hits(it, w) }
 
     private fun hits(c: Click, w: Watch): Boolean {
         if (c.long != (w.step.act == Act.LONG)) return false
@@ -476,6 +589,11 @@ class GuideRunner(
         // Un doigt qui fait défiler emporte aussi l'endroit entouré : ce n'est pas un appui
         if (marks.scroll > marks.touch && marks.window <= marks.touch && (now - marks.touch < 400 || marks.scrolls >= 2 && alike >= 0.1f)) return null
         if (blind) return if ((f == null || changed) && now - maxOf(w.goneAt, w.seenAt, marks.window) >= 700 && marks.window > w.seenAt) done(w, sure = false) else null
+        // Revenu à la liste sans avoir parlé : ce n'était pas la bonne discussion
+        if (speaks(w) && !s.chat && made.lastOrNull()?.let { it.step.skip == Skip.IN_CHAT || (it.screen?.likeness(s) ?: 0f) >= SAME } == true) {
+            w.seenAt = 0L; w.target = null; w.missingAt = now
+            return null
+        }
         if (changed || f == null) return done(w, sure = changed)
         // Le geste suivant est devenu possible
         if (nextFound(s) == null) w.nextAt = 0L
@@ -486,7 +604,7 @@ class GuideRunner(
         // Rien ne dit que l'on a parlé : un micro touché trop vite n'enregistre pas
         if (speaks(w)) return null
         // Quelque chose a bougé sur place après l'appui (un onglet, un cœur) : sans doute fait. Si la suite ne vient pas, on y revient.
-        val ending = following().let { it == null || it.act == Act.END }
+        val ending = ending()
         val calm = when {
             maxOf(marks.content, marks.window) > w.tapAt -> if (ending || w.step.act == Act.LONG) 900 else 350
             ending -> 2500 // dernier geste, dans une appli qui ne montre rien : Daniel ne reste pas à attendre
@@ -623,6 +741,8 @@ class GuideRunner(
             -1 -> { note(w, "Fais défiler vers le haut, jusqu'à « ${w.name} »."); return null }
         }
         if (age < QUIET_MS || calm < QUIET_MS && age < LOOK_MS || s.spots.size < 2 && age < EMPTY_MS) return null
+        // L'appui vient d'être signalé, pendant la lecture de l'écran : pas besoin d'aide
+        if (reported(w) != null) return null
         return backTo(w, s) ?: lookUp(w, s)
     }
 
@@ -658,7 +778,7 @@ class GuideRunner(
         if (!planner.canSee(s)) return null
         replans++; stuck++
         lookedAt = s
-        return planner.ask(GuidePlanner.Request(goal, s, done = made.map { GuideText.of(it.step) }, missing = missing))
+        return planner.ask(GuidePlanner.Request(goal, s, done = made.filter { !it.skipped }.map { GuideText.of(it.step) }, missing = missing))
     }
 
     /** Des gestes devenus inutiles : la suite est déjà visible. Jamais jusqu'à un bouton qui engage, ni par-dessus un choix ou un texte. */
@@ -675,11 +795,13 @@ class GuideRunner(
 
     /** Un geste cru fait à tort, ou un retour sur un écran précédent : on reprend à cet endroit. */
     private fun backTo(w: Watch, s: GuideScreen): Next? {
+        // La discussion ouverte n'était pas la bonne : l'utilisateur est revenu à la liste pour en choisir une autre
+        made.lastOrNull()?.let { m -> if (m.step.skip == Skip.IN_CHAT && m.route === route && !s.chat && s.pkg == m.pkg) return Next.Back(made.lastIndex) }
         for (k in made.indices.reversed().take(3)) {
             val m = made[k]
             val step = m.route[m.index] ?: continue
             if (m.route !== route || !step.located || m.screen == null || step in doubted) continue
-            if (s.likeness(m.screen) < 0.85f || GuideMatch.find(step, s) == null) continue
+            if (s.likeness(m.screen) < SAME || GuideMatch.find(step, s) == null) continue
             // Le dernier geste a été vu avec certitude et l'écran n'a pas bougé depuis : le refaire ne servirait à rien
             if (k == made.lastIndex && m.sure && !w.left) return null
             doubted.add(step)
@@ -697,11 +819,19 @@ class GuideRunner(
         val LEAVES = setOf(Act.HOME, Act.RECENTS, Act.BACK)
         /** Sous cette ressemblance, l'écran a vraiment changé. */
         const val CHANGED = 0.6f
+        /** Au-dessus, c'est le même écran, à un détail près. */
+        const val SAME = 0.85f
         const val SPEAK_MS = 400L
         const val QUIET_MS = 600L
         const val LOOK_MS = 2200L
         const val EMPTY_MS = 3500L
         const val BLANK_MS = 400L
+        /** L'écran ne bouge plus depuis ce temps ; au-delà de [SLOW_MS], on fait avec ce qui est affiché. */
+        const val SETTLED_MS = 250L
+        const val SLOW_MS = 900L
+        /** Une confirmation, un menu : passé ce temps, il n'y en aura pas. */
+        const val ABSENT_MS = 900L
+        const val LOST_MS = 4000L
         const val PAUSE_MS = 4000L
         const val OPEN_MS = 5000L
         const val ANSWER_MS = 45_000L

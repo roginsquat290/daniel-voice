@@ -40,7 +40,7 @@ class TasksHubActivity : DanielScreen() {
         if (Edition.AUTONOMOUS_AI) section("Confier une longue tâche", ill = R.drawable.ill_liste) {
             container.tag = "taches_missions"
             para("Écris-la : Daniel fait un plan et se sert du téléphone à ta place, pose-le pendant ce temps. Il te demande ton accord avant d'envoyer, de payer ou de supprimer.")
-            whoSees()
+            whoSees("Pour ça, il faut une IA. Gemini est gratuit.")
             lateinit var goal: EditText
             goal = sendRow("Ex. : retrouve mes factures du mois", "Confier cette tâche", "taches_missions", submit = { text ->
                 // Le journal s'ouvre : on y suit la mission, et on peut l'arrêter
@@ -56,7 +56,8 @@ class TasksHubActivity : DanielScreen() {
         section("Montre-moi comment", ill = R.drawable.ill_montre) {
             container.tag = "taches_montre"
             para("Écris ce que tu veux apprendre. Daniel entoure l'endroit à toucher et explique chaque étape. C'est toi qui fais le geste.")
-            if (!Edition.AUTONOMOUS_AI) whoSees()
+            para("Les demandes courantes s'affichent tout de suite, sans IA : un message vocal, une photo, un groupe, un contact, un mail…", 13f)
+            if (!Edition.AUTONOMOUS_AI) whoSees("Pour les autres demandes, il faut une IA. Gemini est gratuit.")
             sendRow("Ex. : envoyer une photo sur WhatsApp", "Me montrer comment faire", "taches_montre") { ScreenAccess.howTo(it) }
         }
 
@@ -93,8 +94,8 @@ class TasksHubActivity : DanielScreen() {
     }
 
     /** Avant d'écrire la tâche : l'IA qui va s'en occuper, et ce qu'elle voit. Sans IA, le bouton pour en choisir une. */
-    private fun whoSees() {
-        needs("Pour ça, il faut une IA. Gemini est gratuit.", "Choisir mon IA", "taches_ia", { !AiRouter.anyReady(this) }) {
+    private fun whoSees(without: String) {
+        needs(without, "Choisir mon IA", "taches_ia", { !AiRouter.anyReady(this) }) {
             startActivity(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_GEMINI_GUIDE, true))
         }
         val line = para("", 13f).apply { tag = "taches_ia_qui" }

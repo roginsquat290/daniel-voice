@@ -191,6 +191,7 @@ class ScreenCapturesTest {
     }
 
     @Test fun reglages() {
+        Prefs(ctx).lastGuide = "1,2 s, trajet connu d'avance"
         capture(SettingsActivity::class.java, "05-reglages", scroll = false)
         SettingsActivity.Page.entries.filter { it != SettingsActivity.Page.MENU }.forEach {
             capture(SettingsActivity::class.java, "05-reglages-" + it.name.lowercase(), SettingsActivity.pageIntent(ctx, it))
@@ -362,6 +363,7 @@ class ScreenCapturesTest {
         shows("15-montre-haut", "Plus d'options", "Touche les trois points pour ouvrir le menu.", counter = "Étape 1")
         shows("15-montre-choix", "", "Choisis ta photo.", Act.PICK, counter = "3 sur 4", state = FakeTalk.State.ALBUM)
         shows("15-montre-ouvrir", "", "Ouvre Amazon.", counter = "", button = "Ouvrir Amazon")
+        shows("15-montre-attente", "", GuideText.SEARCHING_LOCAL, counter = "", button = GuideText.FASTER)
         shows("15-montre-clavier", "Message", "Écris « J'arrive dans dix minutes ».", Act.TYPE, counter = "3 sur 4", keyboard = 1530)
     }
 

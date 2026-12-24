@@ -33,7 +33,7 @@ Où les coller : dans la Play Console, **Grow users > Store presence > Store lis
 
 ## 3. Description longue
 
-3 451 caractères.
+3 503 caractères.
 
 ```text
 Ton téléphone te résiste ? Demande à Daniel. Il fait le geste que tu demandes, ou il te montre où toucher. Tu n'as plus à chercher dans les menus.
@@ -48,7 +48,7 @@ Dis « Daniel », puis ta demande. Tu peux aussi l'écrire.
 - Fais défiler, touche un bouton par son nom, écris dans une case, fais lire l'écran.
 
 Apprends à ton rythme
-- « Montre-moi comment envoyer une photo » : Daniel entoure l'endroit à toucher. Tu fais le geste, la suite s'affiche aussitôt.
+- « Montre-moi comment envoyer une photo » : Daniel entoure l'endroit à toucher. Tu fais le geste, la suite s'affiche aussitôt. Les demandes courantes marchent sans IA.
 - « Regarde-moi faire » : montre une tâche une fois. Daniel la refait à l'identique quand tu la demandes.
 - « Quand… alors… » : crée tes règles, par exemple « quand la batterie est pleine, préviens-moi ».
 
@@ -63,7 +63,7 @@ Lis et comprends
 - « Je n'entends pas mes appels », « ma batterie se vide trop vite » : Daniel cherche la cause et ne change un réglage qu'après ton oui.
 
 Une IA, si tu en veux une
-Les commandes marchent sans IA. Pour poser une question, faire décrire une photo, faire expliquer un courrier ou te faire montrer comment, choisis une IA à installer sur ton téléphone (de 330 Mo à 2,6 Go), ou une IA en ligne avec ta propre clé. Le fournisseur de cette clé peut la faire payer. L'IA répond et montre : elle ne touche jamais l'écran à ta place. Elle peut se tromper, et un bouton te permet de signaler une réponse.
+Les commandes marchent sans IA. Pour poser une question, faire décrire une photo, faire expliquer un courrier ou te faire montrer un geste plus rare, choisis une IA à installer sur ton téléphone (de 330 Mo à 2,6 Go), ou une IA en ligne avec ta propre clé. Le fournisseur de cette clé peut la faire payer. L'IA répond et montre : elle ne touche jamais l'écran à ta place. Elle peut se tromper, et un bouton te permet de signaler une réponse.
 
 Pourquoi Daniel demande le service d'accessibilité
 Daniel utilise l'API AccessibilityService d'Android pour lire le texte affiché, toucher, écrire et faire défiler quand tu le demandes, pour entourer l'endroit à toucher, pour apprendre la tâche que tu lui montres, pour suivre tes règles et pour repérer les messages suspects. Chaque geste vient de ta demande, de ta règle ou de ta tâche. L'appli te demande ton accord avant de l'activer, et tu peux le retirer à tout moment. Sans ce service, les autres fonctions restent disponibles.
@@ -97,7 +97,7 @@ Une question, une idée ? L'adresse pour nous écrire est sur cette fiche.
 | `Speak or type in French: Daniel opens, reads, translates, scans and guides you.` | 79 | Montre l'étendue |
 | `Stuck on your phone? Ask in French: Daniel does it or shows you where to tap.` | 77 | Pour ceux qui sont bloqués |
 
-Description longue, 3 166 caractères :
+Description longue, 3 193 caractères :
 
 ```text
 Stuck on your phone? Ask Daniel. It does what you ask, or shows you where to tap. No more digging through menus.
@@ -112,7 +112,7 @@ Say "Daniel", then your request. You can also type it.
 - Scroll, tap a button by its name, type in a field, have the screen read aloud.
 
 Learn at your own pace
-- "Show me how to send a photo": Daniel circles the spot to tap. You tap, and the next step appears at once.
+- "Show me how to send a photo": Daniel circles the spot to tap. You tap, and the next step appears at once. Common requests need no AI.
 - "Watch me do it": show a task once. Daniel repeats exactly the same steps when you ask for it.
 - "When… then…": create your own rules, such as "when the battery is full, tell me".
 
@@ -127,7 +127,7 @@ Avoid traps and fix problems
 - "I can't hear my calls", "my battery drains too fast": Daniel looks for the cause and changes a setting only after you say yes.
 
 An AI, if you want one
-Commands work without AI. To ask a question, have a photo described, have a letter explained or be shown how to do something, choose an AI to install on your phone (330 MB to 2.6 GB), or an online AI with your own key. The provider of that key may charge you. The AI answers and shows: it never touches the screen for you. It can be wrong, and a button lets you report an answer.
+Commands work without AI. To ask a question, have a photo described, have a letter explained or be shown a less common task, choose an AI to install on your phone (330 MB to 2.6 GB), or an online AI with your own key. The provider of that key may charge you. The AI answers and shows: it never touches the screen for you. It can be wrong, and a button lets you report an answer.
 
 Why Daniel asks for the accessibility service
 Daniel uses Android's AccessibilityService API to read the text on screen, tap, type and scroll when you ask, to circle the spot to tap, to learn the task you show it, to follow your rules and to spot suspicious messages. Every action comes from your request, your rule or your task. The app asks for your consent before you turn it on, and you can withdraw it at any time. Without this service, the other features still work.

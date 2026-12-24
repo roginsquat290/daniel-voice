@@ -122,7 +122,7 @@ Le **Journal des missions** garde le compte rendu, le plan, les étapes et ce qu
 
 ### Apprendre à faire toi-même
 
-« montre-moi comment envoyer une photo sur WhatsApp » : Daniel ouvre l'application, entoure l'endroit à toucher et te dit où il est, par exemple « En bas à droite, touche le trombone ». Tu fais le geste, et l'endroit suivant s'affiche aussitôt. Pratique pour apprendre, ou pour aider un proche. Il faut une [IA](IA.md) et le contrôle de l'écran.
+« montre-moi comment envoyer une photo sur WhatsApp » : Daniel ouvre l'application, entoure l'endroit à toucher et te dit où il est, par exemple « En bas à droite, touche le trombone ». Tu fais le geste, et l'endroit suivant s'affiche aussitôt. Pratique pour apprendre, ou pour aider un proche. Il faut le contrôle de l'écran.
 
 <p align="center"><img src="images/montre-moi.png" width="100%" alt="Quelqu'un dit : « Montre-moi comment envoyer une photo ». Daniel entoure le bouton Photo et dit : « En bas à gauche, touche Photo »."></p>
 
@@ -134,7 +134,19 @@ La consigne se place à côté du bouton, jamais dessus. Si elle cache quelque c
 
 Pour un message vocal, garde le doigt sur le micro et parle. Daniel se tait dès que tu le touches : sa voix ne sera pas dans ton message. Si ton application enregistre sans le doigt, il te montre le bouton Envoyer.
 
-Daniel retient le chemin. Redemandé, il s'affiche tout de suite, sans IA et même sans internet. Si l'application a changé depuis, il cherche à nouveau.
+Daniel connaît d'avance une cinquantaine de demandes courantes. Elles s'affichent tout de suite, sans IA et sans internet :
+
+- WhatsApp : envoyer un message vocal, une photo, un document ou sa position, appeler en vidéo, créer un groupe, supprimer un message, bloquer quelqu'un
+- Messages, Contacts et Téléphone, de Google : envoyer un SMS, ajouter ou modifier un contact, bloquer un numéro
+- Gmail : écrire un mail, joindre un document, ajouter une signature
+- Google Photos : partager, supprimer, faire un album, vider la corbeille
+- Play Store, Maps, YouTube, Chrome et Horloge : mettre à jour ses applications, faire un itinéraire, chercher une vidéo, effacer l'historique, régler un réveil
+
+Pour les autres demandes, ton [IA](IA.md) cherche le chemin la première fois ; Gemini est le plus rapide. Daniel retient ce chemin : redemandé, il s'affiche tout de suite. Si l'application a changé depuis, l'IA cherche à nouveau.
+
+Pour un réglage du téléphone, comme « montre-moi comment activer le partage de connexion », Daniel t'ouvre directement la bonne page.
+
+Un guidage te paraît lent ? **Paramètres** > **Intelligence artificielle** indique en combien de temps la dernière consigne est arrivée, et qui l'a trouvée.
 
 ### Lui apprendre une tâche
 

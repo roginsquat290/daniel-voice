@@ -149,6 +149,8 @@ abstract class AgentOnFakePhone {
 
     /** Un doigt touche l'appli : la carte de Daniel l'apprend toujours, l'appli ne le dit que si [told]. */
     protected fun touch(label: String, told: Boolean = true) {
+        // Un doigt met un instant à se poser : sans cela, l'appui porterait parfois l'heure exacte de la consigne
+        ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS)
         val t = SystemClock.uptimeMillis()
         windows().filter { it.findViewWithTag<View>("guide:consigne") != null }.forEach { it.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_OUTSIDE, 0f, 0f, 0)) }
         if (told) event(AccessibilityEvent.TYPE_VIEW_CLICKED) { contentDescription = label }

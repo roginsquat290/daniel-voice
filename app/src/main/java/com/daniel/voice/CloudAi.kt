@@ -35,6 +35,10 @@ object CloudAi {
         else -> Prefs.DEFAULT_MODEL
     }
 
+    /** Gemini a un quota gratuit par modèle : quand celui choisi tarde, est épuisé ou surchargé, l'autre répond à sa place. */
+    fun spareModel(model: String): String = if (model == SPARE_MODEL) Prefs.DEFAULT_MODEL else SPARE_MODEL
+    private const val SPARE_MODEL = "gemini-3.1-flash-lite"
+
     fun keyUrl(provider: String): String = when (provider) {
         "claude" -> "https://console.anthropic.com/settings/keys"
         "openai" -> "https://platform.openai.com/api-keys"
@@ -64,7 +68,7 @@ object CloudAi {
         fast: Boolean = false
     ): String =
         when (provider) {
-            "gemini" -> gemini(prefs.apiKey, prefs.aiModel, system, prompt, jpeg, json, search = false, fast = fast).text
+            "gemini" -> geminiOrSpare(prefs, system, prompt, jpeg, json, fast).text
             "claude" -> claude(prefs.paidKey("claude"), prefs.paidModel("claude"), system, prompt, jpeg, search = false).text
             "openai" -> openAiCompatible("https://api.openai.com/v1/chat/completions", prefs.paidKey("openai"), prefs.paidModel("openai"), system, prompt, jpeg, json)
             "mistral" -> openAiCompatible("https://api.mistral.ai/v1/chat/completions", prefs.paidKey("mistral"), prefs.paidModel("mistral"), system, prompt, jpeg, json)
@@ -88,15 +92,14 @@ object CloudAi {
 
     /**
      * Comme [ask] en JSON, mais la réponse est donnée à [onText] pendant qu'elle s'écrit : le début sert sans attendre la fin.
-     * Réflexion au minimum. Bloquant jusqu'au dernier morceau, ou jusqu'à [Call.cancel].
+     * Réflexion au minimum. Bloquant jusqu'au dernier morceau, ou jusqu'à [Call.cancel]. [model] : le modèle de Gemini.
      */
-    fun stream(prefs: Prefs, provider: String, system: String, prompt: String, jpeg: ByteArray?, call: Call, onText: (String) -> Unit) {
+    fun stream(prefs: Prefs, provider: String, system: String, prompt: String, jpeg: ByteArray?, call: Call, model: String = prefs.aiModel, onText: (String) -> Unit) {
         val img = jpeg?.let { b64(it) }
         try {
             when (provider) {
                 "gemini" -> {
-                    val model = prefs.aiModel
-                    val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:streamGenerateContent?alt=sse"
+                    val url = "$GEMINI/$model:streamGenerateContent?alt=sse"
                     fun go(fast: Boolean) = events("Gemini", url, mapOf("x-goog-api-key" to prefs.apiKey), geminiBody(system, prompt, img, json = true, search = false, if (fast) model else null), call) { geminiPiece(it)?.let(onText) }
                     // Ce modèle n'accepte pas ce réglage de réflexion : même demande sans lui
                     try { go(true) } catch (e: HttpFail) { if (e.code == 400) go(false) else throw e }
@@ -138,7 +141,7 @@ object CloudAi {
                 gemini(prefs.apiKey, prefs.aiModel, system, prompt, jpeg, json = false, search = true, fast = false)
             } catch (e: HttpFail) {
                 if (e.code !in 400..499) throw e.cloud
-                gemini(prefs.apiKey, prefs.aiModel, system, prompt, jpeg, json = false, search = false, fast = false)
+                geminiOrSpare(prefs, system, prompt, jpeg, json = false, fast = false)
             }
             "claude" -> try {
                 claude(prefs.paidKey("claude"), prefs.paidModel("claude"), system, prompt, jpeg, search = true)
@@ -154,12 +157,38 @@ object CloudAi {
 
     // ---------------------------------------------------------------- Gemini
 
+    private const val GEMINI = "https://generativelanguage.googleapis.com/v1beta/models"
+
+    /**
+     * Ouvre la connexion à Gemini pendant que l'utilisateur parle encore : elle sera prête quand la demande partira. Seule la clé est
+     * envoyée. Bloquant, sans erreur.
+     */
+    fun warm(prefs: Prefs) {
+        try {
+            val conn = URL("$GEMINI/${prefs.aiModel}").openConnection() as HttpURLConnection
+            conn.connectTimeout = CONNECT_MS
+            conn.readTimeout = CONNECT_MS
+            conn.setRequestProperty("x-goog-api-key", prefs.apiKey)
+            // Lue jusqu'au bout, la connexion resservira
+            (if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream)?.use { it.readBytes() }
+        } catch (_: Exception) {
+        }
+    }
+
+    /** Le modèle choisi, ou celui de secours s'il est épuisé, surchargé ou retiré. */
+    private fun geminiOrSpare(prefs: Prefs, system: String, prompt: String, jpeg: ByteArray?, json: Boolean, fast: Boolean): Grounded = try {
+        gemini(prefs.apiKey, prefs.aiModel, system, prompt, jpeg, json, search = false, fast = fast)
+    } catch (e: HttpFail) {
+        if (e.code != 404 && e.code != 429 && e.code !in 500..599) throw e.cloud
+        try { gemini(prefs.apiKey, spareModel(prefs.aiModel), system, prompt, jpeg, json, search = false, fast = fast) } catch (_: HttpFail) { throw e.cloud }
+    }
+
     private fun gemini(
         key: String, model: String, system: String, prompt: String, jpeg: ByteArray?, json: Boolean,
         search: Boolean, fast: Boolean
     ): Grounded {
         val img = jpeg?.let { b64(it) }
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent"
+        val url = "$GEMINI/$model:generateContent"
         val headers = mapOf("x-goog-api-key" to key)
         var (code, text) = post(url, headers, geminiBody(system, prompt, img, json, search, if (fast) model else null))
         // Réglage de réflexion refusé par ce modèle : on refait la demande sans lui.
@@ -167,10 +196,7 @@ object CloudAi {
             val r = post(url, headers, geminiBody(system, prompt, img, json, search, null))
             code = r.first; text = r.second
         }
-        if (code !in 200..299) {
-            val err = httpError("Gemini", code, text)
-            if (search) throw HttpFail(code, err) else throw err
-        }
+        if (code !in 200..299) throw HttpFail(code, httpError("Gemini", code, text))
         return parseGemini(text, searched = search)
     }
 
@@ -383,8 +409,9 @@ object CloudAi {
     internal fun events(name: String, url: String, headers: Map<String, String>, body: JSONObject, call: Call, each: (JSONObject) -> Unit) {
         val conn = URL(url).openConnection() as HttpURLConnection
         call.conn = conn
+        if (call.cancelled) throw CloudException("demande abandonnée")
         try {
-            conn.connectTimeout = 8_000
+            conn.connectTimeout = CONNECT_MS
             conn.readTimeout = 25_000
             conn.setRequestProperty("Accept", "text/event-stream")
             conn.setRequestProperty("Accept-Encoding", "identity")   // compressé, le début attendrait la suite
@@ -420,6 +447,9 @@ object CloudAi {
     }
 
     // ---------------------------------------------------------------- outils
+
+    /** Quelqu'un attend devant son écran : une adresse qui ne répond pas est vite abandonnée pour la suivante. */
+    private const val CONNECT_MS = 4_000
 
     private fun send(conn: HttpURLConnection, headers: Map<String, String>, body: JSONObject) {
         conn.requestMethod = "POST"

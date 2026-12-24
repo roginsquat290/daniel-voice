@@ -25,6 +25,8 @@ import android.speech.SpeechRecognizer
 class VoiceService : Service(), CommandProcessor.Listener {
 
     companion object {
+        /** La connexion à l'IA reste ouverte au moins ce temps. */
+        private const val WARM_MS = 60_000L
         const val ACTION_START = "com.daniel.voice.START"
         const val ACTION_STOP = "com.daniel.voice.STOP"
         const val ACTION_LISTEN_NOW = "com.daniel.voice.LISTEN_NOW"
@@ -329,24 +331,55 @@ class VoiceService : Service(), CommandProcessor.Listener {
      */
     private val stablePartial = Runnable {
         if (listening && (commandMode || followUp != null) && lastPartial.isNotBlank()) {
-            try {
+            val text = lastPartial
+            if (complete) {
+                // Compris mot pour mot : le résultat définitif n'apprendrait rien, et se ferait attendre
+                stopRecognizer()
+                lastPartial = ""
+                errorCount = 0
+                retryCount = 0
+                onHeard(listOf(text))
+                if (!speaker.speaking) restartLater(150)
+            } else try {
                 recognizer?.stopListening()
             } catch (_: Exception) {
             }
         }
     }
 
+    /** La phrase en cours demande à voir un chemin que Daniel connaît par cœur. */
+    private var complete = false
+
     private fun schedulePartialCut(text: String) {
         if (text == lastPartial) return
         lastPartial = text
         main.removeCallbacks(stablePartial)
-        val n = TextUtil.norm(text)
+        val open = danglingEnd.containsMatchIn(TextUtil.norm(text))
+        val request = containsWakeWord(text)?.ifEmpty { null } ?: text
+        if (followUp == null) getReady(request, open)
+        complete = followUp == null && !open && processor.knowsAll(request)
         val delay = when {
-            followUp != null -> 1600L                 // réponse dictée (message…) : on laisse respirer
-            danglingEnd.containsMatchIn(n) -> 1700L   // « envoie un message à… »
+            followUp != null -> 1600L   // réponse dictée (message…) : on laisse respirer
+            open -> 1700L               // « envoie un message à… »
+            complete -> 600L
             else -> 850L
         }
         main.postDelayed(stablePartial, delay)
+    }
+
+    // ---------------------------------------------------------------- « Montre-moi comment… » : la réponse se prépare pendant la phrase
+    private var request = ""
+    private var warmedAt = -WARM_MS
+    private val prepare = Runnable { processor.prepare(request) }
+
+    /** [open] : la phrase n'est sûrement pas finie. */
+    private fun getReady(text: String, open: Boolean) {
+        main.removeCallbacks(prepare)
+        if (!processor.asksToSee(text)) return
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - warmedAt >= WARM_MS) { warmedAt = now; processor.warm() }
+        request = text
+        if (!open) main.postDelayed(prepare, 280)
     }
 
     /** Écoute hors ligne sans bip : seulement en attente du mot d'activation. */
@@ -542,6 +575,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
     }
 
     private fun onHeard(hypotheses: List<String>) {
+        main.removeCallbacks(prepare)
         if (hypotheses.isEmpty()) return
         val best = hypotheses.first()
         val n = TextUtil.norm(best)
@@ -608,6 +642,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
         if (t == lastWakePartial) return  // même texte : le silence continue, le minuteur court toujours
         lastWakePartial = t
         main.removeCallbacks(wakeOnly)
+        getReady(rest, open = danglingEnd.containsMatchIn(TextUtil.norm(rest)))
         // Une commande suit (« Daniel, ouvre WhatsApp ») : on attend la phrase entière
         if (rest.isEmpty() && !processor.agentRunning) main.postDelayed(wakeOnly, 420)
     }

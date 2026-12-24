@@ -55,11 +55,11 @@ Pourquoi il n'y a pas d'action autonome
 - Chaque geste vient d'une demande de l'utilisateur, d'une tâche qu'il a montrée ou d'une règle qu'il a créée et confirmée.
 - Une commande est reconnue par des règles fixes écrites dans l'appli. La même phrase suit toujours la même règle.
 - « Regarde-moi faire » rejoue la même suite de gestes, dans le même ordre. Si un bouton a changé, Daniel s'arrête et le dit.
-- L'IA répond par du texte. Dans « Montre-moi comment », elle décrit la suite des gestes : Daniel entoure chaque endroit et attend. C'est toujours l'utilisateur qui touche et qui écrit. Daniel n'ouvre lui-même que l'appli nommée dans la demande.
+- « Montre-moi comment » ne fait que montrer. Pour les demandes courantes, la suite des gestes est écrite d'avance dans l'appli. Pour les autres, une IA la décrit par du texte. Daniel entoure chaque endroit et attend. C'est toujours l'utilisateur qui touche et qui écrit. Daniel n'ouvre lui-même que l'appli nommée dans la demande, ou la page de réglages demandée.
 - Quand une tâche rejouée arrive à un geste qui publie, paie, supprime, installe ou accorde une autorisation, Daniel demande d'abord un « oui ».
 
 Les données
-L'écran est lu sur le téléphone. Un texte affiché ne part vers une IA en ligne que si l'utilisateur a ajouté sa propre clé et demande si le message affiché est une arnaque. « Montre-moi comment » lui envoie les noms des boutons, des titres et des personnes affichés, sans le texte des messages, ou une image de l'écran quand les boutons n'ont pas de nom. Rien n'est vendu et rien ne sert à la publicité.
+L'écran est lu sur le téléphone. Un texte affiché ne part vers une IA en ligne que si l'utilisateur a ajouté sa propre clé et demande si le message affiché est une arnaque. Pour une demande que l'appli ne connaît pas d'avance, « Montre-moi comment » lui envoie cette demande et les noms des boutons, des titres et des personnes affichés, sans le texte des messages, ou une image de l'écran quand les boutons n'ont pas de nom. Rien n'est vendu et rien ne sert à la publicité.
 
 L'accord
 Avant d'ouvrir le réglage d'Android, l'appli affiche l'écran « Avant d'activer ». Il dit ce que Daniel lit, pourquoi, et ce qui peut partir. L'utilisateur accepte ou refuse. S'il refuse, les autres fonctions restent disponibles. Tant qu'il n'a pas accepté, le service ne lit rien, même s'il est activé dans les réglages d'Android. L'accord se retire dans Paramètres > Confidentialité et sécurité.
@@ -84,11 +84,11 @@ Why there is no autonomous action
 - Every action comes from a request by the user, a task the user has demonstrated, or a rule the user has created and confirmed.
 - Commands are recognised by fixed rules written in the app. The same sentence always follows the same rule.
 - "Watch me do it" replays the same steps in the same order. If a button has changed, Daniel stops and says so.
-- The AI only answers with text. In "Show me how", it describes the steps: Daniel circles each spot and waits. The user always does the tapping and the typing. The only app Daniel opens by itself is the one named in the request.
+- "Show me how" only points. For common requests, the steps are written in the app in advance. For the others, an AI describes them as text. Daniel circles each spot and waits. The user always does the tapping and the typing. Daniel only opens by itself the app named in the request, or the settings page the user asked for.
 - When a replayed task reaches a step that publishes, pays, deletes, installs or grants a permission, Daniel first asks for a "yes".
 
 Data
-The screen is read on the phone. Text on screen is sent to an online AI only if the user has added their own key and asks whether the message on screen is a scam. "Show me how" sends the names of the buttons, titles and people on screen, not the text of messages, or a screenshot when the buttons have no name. Nothing is sold and nothing is used for advertising.
+The screen is read on the phone. Text on screen is sent to an online AI only if the user has added their own key and asks whether the message on screen is a scam. For a request the app does not already know, "Show me how" sends that request and the names of the buttons, titles and people on screen, not the text of messages, or a screenshot when the buttons have no name. Nothing is sold and nothing is used for advertising.
 
 Consent
 Before opening the Android setting, the app shows the screen "Avant d'activer" ("Before you turn it on"). It says what Daniel reads, why, and what may leave the phone. The user accepts or declines. If they decline, the other features still work. Until they accept, the service reads nothing, even if it is turned on in Android settings. Consent can be withdrawn in Paramètres > Confidentialité et sécurité.
@@ -98,7 +98,7 @@ Before opening the Android setting, the app shows the screen "Avant d'activer" (
 
 Google demande cinq choses : l'ouverture de l'appli, le chemin jusqu'à l'écran d'accord avec tout son texte lisible, l'accord suivi de l'activation, le refus et la façon de revoir l'écran, puis une fonction clé qui utilise l'accessibilité.
 
-**Avant de filmer** : installe l'édition Google Play (test fermé). Mets Ne pas déranger, ferme tes messages et tes mails, et retire tout ce qui montre un nom, un numéro ou une photo privée. Installe l'IA du téléphone, pour la scène 6. Utilise l'enregistreur d'écran d'Android, avec le son du micro. Compte deux à trois minutes.
+**Avant de filmer** : installe l'édition Google Play (test fermé). Mets Ne pas déranger, ferme tes messages et tes mails, et retire tout ce qui montre un nom, un numéro ou une photo privée. Vérifie que l'application Contacts de Google est installée, pour la scène 6 : elle ne demande aucune IA. Utilise l'enregistreur d'écran d'Android, avec le son du micro. Compte deux à trois minutes.
 
 | Scène | Ce que tu fais | Sous-titre à ajouter |
 |---|---|---|
@@ -107,7 +107,7 @@ Google demande cinq choses : l'ouverture de l'appli, le chemin jusqu'à l'écran
 | 3. Refuser | Touche « Non, continuer sans ». L'accueil revient. Écris « quelle heure est-il » : Daniel répond. Retouche le bouton de l'étape : l'écran d'accord revient | `If the user declines, the setting is not opened. The app still works. The screen comes back when the user asks for it` |
 | 4. Accepter | Touche « J'accepte, ouvrir le réglage ». Le réglage d'Android s'ouvre. Active « Daniel – contrôle vocal », puis reviens dans Daniel | `The user accepts, then turns the service on` |
 | 5. Une commande directe | Touche « Démarrer Daniel ». Ouvre les réglages d'Android. Dis « Daniel, montre les numéros », puis « Daniel, appuie sur 4 », puis « Daniel, retour » | `The user asks, Daniel performs that single action` |
-| 6. Montrer sans toucher | Dis « Daniel, montre-moi comment régler la luminosité ». Daniel entoure un endroit. Attends deux secondes sans rien faire, puis touche toi-même | `The AI only points. Daniel waits. The user does the tapping` |
+| 6. Montrer sans toucher | Dis « Daniel, montre-moi comment ajouter un contact ». Touche « Ouvrir Contacts ». Daniel entoure un endroit. Attends deux secondes sans rien faire, puis touche toi-même | `Daniel only points, then waits. The user does the tapping` |
 | 7. Arrêter | Ouvre la notification et touche « Arrêter » | `The user can stop at any time` |
 
 Mets la vidéo sur YouTube en « non répertoriée », sans publicité, et colle le lien. Ne montre jamais ta clé d'IA.
@@ -277,7 +277,7 @@ No account, no login, no paid key. The app is in French: requests can be typed.
 | Entretien > Dépannage > the first button | Daniel checks the sound settings and asks before changing anything |
 | Voir et lire > Lire, in front of any printed text | The text is read aloud, on the device |
 | Paramètres > Intelligence artificielle > install « IA légère (Qwen3 0.6B) », then `qui est Victor Hugo` | A short answer from the on-device AI, with a button to report it |
-| `montre-moi comment régler la luminosité` | Daniel circles where to tap and waits. The user taps |
+| `montre-moi comment ajouter un contact` | A button opens Contacts. Daniel circles where to tap and waits. The user taps. Works without AI |
 | Notification > Arrêter | The service stops |
 
 Précisions utiles à ajouter :

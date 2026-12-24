@@ -6,6 +6,7 @@ Daniel est une application Android native, en Kotlin, sans serveur. Cette page e
 - [Les deux éditions](#les-deux-éditions)
 - [Le chemin d'une demande](#le-chemin-dune-demande)
 - [Où se trouve quoi](#où-se-trouve-quoi)
+- [Les trajets connus d'avance](#les-trajets-connus-davance)
 - [Tester](#tester)
 - [Les images de la documentation](#les-images-de-la-documentation)
 - [Les agents](#les-agents)
@@ -90,7 +91,9 @@ Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com
 
 - `ControlService` : service d'accessibilité, lecture de l'écran et gestes
 - `AiAgent`, `Missions` : tâches et missions confiées à l'IA
-- `GuideAi`, `GuideRunner`, `GuidePhone`, `RouteBook` : « Montre-moi comment ». L'IA donne tout le chemin en une réponse, lue au fil de l'eau ; le téléphone suit ensuite chaque geste sans elle
+- `GuideRunner`, `GuidePhone` : « Montre-moi comment ». Le téléphone suit chaque geste, sans IA
+- `GuideLibrary`, `RouteBook` : les trajets connus d'avance, et ceux déjà montrés
+- `GuideAi` : les autres trajets. L'IA donne tout le chemin en une réponse, lue au fil de l'eau. Si elle tarde, la suivante est interrogée aussi, et la première qui répond l'emporte
 - `GuideOverlay`, `GuidePlace`, `GuideText` : l'anneau et la consigne, la place où elle ne gêne pas, et ses mots
 - `ConsentGuard`, `Questions`, `AskCard` : accord avant ce qui compte
 - `TaskRecorder`, `Shortcuts` : tâches apprises et raccourcis
@@ -118,6 +121,26 @@ Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com
 - `TutorialBubbles` : bulles d'aide
 - `Features` : la liste des fonctions, affichée dans le guide et testée
 - `Prefs`, `Permissions`, `Updater` : réglages, autorisations, mises à jour
+
+## Les trajets connus d'avance
+
+`GuideLibrary` contient une cinquantaine de demandes courantes, chacune avec ses gestes. Une demande n'est reconnue que si chacun de ses mots est compris : « envoyer un message vocal programmé » part à l'IA. Si un bouton n'est pas à l'écran, parce que l'appli a changé ou que la marque a la sienne, l'IA prend le relais à cet endroit.
+
+Pour en ajouter une, écris la demande et ses gestes dans `GuideLibrary`, avec le nom que TalkBack lit sur chaque bouton, puis une phrase d'essai dans `GuideLibraryTest`. N'écris que des noms vus à l'écran ou dans une aide officielle :
+
+| Appli | Source des noms |
+|---|---|
+| Gmail | [envoyer un mail](https://support.google.com/mail/answer/6584?hl=fr), [supprimer](https://support.google.com/mail/answer/7401?hl=fr), [signature](https://support.google.com/mail/answer/8395?hl=fr) |
+| Messages | [envoyer un SMS](https://support.google.com/messages/answer/6080324?hl=fr), [envoyer une photo](https://support.google.com/messages/answer/6159880?hl=fr), [supprimer](https://support.google.com/messages/answer/7028817?hl=fr), [bloquer](https://support.google.com/messages/answer/7029021?hl=fr) |
+| Contacts | [ajouter](https://support.google.com/contacts/answer/1069522?hl=fr), [modifier ou supprimer](https://support.google.com/contacts/answer/7280886?hl=fr) |
+| Téléphone | [bloquer un numéro](https://support.google.com/phoneapp/answer/6325463?hl=fr) |
+| Google Photos | [partager](https://support.google.com/photos/answer/6131416?hl=fr), [supprimer](https://support.google.com/photos/answer/6128858?hl=fr), [albums](https://support.google.com/photos/answer/6128849?hl=fr) |
+| Play Store | [mises à jour](https://support.google.com/googleplay/answer/113412?hl=fr), [abonnements](https://support.google.com/googleplay/answer/7018481?hl=fr) |
+| Maps | [itinéraire](https://support.google.com/maps/answer/144339?hl=fr), [plans hors connexion](https://support.google.com/maps/answer/6291838?hl=fr) |
+| YouTube | [s'abonner](https://support.google.com/youtube/answer/4489286?hl=fr) |
+| Chrome | [historique](https://support.google.com/chrome/answer/95589?hl=fr) |
+| Horloge | [alarmes](https://support.google.com/clock/answer/2840926?hl=fr) |
+| WhatsApp | Des guides en français, faute d'avoir pu lire son centre d'aide : à confirmer sur un vrai téléphone |
 
 ## Tester
 

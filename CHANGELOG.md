@@ -4,6 +4,29 @@ Ce qui change à chaque version, de la plus récente à la plus ancienne.
 
 Pour mettre à jour, ouvre Daniel : la carte de mise à jour est en bas de l'accueil, et remonte dès qu'une version t'attend. Tu peux aussi [télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) et l'installer par-dessus : tes réglages restent.
 
+## 1.16 (24 décembre 2026)
+
+« Montre-moi comment » n'attend plus l'IA pour les demandes courantes.
+
+**Nouveau**
+
+- Daniel connaît d'avance une cinquantaine de demandes : envoyer un message vocal, une photo ou sa position sur WhatsApp, créer un groupe, ajouter un contact, écrire un mail, bloquer un numéro, mettre à jour ses applications… La première consigne s'affiche dès que l'application est ouverte, sans IA et sans internet.
+- « Montre-moi comment activer le partage de connexion » : quand Daniel connaît le réglage, il t'ouvre directement la bonne page.
+- Dans Paramètres > Intelligence artificielle, tu vois en combien de temps la dernière première consigne est arrivée, et qui l'a trouvée.
+
+**Amélioré**
+
+- Pour les autres demandes, Gemini cherche le chemin pendant que tu finis ta phrase. S'il tarde plus d'une seconde, un second modèle gratuit de Gemini cherche aussi, et le premier prêt te guide.
+- Quand Daniel a déjà compris toute ta demande, il n'attend plus la fin du silence.
+- Quand la limite gratuite d'un modèle de Gemini est atteinte, l'autre prend le relais, aussi pour tes questions.
+- Si tu n'as que l'IA du téléphone, plus lente, la carte te propose Gemini pendant l'attente.
+- Message vocal ou photo sur WhatsApp : si tu es déjà dans la bonne discussion, Daniel passe directement au bouton. Si tu es dans une autre, il te le dit, pour que rien ne parte à la mauvaise personne.
+
+**Corrigé**
+
+- « Montre-moi comment » attendait la réponse de l'IA avant la première consigne, même pour les demandes les plus courantes.
+- Les mots avec « œ », comme « sœur », étaient coupés en deux quand Daniel lisait ta demande.
+
 ## 1.15.1 (24 décembre 2026)
 
 La consigne de « Montre-moi comment » ne se pose plus sur le bouton à toucher, et elle te dit où il est.
