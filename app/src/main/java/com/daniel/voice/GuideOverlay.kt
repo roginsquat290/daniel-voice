@@ -17,10 +17,14 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.text.SpannableString
 import android.text.TextUtils
+import android.text.style.ForegroundColorSpan
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -29,31 +33,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.sin
 
-/** Où poser la carte : tout près de l'endroit à toucher, sans jamais le couvrir s'il y a de la place ailleurs. Logique pure (GuidePlaceTest). */
-object GuidePlace {
-    enum class Side { BELOW, ABOVE, BESIDE, EDGE }
-    data class At(val x: Int, val y: Int, val side: Side)
-
-    /** [w] et [h] : la carte. [top] et [bottom] : la partie libre de l'écran. [gap] : l'écart avec l'endroit entouré. */
-    fun of(zone: Zone?, w: Int, h: Int, width: Int, top: Int, bottom: Int, gap: Int, margin: Int): At {
-        val low = (bottom - h).coerceAtLeast(top)
-        if (zone == null) return At((width - w) / 2, low, Side.EDGE)
-        val right = (width - margin - w).coerceAtLeast(margin)
-        val x = (zone.cx - w / 2).coerceIn(margin, right)
-        val below = At(x, zone.bottom + gap, Side.BELOW).takeIf { it.y >= top && it.y + h <= bottom }
-        val above = At(x, zone.top - gap - h, Side.ABOVE).takeIf { it.y >= top && it.y + h <= bottom }
-        // La main arrive par le bas : en bas de l'écran, la carte se met au-dessus de l'endroit à toucher
-        (if (zone.cy > (top + bottom) / 2) above ?: below else below ?: above)?.let { return it }
-        val y = (zone.cy - h / 2).coerceIn(top, low)
-        if (zone.right + gap + w + margin <= width) return At(zone.right + gap, y, Side.BESIDE)
-        if (zone.left - gap - w >= margin) return At(zone.left - gap - w, y, Side.BESIDE)
-        return At(x, if (zone.cy > (top + bottom) / 2) top else low, Side.EDGE)
-    }
-}
-
 /**
- * Ce que Daniel affiche pendant qu'il montre : un anneau autour de l'endroit à toucher, et la consigne juste à côté. L'anneau laisse
- * passer les touchers. La carte apprend chaque doigt posé ailleurs qu'elle, même dans les applis qui n'en disent rien à l'accessibilité.
+ * Ce que Daniel affiche pendant qu'il montre : un anneau autour de l'endroit à toucher, et la consigne à côté, jamais dessus
+ * ([GuidePlace]). L'anneau laisse passer les touchers. La carte apprend chaque doigt posé ailleurs qu'elle, même dans les applis qui n'en
+ * disent rien à l'accessibilité. On peut aussi la déplacer d'un doigt.
  */
 class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit, private val onButton: (Button) -> Unit) {
 
@@ -71,8 +54,16 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
     private var shown: GuideCard? = null
     private var keyboardTop = 0
     private var closed = false
+    /** Ce que l'écran montre, à ne pas cacher. */
+    @Volatile private var things = emptyList<GuidePlace.Thing>()
+    /** La carte a déjà une place ; l'utilisateur l'y a mise lui-même. */
+    private var placed = false
+    private var held = false
+    /** L'endroit entouré la dernière fois qu'elle s'est placée. */
+    private var aimed: Zone? = null
 
-    private fun dp(v: Int) = (v * ctx.resources.displayMetrics.density).toInt()
+    private val density get() = ctx.resources.displayMetrics.density
+    private fun dp(v: Int) = (v * density).toInt()
 
     fun show(c: GuideCard, keyboard: Int) = main.post {
         if (closed) return@post
@@ -80,18 +71,42 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         val before = shown
         shown = c
         keyboardTop = keyboard
-        message.text = c.text
-        message.textSize = if (c.text.length > 90) 16f else 18f
-        counter.text = c.counter
+        message.text = words(c)
+        message.textSize = if (message.length() > 90) 16f else 18f
+        if (!listening) counter.text = c.counter
         action.text = c.button
         action.visibility = if (c.button.isEmpty()) View.GONE else View.VISIBLE
         next.visibility = if (c.button.isEmpty()) View.VISIBLE else View.GONE
-        main.removeCallbacks(settle)
+        main.removeCallbacks(settle); main.removeCallbacks(clear)
         // Entre deux gestes, la carte reste où elle est : elle ne bouge qu'une fois, quand l'endroit suivant est trouvé
-        val between = c.zone == null && before?.zone != null
-        place(stay = between)
-        if (between) main.postDelayed(settle, SETTLE_MS)
+        settling = c.zone == null && before?.zone != null
+        place(stay = settling)
+        if (settling) main.postDelayed(settle, SETTLE_MS)
     }.let { }
+
+    /** L'écran a changé : dès qu'il est calme, la carte s'écarte si elle cache un bouton. */
+    fun around(now: List<GuidePlace.Thing>) {
+        if (now == things) return
+        things = now
+        main.removeCallbacks(clear)
+        main.postDelayed(clear, CLEAR_MS)
+    }
+
+    private var listening = false
+
+    /** « Je t'écoute » : pendant un guidage, la bulle de Daniel est cachée. */
+    fun listening(on: Boolean) = main.post {
+        if (closed || card == null || on == listening) return@post
+        listening = on
+        counter.text = if (on) "Je t'écoute" else shown?.counter.orEmpty()
+    }.let { }
+
+    /** L'endroit en couleur, et rien de coupé avant « » » ou « ! ». */
+    internal fun words(c: GuideCard): CharSequence {
+        val all = c.said.replace("« ", "«$NB").replace(" »", "$NB»").replace(Regex(" (?=[!?:;])"), NB)
+        val at = if (c.place.isEmpty()) -1 else all.indexOf(c.place, ignoreCase = true)
+        return if (at < 0) all else SpannableString(all).apply { setSpan(ForegroundColorSpan(DanielScreen.CYAN), at, at + c.place.length, 0) }
+    }
 
     /** Le clavier s'ouvre ou se ferme : la carte reste au-dessus. */
     fun keyboard(top: Int) = main.post { if (!closed && card != null && top != keyboardTop) { keyboardTop = top; place() } }.let { }
@@ -101,29 +116,46 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
 
     fun close() = main.post {
         closed = true
-        main.removeCallbacks(settle)
+        main.removeCallbacks(settle); main.removeCallbacks(clear)
         listOf(ring, card).forEach { v -> if (v != null) try { wm.removeView(v) } catch (_: Exception) {} }
         ring = null; card = null
     }.let { }
 
-    private val settle = Runnable { place() }
+    private val settle = Runnable { settling = false; place() }
+    private val clear = Runnable { if (!settling) place() }
+    private var settling = false
+
+    /** La place libre : ni les barres d'Android, ni le clavier. */
+    private fun room(): Zone = screen().let { s ->
+        Zone(dp(12), s.top + dp(8), s.width - dp(12), (if (keyboardTop > 0) keyboardTop else s.bottom) - dp(8))
+    }
 
     private fun place(stay: Boolean = false) {
         val v = card ?: return
         val p = params ?: return
         val c = shown ?: return
-        val screen = screen()
-        val margin = dp(12)
-        val w = minOf(screen.width - 2 * margin, dp(400))
-        val bottom = if (keyboardTop > 0) keyboardTop - dp(8) else screen.bottom - dp(8)
-        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec((bottom - screen.top).coerceAtLeast(dp(120)), View.MeasureSpec.AT_MOST))
+        val room = room()
+        val w = minOf(room.width, dp(400))
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(room.height.coerceAtLeast(dp(120)), View.MeasureSpec.AT_MOST))
         val h = v.measuredHeight
-        val at = if (stay) GuidePlace.At(p.x, minOf(p.y, bottom - h), GuidePlace.Side.EDGE) else GuidePlace.of(c.zone, w, h, screen.width, screen.top + dp(8), bottom, dp(24), margin)
-        if (p.x != at.x || p.y != at.y || p.width != w || p.height != h) {
-            p.x = at.x; p.y = at.y; p.width = w; p.height = h
+        val now = if (placed) GuidePlace.At(p.x, p.y) else null
+        val joins = c.zone != null && (aimed == null || c.zone.overlap(aimed!!) < 0.5f)
+        val at = if (stay && now != null) now.copy(y = minOf(p.y, room.bottom - h))
+            else GuidePlace.of(c, things, w, h, room, density, now, if (held) GuidePlace.HELD else if (joins) GuidePlace.JOIN else GuidePlace.STAY)
+        aimed = c.zone
+        // Elle a dû quitter la place choisie par l'utilisateur : à partir d'ici, elle se place de nouveau seule
+        if (held && now != null && kotlin.math.abs(at.y - now.y) > dp(24)) held = false
+        placed = true
+        move(v, p, at.x, at.y, w, h)
+    }
+
+    private fun move(v: View, p: WindowManager.LayoutParams, x: Int, y: Int, w: Int, h: Int) {
+        if (p.x != x || p.y != y || p.width != w || p.height != h) {
+            p.x = x; p.y = y; p.width = w; p.height = h
             try { wm.updateViewLayout(v, p) } catch (_: Exception) {}
         }
-        ring?.point(c.zone, RectF(at.x.toFloat(), at.y.toFloat(), (at.x + w).toFloat(), (at.y + h).toFloat()))
+        // Le doigt est déjà posé (« Parle, puis relâche ») : un trait cacherait ce que l'appli montre au-dessus de lui
+        ring?.point(shown?.zone, RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()), linked = shown?.place?.isNotEmpty() == true)
     }
 
     /** L'écran, sans la barre d'état ni la barre de navigation. */
@@ -158,7 +190,7 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
             val p = window(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             params = p; card = v
             // La place d'abord : la carte n'apparaît jamais ailleurs que là où elle doit être
-            p.width = minOf(screen().width - 2 * dp(12), dp(400)); p.height = 1; p.x = dp(12); p.y = screen().bottom - dp(140)
+            p.width = minOf(screen().width - 2 * dp(12), dp(400)); p.height = 1; p.x = dp(12); p.y = screen().cy
             wm.addView(v, p)
         } catch (_: Exception) {
         }
@@ -182,13 +214,17 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         message = TextView(ctx).apply {
             setTextColor(Color.WHITE); textSize = 18f; setTypeface(typeface, Typeface.BOLD); setLineSpacing(0f, 1.1f); maxLines = 6; ellipsize = TextUtils.TruncateAt.END; tag = "guide:consigne"
         }
-        counter = TextView(ctx).apply { setTextColor(DanielScreen.CYAN); textSize = 14f; setTypeface(typeface, Typeface.BOLD); maxLines = 1; ellipsize = TextUtils.TruncateAt.END; tag = "guide:compteur" }
+        counter = TextView(ctx).apply {
+            setTextColor(DanielScreen.CYAN); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER_VERTICAL; maxLines = 1; tag = "guide:compteur"
+            // Avec une grande écriture, il rétrécit plutôt que d'être coupé
+            setAutoSizeTextTypeUniformWithConfiguration(8, 14, 1, TypedValue.COMPLEX_UNIT_SP)
+        }
         action = button("", true, "guide:ouvrir", Button.ACTION).apply { visibility = View.GONE }
         next = button("C'est fait", false, "guide:fait", Button.DONE)
         val row = LinearLayout(ctx).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_daniel_emblem) }, LinearLayout.LayoutParams(dp(24), dp(24)))
-            addView(counter, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8); marginEnd = dp(8) })
+            addView(counter, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(8); marginEnd = dp(8) })
             addView(button("Arrêter", false, "guide:arreter", Button.STOP), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(next, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
         }
@@ -200,8 +236,27 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
             addView(message)
             addView(action, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
             addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
-            setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) onTouch(e.eventTime.takeIf { it > 0 } ?: SystemClock.uptimeMillis()); false }
+            setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) { onTouch(e.eventTime.takeIf { it > 0 } ?: SystemClock.uptimeMillis()); false } else drag(e) }
         }
+    }
+
+    private var grabX = 0f
+    private var grabY = 0f
+
+    /** Un doigt posé sur le texte déplace la carte. Elle reste où on la met, sauf si l'endroit à toucher est dessous. */
+    private fun drag(e: MotionEvent): Boolean {
+        val v = card ?: return false
+        val p = params ?: return false
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { grabX = e.rawX - p.x; grabY = e.rawY - p.y }
+            MotionEvent.ACTION_MOVE -> {
+                val room = room()
+                val x = (e.rawX - grabX).toInt().coerceIn(room.left, maxOf(room.left, room.right - p.width))
+                val y = (e.rawY - grabY).toInt().coerceIn(room.top, maxOf(room.top, room.bottom - p.height))
+                if (held || kotlin.math.abs(y - p.y) + kotlin.math.abs(x - p.x) > ViewConfiguration.get(ctx).scaledTouchSlop) { held = true; move(v, p, x, y, p.width, p.height) }
+            }
+        }
+        return true
     }
 
     /** L'anneau, et la flèche qui le relie à la carte. Il bat trois fois en apparaissant, puis reste immobile : rien à redessiner. */
@@ -209,6 +264,7 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         private val d = ctx.resources.displayMetrics.density
         private var zone: Zone? = null
         private var card: RectF? = null
+        private var linked = false
         private var since = 0L
         private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 4 * d; color = DanielScreen.CYAN }
         /** Visible aussi sur une appli claire. */
@@ -219,9 +275,9 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         private val box = RectF()
         private val at = IntArray(2)
 
-        fun point(z: Zone?, c: RectF?) {
+        fun point(z: Zone?, c: RectF?, linked: Boolean) {
             if (z != zone) since = SystemClock.uptimeMillis()
-            zone = z; card = c
+            zone = z; card = c; this.linked = linked
             invalidate()
         }
 
@@ -236,16 +292,23 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
             // Au bord de l'écran, l'anneau reste visible en entier
             box.intersect(3 * d, 3 * d, at[0] + width - 3 * d, at[1] + height - 3 * d)
             val r = minOf(16 * d, box.height() / 2)
-            canvas.drawRoundRect(box, r, r, glow); canvas.drawRoundRect(box, r, r, edge); canvas.drawRoundRect(box, r, r, line)
             card?.let { arrow(canvas, it) }
+            canvas.drawRoundRect(box, r, r, glow); canvas.drawRoundRect(box, r, r, edge); canvas.drawRoundRect(box, r, r, line)
             if (beating) postInvalidateOnAnimation()
         }
 
-        /** Une pointe au bord de la carte, tournée vers l'anneau. */
+        /** Une pointe au bord de la carte, tournée vers l'anneau ; un trait les relie si l'anneau est loin. */
         private fun arrow(canvas: Canvas, c: RectF) {
             val s = 9 * d
             val x = box.centerX().coerceIn(c.left + 28 * d, c.right - 28 * d)
             val y = box.centerY().coerceIn(c.top + 28 * d, maxOf(c.top + 28 * d, c.bottom - 28 * d))
+            if (linked && maxOf(c.top - box.bottom, box.top - c.bottom) > 48 * d) {
+                val from = if (c.top > box.bottom) c.top else c.bottom
+                val to = if (c.top > box.bottom) box.bottom else box.top
+                // Tout droit, dès que l'anneau est en face
+                val end = x.coerceIn(minOf(box.left + 16 * d, box.centerX()), maxOf(box.right - 16 * d, box.centerX()))
+                canvas.drawLine(x, from, end, to, edge); canvas.drawLine(x, from, end, to, line)
+            }
             path.rewind()
             when {
                 c.top >= box.bottom -> { path.moveTo(x - s, c.top + d); path.lineTo(x, c.top - s); path.lineTo(x + s, c.top + d) }
@@ -261,6 +324,8 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
 
     private companion object {
         const val SETTLE_MS = 700L
+        const val CLEAR_MS = 250L
+        const val NB = "\u00A0"
         const val BEATS = 3
         const val BEAT_MS = 900L
     }

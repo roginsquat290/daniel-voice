@@ -138,7 +138,11 @@ abstract class AgentOnFakePhone {
     /** Les fenêtres de Daniel : l'anneau et la carte. */
     protected fun windows(): List<View> = WindowInspector.getGlobalWindowViews()
     protected fun <T : View> onCard(tag: String): T? = windows().firstNotNullOfOrNull { it.findViewWithTag<T>(tag) }
-    protected fun consigne(): String = onCard<TextView>("guide:consigne")?.text?.toString().orEmpty()
+    /** Toute la consigne : « En bas à droite, touche le trombone. » */
+    protected fun sentence(): String = onCard<TextView>("guide:consigne")?.text?.toString().orEmpty().replace('\u00A0', ' ')
+    /** La consigne sans l'endroit : « Touche le trombone. » */
+    protected fun consigne(): String = plain(sentence())
+    protected fun plain(said: String): String = said.replace(PLACE, "").replaceFirstChar { it.uppercaseChar() }
 
     protected fun event(type: Int, pkg: String = WHATSAPP, fill: AccessibilityEvent.() -> Unit = {}) =
         service.get().onAccessibilityEvent(AccessibilityEvent(type).apply { packageName = pkg; fill() })
@@ -167,5 +171,6 @@ abstract class AgentOnFakePhone {
     protected companion object {
         const val WHATSAPP = "com.whatsapp"
         const val AMAZON = "com.amazon.mShop.android.shopping"
+        val PLACE = Regex("^(?:En (?:haut|bas)|Au milieu|À (?:gauche|droite)|Juste au-dessus)[^,«]*(?:, à (?:gauche|droite))?, ")
     }
 }

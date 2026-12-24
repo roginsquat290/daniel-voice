@@ -28,7 +28,9 @@ class GuideRunnerTest {
         var focus = ""
         val checked = HashMap<String, Boolean>()
         var hidden = emptyList<String>()
-        fun zone(label: String) = (labels + fields).indexOf(label).let { Zone(0, 200 + it * 160, W, 340 + it * 160) }
+        /** Les boutons qui ne prennent pas toute une ligne. */
+        val zones = HashMap<String, Zone>()
+        fun zone(label: String) = zones[label] ?: (labels + fields).indexOf(label).let { Zone(0, 200 + it * 160, W, 340 + it * 160) }
         fun screen() = GuideScreen(pkg, labels.map { Spot(it, zone(it), clickable = !it.startsWith("#"), checked = checked[it], pkg = pkg) } +
             fields.map { Spot(typed[it] ?: it, zone(it), clickable = true, editable = true, focused = it == focus, text = typed[it].orEmpty(), pkg = pkg) }, W, H, shade)
     }
@@ -43,6 +45,8 @@ class GuideRunnerTest {
         override val homes = setOf(HOME)
         val cards = mutableListOf<Pair<Long, GuideCard>>()
         val spoken = mutableListOf<String>()
+        /** Ce que l'on entend, à quelle heure ; "" : Daniel se tait. */
+        val voice = mutableListOf<Pair<Long, String>>()
         val opened = mutableListOf<String>()
         val touches = mutableListOf<Pair<Long, String>>()
         val apps = hashMapOf("WhatsApp" to WHATSAPP, "Paramètres" to SETTINGS)
@@ -75,7 +79,8 @@ class GuideRunnerTest {
                 at(reaction) { if (page === p && cards.last().second.zone == card.zone) (p.labels + p.fields).firstOrNull { p.zone(it) == card.zone }?.let { touch(it) } }
             }
         }
-        override fun say(text: String) { spoken.add(text) }
+        override fun say(text: String) { spoken.add(text); voice.add(clock to text) }
+        override fun hush() { voice.add(clock to "") }
         override fun seen() { seen++ }
         override fun packageOf(app: String) = apps[app]
         override fun appName(pkg: String) = apps.entries.firstOrNull { it.value == pkg }?.key ?: pkg
@@ -241,6 +246,105 @@ class GuideRunnerTest {
         val r = GuideRunner("activer le Wi-Fi", phone, ai, acts = true).run(ai.first())
         assertEquals("Le Wi-Fi est activé.", r.text)
         assertTrue(phone.clock - phone.touches.single().first < 500)
+    }
+
+    // ------------------------------------------------------------------ parler dans le micro
+
+    /** La barre du message de WhatsApp, puis ce qui la remplace : doigt posé sur le micro, ou enregistrement verrouillé. */
+    private inner class Voice(signals: Signals = Signals.TOUCH) {
+        private val top = arrayOf("Retour", "Appel vidéo", "Plus d'options", "#Tu viens ?")
+        private val bar = listOf("Émoji", "Message", "Joindre", "Appareil photo", "Message vocal")
+        private fun Page.barred() = apply { (bar + "Envoyer" + "Supprimer").forEach { l -> zones[l] = (if (l == "Envoyer") 4 else if (l == "Supprimer") 0 else bar.indexOf(l)).let { Zone(it * 200, 2100, it * 200 + 180, 2230) } }; zones["#0:01"] = Zone(210, 2130, 330, 2200) }
+        val chat = Page(WHATSAPP, *top, "Émoji", "Joindre", "Appareil photo", "Message vocal", fields = listOf("Message")).barred()
+        val held = Page(WHATSAPP, *top, "#0:01", "#Faites glisser pour annuler", "Message vocal").barred()
+        val locked = Page(WHATSAPP, *top, "#0:01", "Supprimer", "Pause", "Envoyer").barred()
+        val phone = Phone(chat, signals).apply { obeys = false }
+        /** L'heure où l'on a commencé à parler, et celle où le message est parti. */
+        var from = 0L
+        var to = 0L
+        /** Pose le doigt, parle, puis le lève. Entre les deux barres, l'écran se lit vide un instant. */
+        fun holds(at: Long, ms: Long = 6000) {
+            phone.at(at) { from = phone.clock; phone.marks.touch = phone.clock }
+            phone.at(at + 50) { phone.page = Page(WHATSAPP); phone.marks.content = phone.clock }
+            phone.at(at + 200) { phone.page = held; phone.marks.content = phone.clock }
+            for (t in 1000 until ms step 1000) phone.at(at + t) { phone.marks.content = phone.clock }
+            phone.at(at + ms) { to = phone.clock; phone.page = chat; phone.marks.content = phone.clock }
+        }
+        fun heard() = phone.voice.filter { it.first in from + 1..to && it.second.isNotEmpty() }
+        fun run(vararg steps: GuideStep): Pair<GuideRunner.Result, Ai> {
+            val ai = Ai(phone, steps.toList(), null)
+            return GuideRunner("envoyer un message vocal", phone, ai, acts = true).run(ai.first("envoyer un message vocal")) to ai
+        }
+    }
+
+    private fun long(say: String, vararg on: String) = GuideStep(Act.LONG, on.toList(), say = say)
+
+    /** « Garde ton doigt appuyé sur le micro » : Daniel attend que l'on ait parlé, sans un mot qui serait enregistré. */
+    @Test
+    fun aVoiceMessageLastsUntilTheFingerIsLifted() {
+        for (signals in listOf(Signals.CLICK, Signals.TOUCH)) for (last in listOf(null, tap("Envoyer", say = "Touche Envoyer."), long("Relâche pour envoyer."))) {
+            val v = Voice(signals)
+            v.holds(3000)
+            val (r, ai) = v.run(*listOfNotNull(long("Garde ton doigt appuyé sur le micro pour enregistrer.", "Micro"), last, end("Ton message est parti.")).toTypedArray())
+            val cards = v.phone.cards
+            assertEquals("$cards", "Ton message est parti.", r.text)
+            assertEquals("En bas à droite, garde ton doigt appuyé sur le micro pour enregistrer.", v.phone.spoken.first())
+            assertEquals("rien n'est dit pendant l'enregistrement", emptyList<Pair<Long, String>>(), v.heard())
+            assertTrue("Daniel s'est tu dès que le doigt s'est posé", v.phone.voice.any { it.second.isEmpty() && it.first - v.from < 200 })
+            val talk = cards.first { it.second.text == GuideText.TALK }
+            assertTrue("il l'a vu aussitôt : ${talk.first - v.from}", talk.first - v.from < 500)
+            assertTrue("et a compris que c'était parti : ${v.phone.clock - v.to}", v.phone.clock - v.to < 1200)
+            assertEquals("une seule demande à l'IA", 1, ai.asked.size)
+            assertEquals("ce trajet peut resservir", listOf(Act.LONG, Act.END), r.steps.map { it.act })
+        }
+    }
+
+    /** Les versions récentes enregistrent dès que l'on touche le micro : il reste à toucher Envoyer. */
+    @Test
+    fun aRecordingThatRunsByItselfIsSentByAButton() {
+        for (first in listOf(long("Garde ton doigt appuyé sur le micro.", "Message vocal"), tap("Message vocal", say = "Touche le micro."))) {
+            val v = Voice()
+            v.phone.at(3000) { v.from = v.phone.clock; v.phone.marks.touch = v.phone.clock }
+            v.phone.at(3200) { v.phone.page = v.locked; v.phone.marks.content = v.phone.clock }
+            v.phone.at(9000) { v.phone.marks.touch = v.phone.clock }
+            v.phone.at(9200) { v.to = v.phone.clock; v.phone.page = v.chat; v.phone.marks.content = v.phone.clock }
+            val (r, ai) = v.run(first, tap("Envoyer", say = "Touche Envoyer."), end("Ton message est parti."))
+            val card = v.phone.cards.first { it.second.text == GuideText.LOCKED }.second
+            assertEquals("Envoyer est entouré", v.locked.zone("Envoyer"), card.zone)
+            assertEquals("En bas à droite, touche Envoyer quand tu as fini de parler.", card.said)
+            assertEquals(emptyList<Pair<Long, String>>(), v.heard())
+            assertEquals("Ton message est parti.", r.text)
+            assertEquals(1, ai.asked.size)
+        }
+    }
+
+    /** Un appui trop court n'enregistre rien : Daniel le voit, et dit ce qui a manqué au lieu de croire que c'est fait. */
+    @Test
+    fun aTouchTooShortIsExplained() {
+        for (first in listOf(long("Garde ton doigt appuyé sur le micro.", "Message vocal"), tap("Message vocal", say = "Touche le micro."))) {
+            val v = Voice()
+            v.phone.at(3000) { v.phone.marks.touch = v.phone.clock; v.phone.marks.content = v.phone.clock + 100 }
+            v.holds(8000)
+            val (r, _) = v.run(first, end("Ton message est parti."))
+            val hint = v.phone.cards.first { it.second.text == GuideText.HOLD }
+            assertTrue("${hint.first - 103_000}", hint.first - 103_000 in 900..2000)
+            assertEquals("l'anneau reste sur le micro", v.chat.zone("Message vocal"), hint.second.zone)
+            assertEquals("Ton message est parti.", r.text)
+            assertTrue("pas avant d'avoir vraiment parlé", v.phone.clock > v.to)
+        }
+    }
+
+    /** Certaines applis laissent la barre en place et ajoutent seulement un compteur. */
+    @Test
+    fun aRunningCounterIsEnoughToKnow() {
+        val v = Voice()
+        v.phone.at(3000) { v.from = v.phone.clock; v.phone.marks.touch = v.phone.clock }
+        v.phone.at(3100) { v.chat.labels = v.chat.labels + "#0:01"; v.phone.marks.content = v.phone.clock }
+        v.phone.at(8000) { v.to = v.phone.clock; v.chat.labels = v.chat.labels - "#0:01"; v.phone.marks.content = v.phone.clock }
+        val shown = object : GuideDevice by v.phone { override fun screen() = v.phone.screen().let { s -> GuideScreen(s.pkg, s.spots.map { if (it.label == "#0:01") it.copy(label = "0:01") else it }, s.width, s.height) } }
+        val ai = Ai(v.phone, listOf(long("Garde le micro appuyé.", "Micro"), end("Parti.")))
+        assertEquals("Parti.", GuideRunner("un vocal", shown, ai, acts = true).run(ai.first()).text)
+        assertTrue(v.phone.clock > v.to && v.heard().isEmpty() && v.phone.cards.any { it.second.text == GuideText.TALK })
     }
 
     // ------------------------------------------------------------------ quand l'écran n'est pas celui prévu
@@ -459,7 +563,7 @@ class GuideRunnerTest {
         phone.at(5000) { runner.next() }
         phone.at(7000) { runner.next() }
         val r = runner.run(ai.first())
-        assertEquals(listOf("Touche Wi-Fi.", "Touche Wi-Fi.", "Touche Bluetooth."), phone.spoken)
+        assertEquals(listOf("En haut de l'écran, touche Wi-Fi.", "En haut de l'écran, touche Wi-Fi.", "En haut de l'écran, touche Bluetooth."), phone.spoken)
         assertEquals("Daniel n'a rien vu : il ne prétend pas que c'est fait", GuideText.OVER, r.text)
         assertEquals(emptyList<GuideStep>(), r.steps)
 
@@ -477,7 +581,7 @@ class GuideRunnerTest {
         val ai = Ai(phone, listOf(tap("Wi-Fi", say = "Touche Wi-Fi."), end("Fini.")))
         val r = GuideRunner("régler le Wi-Fi", phone, ai, acts = true).run(ai.first())
         assertEquals(GuideRunner.End.IDLE, r.end)
-        assertEquals("dit, puis répété une seule fois", listOf("Touche Wi-Fi.", "Touche Wi-Fi."), phone.spoken)
+        assertEquals("dit, puis répété une seule fois", listOf("En haut de l'écran, touche Wi-Fi.", "En haut de l'écran, touche Wi-Fi."), phone.spoken)
         assertTrue(phone.clock - 100_000 in 90_000..130_000)
     }
 

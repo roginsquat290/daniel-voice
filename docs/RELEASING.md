@@ -67,14 +67,14 @@ cp app/build/outputs/apk/complet/release/app-complet-release.apk ../daniel-updat
 cd ../daniel-updates
 # modifie latest.json
 git add Daniel.apk latest.json
-git commit --amend -m "Daniel 1.15"
+git commit --amend -m "Daniel 1.15.1"
 git push --force origin updates
 ```
 
 ```json
 {
-  "version": "1.15",
-  "versionCode": 26,
+  "version": "1.15.1",
+  "versionCode": 27,
   "apk": "https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk",
   "sizeMb": 77,
   "notes": "Ce qui change, en moins de 300 caractères."

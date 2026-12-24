@@ -181,9 +181,9 @@ object Features {
                 ),
                 Item(
                     "Montre-moi comment",
-                    "Daniel entoure l'endroit à toucher et explique ; c'est toi qui fais le geste, et le suivant s'affiche aussitôt. Dis « suivant » pour passer, « répète » pour réentendre. " +
-                        "Ce qu'il t'a déjà montré revient tout de suite, même sans internet. Au doigt : Accueil > $TASKS.",
-                    listOf("montre-moi comment envoyer une photo sur WhatsApp", "apprends-moi à bloquer un numéro"), NEEDS_AI
+                    "Daniel entoure l'endroit à toucher et te dit où il est ; c'est toi qui fais le geste, et le suivant s'affiche aussitôt. Dis « suivant » pour passer, « répète » pour réentendre. " +
+                        "La consigne se déplace avec le doigt. Ce qu'il t'a déjà montré revient tout de suite, même sans internet. Au doigt : Accueil > $TASKS.",
+                    listOf("montre-moi comment envoyer une photo sur WhatsApp", "montre-moi comment envoyer un message vocal", "apprends-moi à bloquer un numéro"), NEEDS_AI
                 ),
             )
         ),

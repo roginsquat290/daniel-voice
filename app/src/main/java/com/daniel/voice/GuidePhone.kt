@@ -2,6 +2,8 @@ package com.daniel.voice
 
 import android.graphics.Rect
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.os.VibrationEffect
@@ -60,6 +62,7 @@ class GuidePhone(
 
     override fun now() = SystemClock.uptimeMillis()
 
+    private val main = Handler(Looper.getMainLooper())
     private val lock = Object()
     private var signals = 0
     private var taken = 0
@@ -132,6 +135,7 @@ class GuidePhone(
         val s = try { read() } catch (_: Exception) { GuideScreen(last.pkg, emptyList(), last.width, last.height) }
         if (s.keyboardTop != last.keyboardTop) overlay.keyboard(s.keyboardTop)
         last = s
+        overlay.around(GuidePlace.things(s))
         return s
     }
 
@@ -247,10 +251,15 @@ class GuidePhone(
 
     override fun show(card: GuideCard) {
         overlay.show(card, last.keyboardTop)
-        TaskStatus.step(card.text)
+        TaskStatus.step(card.said)
     }
 
     override fun say(text: String) = speak(text)
+
+    override fun hush() = main.post { Speaker.hushAll() }.let { }
+
+    /** « Daniel » vient d'être dit : la carte montre qu'il écoute. */
+    fun listening(on: Boolean) = overlay.listening(on)
 
     override fun seen() {
         try {

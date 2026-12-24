@@ -90,7 +90,8 @@ Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com
 
 - `ControlService` : service d'accessibilité, lecture de l'écran et gestes
 - `AiAgent`, `Missions` : tâches et missions confiées à l'IA
-- `GuideAi`, `GuideRunner`, `GuidePhone`, `GuideOverlay`, `RouteBook` : « Montre-moi comment ». L'IA donne tout le chemin en une réponse, lue au fil de l'eau ; le téléphone suit ensuite chaque geste sans elle
+- `GuideAi`, `GuideRunner`, `GuidePhone`, `RouteBook` : « Montre-moi comment ». L'IA donne tout le chemin en une réponse, lue au fil de l'eau ; le téléphone suit ensuite chaque geste sans elle
+- `GuideOverlay`, `GuidePlace`, `GuideText` : l'anneau et la consigne, la place où elle ne gêne pas, et ses mots
 - `ConsentGuard`, `Questions`, `AskCard` : accord avant ce qui compte
 - `TaskRecorder`, `Shortcuts` : tâches apprises et raccourcis
 - `Automations`, `AutomationEngine` : règles « Quand… alors… »
