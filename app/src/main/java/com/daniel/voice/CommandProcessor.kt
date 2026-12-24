@@ -27,6 +27,8 @@ class CommandProcessor(
         fun needAccessibility()
         /** Prochain énoncé = suite de la commande en cours (ex. le texte d'un SMS). */
         fun expectFollowUp(prompt: String, handler: (String) -> Unit)
+        /** Daniel commence ([on]) ou finit de montrer des gestes : sa carte est à l'écran, à côté de l'endroit à toucher. */
+        fun guiding(on: Boolean) {}
         /** Question posée pendant une tâche : à dire, et à garder ouverte (écran, notification) jusqu'à la réponse. */
         fun ask(q: Questions.Question) = expectFollowUp(q.text) { Questions.answer(q.id, it) }
     }
@@ -60,14 +62,20 @@ class CommandProcessor(
 
     /** Exécute une commande. [raw] est la phrase telle que reconnue. */
     fun handle(raw: String, onNotUnderstood: (() -> Unit)? = null) {
-        val text = raw.trim().trimEnd('.', '!', '?')
+        // « Daniel, ouvre WhatsApp », écrit comme on le dirait
+        val text = raw.trim().trimEnd('.', '!', '?').replace(Regex("^(?:dis |hé |ok )?${Regex.escape(prefs.wakeWord)}\\s*[,:!]\\s*", RegexOption.IGNORE_CASE), "")
         if (text.isEmpty()) return
         // Une tâche attend une réponse : « Daniel, oui » y répond, même longtemps après la question
         Questions.current?.let { q -> if (q.accepts(text) && Questions.answer(q.id, q.choice(text) ?: text)) return }
+        var busy = apps.searching
         apps.cancel()   // une nouvelle demande remplace la recherche en cours dans une appli
         val n = norm(text)
+        if (agentRunning && VoiceService.isCancel(n)) { cancelAgent(); listener.say("Annulé."); return }
+        if (guideWord(n)) return
         // « On y va » accepte ce que Daniel propose ; toute autre demande referme sa question
-        if (offer != 0L) { val id = offer; if (GO.matches(n) && Questions.answer(id, text)) return else Questions.close(id) }
+        if (offer != 0L) { val id = offer; if (GO.matches(n) && Questions.answer(id, text)) return else Questions.close(id); busy = true }
+        // « Regarde-moi faire » a son propre « stop »
+        if (VoiceService.isCancel(n) && ControlService.recorder == null) { halt(n, busy); return }
         try {
             // « refais » : répète la dernière commande
             if (Regex("^(refais( le| la| ca| cela)?|recommence|encore une fois|une nouvelle fois|refais la meme chose|repete l action)$").containsMatchIn(n)) {
@@ -98,6 +106,16 @@ class CommandProcessor(
         } catch (e: Exception) {
             TaskStatus.finish()
             listener.say("Erreur : ${e.message ?: "inconnue"}")
+        }
+    }
+
+    /** « Stop » : Daniel laisse ce qu'il faisait, sinon il se tait, sinon il coupe la musique (« laisse tomber » n'y touche pas). */
+    private fun halt(n: String, busy: Boolean) {
+        when {
+            busy -> listener.say("Annulé.")
+            Speaker.talking -> Speaker.hushAll()
+            phone.musicActive && Regex("^(stop|arrete)").containsMatchIn(n) -> phone.mediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
+            else -> listener.say("D'accord.")
         }
     }
 
@@ -244,12 +262,13 @@ class CommandProcessor(
 
         // ---------------- « Montre-moi comment » : Daniel montre où toucher, l'utilisateur fait les gestes
         // (un réglage connu s'ouvre directement : « comment je fais pour activer le partage de connexion »)
-        Regex("^(?:montre moi comment|explique moi comment|apprends moi a|apprends moi comment|guide moi pour|comment on fait pour|comment je fais pour) (.+)$").find(n)
-            ?.takeIf { SettingsGuide.find(n) == null }?.let { m ->
-                if (!aiReady()) { listener.say("Pour te guider à l'écran, il me faut une IA : Gemini gratuit ou l'IA du téléphone."); return true }
-                if (acc == null) { listener.needAccessibility(); return true }
-                guide(m.groupValues[1]); return true
-            }
+        if (SettingsGuide.find(n) == null) m("(?:$SHOW_ME) (.+)")?.let {
+            val goal = rawAfter(raw, SHOW_ME.replace(" moi ", "[- ]moi ").replace(" a|", " [àa]|")) ?: it.groupValues[1]
+            // Un trajet déjà montré ne demande plus d'IA
+            if (!aiReady() && !agent.knowsRoute(goal)) { listener.say("Pour te guider à l'écran, il me faut une IA : Gemini gratuit ou l'IA du téléphone."); return true }
+            if (acc == null) { listener.needAccessibility(); return true }
+            guide(goal); return true
+        }
 
         // ---------------- « Regarde-moi faire » : apprendre une tâche en observant l'utilisateur
         if (ControlService.recorder != null && has("^(c est fini|c est termine|j ai fini|j ai termine|termine|fini|c est bon j ai fini|arrete de regarder|stop|tu peux arreter)$")) {
@@ -272,12 +291,11 @@ class CommandProcessor(
         }
 
         // ---------------- missions longues : journal et avancement
+        if (agent.guiding && Missions.isStatusRequest(n)) {
+            listener.say("Je te montre où toucher. ${TaskStatus.steps.lastOrNull()?.text.orEmpty()}".trim()); return true
+        }
         if (!Edition.AUTONOMOUS_AI && Missions.isStatusRequest(n)) {
-            listener.say(when {
-                agent.guiding -> "Je te montre où toucher. " + (TaskStatus.steps.lastOrNull()?.text ?: "")
-                agent.running -> "Je refais « ${TaskStatus.goal} »."
-                else -> "Je n'ai rien en cours."
-            }.trim()); return true
+            listener.say(if (agent.running) "Je refais « ${TaskStatus.goal} »." else "Je n'ai rien en cours."); return true
         }
         if (!Edition.AUTONOMOUS_AI && Missions.isJournalRequest(n)) {
             listener.say("Dans cette version, c'est toi qui fais les gestes : je n'ai pas de missions, donc pas de journal. Tes dernières demandes sont dans Paramètres, à la page Aide.")
@@ -356,8 +374,8 @@ class CommandProcessor(
         // Rangement du stockage : ouvre l'assistant avec la demande. Rien n'est fait sans confirmation à l'écran.
         val storageWords = "stockage|fichiers?|photos?|images?|captures?|telechargements?|documents?|videos?|doublons?|apk|musiques?|audios?|espace|place|memoire|pdf"
         if (has("^(range|ranger|organise|organiser|trie|trier|classe|classer|nettoie|nettoyer|fais (le|du) menage|libere|liberer|deplace|regroupe)( moi)?\\b.*\\b($storageWords)\\b") ||
-            has("^(supprime|efface|vire|enleve)( moi)? (les |mes |tous les |toutes les )?(doublons|fichiers en double|photos en double|captures|vieilles captures|apk|vieux apk|gros fichiers|vieux fichiers|vieux telechargements|telechargements)") ||
-            has("^(trouve|montre|cherche|liste|affiche|quels sont)( moi)? (les |mes )?(plus )?(gros fichiers|fichiers (volumineux|lourds|en double)|doublons|apk|fichiers apk)|ce qui prend (le plus de |de la )?place")
+            has("^(supprime|efface|vire|enleve)( moi)? (les |mes |tous les |toutes les )?(doublons|fichiers en double|photos en double|captures|vieilles captures|apk|vieux apk|gros fichiers|vieux fichiers|vieux telechargements|telechargements|(dossiers|repertoires) vides)") ||
+            has("^(trouve|montre|cherche|liste|affiche|quels sont)( moi)? (les |mes )?(plus )?(gros fichiers|fichiers (volumineux|lourds|en double)|doublons|apk|fichiers apk|(dossiers|repertoires) vides)|ce qui prend (le plus de |de la )?place")
         ) {
             return files(
                 "Je prépare un plan de rangement. Vérifie-le à l'écran : rien ne bouge sans ton accord.",
@@ -501,7 +519,7 @@ class CommandProcessor(
             if (n.startsWith("lis")) {
                 val a = needAcc() ?: return true
                 a.notifications()
-                main.postDelayed({ listener.say(a.readScreenText().take(1200)) }, 1200)
+                main.postDelayed({ listener.say(TextUtil.upTo(a.readScreenText(), 1500)) }, 1200)
             } else needAcc()?.notifications()
             return true
         }
@@ -527,7 +545,7 @@ class CommandProcessor(
         if (has("^(lis|lire|qu est ce qu il y a sur|que dit|decris)( moi)?( l| le| la)? ?(ecran|page)$")) {
             val a = needAcc() ?: return true
             val t = a.readScreenText()
-            listener.say(if (t.isBlank()) "L'écran ne contient pas de texte lisible." else t.take(1500))
+            listener.say(if (t.isBlank()) "L'écran ne contient pas de texte lisible." else TextUtil.upTo(t, 6000))
             return true
         }
 
@@ -639,11 +657,35 @@ class CommandProcessor(
             return true
         }
 
+        // ---------------- sa voix : continuer, répéter, ralentir
+        if (has("^(continue|poursuis|(continue|poursuis|reprends) (la lecture|de lire|a lire|ta phrase)|lis la suite|la suite)$")) {
+            Speaker.takeRest()?.let { listener.say(it); return true }
+            // Une IA peut poursuivre sa réponse ; sans elle, il n'y a rien à continuer
+            if (!aiReady()) { listener.say("Je n'ai rien à reprendre."); return true }
+        }
+        // « Reprends » relance d'habitude la musique : ce n'est la lecture que si elle vient d'être coupée
+        if (has("^(reprends|reprendre)$")) Speaker.takeRest(within = 60_000L)?.let { listener.say(it); return true }
+        if (has("^((tu peux |peux tu |est ce que tu peux )?(me |le )?(repete|repeter|redis|redire)( moi)?( ca| cela| ta reponse| ce que tu as dit)?|qu est ce que tu (as dit|viens de dire|disais)|tu (as dit|disais) quoi|(je n ai|j ai|je n avais) pas entendu)( s il te plait)?$")) {
+            listener.say(Speaker.said ?: "Je n'ai encore rien dit.")
+            return true
+        }
+        if (has("^(parle|lis)( moi)? (plus lentement|moins vite)$|^(plus lentement|moins vite|ralentis)$")) {
+            listener.say(if (Speaker.pace(prefs, -1)) "D'accord, je parle plus lentement." else "Je ne peux pas parler plus lentement.")
+            return true
+        }
+        if (has("^(parle|lis)( moi)? (plus vite|moins lentement)$|^plus vite$")) {
+            listener.say(if (Speaker.pace(prefs, 1)) "D'accord, je parle plus vite." else "Je ne peux pas parler plus vite.")
+            return true
+        }
+        if (has("^(parle|lis)( moi)? (normalement|a vitesse normale)$")) {
+            Speaker.pace(prefs, 0); listener.say("Je reprends ma vitesse habituelle."); return true
+        }
+
         // ---------------- son
-        if (has("^(monte|augmente|hausse) (le son|le volume|la musique)$|^plus fort$|^volume plus$")) {
+        if (has("^(monte|augmente|hausse) (le son|le volume|la musique)$|^(parle )?plus fort$|^volume plus$")) {
             phone.volume(true); return true
         }
-        if (has("^(baisse|diminue|descends) (le son|le volume|la musique)$|^moins fort$|^volume moins$")) {
+        if (has("^(baisse|diminue|descends) (le son|le volume|la musique)$|^(parle )?(moins fort|plus doucement)$|^volume moins$")) {
             phone.volume(false); return true
         }
         m("(?:mets |regle )?(?:le )?volume (?:a|au) (\\d{1,3})(?: pour ?cents?| %)?")?.let {
@@ -827,14 +869,27 @@ class CommandProcessor(
         agent.run(goal, agentCallback(), mission = true)
     }
 
-    private fun guide(what: String, said: String = "D'accord, je te montre. Fais chaque geste toi-même, j'entoure l'endroit à toucher.") {
-        if (!Edition.AUTONOMOUS_AI && agent.running) { listener.say("Je suis déjà en train de te montrer quelque chose. Dis « stop » pour arrêter."); return }
-        listener.say(said)
+    /** Montre comment faire [what]. Une nouvelle demande remplace ce que Daniel est en train de montrer. */
+    private fun guide(what: String, lead: String = GuideText.START, tries: Int = 0) {
+        if (agent.guiding && tries < 40) { agent.cancel(); main.postDelayed({ guide(what, lead, tries + 1) }, 100); return }
+        if (agent.running) { listener.say("Je suis déjà sur une tâche. Dis « stop » pour l'annuler."); return }
+        listener.guiding(true)
         agent.run(what, object : AiAgent.Callback {
             override fun onProgress(text: String) {}
             override fun onSay(text: String) = main.post { listener.say(text) }.let { }
-            override fun onDone(summary: String) = main.post { listener.say(summary) }.let { }
-        }, guideMode = true)
+            override fun onDone(summary: String) = main.post { listener.guiding(false); if (summary.isNotBlank()) listener.say(summary) }.let { }
+        }, guideMode = true, lead = lead)
+    }
+
+    /** Pendant que Daniel montre : « suivant », « c'est fait », « répète ». [named] : « Daniel » a été dit, ou la phrase est écrite. */
+    fun guideWord(n: String, named: Boolean = true): Boolean {
+        if (!agent.guiding) return false
+        when {
+            (if (named) GUIDE_NEXT else GUIDE_NEXT_ALONE).matches(n) -> agent.guideNext()
+            GUIDE_AGAIN.matches(n) -> agent.guideRepeat()
+            else -> return false
+        }
+        return true
     }
 
     // ------------------------------------------------------------------ questions de Daniel
@@ -984,9 +1039,7 @@ class CommandProcessor(
     private fun startWatching(rewatch: String? = null) {
         needAcc() ?: return
         watchedName = rewatch
-        val home = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
-        val launchers = context.packageManager.queryIntentActivities(home, 0).map { it.activityInfo.packageName }.toSet()
-        val rec = TaskRecorder(context.packageName, launchers)
+        val rec = TaskRecorder(context.packageName, launcher.homes())
         ControlService.recorder = rec
         listener.say("D'accord, je regarde. Fais la tâche normalement. Quand c'est fini, touche le bouton en haut de l'écran, ou dis : Daniel, c'est fini.")
         ControlService.instance?.showPill("Daniel te regarde. C'est fini ?") {
@@ -1102,10 +1155,7 @@ class CommandProcessor(
     private fun findSetting(what: String) {
         phone.start(android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
         if (!Edition.AUTONOMOUS_AI && aiReady() && acc != null) {
-            main.postDelayed({
-                guide("Dans les Paramètres d'Android déjà ouverts, trouver le réglage « $what » (la loupe des Paramètres aide). S'arrêter sur l'écran de ce réglage, sans rien changer.",
-                    "Je t'ouvre les Paramètres et je te montre où est « $what ». Fais chaque geste toi-même, j'entoure l'endroit à toucher.")
-            }, 700)
+            guide("Trouver le réglage « $what » dans les Paramètres, sans rien changer", "Je te montre où est « $what ».")
         } else if (aiReady() && acc != null) {
             listener.status("Je cherche « $what » dans les Paramètres")
             main.postDelayed({
@@ -1163,6 +1213,12 @@ class CommandProcessor(
 
         /** Réponses naturelles à « On y va ? », en plus de oui. */
         private val GO = Regex("^(?:on y va|allons y|c est parti|montre(?: moi)?|je veux bien)(?: s il te plait| merci)?$")
+        /** « Montre-moi comment », et ses façons de le dire. */
+        private const val SHOW_ME = "montre moi comment|explique moi comment|apprends moi a|apprends moi comment|guide moi pour|comment on fait pour|comment je fais pour"
+        private val GUIDE_NEXT = Regex("^(?:(?:etape |geste )?suivante?|(?:et )?(?:la suite|apres|ensuite|maintenant)|passe(?: a la suite| au suivant| cette etape)?|(?:c est|ca y est c est) (?:fait|bon)|ca y est|fait|voila|continue|ok)$")
+        /** Sans « Daniel » devant : seulement ce qui ne se dit guère à quelqu'un d'autre. */
+        private val GUIDE_NEXT_ALONE = Regex("^(?:(?:etape )?suivante?|c est fait)$")
+        private val GUIDE_AGAIN = Regex("^(?:(?:tu peux |peux tu )?(?:repete|repeter|redis|redire)(?: moi)?(?: ca| l etape| la consigne)?|(?:je n ai|j ai) pas (?:compris|entendu)|(?:c est )?ou(?: ca| ca se trouve| est ce)?|quoi|pardon)(?: s il te plait)?$")
         private const val OFFER_MS = 60_000L
 
         // ---- édition play

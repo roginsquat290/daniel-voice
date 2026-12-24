@@ -15,6 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 /** « Voir et lire » : aucune photo prise toute seule, et ce qui manque est dit avant la photo. */
 @RunWith(RobolectricTestRunner::class)
@@ -61,6 +62,39 @@ class CameraScreenUiTest {
         shadowOf(app).clearNextStartedActivities(); shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(camera, false)
         allow.performClick(); refuse()
         assertEquals("Android ne pose plus la question", android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, shadowOf(app).nextStartedActivity.action)
+    }
+
+    private val letter get() = LetterExplainer.Explanation(
+        "l'assurance", "Ton contrat change en janvier.", "renvoyer le coupon signé", System.currentTimeMillis() + 20 * 86_400_000L, null, scam = false
+    )
+    private fun EyesActivity.shown() = texts(window.decorView).map { it.text.toString() }
+    private fun later(ms: Long = 1000) = shadowOf(Looper.getMainLooper()).idleFor(ms, java.util.concurrent.TimeUnit.MILLISECONDS)
+
+    /** L'explication d'un courrier reste à l'écran et s'entend jusqu'au bout ; la question du rappel vient après. */
+    @Test
+    @Config(shadows = [SlowVoice::class])
+    fun theReminderQuestionWaitsForTheExplanation() = onCamera(Intent()) { a ->
+        SlowVoice.reset()
+        a.showLetter(letter, ScamDetector.analyze(""))
+        SlowVoice.ready(); later()
+        val question = LetterExplainer.reminder(letter)!!.question
+        assertTrue("${a.shown()}", a.shown().any { "Ton contrat change en janvier." in it } && question in a.shown())
+        assertFalse("il ne se coupe pas la parole", question in SlowVoice.heard)
+        SlowVoice.finish(); later()
+        assertEquals(question, SlowVoice.heard.last())
+        assertTrue("l'explication est toujours là", a.shown().any { "Ton contrat change en janvier." in it })
+    }
+
+    @Test
+    @Config(shadows = [SlowVoice::class])
+    fun onceSilencedTheQuestionStaysWritten() = onCamera(Intent()) { a ->
+        SlowVoice.reset()
+        a.showLetter(letter, ScamDetector.analyze(""))
+        SlowVoice.ready(); later()
+        val said = SlowVoice.heard.toList()
+        Speaker.hushAll(); later()
+        assertEquals("on l'a fait taire : il n'ajoute rien", said, SlowVoice.heard)
+        assertTrue(LetterExplainer.reminder(letter)!!.question in a.shown())
     }
 
     @Test

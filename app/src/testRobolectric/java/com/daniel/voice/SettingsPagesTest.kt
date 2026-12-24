@@ -110,7 +110,7 @@ class SettingsPagesTest {
         val shown = open(SettingsActivity.Page.PRIVACY).shown()
         assertTrue(shown.contains("Le mot « Daniel » est reconnu sur ton téléphone."))
         assertTrue(shown.contains("reconnaissance vocale d'Android")); assertTrue(shown.contains("qui peut la traiter sur internet"))
-        assertTrue(shown.contains(if (Edition.AUTONOMOUS_AI) "pendant une tâche, le texte de l'écran" else "le texte et l'image de l'écran"))
+        assertTrue(shown.contains(if (Edition.AUTONOMOUS_AI) "pendant une tâche, le texte de l'écran" else "le nom des boutons à l'écran, avec son image s'ils n'en ont pas"))
     }
 
     /** Dans Google AI Studio, Daniel n'est plus à l'écran : l'étape suivante reste en notification, et la clé copiée est proposée au retour. */

@@ -160,6 +160,11 @@ class Prefs(context: Context) : Tutorial.SeenStore {
         get() = sp.getBoolean("learn_tasks", true)
         set(v) = sp.edit().putBoolean("learn_tasks", v).apply()
 
+    /** Garder les trajets déjà montrés (« montre-moi comment »), pour les remontrer sans IA. */
+    var keepRoutes: Boolean
+        get() = sp.getBoolean("keep_routes", true)
+        set(v) = sp.edit().putBoolean("keep_routes", v).apply()
+
     /** Oubli automatique des éléments non gardés, inutilisés depuis ce nombre de jours (0 = jamais). */
     var memoryForgetDays: Int
         get() = sp.getInt("memory_forget_days", 0)
@@ -170,9 +175,14 @@ class Prefs(context: Context) : Tutorial.SeenStore {
         get() = sp.getString("voice_name", "") ?: ""
         set(v) = sp.edit().putString("voice_name", v).apply()
 
+    /** « Daniel, stop » pendant qu'il lit un long texte ([BargeIn]). */
+    var bargeIn: Boolean
+        get() = sp.getBoolean("barge_in", true)
+        set(v) = sp.edit().putBoolean("barge_in", v).apply()
+
     /** Vitesse de parole de Daniel (1.0 = normale). */
     var speechRate: Float
-        get() = sp.getFloat("speech_rate", 1.12f)
+        get() = sp.getFloat("speech_rate", DEFAULT_RATE)
         set(v) = sp.edit().putFloat("speech_rate", v.coerceIn(0.6f, 2f)).apply()
 
     // ---- bulles d'aide : une clé par visite guidée déjà vue
@@ -187,5 +197,6 @@ class Prefs(context: Context) : Tutorial.SeenStore {
     companion object {
         private const val TOUR_PREFIX = "tour_seen_"
         const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
+        const val DEFAULT_RATE = 1.12f
     }
 }

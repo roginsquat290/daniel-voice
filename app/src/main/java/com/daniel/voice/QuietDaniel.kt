@@ -23,6 +23,9 @@ class QuietDaniel private constructor(private val app: Context) : CommandProcess
         /** Fait ce qui est écrit, ou répond à la question en attente. */
         fun send(ctx: Context, text: String) = get(ctx).typed(text)
 
+        /** Lit un texte déjà affiché à l'écran. */
+        fun read(ctx: Context, text: String) = get(ctx).speaker.speak(text)
+
         /** Une tâche confiée par écrit est en cours. */
         val busy: Boolean get() = instance?.processor?.agentRunning == true
     }
@@ -59,9 +62,14 @@ class QuietDaniel private constructor(private val app: Context) : CommandProcess
         if (processor.agentRunning && !processor.agent.guiding) say("Je m'en occupe.")
     }
 
+    /** Daniel montre un geste : la carte à l'écran porte déjà la consigne. */
+    private var showing = false
+
+    override fun guiding(on: Boolean) { showing = on }
+
     override fun say(text: String) = main.post {
         Replies.say(text)
-        if (!Replies.onScreen) Toast.makeText(app, text, Toast.LENGTH_LONG).show()
+        if (!Replies.onScreen && !showing) Toast.makeText(app, text, Toast.LENGTH_LONG).show()
         speaker.speak(text)
     }.let { }
 

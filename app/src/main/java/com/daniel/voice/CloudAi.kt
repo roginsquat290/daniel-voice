@@ -71,6 +71,59 @@ object CloudAi {
             else -> throw CloudException("IA inconnue : $provider")
         }
 
+    /** Une réponse en cours d'arrivée, que l'on peut abandonner depuis un autre fil. */
+    class Call {
+        @Volatile
+        var cancelled = false
+            private set
+
+        @Volatile
+        internal var conn: HttpURLConnection? = null
+
+        fun cancel() {
+            cancelled = true
+            try { conn?.disconnect() } catch (_: Exception) {}
+        }
+    }
+
+    /**
+     * Comme [ask] en JSON, mais la réponse est donnée à [onText] pendant qu'elle s'écrit : le début sert sans attendre la fin.
+     * Réflexion au minimum. Bloquant jusqu'au dernier morceau, ou jusqu'à [Call.cancel].
+     */
+    fun stream(prefs: Prefs, provider: String, system: String, prompt: String, jpeg: ByteArray?, call: Call, onText: (String) -> Unit) {
+        val img = jpeg?.let { b64(it) }
+        try {
+            when (provider) {
+                "gemini" -> {
+                    val model = prefs.aiModel
+                    val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:streamGenerateContent?alt=sse"
+                    fun go(fast: Boolean) = events("Gemini", url, mapOf("x-goog-api-key" to prefs.apiKey), geminiBody(system, prompt, img, json = true, search = false, if (fast) model else null), call) { geminiPiece(it)?.let(onText) }
+                    // Ce modèle n'accepte pas ce réglage de réflexion : même demande sans lui
+                    try { go(true) } catch (e: HttpFail) { if (e.code == 400) go(false) else throw e }
+                }
+                "claude" -> {
+                    val headers = mapOf("x-api-key" to prefs.paidKey("claude"), "anthropic-version" to "2023-06-01", "anthropic-beta" to "server-side-fallback-2026-07-01")
+                    val body = claudeBody(prefs.paidModel("claude"), system, prompt, img, search = false).put("stream", true)
+                    events("Claude", "https://api.anthropic.com/v1/messages", headers, body, call) { claudePiece(it)?.let(onText) }
+                }
+                "openai", "mistral" -> {
+                    val name = if (provider == "openai") "OpenAI" else "Mistral"
+                    val url = if (provider == "openai") "https://api.openai.com/v1/chat/completions" else "https://api.mistral.ai/v1/chat/completions"
+                    val body = chatBody(prefs.paidModel(provider), system, prompt, img, json = true).put("stream", true)
+                    try {
+                        events(name, url, mapOf("Authorization" to "Bearer " + prefs.paidKey(provider)), body, call) { chatPiece(it)?.let(onText) }
+                    } catch (e: HttpFail) {
+                        // Ce modèle ne sait pas répondre au fil de l'eau : la réponse arrive d'un bloc
+                        if (e.code == 400) onText(ask(prefs, provider, system, prompt, jpeg, json = true)) else throw e
+                    }
+                }
+                else -> throw CloudException("IA inconnue : $provider")
+            }
+        } catch (e: HttpFail) {
+            throw e.cloud
+        }
+    }
+
     /** Ce moteur sait-il chercher sur internet pendant sa réponse ? */
     fun canSearch(provider: String) = provider == "gemini" || provider == "claude"
 
@@ -97,7 +150,7 @@ object CloudAi {
         }
 
     /** Échec HTTP qui garde le code, pour décider d'un nouvel essai sans outil. */
-    private class HttpFail(val code: Int, val cloud: CloudException) : RuntimeException(cloud.message)
+    internal class HttpFail(val code: Int, val cloud: CloudException) : RuntimeException(cloud.message)
 
     // ---------------------------------------------------------------- Gemini
 
@@ -277,9 +330,19 @@ object CloudAi {
     private fun openAiCompatible(
         url: String, key: String, model: String, system: String, prompt: String, jpeg: ByteArray?, json: Boolean
     ): String {
-        val user: Any = if (jpeg == null) prompt else JSONArray()
+        val name = if (url.contains("mistral")) "Mistral" else "OpenAI"
+        val (code, text) = post(url, mapOf("Authorization" to "Bearer $key"), chatBody(model, system, prompt, jpeg?.let { b64(it) }, json))
+        if (code !in 200..299) throw httpError(name, code, text)
+        val msg = JSONObject(text).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")
+            ?: throw CloudException("réponse vide de $name")
+        if (msg.optString("refusal").isNotBlank() && msg.isNull("content")) throw CloudException("$name a refusé cette demande")
+        return msg.optString("content")
+    }
+
+    private fun chatBody(model: String, system: String, prompt: String, imageB64: String?, json: Boolean): JSONObject {
+        val user: Any = if (imageB64 == null) prompt else JSONArray()
             .put(JSONObject().put("type", "text").put("text", prompt))
-            .put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64," + b64(jpeg))))
+            .put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$imageB64")))
         val body = JSONObject()
             .put("model", model)
             .put(
@@ -288,36 +351,99 @@ object CloudAi {
                     .put(JSONObject().put("role", "user").put("content", user))
             )
         if (json) body.put("response_format", JSONObject().put("type", "json_object"))
-        val name = if (url.contains("mistral")) "Mistral" else "OpenAI"
-        val (code, text) = post(url, mapOf("Authorization" to "Bearer $key"), body)
-        if (code !in 200..299) throw httpError(name, code, text)
-        val msg = JSONObject(text).optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")
-            ?: throw CloudException("réponse vide de $name")
-        if (msg.optString("refusal").isNotBlank() && msg.isNull("content")) throw CloudException("$name a refusé cette demande")
-        return msg.optString("content")
+        return body
+    }
+
+    // ---------------------------------------------------------------- réponses au fil de l'eau (SSE)
+
+    /** Le texte d'un morceau de réponse de Gemini, sans les pensées. */
+    internal fun geminiPiece(o: JSONObject): String? {
+        o.optJSONObject("error")?.let { throw CloudException("Gemini : ${it.optString("message").take(160)}") }
+        val cand = o.optJSONArray("candidates")?.optJSONObject(0) ?: return null
+        val parts = cand.optJSONObject("content")?.optJSONArray("parts")
+        if (parts == null) { if (cand.optString("finishReason") == "SAFETY") throw CloudException("Gemini a refusé cette demande"); return null }
+        return (0 until parts.length()).mapNotNull { parts.optJSONObject(it) }.filter { !it.optBoolean("thought") }.joinToString("") { it.optString("text") }
+    }
+
+    internal fun claudePiece(o: JSONObject): String? = when (o.optString("type")) {
+        "content_block_delta" -> o.optJSONObject("delta")?.takeIf { it.optString("type") == "text_delta" }?.optString("text")
+        "message_delta" -> if (o.optJSONObject("delta")?.optString("stop_reason") == "refusal") throw CloudException("Claude a refusé cette demande") else null
+        "error" -> throw CloudException("Claude : ${o.optJSONObject("error")?.optString("message")?.take(160)}")
+        else -> null
+    }
+
+    internal fun chatPiece(o: JSONObject): String? = when (val c = o.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("delta")?.opt("content")) {
+        is String -> c
+        // Mistral peut séparer la réflexion du texte
+        is JSONArray -> (0 until c.length()).mapNotNull { c.optJSONObject(it) }.filter { it.optString("type") == "text" }.joinToString("") { it.optString("text") }
+        else -> null
+    }
+
+    /** Envoie la demande et passe chaque événement « data: {…} » à [each]. */
+    internal fun events(name: String, url: String, headers: Map<String, String>, body: JSONObject, call: Call, each: (JSONObject) -> Unit) {
+        val conn = URL(url).openConnection() as HttpURLConnection
+        call.conn = conn
+        try {
+            conn.connectTimeout = 8_000
+            conn.readTimeout = 25_000
+            conn.setRequestProperty("Accept", "text/event-stream")
+            conn.setRequestProperty("Accept-Encoding", "identity")   // compressé, le début attendrait la suite
+            send(conn, headers, body)
+            val code = conn.responseCode
+            if (code !in 200..299) throw HttpFail(code, httpError(name, code, conn.errorStream?.bufferedReader()?.use { it.readText() } ?: ""))
+            conn.inputStream.bufferedReader().use { r -> pieces(r, { call.cancelled }, each) }
+        } catch (e: java.io.IOException) {
+            conn.disconnect()
+            throw CloudException(if (call.cancelled) "demande abandonnée" else "pas de connexion internet")
+        } catch (e: RuntimeException) {
+            conn.disconnect()
+            throw e
+        } finally {
+            call.conn = null
+        }
+    }
+
+    /** Lit un flux SSE. Un événement tient sur une ou plusieurs lignes « data: », jusqu'à une ligne vide. */
+    internal fun pieces(r: java.io.BufferedReader, stopped: () -> Boolean = { false }, each: (JSONObject) -> Unit) {
+        val data = StringBuilder()
+        fun flush() {
+            val t = data.toString().trim()
+            data.setLength(0)
+            if (t.isEmpty() || t == "[DONE]") return
+            each(try { JSONObject(t) } catch (_: org.json.JSONException) { return })
+        }
+        while (!stopped()) {
+            val line = r.readLine() ?: break
+            if (line.isEmpty()) flush() else if (line.startsWith("data:")) data.append(line.substring(5).trimStart()).append('\n')
+        }
+        if (!stopped()) flush()
     }
 
     // ---------------------------------------------------------------- outils
+
+    private fun send(conn: HttpURLConnection, headers: Map<String, String>, body: JSONObject) {
+        conn.requestMethod = "POST"
+        conn.doOutput = true
+        conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
+        conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+    }
 
     private fun b64(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.NO_WRAP)
 
     private fun post(url: String, headers: Map<String, String>, body: JSONObject): Pair<Int, String> {
         val conn = URL(url).openConnection() as HttpURLConnection
         try {
-            conn.requestMethod = "POST"
             conn.connectTimeout = 20_000
             conn.readTimeout = 90_000
-            conn.doOutput = true
-            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
-            conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            send(conn, headers, body)
             val code = conn.responseCode
+            // Pas de disconnect() après une réponse lue en entier : la connexion sécurisée resservira à la demande suivante, sans délai
             val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
             return code to text
         } catch (e: java.io.IOException) {
-            throw CloudException("pas de connexion internet")
-        } finally {
             conn.disconnect()
+            throw CloudException("pas de connexion internet")
         }
     }
 

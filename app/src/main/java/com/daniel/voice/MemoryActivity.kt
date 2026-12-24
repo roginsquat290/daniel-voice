@@ -19,13 +19,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Mémoire sélective : les tâches apprises et les raccourcis personnels de Daniel.
+ * Mémoire sélective : les tâches apprises, les trajets montrés et les raccourcis personnels de Daniel.
  * Recherche, « Garder » (jamais oublié automatiquement), suppression une à une ou en lot,
  * oubli automatique des éléments inutilisés, et guidage du rangement par l'IA (avec confirmation).
  */
 class MemoryActivity : DanielScreen() {
 
-    /** Élément de mémoire : tâche apprise ("task") ou raccourci personnel ("alias"). */
+    /** Élément de mémoire : tâche apprise ("task"), trajet montré ("route") ou raccourci personnel ("alias"). */
     private data class Item(
         val id: String, val kind: String, val key: String, val title: String, val detail: String,
         val pinned: Boolean, val lastUsed: Long, val uses: Int
@@ -34,6 +34,7 @@ class MemoryActivity : DanielScreen() {
     }
 
     private lateinit var shortcuts: Shortcuts
+    private lateinit var routes: RouteBook
     private lateinit var list: LinearLayout
     private lateinit var countText: TextView
     private lateinit var bulkBar: LinearLayout
@@ -48,6 +49,7 @@ class MemoryActivity : DanielScreen() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         shortcuts = Shortcuts(this)
+        routes = RouteBook(this)
         setupScreen()
         topBar("Mémoire", "Ce que Daniel a appris, et ce qu'il garde")
         buildPending()
@@ -71,6 +73,7 @@ class MemoryActivity : DanielScreen() {
                 )
             )
         }
+        routes.all().forEachIndexed { i, r -> out.add(Item("g$i", "route", r.goal, r.goal, r.summary, r.pinned, r.lastUsed, r.uses)) }
         shortcuts.aliasList().sortedBy { it.trigger }.forEachIndexed { i, a ->
             out.add(Item("r$i", "alias", a.trigger, "« ${a.trigger} »", a.command, a.pinned, a.lastUsed, 0))
         }
@@ -89,13 +92,13 @@ class MemoryActivity : DanielScreen() {
         val byId = items.associateBy { it.id }
         for (id in ids) {
             val it = byId[id] ?: continue
-            if (it.kind == "task") shortcuts.forgetLearned(it.key) else shortcuts.removeAlias(it.key)
+            when (it.kind) { "task" -> shortcuts.forgetLearned(it.key); "route" -> routes.forget(it.key); else -> shortcuts.removeAlias(it.key) }
         }
         selected.removeAll(ids.toSet())
     }
 
     private fun setPinned(it: Item, pinned: Boolean) {
-        if (it.kind == "task") shortcuts.setLearnedPinned(it.key, pinned) else shortcuts.setAliasPinned(it.key, pinned)
+        when (it.kind) { "task" -> shortcuts.setLearnedPinned(it.key, pinned); "route" -> routes.setPinned(it.key, pinned); else -> shortcuts.setAliasPinned(it.key, pinned) }
     }
 
     private fun ago(t: Long): String {
@@ -210,11 +213,13 @@ class MemoryActivity : DanielScreen() {
             "Quand l'IA réussit une tâche, Daniel te demande s'il doit la retenir pour la refaire en quelques secondes. " +
                 "Si tu coupes ce réglage, il n'apprend plus rien de nouveau et garde ce qu'il sait déjà.", 13f
         )
+        switch("Retenir les gestes que Daniel t'a montrés", prefs.keepRoutes) { prefs.keepRoutes = it }
+        para("Redemande « montre-moi comment » : Daniel te les remontre aussitôt, même sans internet. Rien ne quitte ton téléphone.", 13f)
         title("Oublier automatiquement ce qui ne sert plus")
         val choices = listOf(0 to "Jamais", 30 to "Après 30 jours sans utilisation", 90 to "Après 90 jours sans utilisation", 180 to "Après 180 jours sans utilisation")
         radios(choices.map { it.first.toString() to it.second }, prefs.memoryForgetDays.toString()) {
             prefs.memoryForgetDays = it.toIntOrNull() ?: 0
-            val n = shortcuts.pruneStale()
+            val n = shortcuts.pruneStale() + routes.pruneStale()
             if (n > 0) toast("$n élément${if (n > 1) "s" else ""} oublié${if (n > 1) "s" else ""}")
             reload()
         }
@@ -277,12 +282,12 @@ class MemoryActivity : DanielScreen() {
         snapshot.forEach {
             listing.put(
                 JSONObject().put("id", it.id)
-                    .put("type", if (it.kind == "task") "tâche apprise" else "raccourci personnel")
+                    .put("type", when (it.kind) { "task" -> "tâche apprise"; "route" -> "gestes montrés à l'utilisateur"; else -> "raccourci personnel" })
                     .put("texte", it.title.take(120)).put("détail", it.detail.take(160))
                     .put("utilisations", it.uses).put("dernier_usage", ago(it.lastUsed))
             )
         }
-        val system = "Tu ranges la mémoire de Daniel, un assistant vocal Android. On te donne des éléments (tâches apprises et " +
+        val system = "Tu ranges la mémoire de Daniel, un assistant vocal Android. On te donne des éléments (tâches apprises, gestes montrés et " +
             "raccourcis) et une consigne de l'utilisateur. Classe CHAQUE id dans exactement une liste : \"keep\" (garder) ou " +
             "\"forget\" (oublier), en suivant la consigne au plus près ; dans le doute, garde. Réponds uniquement en JSON : " +
             "{\"keep\":[ids],\"forget\":[ids],\"explanation\":\"une ou deux phrases en français, tutoiement\"}"
@@ -310,7 +315,7 @@ class MemoryActivity : DanielScreen() {
         )
         val words = n.split(' ').map { it.trim('\'') }.filter { it.length >= 3 && it !in stop }
         val never = Regex("\\b(jamais|pas) (utilise|servi|sert)").containsMatchIn(n)
-        val match = snapshot.filter { item -> words.any { item.search.contains(it) } || (never && item.uses == 0 && item.kind == "task") }.map { it.id }.toSet()
+        val match = snapshot.filter { item -> words.any { item.search.contains(it) } || (never && item.uses == 0 && item.kind != "alias") }.map { it.id }.toSet()
         val all = snapshot.map { it.id }
         val forget = if (keepMode) all.filter { it !in match } else all.filter { it in match }
         val keep = all.filter { it !in forget }
@@ -443,15 +448,16 @@ class MemoryActivity : DanielScreen() {
         list.removeAllViews()
         val v = visible()
         val tasks = items.count { it.kind == "task" }
-        val aliases = items.size - tasks
+        val shown = items.count { it.kind == "route" }
+        val aliases = items.size - tasks - shown
         countText.text = if (query.isBlank())
-            "$tasks tâche${if (tasks > 1) "s" else ""} apprise${if (tasks > 1) "s" else ""} · $aliases raccourci${if (aliases > 1) "s" else ""} personnel${if (aliases > 1) "s" else ""}"
+            "$tasks tâche${if (tasks > 1) "s" else ""} apprise${if (tasks > 1) "s" else ""} · $shown montrée${if (shown > 1) "s" else ""} · $aliases raccourci${if (aliases > 1) "s" else ""} personnel${if (aliases > 1) "s" else ""}"
         else "${v.size} résultat${if (v.size > 1) "s" else ""}"
         bulkBar.visibility = if (selected.isEmpty()) View.GONE else View.VISIBLE
         bulkBtn.text = "Oublier la sélection (${selected.size})"
         if (items.isEmpty()) {
             emptyState(R.drawable.ill_memoire_vide, 104, "La mémoire est vide. Daniel retient ici les tâches qu'${if (Edition.AUTONOMOUS_AI) "il a réussies avec l'IA" else "il a apprises en te regardant faire"}, " +
-                "et tes raccourcis (« quand je dis bonne nuit, fais mode silencieux »).", list)
+                "les gestes qu'il t'a montrés, et tes raccourcis (« quand je dis bonne nuit, fais mode silencieux »).", list)
             return
         }
         if (v.isEmpty()) {
@@ -482,9 +488,9 @@ class MemoryActivity : DanielScreen() {
         box.addView(cb, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(4), 0, dp(4), 0) }
         col.addView(TextView(this).apply {
-            text = if (it.kind == "task") "Tâche apprise" else "Raccourci"
+            text = when (it.kind) { "task" -> "Tâche apprise"; "route" -> "Montre-moi comment"; else -> "Raccourci" }
             textSize = 13f; setTypeface(typeface, Typeface.BOLD)
-            setTextColor(if (it.kind == "task") CYAN else 0xFFA5B4FC.toInt())
+            setTextColor(if (it.kind == "alias") 0xFFA5B4FC.toInt() else CYAN)
         })
         col.addView(TextView(this).apply {
             text = it.title; textSize = 15f; setTextColor(Color.WHITE); setTypeface(typeface, Typeface.BOLD)

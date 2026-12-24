@@ -200,6 +200,9 @@ class EyesActivity : ComponentActivity() {
         bottom.addView(captionScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = dp(10)
         })
+        bottom.addView(TalkButton(this, wanted = { captionScroll.visibility == View.VISIBLE && caption.text.length > DanielScreen.LONG_REPLY }, read = ::speakOnly).apply {
+            setPadding(dp(6), dp(12), dp(6), dp(12)); background = glass()
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
         reportBtn = TextView(this).apply {
             text = "Réponse d'une IA. La signaler"; setTextColor(Color.WHITE); textSize = 13f; gravity = Gravity.CENTER
             setPadding(dp(6), dp(10), dp(6), dp(10)); background = glass(); visibility = View.GONE; tag = "camera_signaler"
@@ -334,6 +337,7 @@ class EyesActivity : ComponentActivity() {
         super.onPause()
         cancelScan = true
         stopAiming()
+        if (isFinishing) Speaker.hushAll()   // fermer l'écran arrête aussi la lecture ; en revenir à l'accueil du téléphone, non
         provider?.unbindAll()
         capture = null
         if (instance === this) instance = null
@@ -376,6 +380,25 @@ class EyesActivity : ComponentActivity() {
 
     private fun setStatus(text: String) = main.post { status.text = text }
 
+    /** Ce qui attend que Daniel ait fini de parler, dans l'ordre : une parole ne coupe jamais la précédente. */
+    private val afterwards = ArrayDeque<() -> Unit>()
+    private val listenForSilence = object : Runnable {
+        override fun run() {
+            if (cancelScan) afterwards.clear()
+            if (afterwards.isEmpty()) return
+            if (!Speaker.talking) afterwards.removeFirst()()
+            main.postDelayed(this, 200)
+        }
+    }
+
+    /** [then] reçoit true si on a fait taire Daniel entre-temps : la suite s'affiche alors sans être dite. */
+    private fun afterSpeech(then: (hushed: Boolean) -> Unit) {
+        val since = SystemClock.elapsedRealtime()
+        afterwards.add { then(Speaker.cutSince(since)) }
+        main.removeCallbacks(listenForSilence)
+        main.postDelayed(listenForSilence, 200)
+    }
+
     // ------------------------------------------------------------------ voir puis agir
 
     /** Question à l'écran : on répond avec les boutons ou, si Daniel écoute, à la voix (« oui », « non »). */
@@ -383,9 +406,12 @@ class EyesActivity : ComponentActivity() {
         choice = then
         proposalText.text = question
         proposalCard.visibility = View.VISIBLE
-        val vs = VoiceService.instance
-        if (vs != null) vs.expectFollowUp(question) { a -> runOnUiThread { if (choice === then) answer(SeeAndAct.isYes(a)) } }
-        else say(question)
+        afterSpeech { hushed ->
+            if (hushed || choice !== then) return@afterSpeech
+            val vs = VoiceService.instance
+            if (vs != null) vs.expectFollowUp(question) { a -> runOnUiThread { if (choice === then) answer(SeeAndAct.isYes(a)) } }
+            else speakOnly(question)
+        }
     }
 
     private fun answer(yes: Boolean) {
@@ -616,6 +642,7 @@ class EyesActivity : ComponentActivity() {
         showCaption("")
         reportBtn.visibility = View.GONE
         choice = null
+        afterwards.clear()
         proposalCard.visibility = View.GONE
     }
 
@@ -697,7 +724,6 @@ class EyesActivity : ComponentActivity() {
         TaskStatus.step("Photo prise, j'analyse l'image")
         // Deux temps : réponse rapide dite tout de suite, puis identification approfondie (recherche web si possible).
         val done = java.util.concurrent.CountDownLatch(1)
-        var quickEnd = 0L
         var quickText = ""
         AiVision.describeDeep(
             this, jpeg(small, 768), jpeg(b, 1280),
@@ -712,17 +738,15 @@ class EyesActivity : ComponentActivity() {
             onQuick = { t ->
                 if (!cancelScan) say(t, ai = true)
                 quickText = t
-                quickEnd = System.currentTimeMillis() + t.length * 70L // durée de parole estimée
             },
             onDeep = { d ->
                 if (!cancelScan) {
-                    val refs = d.screenText()
-                    val show = {
-                        val head = "Précision, référence ${d.confidence} : "
-                        if (d.addsReference) say(head + d.speech, ai = true)
-                        if (refs.isNotBlank()) showCaption((if (d.addsReference) head + d.speech else quickText) + "\n\n" + refs)
-                    }
-                    if (d.addsReference) main.postDelayed(show, maxOf(0L, quickEnd - System.currentTimeMillis())) else show()
+                    val refs = d.screenText().let { if (it.isBlank()) "" else "\n\n" + it }
+                    val more = "Précision, référence ${d.confidence} : " + d.speech
+                    if (d.addsReference) afterSpeech { hushed ->
+                        if (!hushed) say(more, ai = true)
+                        showCaption(more + refs)
+                    } else if (refs.isNotEmpty()) showCaption(quickText + refs)
                 }
             },
             onError = { m -> if (!cancelScan) say("Je n'ai pas réussi : $m") },
@@ -799,10 +823,12 @@ class EyesActivity : ComponentActivity() {
         }
         if (cancelScan) return
         if (e == null) { proposeFrom(text, sayIfNone = true); return }
-        val spoken = (if (scam.level == 2 && !e.scam) ScamDetector.speech(scam, asked = false) + " " else "") + LetterExplainer.speech(e)
-        main.post { say(spoken, ai = true) }
-        val p = LetterExplainer.reminder(e)
-        if (p != null) main.postDelayed({ if (!cancelScan) showProposal(p) }, 400)
+        main.post { if (!cancelScan) showLetter(e, scam) }
+    }
+
+    internal fun showLetter(e: LetterExplainer.Explanation, scam: ScamDetector.Verdict) {
+        say((if (scam.level == 2 && !e.scam) ScamDetector.speech(scam, asked = false) + " " else "") + LetterExplainer.speech(e), ai = true)
+        LetterExplainer.reminder(e)?.let(::showProposal)
     }
 
     // ------------------------------------------------------------------ traduction en mode photo
@@ -877,7 +903,7 @@ class EyesActivity : ComponentActivity() {
 
     private fun readTranslation() {
         val r = translation ?: return
-        speakOnly(shownTranslationText(r).replace(Regex("\\s+"), " ").take(3000))
+        speakOnly(TextUtil.upTo(TextUtil.aloud(shownTranslationText(r)), 12_000))
     }
 
     private fun copyTranslation() {
@@ -909,8 +935,12 @@ class EyesActivity : ComponentActivity() {
         val b = snap() ?: throw RuntimeException("photo impossible")
         setStatus("Je lis…")
         TaskStatus.step("Photo prise, je lis le texte (sans internet)")
-        val t = localOcr(b, 10_000).replace('\n', ' ').replace(Regex("\\s+"), " ").trim()
-        if (!cancelScan) main.post { say(if (t.isEmpty()) "Je ne vois pas de texte. Rapproche le téléphone et réessaie." else t.take(1500)) }
+        val t = TextUtil.upTo(PhotoTranslator.read(b, latinOnly = true), 12_000)
+        if (cancelScan) return
+        main.post {
+            if (t.isBlank()) say("Je ne vois pas de texte. Rapproche le téléphone et réessaie.")
+            else { speakOnly(TextUtil.aloud(t)); showCaption(t) }
+        }
     }
 
     private fun doFind(what: String) {

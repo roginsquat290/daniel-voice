@@ -86,6 +86,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
     private lateinit var askCard: AskCard
     private lateinit var audio: AudioManager
     private lateinit var wake: WakeWordEngine
+    private lateinit var bargeIn: BargeIn
     private var offlineBroken = false
     private val main = Handler(Looper.getMainLooper())
 
@@ -143,6 +144,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
             }
         )
         wake.load()
+        bargeIn = BargeIn({ wake.loaded }) { onInterrupted(it) }
         // Reconnaissance Google préparée d'avance : la première commande démarre sans attente
         main.post { ensureRecognizer(); checkOfflineSupport() }
         createChannel()
@@ -405,6 +407,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
     private fun stopRecognizer() {
         restoreBeepNow()
         listening = false
+        bargeIn.stop()
         wake.stop()
         try {
             recognizer?.cancel()
@@ -621,6 +624,8 @@ class VoiceService : Service(), CommandProcessor.Listener {
         if (isCancel(n) && EyesActivity.stopScanIfRunning()) {
             say("J'arrête."); return
         }
+        // Les mains sont prises par le téléphone : « suivant » suffit, sans dire « Daniel »
+        if (processor.guideWord(n, named = false)) return
         val rest = containsWakeWord(text) ?: return
         if (rest.isEmpty() || (processor.agentRunning && isCancel(TextUtil.norm(rest)))) {
             if (processor.agentRunning && rest.isNotEmpty()) {
@@ -716,9 +721,8 @@ class VoiceService : Service(), CommandProcessor.Listener {
      * aussitôt comme commencée et on dit « Je m'en occupe » pendant que l'IA travaille.
      */
     private fun onTaskStarted(cmd: String) {
-        if (!processor.agentRunning) return
-        // Édition play : pendant un guidage, c'est l'utilisateur qui agit
-        if (!Edition.AUTONOMOUS_AI && processor.agent.guiding) return
+        // Pendant un guidage, c'est l'utilisateur qui agit
+        if (!processor.agentRunning || processor.agent.guiding) return
         if (!TaskStatus.active) TaskStatus.start(cmd, TaskStatus.Mode.AI, 0)
         if (!speaker.speaking) say("Je m'en occupe.")
     }
@@ -730,7 +734,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
         if (paused) {
             paused = false; updateNotification()
         }
-        speaker.stop()
+        speaker.hush(handBack = false)
         stopRecognizer()
         commandMode = true
         retryCount = 0
@@ -752,20 +756,54 @@ class VoiceService : Service(), CommandProcessor.Listener {
         updateNotification()
     }
 
-    /** Parle en coupant le micro (pour ne pas s'entendre soi-même), puis reprend l'écoute. */
-    private fun speakThen(text: String, after: (() -> Unit)? = null) {
+    /** Parle en coupant le micro (pour ne pas s'entendre soi-même), puis reprend l'écoute. Un long texte peut être interrompu ([BargeIn]). */
+    private fun speakThen(text: String) {
         stopRecognizer()
         main.removeCallbacks(restartRunnable)
         bubble.setState(Bubble.State.SPEAKING)
-        speaker.speak(text) {
-            bubble.setState(if (commandMode) Bubble.State.LISTENING else Bubble.State.WAITING)
-            after?.invoke()
-            // Le temps de répondre se compte à partir de la fin de la phrase (une question peut lire un message entier)
-            if (commandMode) {
-                main.removeCallbacks(endCommandMode)
-                main.postDelayed(endCommandMode, if (followUp != null) ANSWER_MS else 10_000L)
+        speaker.speak(text) { spoken() }
+        if (speaker.speaking && followUp == null && prefs.bargeIn && useOffline()) bargeIn.start(text, prefs.wakeWord)
+    }
+
+    /** Daniel a fini de parler, ou on l'a fait taire : le micro se rouvre. */
+    private fun spoken() {
+        bubble.setState(if (commandMode) Bubble.State.LISTENING else Bubble.State.WAITING)
+        // Le temps de répondre se compte à partir de la fin de la phrase (une question peut lire un message entier)
+        if (commandMode) {
+            main.removeCallbacks(endCommandMode)
+            main.postDelayed(endCommandMode, if (followUp != null) ANSWER_MS else 10_000L)
+        }
+        bargeIn.stop()
+        restartLater(90)
+    }
+
+    /** Lit un texte déjà affiché à l'écran. */
+    fun read(text: String) { main.post { speakThen(text) } }
+
+    /** On vient de couper la parole à Daniel. */
+    private fun onInterrupted(h: BargeIn.Heard) {
+        if (stopping) return
+        if (h != BargeIn.Heard.NOBODY && h != BargeIn.Heard.CALL) speaker.hush(handBack = false)
+        when (h) {
+            BargeIn.Heard.NAME -> bubble.setState(Bubble.State.LISTENING)
+            BargeIn.Heard.STOP -> {
+                EyesActivity.stopScanIfRunning()
+                if (processor.agentRunning) { processor.cancelAgent(); say("Annulé."); return }
+                bubble.message("Je me tais. Dis « ${prefs.wakeWord}, continue » pour la suite.", 4000)
+                spoken()
             }
-            restartLater(90)
+            BargeIn.Heard.CALL -> enterCommandMode(Speaker.CALLED)
+            else -> {
+                when (h) {
+                    BargeIn.Heard.LOUDER -> PhoneActions(this).volume(true)
+                    BargeIn.Heard.SOFTER -> PhoneActions(this).volume(false)
+                    BargeIn.Heard.SLOWER -> Speaker.pace(prefs, -1)
+                    BargeIn.Heard.FASTER -> Speaker.pace(prefs, 1)
+                    else -> {}
+                }
+                val rest = Speaker.takeRest(back = if (h == BargeIn.Heard.AGAIN) 1 else 0)
+                if (rest != null) speakThen(rest) else spoken()
+            }
         }
     }
 
@@ -778,6 +816,8 @@ class VoiceService : Service(), CommandProcessor.Listener {
             speakThen(text)
         }
     }
+
+    override fun guiding(on: Boolean) = bubble.setQuiet(on)
 
     fun setBubbleVisible(v: Boolean) {
         main.post { bubble.setHidden(!v) }
@@ -935,6 +975,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
             recognizer?.destroy()
         } catch (_: Exception) {
         }
+        bargeIn.stop()
         wake.destroy()
         bubble.hide()
         speaker.shutdown()

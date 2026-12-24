@@ -57,6 +57,11 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- L'écran d'accueil du téléphone : pour savoir, en montrant un trajet, si l'utilisateur a quitté l'appli -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>

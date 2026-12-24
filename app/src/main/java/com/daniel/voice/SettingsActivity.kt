@@ -303,6 +303,11 @@ class SettingsActivity : DanielScreen() {
         section("Sa voix", R.drawable.ic_volume) {
             switch("Daniel répond à voix haute", prefs.speakReplies) { prefs.speakReplies = it }
             button("Voix de Daniel") { VoicePicker.show(this) }.icon(R.drawable.ic_volume)
+            switch("Pouvoir l'interrompre à la voix", prefs.bargeIn) { prefs.bargeIn = it }
+            para(
+                "Pendant qu'il lit un long texte, dis « ${prefs.wakeWord}, stop », « ${prefs.wakeWord}, moins vite » ou « ${prefs.wakeWord}, plus fort ». « Continue » reprend la lecture. " +
+                    "Si Daniel se coupe tout seul, éteins ce réglage : un appui sur la bulle l'arrête toujours.", 13f
+            )
         }
         section("L'avoir toujours sous la main", R.drawable.ic_face) {
             switch("Afficher la bulle flottante", prefs.showBubble) {
@@ -671,7 +676,7 @@ class SettingsActivity : DanielScreen() {
             title("Avec une IA en ligne")
             para(
                 "Seulement si tu as ajouté ta clé. Elle reçoit ta question ou ta photo" + (if (Edition.AUTONOMOUS_AI) " et, pendant une tâche, le texte de l'écran."
-                else ". Quand Daniel te montre où toucher, elle reçoit aussi le texte et l'image de l'écran.")
+                else ". Quand Daniel te montre où toucher, elle reçoit aussi le nom des boutons à l'écran, avec son image s'ils n'en ont pas.")
             )
             switch("Envoyer aussi l'image de l'écran à l'IA en ligne (plus précis)", prefs.aiUseScreenshots) { prefs.aiUseScreenshots = it }
             button("Politique de confidentialité") { open(Intent(Intent.ACTION_VIEW, Uri.parse(ConsentActivity.PRIVACY_URL))) }.icon(R.drawable.ic_web)

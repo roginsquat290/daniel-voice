@@ -74,6 +74,7 @@ Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com
 - `CommandProcessor` : règles en français, enchaînements, raccourcis
 - `SearchIntent` : recherche internet, question, caméra ou action sur le téléphone
 - `Speaker`, `VoicePicker` : voix de Daniel
+- `BargeIn`, `TalkButton` : l'interrompre pendant une longue lecture, à la voix ou au doigt
 - `QuietDaniel`, `Replies` : demandes écrites, réponses à l'écran
 - `Bubble`, `BubbleFace` : la bulle et son visage
 
@@ -89,6 +90,7 @@ Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com
 
 - `ControlService` : service d'accessibilité, lecture de l'écran et gestes
 - `AiAgent`, `Missions` : tâches et missions confiées à l'IA
+- `GuideAi`, `GuideRunner`, `GuidePhone`, `GuideOverlay`, `RouteBook` : « Montre-moi comment ». L'IA donne tout le chemin en une réponse, lue au fil de l'eau ; le téléphone suit ensuite chaque geste sans elle
 - `ConsentGuard`, `Questions`, `AskCard` : accord avant ce qui compte
 - `TaskRecorder`, `Shortcuts` : tâches apprises et raccourcis
 - `Automations`, `AutomationEngine` : règles « Quand… alors… »

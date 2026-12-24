@@ -2,6 +2,7 @@ package com.daniel.voice
 
 import android.app.Application
 import android.content.Intent
+import android.content.IntentFilter
 import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -444,5 +445,14 @@ class AppsFirstTest {
             assertFalse(s, Regex("[\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}]").containsMatchIn(s))
             assertTrue(s, s.length < 160)
         }
+    }
+
+    /** Android range aussi les Paramètres parmi les écrans d'accueil : ce qu'on y touche doit rester retenu par « Regarde-moi faire ». */
+    @Test
+    fun theSettingsAreNotAHomeScreen() {
+        val home = IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_HOME) }
+        phone.install("Accueil MIUI", "com.miui.home", home, system = true)
+        phone.install("Paramètres", "com.android.settings", home, system = true)
+        assertEquals(setOf("com.miui.home"), AppLauncher(app).homes())
     }
 }

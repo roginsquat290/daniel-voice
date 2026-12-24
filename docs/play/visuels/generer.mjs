@@ -46,13 +46,13 @@ const ecran = (nom, secours) => {
   return `<img src="${donnees(s, "image/png")}">`;
 };
 
-/** Un morceau de l'écran, agrandi à l'endroit où il est. [libre] : sa découpe est transparente, l'ombre suit ses formes. */
-const loupe = (nom, { zoom = 1.2, dx = 0, dy = 0, rayon = 18, libre = false, haut = HAUT } = {}) => {
+/** Un morceau de l'écran, agrandi à l'endroit où il est, ou à la hauteur [en]. [libre] : sa découpe est transparente, l'ombre suit ses formes. */
+const loupe = (nom, { zoom = 1.2, dx = 0, dy = 0, en = null, rayon = 18, libre = false, haut = HAUT } = {}) => {
   const f = capture(nom), p = places[nom];
   if (!f || !p) { manques.add(nom); return ""; }
   const k = ECRAN / p.ecran;
   const l = p.largeur * k * zoom, h = p.hauteur * k * zoom;
-  const x = GAUCHE + (p.x + p.largeur / 2) * k - l / 2 + dx, y = haut + DEBUT + (p.y + p.hauteur / 2) * k - h / 2 + dy;
+  const x = GAUCHE + (p.x + p.largeur / 2) * k - l / 2 + dx, y = en ?? haut + DEBUT + (p.y + p.hauteur / 2) * k - h / 2 + dy;
   return `<img class="loupe ${libre ? "libre" : ""}" src="${donnees(f, "image/png")}" style="left:${x}px;top:${y}px;width:${l}px;border-radius:${libre ? 0 : rayon * DP * zoom}px">`;
 };
 
@@ -102,6 +102,7 @@ const STYLE_FICHE = `
   .appli nav { background: #fff; display: flex; justify-content: space-around; padding: 26px 12px 60px; }
   .appli nav div { width: 96px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: 500; font-size: 18px; position: relative; }
   .appli nav svg { width: 84px; height: 84px; padding: 23px; border-radius: 50%; background: #E3E6F2; color: #3A4068; }
+  .pointe { position: absolute; z-index: 3; border: 28px solid transparent; border-top-color: ${COULEUR.cyan}; border-bottom: 0; }
   .appli .vise::after { content: ""; position: absolute; inset: -14px; border: 4px solid ${COULEUR.cyan}; border-radius: 16px; background: rgba(34,211,238,.20); }
 `;
 
@@ -112,6 +113,13 @@ const fiche = ({ titre, contenu, avant = "", haut = HAUT, clair = false, voile =
   <div class="telephone" style="top:${haut}px"><div class="ecran" style="${clair ? "background:#fff" : ""}">${heure(clair ? "#1B1E3C" : "#fff")}${contenu}<div class="plein" style="background:${voile}"></div></div></div>
   ${avant}
 </body></html>`;
+
+/** La carte de « Montre-moi comment », de [zoom] fois sa taille ; sa pointe est tournée vers l'endroit entouré, en [px]. */
+const carte = (nom, y, zoom, px) => {
+  const f = capture(nom);
+  const h = f ? (taille(f).h / 4) * DP * zoom : 0;
+  return `<i class="pointe" style="left:${px - 28}px;top:${y + h - 3}px"></i>${dessus(nom, null, y, zoom)}`;
+};
 
 /** Un disque bleu nuit à cheval sur le haut du téléphone. */
 const medaillon = (y, largeur, image, taille) => `<div class="medaillon" style="top:${y}px;width:${largeur}px"><div style="width:${taille}px">${image}</div></div>`;
@@ -145,12 +153,12 @@ const SCENES = [
     titre: "Il te montre<br>où toucher", clair: true,
     contenu: messages(["Tu me montres ton gâteau ?", "Oui, je t’envoie une photo", "Super, merci !"], `<footer><div>Message…</div>${icone("ic_send")}</footer>
       <nav><div class="vise">${icone("ic_camera")}Photo</div><div>${icone("ic_document")}Fichier</div><div>${icone("ic_face")}Contact</div></nav>`),
-    avant: bulle("fiche-bulle-montre", 48, 1090, 1.94),
+    avant: carte("fiche-carte-montre", 1212, 1.42, 280),
   }) },
   { fichier: "5-message-louche", html: () => fiche({
-    titre: "Message louche ?<br>Il vérifie", voile: "rgba(8,10,30,.45)",
+    titre: "Message louche ?<br>Il vérifie", voile: "linear-gradient(rgba(8,10,30,.45) 1040px, rgba(8,10,30,.985) 1130px)",
     contenu: ecran("fiche-arnaque", "03-entretien-suite2"),
-    avant: loupe("fiche-arnaque-verdict", { zoom: 1.2, dy: 40 }) + loupe("fiche-arnaque-message", { zoom: 1.1, rayon: 14, dy: 150 }),
+    avant: loupe("fiche-arnaque-verdict", { zoom: 1.2, dy: 40 }) + loupe("fiche-arnaque-message", { zoom: 1.1, rayon: 14, en: 1650 }),
   }) },
   { fichier: "6-il-suit-tes-regles", html: () => fiche({
     titre: "Il suit<br>tes règles",

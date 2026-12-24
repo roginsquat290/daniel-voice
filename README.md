@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  Version 1.14.1 · Android 8 ou plus récent · environ 80 Mo<br>
+  Version 1.15 · Android 8 ou plus récent · environ 80 Mo<br>
   Gratuit, sans publicité, sans compte, en français
 </p>
 
@@ -57,7 +57,7 @@ Montre-lui un papier. Il t'aide à le cadrer à la voix, prend la photo tout seu
 Daniel se sert de tes applications à ta place. Il relit un SMS avant de l'envoyer, et s'arrête avant de payer, de publier ou de supprimer. Il attend ton « oui ».
 
 - « envoie un SMS à Paul disant j'arrive »
-- « montre-moi comment envoyer une photo sur WhatsApp » : il entoure l'endroit à toucher, tu fais le geste
+- « montre-moi comment envoyer une photo sur WhatsApp » : il entoure l'endroit à toucher, tu fais le geste, la suite s'affiche aussitôt
 - « occupe-toi de retrouver mes factures du mois » : il travaille seul, puis te rend compte
 - « quand je branche mon casque, mets de la musique » : une règle qui marche toute seule
 

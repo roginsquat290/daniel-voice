@@ -2,6 +2,7 @@ package com.daniel.voice
 
 import android.content.Intent
 import android.telephony.SmsManager
+import android.view.View
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -29,24 +30,23 @@ class GuideOnPhoneTest : AgentOnFakePhone() {
         assertTrue("l'IA a ouvert $opened", opened.none { it.action == Intent.ACTION_CALL || it.action == Intent.ACTION_SENDTO || it.action == Intent.ACTION_VIEW })
     }
 
-    /** Chaque geste que l'IA pourrait demander, un par étape. */
+    /** Chaque geste que l'IA pourrait demander, connu ou inventé. */
     @Test
     fun whateverTheAiAnswersNothingIsTouched() {
         chat()
-        val gestures: List<(String) -> String> = listOf(
-            { p -> step(act("type" to "tap", "id" to p.id("Envoyer"))) },
-            { p -> step(act("type" to "type", "id" to p.id("Message"), "text" to "J'arrive"), act("type" to "tap", "id" to p.id("Envoyer")), act("type" to "enter")) },
-            { _ -> step(act("type" to "sms", "contact" to "06 00 00 00 00", "text" to "J'arrive")) },
-            { _ -> step(act("type" to "call", "contact" to "06 00 00 00 00")) },
-            { _ -> step(act("type" to "open_url", "url" to "https://exemple.org")) },
-            { _ -> step(act("type" to "web_search", "query" to "exemple")) },
-            { _ -> step(act("type" to "search_app", "app" to "WhatsApp", "query" to "Paul")) },
-            { _ -> step(act("type" to "set_alarm", "hour" to 7, "minute" to 0)) },
-            { _ -> step(act("type" to "tap_xy", "x" to 100, "y" to 500)) },
+        val on = { name: String -> JSONArray(listOf(name)) }
+        val routes = listOf(
+            route(tap("Envoyer")), route(act("do" to "long", "on" to on("Envoyer"))), route(act("do" to "tap", "n" to 4)),
+            route(act("do" to "type", "on" to on("Message"), "text" to "J'arrive"), tap("Envoyer"), act("do" to "enter")),
+            route(act("do" to "enter")), route(act("do" to "back")), route(act("do" to "home")), route(act("do" to "recents")), route(act("do" to "notifications")), route(act("do" to "quick")),
+            route(act("do" to "scroll", "dir" to "bas")), route(act("do" to "swipe", "dir" to "gauche")), route(act("do" to "tap", "xy" to JSONArray(listOf(200, 200)))),
+            // Les actions de l'édition complète, et d'autres qui n'existent pas
+            route(act("do" to "sms", "contact" to "06 00 00 00 00", "text" to "J'arrive")), route(act("do" to "call", "contact" to "06 00 00 00 00")), route(act("do" to "open_url", "url" to "https://exemple.org")),
+            step(act("type" to "tap", "id" to 4), act("type" to "sms", "contact" to "06 00 00 00 00", "text" to "J'arrive"), act("type" to "set_alarm", "hour" to 7, "minute" to 0))
         )
-        for (g in gestures) {
+        for (r in routes) {
             said.clear(); seen.clear()
-            ai(g)
+            routes(r)
             cp.agent.run("montre-moi comment répondre à Paul", cp.agentCallback(), guideMode = true)
             until("l'IA a répondu") { seen.isNotEmpty() }
             ShadowLooper.idleMainLooper(1500, TimeUnit.MILLISECONDS); Thread.sleep(30)
@@ -55,29 +55,45 @@ class GuideOnPhoneTest : AgentOnFakePhone() {
         }
     }
 
+    /** L'IA veut ouvrir une appli que l'utilisateur n'a pas nommée : c'est lui qui l'ouvre, d'un doigt sur la carte. */
     @Test
-    fun eachStepIsSaidAndTheUserDoesIt() {
-        var tapped = false
-        screen(text("Paul Martin"), field("Message"), button("Envoyer") { tapped = true })
-        ai({ p -> step(act("type" to "tap", "id" to p.id("Envoyer"))) })
-        cp.agent.run("montre-moi comment envoyer", cp.agentCallback(), guideMode = true)
-        until("consigne") { said.any { it.contains("Touche « Envoyer »") } }
-        assertTrue(!tapped && done.isEmpty())
-        ControlService.onUserClick?.invoke(WHATSAPP, "Envoyer")
-        end()
-        assertTrue(seen.last(), seen.last().contains("l'utilisateur l'a fait"))
+    fun anAppTheAiChoseIsOpenedByTheUser() {
+        chat()
+        routes(route(act("do" to "open", "app" to "Amazon"), tap("Menu"), act("do" to "end")))
+        cp.handle("montre-moi comment suivre mon colis")
+        until("consigne") { consigne() == "Ouvre Amazon." }
         nothingWasDone()
+        assertNull("rien n'est ouvert", shadowOf(app).nextStartedActivity)
+        onCard<View>("guide:ouvrir")!!.performClick()
+        until("ouverte") { shadowOf(app).peekNextStartedActivity()?.component?.packageName == AMAZON }
+        cp.cancelAgent(); end()
+    }
+
+    /** Pareil pour un trajet déjà montré : Daniel n'ouvre de lui-même que l'appli nommée dans la demande. */
+    @Test
+    fun onlyTheAppNamedInTheRequestOpensByItself() {
+        chat()
+        val steps = listOf(GuideStep(Act.OPEN, app = "Amazon"), GuideStep(Act.TAP, listOf("Menu")), GuideStep(Act.END))
+        RouteBook(app).run { keep("suivre mon colis", steps); keep("suivre mon colis sur Amazon", steps) }
+        cp.handle("montre-moi comment suivre mon colis")
+        until("consigne") { consigne() == "Ouvre Amazon." }
+        assertNull("rien n'est ouvert", shadowOf(app).nextStartedActivity)
+        cp.cancelAgent(); end()
+        cp.handle("montre-moi comment suivre mon colis sur Amazon")
+        until("ouverte") { shadowOf(app).peekNextStartedActivity()?.component?.packageName == AMAZON }
+        cp.cancelAgent(); end()
+        assertTrue("sans IA", seen.isEmpty())
     }
 
     /** Une mission, une demande libre : Daniel propose de montrer, et n'agit pas non plus après un « oui ». */
     @Test
     fun aTaskIsShownInstead() {
         chat()
-        ai({ p -> step(act("type" to "tap", "id" to p.id("Envoyer"))) })
+        routes(route(tap("Envoyer"), act("do" to "end")))
         cp.handle("mission réponds à Paul que j'arrive")
         assertTrue(question().text, asked[0].text.contains("Je peux te montrer où toucher"))
         cp.handle("oui")
-        until("consigne") { said.any { it.contains("Touche « Envoyer »") } }
+        until("consigne") { consigne().startsWith("Touche « Envoyer »") }
         cp.cancelAgent(); end()
         nothingWasDone()
         assertTrue("pas de journal de missions", Missions.all(app).isEmpty())

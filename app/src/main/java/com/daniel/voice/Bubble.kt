@@ -27,12 +27,17 @@ class Bubble(private val appContext: Context, private val onTap: () -> Unit, pri
     enum class State { WAITING, LISTENING, THINKING, SPEAKING, PAUSED }
 
     private var hidden = false
+    private var quiet = false
 
     /** Cache ou réaffiche la bulle. */
-    fun setHidden(h: Boolean) {
-        hidden = h
-        main.post { root?.visibility = if (h) View.GONE else View.VISIBLE }
-    }
+    fun setHidden(h: Boolean) { hidden = h; refreshVisibility() }
+
+    /** Pendant un guidage, la carte dit déjà tout, et la bulle couvrirait un bouton : elle ne revient que pour montrer qu'elle écoute. */
+    fun setQuiet(q: Boolean) { quiet = q; refreshVisibility() }
+
+    private val visibility get() = if (hidden || quiet && lastState != State.LISTENING) View.GONE else View.VISIBLE
+
+    private fun refreshVisibility() = main.post { root?.visibility = visibility }.let { }
 
     private val main = Handler(Looper.getMainLooper())
     private var root: LinearLayout? = null
@@ -140,7 +145,7 @@ class Bubble(private val appContext: Context, private val onTap: () -> Unit, pri
         }
 
         try {
-            if (hidden) layout.visibility = View.GONE
+            layout.visibility = visibility
             w.addView(layout, p)
             wm = w; root = layout; icon = img; label = tv; params = p
         } catch (_: Exception) {
@@ -170,6 +175,7 @@ class Bubble(private val appContext: Context, private val onTap: () -> Unit, pri
     fun setState(s: State) {
         lastState = s
         main.post { icon?.state = s }
+        if (quiet) refreshVisibility()
     }
 
     /** Niveau de la voix entendue pendant l'écoute (0 à 1) : la bouche du visage le suit. */

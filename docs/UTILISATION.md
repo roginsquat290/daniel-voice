@@ -32,6 +32,12 @@ La première fois que tu ouvres un des écrans principaux, des bulles d'aide mon
 
 Pour l'arrêter pendant qu'il travaille, dis « stop ». Pour couper le micro un moment, touche **Pause** dans sa notification. **Arrêter** le coupe complètement.
 
+### Lui couper la parole
+
+Pendant qu'il lit un long texte, dis « Daniel, stop », « Daniel, moins vite » ou « Daniel, plus fort ». « continue » reprend la lecture à la phrase coupée, « répète » redit sa dernière réponse. Au doigt : **Arrêter la lecture**, puis **Continuer la lecture**, sous le texte.
+
+Si Daniel se coupe tout seul, éteins **Pouvoir l'interrompre à la voix** dans **Écoute et voix** : un appui sur la bulle l'arrête toujours.
+
 ### Son visage
 
 La bulle montre ce que fait Daniel, sans quitter l'application où tu es.
@@ -116,9 +122,15 @@ Le **Journal des missions** garde le compte rendu, le plan, les étapes et ce qu
 
 ### Apprendre à faire toi-même
 
-« montre-moi comment envoyer une photo sur WhatsApp » : Daniel entoure l'endroit à toucher et explique. C'est toi qui fais le geste, puis il passe à la suite. Pratique pour apprendre, ou pour aider un proche. Il faut une [IA](IA.md) et le contrôle de l'écran.
+« montre-moi comment envoyer une photo sur WhatsApp » : Daniel ouvre l'application, entoure l'endroit à toucher et explique. Tu fais le geste, et l'endroit suivant s'affiche aussitôt. Pratique pour apprendre, ou pour aider un proche. Il faut une [IA](IA.md) et le contrôle de l'écran.
 
 <p align="center"><img src="images/montre-moi.png" width="100%" alt="Quelqu'un dit : « Montre-moi comment envoyer une photo ». Daniel entoure le bouton Photo et dit : « Touche Photo »."></p>
+
+- « suivant », ou le bouton **C'est fait** : passer au geste d'après
+- « répète » : réentendre la consigne
+- « stop », ou le bouton **Arrêter**
+
+Daniel retient le chemin. Redemandé, il s'affiche tout de suite, sans IA et même sans internet. Si l'application a changé depuis, il cherche à nouveau.
 
 ### Lui apprendre une tâche
 
@@ -194,7 +206,7 @@ Rien n'est effacé tout de suite : ce qui est supprimé reste 30 jours à la c
 
 Quand l'IA réussit une tâche, Daniel demande : « Je retiens cette tâche pour la refaire plus vite ? » Si tu dis oui, il la refera en quelques secondes, sans IA.
 
-Dans **Paramètres** > **Mémoire**, tu vois tout ce qu'il a appris. Tu peux valider, refuser, garder ou oublier chaque élément, et lui demander d'oublier tout seul ce qui ne sert plus. Une tâche que tu ne valides pas est oubliée au bout de 7 jours.
+Dans **Paramètres** > **Mémoire**, tu vois tout ce qu'il a appris : les tâches, les gestes qu'il t'a montrés et tes raccourcis. Tu peux valider, refuser, garder ou oublier chaque élément, et lui demander d'oublier tout seul ce qui ne sert plus. Une tâche que tu ne valides pas est oubliée au bout de 7 jours.
 
 <p align="center"><img src="images/ecrans/memoire.png" width="300" alt="La mémoire de Daniel : une tâche à valider, avec les boutons Valider et Refuser."></p>
 
