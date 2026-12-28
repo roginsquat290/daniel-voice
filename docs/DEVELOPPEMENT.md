@@ -7,7 +7,7 @@ Daniel est une application Android native, en Kotlin, sans serveur. Cette page e
 - [Le chemin d'une demande](#le-chemin-dune-demande)
 - [Où se trouve quoi](#où-se-trouve-quoi)
 - [Les trajets connus d'avance](#les-trajets-connus-davance)
-- [Les réponses écrites d'avance](#les-réponses-écrites-davance)
+- [Les questions fréquentes](#les-questions-fréquentes)
 - [Tester](#tester)
 - [Les images de la documentation](#les-images-de-la-documentation)
 - [Les agents](#les-agents)
@@ -53,6 +53,7 @@ Ce qui les sépare tient dans l'objet `Edition` (`app/src/complet` et `app/src/p
 flowchart TD
     A["Voix, bulle ou texte écrit"] --> B["CommandProcessor<br>règles en français"]
     B -->|phrase connue| C["Action immédiate, sans IA"]
+    B -->|question| K["AnswerAi<br>l'IA répond, sinon la réponse de secours"]
     B -->|phrase inconnue| D["AiRouter<br>choisit l'IA"]
     D -->|contenu privé| E["IA du téléphone, ou refus"]
     D -->|le reste| F["IA choisie par la personne"]
@@ -78,7 +79,8 @@ Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com
 - `Speaker`, `VoicePicker` : voix de Daniel
 - `BargeIn`, `TalkButton` : l'interrompre pendant une longue lecture, à la voix ou au doigt
 - `QuietDaniel`, `Replies` : demandes écrites, réponses à l'écran
-- `ReadyAnswers`, `UnknownNumber`, `AnswerActivity` : les questions fréquentes, « À qui est ce numéro ? » et leur écran
+- `AnswerAi`, `AnswerText`, `AnswerActivity` : une question posée à l'IA, sa réponse lue pendant qu'elle s'écrit, et sa page
+- `ReadyAnswers`, `UnknownNumber` : ce que Daniel sait de sûr, pour l'IA et comme réponse de secours
 - `Bubble`, `BubbleFace` : la bulle et son visage
 
 **Voir**
@@ -95,7 +97,7 @@ Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com
 - `AiAgent`, `Missions` : tâches et missions confiées à l'IA
 - `GuideRunner`, `GuidePhone` : « Montre-moi comment ». Le téléphone suit chaque geste, sans IA
 - `GuideLibrary`, `RouteBook` : les trajets connus d'avance, et ceux déjà montrés
-- `GuideAi` : les autres trajets. L'IA donne tout le chemin en une réponse, lue au fil de l'eau. Si elle tarde, la suivante est interrogée aussi, et la première qui répond l'emporte
+- `GuideAi` : les autres trajets. L'IA donne tout le chemin en une réponse, lue au fil de l'eau
 - `GuideOverlay`, `GuidePlace`, `GuideText` : l'anneau et la consigne, la place où elle ne gêne pas, et ses mots
 - `ConsentGuard`, `Questions`, `AskCard` : accord avant ce qui compte
 - `TaskRecorder`, `Shortcuts` : tâches apprises et raccourcis
@@ -115,6 +117,7 @@ Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com
 
 - `AiRouter` : quelle IA pour quelle demande, repérage de ce qui est privé
 - `CloudAi`, `LocalAi`, `AiText` : IA en ligne, IA du téléphone, question simple
+- `AiRelay` : si une IA tarde ou refuse, la suivante est interrogée aussi, et la première qui répond l'emporte
 
 **Écrans et réglages**
 
@@ -144,9 +147,11 @@ Pour en ajouter une, écris la demande et ses gestes dans `GuideLibrary`, avec l
 | Horloge | [alarmes](https://support.google.com/clock/answer/2840926?hl=fr) |
 | WhatsApp | Des guides en français, faute d'avoir pu lire son centre d'aide : à confirmer sur un vrai téléphone |
 
-## Les réponses écrites d'avance
+## Les questions fréquentes
 
-`ReadyAnswers` répond aux questions que l'on pose le plus à Google sur son téléphone. Comme pour les trajets, une question n'est reconnue que si chacun de ses mots est compris : « supprimer une photo sur Instagram » n'est pas « supprimer un compte Instagram ». `UnknownNumber` lit les premiers chiffres d'un numéro. Les deux sont de la logique pure, sans Android ni réseau.
+L'IA répond la première. `AnswerAi` lui envoie la question avec ce que Daniel sait de sûr, pour qu'elle n'invente ni bouton ni prix. La voix et la page suivent la même réponse pendant qu'elle s'écrit : une question ne part qu'une fois. Sans IA, ou si aucune ne répond, Daniel donne sa réponse de secours et dit pourquoi.
+
+`ReadyAnswers` contient ce savoir, pour les questions que l'on pose le plus à Google sur son téléphone. Comme pour les trajets, une question n'est reconnue que si chacun de ses mots est compris : « supprimer une photo sur Instagram » n'est pas « supprimer un compte Instagram ». `UnknownNumber` lit les premiers chiffres d'un numéro, et cache celui d'une personne avant qu'une question parte. Les deux sont de la logique pure, sans Android ni réseau.
 
 Pour ajouter une réponse, écris-la dans `ReadyAnswers`, puis des façons de poser la question et des phrases proches dans `ReadyAnswersTest`. N'écris que ce que dit une source officielle, et garde son lien ici :
 

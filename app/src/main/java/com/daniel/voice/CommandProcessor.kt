@@ -60,19 +60,22 @@ class CommandProcessor(
     }
 
     /** La réponse qu'une IA prépare, et que Daniel dira. [leave] : comment ne plus l'attendre. */
-    private class Waiting(val leave: () -> Unit = {})
+    private inner class Waiting(val leave: () -> Unit = {}) {
+        /** Rien depuis un moment : qui ne regarde pas l'écran doit savoir que Daniel est toujours là. */
+        val still = Runnable { listener.say(AnswerAi.STILL) }
+    }
     private var waiting: Waiting? = null
     val thinking: Boolean get() = waiting != null
-    private fun forget() { waiting?.also { waiting = null }?.leave?.invoke() }
+    private fun waitFor(w: Waiting) { forget(); waiting = w; main.postDelayed(w.still, STILL_MS) }
+    private fun forget() { waiting?.let { waiting = null; main.removeCallbacks(it.still); it.leave() } }
 
     /** Interroge une IA à part : [then] reçoit ce qu'elle répond, sauf si on a dit « stop » entre-temps. */
     private fun <T> think(status: String, ask: () -> T, then: (Result<T>) -> Unit) {
-        forget()
+        val me = Waiting().also { waitFor(it) }
         listener.status(status)
-        val me = Waiting().also { waiting = it }
         Thread {
             val r = runCatching(ask)
-            main.post { if (waiting === me) { waiting = null; then(r) } }
+            main.post { if (waiting === me) { forget(); then(r) } }
         }.start()
     }
 
@@ -318,7 +321,6 @@ class CommandProcessor(
 
     /** Attend la réponse de l'IA : [then] la reçoit dès qu'elle peut se dire, ou quand elle ne viendra pas. */
     private fun follow(ask: AnswerAi.Ask, then: (AnswerAi.Talk) -> Unit) {
-        forget()
         var talk: AnswerAi.Talk? = null
         lateinit var me: Waiting
         val follower = { t: AnswerAi.Talk ->
@@ -326,7 +328,7 @@ class CommandProcessor(
             if (waiting === me && (t.over || t.sayable)) { forget(); if (t.sayable || t.missing) then(t) }
         }
         me = Waiting { talk?.let { AnswerAi.leave(it, follower = follower) } }
-        waiting = me
+        waitFor(me)
         AnswerAi.follow(context, ask, follower = follower)
         if (waiting === me) listener.status(AnswerAi.THINKING)
     }
@@ -1170,7 +1172,7 @@ class CommandProcessor(
      */
     private fun answerOrGuide(raw: String, goal: String = raw) {
         val prompt = if (acc == null && howTo(raw) != null) ANSWER_STEPS else ANSWER_OR_ACTION
-        think(AnswerAi.THINKING, { AiText.ask(context, prompt, raw).trim() }) { answer ->
+        think(AnswerAi.THINKING, { AiText.ask(context, prompt, UnknownNumber.hide(raw)).trim() }) { answer ->
             val text = answer.getOrNull()
             when {
                 text == null -> listener.say(noAnswer(raw, answer.exceptionOrNull()))
@@ -1291,7 +1293,7 @@ class CommandProcessor(
                 context,
                 "Tu es Daniel, un assistant vocal français. Réponds à la question en deux ou trois phrases courtes, " +
                     "faciles à écouter, sans liste ni mise en forme. Si tu ne sais pas, dis-le simplement.",
-                raw
+                UnknownNumber.hide(raw)
             ).trim()
         }) { r ->
             val answer = r.getOrNull().orEmpty()
@@ -1363,6 +1365,8 @@ class CommandProcessor(
 
         /** Dit quand le trajet demandé s'affiche par écrit. */
         const val WRITTEN = "Voici les étapes."
+        /** Le silence au bout duquel Daniel dit qu'il réfléchit encore. */
+        private const val STILL_MS = 4_000L
         /** Après la réponse de l'IA, quand Daniel connaît le chemin. */
         private const val SHOW_YOU = "Je te montre où toucher ?"
         const val ASK_NUMBER = "Écris le numéro ici : ses premiers chiffres disent d'où vient l'appel."

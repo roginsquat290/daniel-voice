@@ -188,8 +188,8 @@ class ShowMeOnPhoneTest : AgentOnFakePhone() {
         try {
             conversation()
             cp.handle("Comment inviter beaucoup de monde dans une grande fête ?")
-            until("réponse") { said.isNotEmpty() }
-            assertEquals(listOf("Oui, jusqu'à cinq mille personnes."), said.toList())
+            until("réponse") { said.any { it != AnswerAi.STILL } }
+            assertEquals(listOf("Oui, jusqu'à cinq mille personnes."), said - AnswerAi.STILL)
             cp.handle("Comment créer une communauté sur WhatsApp ?")
             until("proposition") { asked.isNotEmpty() }
             assertEquals("Je peux te montrer où toucher. On y va ?", asked.single().text)

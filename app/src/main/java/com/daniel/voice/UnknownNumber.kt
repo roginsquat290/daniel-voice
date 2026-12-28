@@ -87,6 +87,9 @@ object UnknownNumber {
     /** [text] n'est rien d'autre qu'un numéro (partagé ou collé). */
     fun only(text: String): String? = text.trim().takeIf { FULL.matches(it) }?.let { digits(it) }
 
+    /** [text] sans le numéro d'une personne : une IA qui répond à une question n'a pas à le recevoir. */
+    fun hide(text: String): String = FULL.replace(text) { if (about(digits(it.value)).kind.named) it.value else "[numéro caché]" }
+
     /** Le numéro écrit dans [text], quel qu'il soit, ou null. */
     fun first(text: String): String? = (FULL.find(text) ?: WRONG.find(text) ?: CODE.find(text) ?: SHORT.find(text))?.let { digits(it.value) }
 

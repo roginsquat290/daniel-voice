@@ -191,12 +191,15 @@ class AnswerAiTest {
         override fun ask(q: Questions.Question) {}
     }
 
-    /** Elle ne répond ni ne refuse : au bout de quelques secondes, la réponse de secours arrive. */
+    /** Elle ne répond ni ne refuse : Daniel dit qu'il est toujours là, puis donne sa réponse de secours. */
     @Test
     fun aSilentAiIsNotWaitedForever() {
         ai { _, call, _ -> wait(call) }
-        ask("comment scanner un qr code ?")
-        idle(11_000); assertEquals(AnswerAi.THINKING, reply())
+        val a = open(ask("comment scanner un qr code ?")!!.getStringExtra(Intent.EXTRA_TEXT))
+        idle(3_000); assertEquals(AnswerAi.THINKING, reply())
+        idle(1_500); assertEquals("pour qui ne regarde pas l'écran", AnswerAi.STILL, reply())
+        assertFalse("la page le dit déjà", a.tagged<View>("reponse")?.isShown == true)
+        idle(6_000); assertEquals("une seule fois", AnswerAi.STILL, reply())
         idle(1_500); assertTrue(reply(), reply().startsWith("L'IA n'a pas répondu. "))
         assertTrue("elle est arrêtée", calls.all { it.cancelled })
     }
@@ -236,6 +239,21 @@ class AnswerAiTest {
         until("réponse") { a.tagged<View>("numero:annuaire") != null }
         assertEquals("À qui est le 36 46 ?", sent.single().prompt)
         assertFalse(a.all().any { it.contains("ne lui a pas été envoyé") })
+    }
+
+    /** Pareil dans une question que Daniel ne reconnaît pas. */
+    @Test
+    fun aNumberInAnyQuestionIsHidden() {
+        val asked = CopyOnWriteArrayList<String>()
+        AiText.brain = { _, prompt -> asked.add(prompt); "Ouvre tes contacts et touche plus." }
+        try {
+            ask("comment enregistrer le 06 12 34 56 78 avec une photo ?")
+            until("réponse") { reply() == "Ouvre tes contacts et touche plus." }
+            assertTrue("$asked", asked.single().let { "[numéro caché]" in it && "12 34" !in it })
+        } finally { AiText.brain = null }
+        // Ni dans les gestes que Daniel connaît
+        val known = AnswerAi.about("envoyer un SMS au 06 12 34 56 78", listOf(GuideStep(Act.TAP, listOf("Commencer"), say = "Écris 06 12 34 56 78."), GuideStep(Act.END)), read = true)
+        assertTrue("$known", "[numéro caché]" in known.prompt && "Écris [numéro caché]" in known.system && "12 34" !in known.system)
     }
 
     /** Un contact, les secours : rien à expliquer, l'IA n'est pas dérangée. */

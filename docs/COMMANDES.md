@@ -27,7 +27,7 @@ Avant l'envoi, Daniel relit le message et attend ton « oui ». Sans l'accès 
 
 ### Questions fréquentes
 
-La réponse s'affiche et se dit tout de suite, sans IA, sans internet et sans autorisation.
+Ton [IA](IA.md) répond, à voix haute et à l'écran, avec un bouton pour agir. Pour les questions ci-dessous, Daniel a aussi une réponse de secours, sans IA ni internet.
 
 - « comment faire une capture d'écran ? », « où sont mes captures d'écran ? »
 - « comment faire une capture d'écran sur un ordinateur ? »
@@ -120,7 +120,7 @@ Avec une IA. Daniel fait un plan, avance seul, te demande ton accord quand il le
 
 ### Te montrer comment faire
 
-Daniel entoure l'endroit à toucher et te dit où il est : c'est toi qui fais le geste. Les demandes courantes, comme celles-ci, s'affichent tout de suite, sans IA. Les autres en demandent une la première fois. Tu peux aussi dire seulement « comment envoyer une photo sur WhatsApp ? ».
+Daniel entoure l'endroit à toucher et te dit où il est : c'est toi qui fais le geste. Les demandes courantes, comme celles-ci, s'affichent tout de suite, sans IA. Les autres en demandent une la première fois. Tu peux aussi demander « comment envoyer une photo sur WhatsApp ? » : l'IA t'explique, puis Daniel propose de te le montrer.
 
 - « montre-moi comment envoyer un message vocal sur WhatsApp »
 - « montre-moi comment envoyer une photo sur WhatsApp »

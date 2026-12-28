@@ -52,13 +52,15 @@ Le champ de l'accueil accepte les mêmes demandes que ta voix. Il marche sans mi
 
 ### Questions fréquentes
 
-« comment faire une capture d'écran ? », « comment appeler en masqué ? », « comment supprimer un compte Instagram ? » : demande comme tu le taperais sur Google. La réponse s'affiche et se dit tout de suite, sans IA, sans internet et sans autorisation. Elle suit la marque de ton téléphone, et un bouton t'emmène au bon endroit.
+« comment faire une capture d'écran ? », « comment appeler en masqué ? », « comment supprimer un compte Instagram ? » : demande avec tes mots, ton [IA](IA.md) te répond. Daniel dit l'essentiel, et une page affiche les étapes avec un bouton qui t'emmène au bon endroit.
 
-La liste est dans **Confier une tâche** > **Questions fréquentes**.
+Les questions les plus posées sont dans **Confier une tâche** > **Questions fréquentes**. Touche l'une d'elles, ou écris la tienne.
 
-<p align="center"><img src="images/ecrans/questions.png" width="300" alt="La liste Questions fréquentes : à qui est ce numéro, comment faire une capture d'écran, comment supprimer un compte Instagram, comment appeler en masqué, et sept autres."> <img src="images/ecrans/reponse.png" width="300" alt="La réponse à « Comment faire une capture d'écran ? » : appuie en même temps sur le bouton Marche et sur Volume moins, puis les étapes."></p>
+<p align="center"><img src="images/ecrans/questions.png" width="300" alt="La liste Questions fréquentes : à qui est ce numéro, comment faire une capture d'écran, comment supprimer un compte Instagram, comment appeler en masqué, et sept autres."> <img src="images/ecrans/reponse.png" width="300" alt="Un exemple de réponse de l'IA à « Comment faire une capture d'écran ? » : appuie en même temps sur le bouton Marche et sur Volume moins, puis quatre étapes et des boutons pour agir."></p>
 
-Pour une autre question, ton [IA](IA.md) répond si tu en as une. Sinon, Daniel te propose de la chercher sur Internet, et attend ton « oui ».
+Pour ces questions, l'IA s'appuie sur les gestes vérifiés dans les aides officielles, pour la marque de ton téléphone. Tu n'as pas d'IA, pas d'internet, ou la limite gratuite est atteinte ? Daniel donne sa réponse de secours, déjà écrite dans l'application. **Redemander à l'IA** pose à nouveau la question.
+
+Sans IA, si Daniel ne connaît pas ta question, il te propose de la chercher sur Internet, et attend ton « oui ».
 
 ### Aller plus vite
 
@@ -132,7 +134,7 @@ Le **Journal des missions** garde le compte rendu, le plan, les étapes et ce qu
 
 ### Apprendre à faire toi-même
 
-« montre-moi comment envoyer une photo sur WhatsApp » : Daniel ouvre l'application, entoure l'endroit à toucher et te dit où il est, par exemple « En bas à droite, touche le trombone ». Tu fais le geste, et l'endroit suivant s'affiche aussitôt. Pratique pour apprendre, ou pour aider un proche.
+« montre-moi comment envoyer une photo sur WhatsApp » : Daniel ouvre l'application, entoure l'endroit à toucher et te dit où il est, par exemple « En bas à droite, touche le trombone ». Tu fais le geste, et l'endroit suivant s'affiche aussitôt. Pratique pour apprendre, ou pour aider un proche. Tu préfères d'abord comprendre ? Demande « comment envoyer une photo sur WhatsApp ? » : l'IA t'explique, puis Daniel propose de te le montrer.
 
 Pour entourer l'endroit, il faut le contrôle de l'écran. Sans lui, les étapes des demandes courantes s'affichent par écrit.
 
@@ -211,9 +213,9 @@ Un numéro inconnu t'a appelé ? Touche **À qui est ce numéro ?** sur l'accu
 - pays étranger
 - l'un de tes contacts, si tu lui donnes accès aux contacts
 
-<p align="center"><img src="images/ecrans/numero.png" width="320" alt="Le résultat pour un numéro qui commence par 01 62 : sans doute du démarchage, avec les boutons Le bloquer, Le signaler au 33700 et Le chercher sur Internet."></p>
+<p align="center"><img src="images/ecrans/numero.png" width="320" alt="Le résultat pour un numéro qui commence par 01 62 : sans doute du démarchage, avec un exemple d'explication de l'IA et les boutons Le bloquer, Le signaler au 33700 et Le chercher sur Internet."></p>
 
-Il t'aide ensuite à le bloquer, à le signaler ou à le chercher sur Internet. Il ne peut pas donner le nom : aucun annuaire ne contient tous les numéros. Le numéro affiché peut aussi être faux.
+Ton IA, si tu en as une, t'explique ce que cela veut dire et quoi faire. Elle ne reçoit pas le numéro d'une personne, seulement celui d'un service. Daniel t'aide ensuite à le bloquer, à le signaler ou à le chercher sur Internet. Il ne peut pas donner le nom : aucun annuaire ne contient tous les numéros. Le numéro affiché peut aussi être faux.
 
 ### Dépanner le téléphone
 

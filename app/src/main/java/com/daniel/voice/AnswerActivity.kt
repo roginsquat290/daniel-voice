@@ -169,9 +169,9 @@ class AnswerActivity : DanielScreen() {
             talk = t
             if (t.missing) {
                 zone.removeAllViews()
-                inside(zone) { written().let { said = setOf(AnswerAi.THINKING, it, "${AnswerAi.FAILED} $it") } }
+                inside(zone) { written().let { said = setOf(AnswerAi.THINKING, AnswerAi.STILL, it, "${AnswerAi.FAILED} $it") } }
             } else if (t.state != AnswerAi.State.STOPPED) {
-                said = setOf(AnswerAi.THINKING, t.text.said)
+                said = setOf(AnswerAi.THINKING, AnswerAi.STILL, t.text.said)
                 write(lines, t.text)
                 if (t.state == AnswerAi.State.DONE) {
                     inside(card) { signed(t, private); act(); listen(t.text.whole) }

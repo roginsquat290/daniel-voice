@@ -247,7 +247,7 @@ class Speaker(context: Context, private val prefs: Prefs) {
         const val CALLED = "Oui ? Dis « continue » pour que je reprenne."
 
         /** Petits mots de l'écoute, qu'on ne répète pas. */
-        private val SMALL_TALK = setOf("Oui ?", "Pardon ?", "Pardon, répète ?", "Je m'en occupe.", "Annulé.", "J'arrête.", CALLED)
+        private val SMALL_TALK = setOf("Oui ?", "Pardon ?", "Pardon, répète ?", "Je m'en occupe.", "Annulé.", "J'arrête.", CALLED, AnswerAi.STILL)
 
         /** La dernière chose dite, pour « répète ». */
         @Volatile

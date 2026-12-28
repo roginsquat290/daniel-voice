@@ -17,6 +17,7 @@ import java.util.concurrent.CopyOnWriteArraySet
 object AnswerAi {
 
     const val THINKING = "Je réfléchis…"
+    const val STILL = "Je réfléchis encore, un instant."
     const val FAILED = "L'IA n'a pas répondu."
 
     /** Ce qui part : la question, et la consigne avec ce que Daniel sait de sûr. */
@@ -72,11 +73,14 @@ object AnswerAi {
 
     /** Une question que Daniel reconnaît. [raw] : telle qu'elle est posée. */
     fun about(ctx: Context, raw: String, a: ReadyAnswers.Answer) =
-        Ask(raw, AnswerText.aboutPhone(Build.MANUFACTURER, AnswerText.facts(a, AnswerActivity.buttons(ctx, a)), read = true))
+        ask(raw, AnswerText.aboutPhone(Build.MANUFACTURER, AnswerText.facts(a, AnswerActivity.buttons(ctx, a)), read = true))
 
     /** Un chemin que Daniel connaît. [read] : la réponse s'affiche en entier ; sinon elle est seulement dite. */
     fun about(goal: String, steps: List<GuideStep>, read: Boolean) =
-        Ask("Comment ${goal.replaceFirstChar { it.lowercaseChar() }} ?", AnswerText.aboutPhone(Build.MANUFACTURER, AnswerText.facts(steps), read))
+        ask("Comment ${goal.replaceFirstChar { it.lowercaseChar() }} ?", AnswerText.aboutPhone(Build.MANUFACTURER, AnswerText.facts(steps), read))
+
+    /** Le numéro d'une personne n'a pas à partir : « comment envoyer un SMS au 06… ? » se passe de lui. */
+    private fun ask(prompt: String, system: String) = Ask(UnknownNumber.hide(prompt), UnknownNumber.hide(system))
 
     /** Un numéro. Null s'il n'y a rien à expliquer : un contact, les secours, un chiffre qui manque. */
     fun about(v: UnknownNumber.Info): Ask? = if (!v.kind.explained) null else
