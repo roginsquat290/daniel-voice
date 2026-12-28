@@ -31,7 +31,10 @@ import org.robolectric.shadows.ShadowLooper
 import org.robolectric.shadows.ShadowToast
 import java.util.concurrent.TimeUnit
 
-/** « Questions fréquentes » : la réponse s'affiche sans IA, sans internet et sans autorisation, et rien ne s'ouvre sans être touché. */
+/**
+ * « Questions fréquentes » quand aucune IA n'est réglée : la réponse de secours s'affiche sans internet ni autorisation, et rien ne s'ouvre
+ * sans être touché. Avec une IA, c'est elle qui répond : [AnswerAiTest].
+ */
 @RunWith(RobolectricTestRunner::class)
 class AnswerUiTest {
 
@@ -43,7 +46,7 @@ class AnswerUiTest {
     @After fun tearDown() {
         screens.forEach { try { it.pause().stop().destroy() } catch (_: Exception) {} }
         Questions.current?.let { Questions.close(it.id) }
-        AiText.brain = null; Prefs(app).apiKey = ""
+        AiText.brain = null; AnswerAi.wire = null; Prefs(app).apiKey = ""
         Replies.dismiss(); idle()
     }
 
@@ -66,7 +69,7 @@ class AnswerUiTest {
     @Test
     fun eachQuestionOfTheListOpensItsAnswer() {
         val list = open()
-        assertTrue(list.all().contains("La réponse tout de suite, sans internet"))
+        assertTrue(list.all().contains("Des réponses prêtes, même sans IA"))
         for (key in ReadyAnswers.LIST) {
             started(); list.touch("question:$key")
             val i = started().single()
@@ -150,8 +153,10 @@ class AnswerUiTest {
         assertEquals("comment recoudre un bouton", asked.single().second)
         assertTrue("sans accès à l'écran, l'IA dit les étapes", asked.single().first.contains("dis les étapes dans l'ordre"))
         assertTrue(started().isEmpty())
-        // Une réponse écrite d'avance ne passe jamais par l'IA
-        ask("comment faire une capture d'écran ?"); assertEquals(1, asked.size)
+        // Une question dont Daniel a une réponse de secours va aussi à l'IA
+        ask("comment faire une capture d'écran ?")
+        repeat(100) { if (asked.size < 2) { Thread.sleep(20); idle() } }
+        assertTrue(asked[1].second.startsWith("comment faire une capture d'écran"))
     }
 
     @Test

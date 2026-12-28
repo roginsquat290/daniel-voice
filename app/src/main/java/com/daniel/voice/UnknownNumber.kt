@@ -5,7 +5,7 @@ import java.util.Locale
 /**
  * « À qui est ce numéro ? » : ce qu'un numéro de téléphone dit de lui-même, sans internet. Un appel automatique, un portable, un numéro
  * surtaxé ou un pays étranger se reconnaissent à leurs premiers chiffres. Personne ne peut donner le nom de tous les propriétaires, et
- * Daniel le dit.
+ * Daniel le dit. L'IA l'explique ensuite avec des mots simples ([AnswerAi]), sans recevoir le numéro d'une personne.
  *
  * Les débuts de numéro et les prix viennent de l'Arcep, les conseils de Service Public (docs/DEVELOPPEMENT.md). Logique pure, sans
  * Android ni réseau (UnknownNumberTest).
@@ -21,6 +21,10 @@ object UnknownNumber {
         val service: Boolean get() = this in setOf(FREE, NORMAL, PAID, DIRECTORY, SHORT_FREE, SHORT, SMS)
         /** On peut vouloir ne plus jamais l'entendre. */
         val blockable: Boolean get() = someone || this == PAID || this == NORMAL
+        /** Le numéro d'une entreprise ou d'une administration : l'IA peut savoir laquelle. Celui d'une personne ne quitte jamais le téléphone. */
+        val named: Boolean get() = service || this == OPERATOR
+        /** Il y a quelque chose à expliquer. Un contact, les secours ou un chiffre qui manque se passent d'IA. */
+        val explained: Boolean get() = this != CONTACT && this != EMERGENCY && this != UNKNOWN
     }
 
     /** [title] : la réponse en quelques mots. [why] : ce qui le fait dire. [tips] : quoi faire. */

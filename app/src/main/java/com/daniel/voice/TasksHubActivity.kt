@@ -61,7 +61,7 @@ class TasksHubActivity : DanielScreen() {
             sendRow("Ex. : envoyer une photo sur WhatsApp", "Me montrer comment faire", "taches_montre") { ScreenAccess.howTo(it) }
             button(AnswerActivity.TITLE) { open(AnswerActivity.intent(this)) }.icon(R.drawable.ic_help).apply {
                 tag = "taches_montre:questions"
-                contentDescription = "Questions fréquentes : la réponse tout de suite, sans IA ni internet"
+                contentDescription = "Questions fréquentes : l'IA répond à tes questions sur ton téléphone"
             }
         }
 

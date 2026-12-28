@@ -15,6 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -139,15 +140,44 @@ class ShowMeOnPhoneTest : AgentOnFakePhone() {
         assertTrue("rien à retenir", RouteBook(app).all().isEmpty())
     }
 
-    /** « Comment… ? », sans « montre-moi » : un trajet connu se montre aussi, tout de suite et sans IA. */
+    /** « Comment… ? », sans « montre-moi » : l'IA l'explique, puis Daniel propose de le montrer. Rien ne commence avant le « oui ». */
     @Test
-    fun aPlainQuestionIsShownToo() {
-        Prefs(app).apiKey = ""
-        conversation()
-        cp.handle("Comment envoyer un message vocal ?")
-        until("consigne") { consigne().isNotEmpty() }
-        assertTrue("rien d'autre ne s'ouvre", shadowOf(app).peekNextStartedActivity() == null)
-        cp.cancelAgent(); end()
+    fun aPlainQuestionIsExplainedThenShown() {
+        val asked1 = CopyOnWriteArrayList<Pair<String, String>>()
+        AiText.brain = { system, prompt -> asked1.add(system to prompt); "Garde le doigt sur le micro, parle, puis relève le doigt." }
+        try {
+            conversation()
+            cp.handle("Comment envoyer un message vocal ?")
+            val q = question()
+            assertEquals("Garde le doigt sur le micro, parle, puis relève le doigt. Je te montre où toucher ?", q.text)
+            assertEquals("Comment envoyer un message vocal ?", asked1.single().second)
+            assertTrue("l'IA connaît le vrai chemin : ${asked1[0].first}", asked1[0].first.contains("micro"))
+            assertTrue("rien ne commence avant le oui", !cp.agentRunning && consigne().isEmpty() && shadowOf(app).peekNextStartedActivity() == null)
+            cp.handle("oui")
+            until("consigne") { consigne().isNotEmpty() }
+            assertTrue("le chemin est connu, une demande suffit : $asked1 $seen", asked1.size == 1 && seen.isEmpty())
+            cp.cancelAgent(); end()
+            cp.handle("Comment envoyer un message vocal ?"); question(2)
+            cp.handle("non")
+            until("d'accord") { said.lastOrNull() == "D'accord." }
+            assertTrue(!cp.agentRunning && consigne().isEmpty())
+        } finally { AiText.brain = null; AnswerAi.wire = null }
+    }
+
+    /** Sans IA, ou si elle ne répond pas, le chemin connu se montre tout de suite. */
+    @Test
+    fun aPlainQuestionIsShownWhenNoAiAnswers() {
+        AiText.brain = { _, _ -> throw CloudAi.CloudException("limite gratuite de Gemini atteinte") }
+        try {
+            conversation()
+            for (key in listOf("cle-de-test", "")) {
+                Prefs(app).apiKey = key
+                cp.handle("Comment envoyer un message vocal ?")
+                until("consigne") { consigne().isNotEmpty() }
+                assertTrue("rien d'autre ne s'ouvre", shadowOf(app).peekNextStartedActivity() == null && asked.isEmpty())
+                cp.cancelAgent(); end()
+            }
+        } finally { AiText.brain = null; AnswerAi.wire = null }
     }
 
     /** Une question que Daniel ne connaît pas : l'IA répond, ou dit que c'est un geste, et Daniel propose de le montrer. Il ne le fait jamais lui-même. */

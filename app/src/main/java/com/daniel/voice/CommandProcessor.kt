@@ -50,12 +50,30 @@ class CommandProcessor(
 
     private val acc: ControlService? get() = ControlService.instance
 
-    /** L'IA, ou une recherche par la loupe d'une appli, est en train de toucher l'écran. */
-    val agentRunning: Boolean get() = agent.running || apps.searching
+    /** Daniel est occupé : l'IA, ou une recherche par la loupe d'une appli, touche l'écran, ou une IA lui prépare une réponse. */
+    val agentRunning: Boolean get() = agent.running || apps.searching || thinking
 
     fun cancelAgent() {
         agent.cancel()
         apps.cancel()
+        forget()
+    }
+
+    /** La réponse qu'une IA prépare, et que Daniel dira. [leave] : comment ne plus l'attendre. */
+    private class Waiting(val leave: () -> Unit = {})
+    private var waiting: Waiting? = null
+    val thinking: Boolean get() = waiting != null
+    private fun forget() { waiting?.also { waiting = null }?.leave?.invoke() }
+
+    /** Interroge une IA à part : [then] reçoit ce qu'elle répond, sauf si on a dit « stop » entre-temps. */
+    private fun <T> think(status: String, ask: () -> T, then: (Result<T>) -> Unit) {
+        forget()
+        listener.status(status)
+        val me = Waiting().also { waiting = it }
+        Thread {
+            val r = runCatching(ask)
+            main.post { if (waiting === me) { waiting = null; then(r) } }
+        }.start()
     }
 
     private fun aiReady() = AiRouter.anyReady(context)
@@ -127,7 +145,7 @@ class CommandProcessor(
         val t0 = android.os.SystemClock.uptimeMillis()
         if (runRules(text, norm(text))) {
             // Commande directe : faite tout de suite, sans internet
-            if (!TaskStatus.active || TaskStatus.mode == TaskStatus.Mode.DIRECT) {
+            if (!thinking && (!TaskStatus.active || TaskStatus.mode == TaskStatus.Mode.DIRECT)) {
                 if (!TaskStatus.active) TaskStatus.start(text, TaskStatus.Mode.DIRECT, 300)
                 TaskStatus.step("Fait sans internet en ${TaskStatus.seconds(android.os.SystemClock.uptimeMillis() - t0 + 50)}", 0)
                 if (!chainRunning) TaskStatus.finish()
@@ -255,8 +273,11 @@ class CommandProcessor(
     /** L'utilisateur dit « montre-moi comment… ». */
     fun asksToSee(partial: String): Boolean = Regex("(?:^| )(?:$SHOW_ME)(?: |$)").containsMatchIn(norm(partial))
 
+    /** Il commence une question à laquelle une IA va répondre. */
+    fun asks(partial: String): Boolean = FOR_AI.containsMatchIn(norm(partial))
+
     /** La connexion à l'IA s'ouvre pendant qu'il termine sa phrase. */
-    fun warm() = agent.warm()
+    fun warm(partial: String) = agent.warm(if (asksToSee(partial)) "tasks" else "chat")
 
     /** Il semble avoir fini : le trajet est déjà demandé, sauf si la réponse est écrite d'avance. */
     fun prepare(partial: String) { showMe(partial, norm(partial))?.takeIf { ' ' in it.trim() && ReadyAnswers.key(partial) == null }?.let { agent.prepare(it) } }
@@ -267,18 +288,47 @@ class CommandProcessor(
 
     // ---------------- une question reçoit une réponse
 
-    /** « Comment faire une capture d'écran ? », « à qui est ce numéro ? » : la réponse s'affiche et se dit aussitôt, sans IA ni autorisation. */
-    private fun readyAnswer(raw: String): Boolean {
+    /** « Comment faire une capture d'écran ? », « à qui est ce numéro ? » : l'IA répond, et la page donne de quoi agir. */
+    private fun knownQuestion(raw: String): Boolean {
         val number = UnknownNumber.asked(raw)
-        val said = when {
-            number != null -> number.number?.let { UnknownNumber.about(it, phone.nameOf(it)).said } ?: ASK_NUMBER
-            // Un réglage que Daniel connaît : la page s'ouvre, le chemin jusqu'à elle est inutile
-            ReadyAnswers.key(raw) == ReadyAnswers.HOTSPOT -> return helpdesk.openSetting("partage de connexion")
-            else -> ReadyAnswers.find(raw, AnswerActivity.brand)?.said ?: return false
+        if (number != null) {
+            val v = number.number?.let { UnknownNumber.about(it, phone.nameOf(it)) }
+            answer(raw, v?.let { AnswerAi.about(it) }, v?.said ?: ASK_NUMBER)
+            return true
         }
-        show(raw)
-        listener.say(said)
+        // Un réglage que Daniel connaît : la page s'ouvre, le chemin jusqu'à elle est inutile
+        if (ReadyAnswers.key(raw) == ReadyAnswers.HOTSPOT) return helpdesk.openSetting("partage de connexion")
+        val a = ReadyAnswers.find(raw, AnswerActivity.brand) ?: return false
+        answer(raw, AnswerAi.about(context, raw, a), a.said)
         return true
+    }
+
+    /**
+     * L'IA répond à [question], à la voix et sur la page. [ask] null : il n'y a rien à lui demander. [written] : la réponse de secours,
+     * sans IA ou si elle ne répond pas. [lead] : ce que Daniel dit avant.
+     */
+    private fun answer(question: String, ask: AnswerAi.Ask?, written: String, lead: String = "") {
+        show(question)
+        if (ask == null) { listener.say("$lead $written".trim()); return }
+        follow(ask) { t ->
+            if (!t.missing) listener.say(Replies.fromAi("$lead ${t.text.said}".trim()))
+            else listener.say(listOf(lead, if (t.state == AnswerAi.State.FAILED) AnswerAi.FAILED else "", written).filter { it.isNotEmpty() }.joinToString(" "))
+        }
+    }
+
+    /** Attend la réponse de l'IA : [then] la reçoit dès qu'elle peut se dire, ou quand elle ne viendra pas. */
+    private fun follow(ask: AnswerAi.Ask, then: (AnswerAi.Talk) -> Unit) {
+        forget()
+        var talk: AnswerAi.Talk? = null
+        lateinit var me: Waiting
+        val follower = { t: AnswerAi.Talk ->
+            talk = t
+            if (waiting === me && (t.over || t.sayable)) { forget(); if (t.sayable || t.missing) then(t) }
+        }
+        me = Waiting { talk?.let { AnswerAi.leave(it, follower = follower) } }
+        waiting = me
+        AnswerAi.follow(context, ask, follower = follower)
+        if (waiting === me) listener.status(AnswerAi.THINKING)
     }
 
     private fun show(question: String) = phone.start(AnswerActivity.intent(context, question).addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
@@ -286,6 +336,20 @@ class CommandProcessor(
     /** Un trajet connu : entouré à l'écran si Daniel y a accès, sinon écrit, étape par étape. */
     private fun showRoute(goal: String) {
         if (acc != null) guide(goal) else { show("comment $goal"); listener.say(WRITTEN) }
+    }
+
+    /**
+     * « Comment envoyer une photo sur WhatsApp ? » : l'IA le dit, puis Daniel propose de le montrer. Sans accès à l'écran, sa réponse
+     * s'affiche avec les étapes. Sans IA, ou si elle ne répond pas, le trajet connu suffit.
+     */
+    private fun explainRoute(goal: String) {
+        val steps = AnswerActivity.steps(context, goal)
+        if (steps == null || automatic) { showRoute(goal); return }
+        if (acc == null) { answer("comment $goal", AnswerAi.about(goal, steps, read = true), WRITTEN); return }
+        follow(AnswerAi.about(goal, steps, read = false)) { t ->
+            if (t.missing) guide(goal)
+            else propose("${Replies.fromAi(t.text.said)} $SHOW_YOU") { yes -> if (yes) guide(goal) else listener.say("D'accord.") }
+        }
     }
 
     /** Daniel n'a pas la réponse. Une question peut partir sur Internet si l'utilisateur le veut ; une demande mal entendue se répète. */
@@ -320,7 +384,7 @@ class CommandProcessor(
         }
 
         if (m("(?:(?:ouvre|montre|affiche)(?: moi)? )?(?:les |la liste des |des )?questions frequentes") != null) {
-            phone.start(AnswerActivity.intent(context)); listener.say("Touche une question, la réponse s'affiche tout de suite."); return true
+            phone.start(AnswerActivity.intent(context)); listener.say("Touche une question, ou pose-moi la tienne."); return true
         }
 
         // ---------------- bavardage
@@ -331,8 +395,8 @@ class CommandProcessor(
             listener.say("Je m'appelle Daniel. Je t'aide à te servir de ton téléphone, à la voix ou au doigt."); return true
         }
 
-        // ---------------- les questions les plus posées : la réponse est prête
-        if (readyAnswer(raw)) return true
+        // ---------------- les questions les plus posées
+        if (knownQuestion(raw)) return true
 
         // ---------------- « Montre-moi comment » : Daniel montre où toucher, l'utilisateur fait les gestes
         settingToSee(n)?.let { return helpdesk.openSetting(it) }
@@ -344,7 +408,7 @@ class CommandProcessor(
             guide(goal); return true
         }
         // « Comment envoyer une photo sur WhatsApp ? », sans dire « montre-moi »
-        howTo(raw)?.takeIf { SettingsGuide.find(n) == null && agent.knowsRoute(it) }?.let { showRoute(it); return true }
+        howTo(raw)?.takeIf { SettingsGuide.find(n) == null && agent.knowsRoute(it) }?.let { explainRoute(it); return true }
 
         // ---------------- « Regarde-moi faire » : apprendre une tâche en observant l'utilisateur
         if (ControlService.recorder != null && has("^(c est fini|c est termine|j ai fini|j ai termine|termine|fini|c est bon j ai fini|arrete de regarder|stop|tu peux arreter)$")) {
@@ -613,8 +677,7 @@ class CommandProcessor(
             val why = if (acc == null) "Pour la faire à ta place, il me faut le contrôle de l'écran." else "Je ne peux la faire qu'à partir d'Android 9."
             val how = ReadyAnswers.of(ReadyAnswers.CAPTURE, AnswerActivity.brand)
             if (automatic || how == null) { listener.say(why); return true }
-            show(how.question)
-            listener.say("$why Toi, tu peux déjà la faire. ${how.said}")
+            answer(how.question, AnswerAi.about(context, how.question, how), how.said, "$why Toi, tu peux déjà la faire.")
             return true
         }
         if (has("^(menu (d )?alimentation|eteindre le telephone|eteins le telephone|redemarre( le telephone)?)$")) {
@@ -1106,19 +1169,15 @@ class CommandProcessor(
      * l'IA dit les étapes.
      */
     private fun answerOrGuide(raw: String, goal: String = raw) {
-        listener.status("Je réfléchis…")
         val prompt = if (acc == null && howTo(raw) != null) ANSWER_STEPS else ANSWER_OR_ACTION
-        Thread {
-            val answer = try { Result.success(AiText.ask(context, prompt, raw).trim()) } catch (e: Exception) { Result.failure(e) }
-            main.post {
-                val text = answer.getOrNull()
-                when {
-                    text == null -> listener.say(noAnswer(raw, answer.exceptionOrNull()))
-                    text.isBlank() || isAction(text) -> offerGuide(goal)
-                    else -> listener.say(Replies.fromAi(text))
-                }
+        think(AnswerAi.THINKING, { AiText.ask(context, prompt, raw).trim() }) { answer ->
+            val text = answer.getOrNull()
+            when {
+                text == null -> listener.say(noAnswer(raw, answer.exceptionOrNull()))
+                text.isBlank() || isAction(text) -> offerGuide(goal)
+                else -> listener.say(Replies.fromAi(text))
             }
-        }.start()
+        }
     }
 
     private fun noAnswer(raw: String, e: Throwable?): String {
@@ -1219,34 +1278,26 @@ class CommandProcessor(
         }
         val rules = ScamDetector.analyze(text)
         if (!aiReady()) { listener.say(ScamDetector.speech(rules, asked = true)); return }
-        listener.status("Je vérifie ce message…")
-        Thread {
-            val ai = try { ScamDetector.parseAi(AiText.ask(context, ScamDetector.AI_SYSTEM, text.take(3000), json = true)) } catch (_: Exception) { null }
-            val v = ScamDetector.merge(rules, ai)
-            main.post { listener.say(ScamDetector.speech(v, asked = true)) }
-        }.start()
+        think("Je vérifie ce message…", { ScamDetector.parseAi(AiText.ask(context, ScamDetector.AI_SYSTEM, text.take(3000), json = true)) }) { ai ->
+            listener.say(ScamDetector.speech(ScamDetector.merge(rules, ai.getOrNull()), asked = true))
+        }
     }
 
     /** Question de culture générale : réponse courte à voix haute par l'IA ; sans IA, recherche internet. */
     private fun answerQuestion(raw: String) {
         if (!AiText.ready(context, "chat")) { phone.webSearch(raw); return }
-        listener.status("Je réfléchis…")
-        Thread {
-            val answer = try {
-                AiText.ask(
-                    context,
-                    "Tu es Daniel, un assistant vocal français. Réponds à la question en deux ou trois phrases courtes, " +
-                        "faciles à écouter, sans liste ni mise en forme. Si tu ne sais pas, dis-le simplement.",
-                    raw
-                ).trim()
-            } catch (_: Exception) {
-                ""
-            }
-            main.post {
-                if (answer.isBlank()) { phone.webSearch(raw); listener.say("Je n'ai pas de réponse sûre. Voici une recherche internet.") }
-                else listener.say(Replies.fromAi(answer))
-            }
-        }.start()
+        think(AnswerAi.THINKING, {
+            AiText.ask(
+                context,
+                "Tu es Daniel, un assistant vocal français. Réponds à la question en deux ou trois phrases courtes, " +
+                    "faciles à écouter, sans liste ni mise en forme. Si tu ne sais pas, dis-le simplement.",
+                raw
+            ).trim()
+        }) { r ->
+            val answer = r.getOrNull().orEmpty()
+            if (answer.isBlank()) { phone.webSearch(raw); listener.say("Je n'ai pas de réponse sûre. Voici une recherche internet.") }
+            else listener.say(Replies.fromAi(answer))
+        }
     }
 
     /** Réglage inconnu : l'IA va le chercher dans les Paramètres ; sans IA, Daniel ouvre les Paramètres et explique. */
@@ -1312,6 +1363,8 @@ class CommandProcessor(
 
         /** Dit quand le trajet demandé s'affiche par écrit. */
         const val WRITTEN = "Voici les étapes."
+        /** Après la réponse de l'IA, quand Daniel connaît le chemin. */
+        private const val SHOW_YOU = "Je te montre où toucher ?"
         const val ASK_NUMBER = "Écris le numéro ici : ses premiers chiffres disent d'où vient l'appel."
 
         /** « Comment envoyer une photo ? » : « envoyer une photo ». Null si ce n'est pas une question de ce genre. */
@@ -1321,6 +1374,8 @@ class CommandProcessor(
         private val HOW_TO = Regex("^comment\\s+(?:est[- ]ce\\s+qu(?:e\\s+|['’]\\s*))?(.+)$", RegexOption.IGNORE_CASE)
         /** Une question, plutôt qu'une demande mal entendue. */
         private val A_QUESTION = Regex("^(?:(?:dis|dites) moi )?(?:comment|pourquoi|combien|quand|quel|quelle|quels|quelles|qui|qu est ce|est ce|c est quoi|que (?:faire|faut|veut|signifie)|(?:a|de|avec|pour) (?:qui|quoi)|d ou|ou (?:est|sont|se|trouver|acheter|puis|peut)|(?:peut|doit) on|faut il)\\b")
+        /** Presque toujours une question pour l'IA. « Quelle heure… », « combien de… » ont souvent leur réponse sans elle. */
+        private val FOR_AI = Regex("^(?:(?:dis|dites) moi )?(?:comment|pourquoi|a qui)\\b")
         /** « Qui m'a appelé ? », « mes appels manqués ». « Qui m'appelle ? » n'en est pas : l'écran de l'appel le dit. */
         private const val CALLS =
             "(?:(?:ouvre|montre|affiche|voir)(?: moi)? )?(?:mes|les|la liste (?:des|de mes)|(?:l )?historique (?:des|d|de mes)|(?:le )?journal (?:des|d|de mes)) (?:derniers )?appels(?: (?:manques|recents|recus|en absence|rates|passes))?|" +

@@ -130,12 +130,7 @@ abstract class DanielScreen : Activity() {
         box.addView(object : ScrollView(this) {
             override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST))
         }.apply { addView(body) }, lpFull())
-        if (r.ai && AiReportActivity.available) box.addView(TextView(this).apply {
-            text = "Réponse d'une IA. La signaler"; textSize = 13f; setTextColor(DIM); gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(40); isClickable = true; isFocusable = true; tag = "reponse:signaler"
-            paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
-            setOnClickListener { AiReportActivity.open(this@DanielScreen, r.text) }
-        }, lpFull())
+        if (r.ai && AiReportActivity.available) box.addView(reportLink("Réponse d'une IA. La signaler", r.text).apply { tag = "reponse:signaler" }, lpFull())
         if (!r.waiting) {
             box.addView(TalkButton(this, wanted = { r.text.length > LONG_REPLY }) { VoiceService.instance?.read(it) ?: QuietDaniel.read(this, it) }.apply {
                 background = round(FIELD, dp(12)); minHeight = dp(44)
@@ -152,6 +147,14 @@ abstract class DanielScreen : Activity() {
             box.addView(row, lpFull(dp(10)))
             if (r.hint.isNotEmpty()) box.addView(small(r.hint), lpFull(dp(8)))
         } else r.choices.forEachIndexed { i, c -> box.addView(newButton(c).apply { tag = "reponse:choix$i"; setOnClickListener { answer(c) } }, lpFull(dp(if (i == 0) 10 else 6))) }
+    }
+
+    /** Sous une réponse d'IA : qui l'a écrite, et de quoi la signaler. */
+    protected fun reportLink(label: String, answer: String) = TextView(this).apply {
+        text = label; textSize = 13f; setTextColor(DIM); gravity = Gravity.CENTER_VERTICAL
+        minHeight = dp(40); isClickable = true; isFocusable = true
+        paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+        setOnClickListener { AiReportActivity.open(this@DanielScreen, answer) }
     }
 
     // ---------------------------------------------------------------- bulles d'aide

@@ -96,4 +96,25 @@ class ConsentUiTest {
         assertEquals("entry.1=Daniel+1.14%0ARaison+%3A+Fausse%0A%0AA+%26+B", AiReportActivity.body("entry.1", "Fausse", "A & B", "1.14"))
         assertTrue(r.window.decorView.findViewWithTag<TextView>("signaler:envoyer").isShown)
     }
+
+    /** Sur la page d'une question, la réponse de l'IA se signale juste en dessous, étapes comprises. Celle de Daniel n'a pas ce lien. */
+    @Test
+    fun anAiAnswerCanBeReportedFromItsPage() {
+        val question = AnswerActivity.intent(app, "comment faire une capture d'écran")
+        assertNull(show(AnswerActivity::class.java, question).window.decorView.findViewWithTag<View>("question:signaler"))
+        prefs.apiKey = "cle-d-essai"
+        AnswerAi.wire = { _, _, _, write -> write("Appuie sur Marche et Volume moins.\n1. Appuie.\n2. Relâche.") }
+        try {
+            val a = show(AnswerActivity::class.java, question)
+            fun link() = a.window.decorView.findViewWithTag<TextView>("question:signaler")
+            repeat(200) { if (link() == null) { Thread.sleep(5); idle() } }
+            assertEquals("Réponse de Gemini. La signaler", link().text.toString())
+            while (shadowOf(app).nextStartedActivity != null) Unit
+            a.touch("question:signaler")
+            val i = shadowOf(app).nextStartedActivity
+            assertEquals(AiReportActivity::class.java.name, i.component!!.className)
+            val text = show(AiReportActivity::class.java, i).window.decorView.findViewWithTag<EditText>("signaler:texte").text.toString()
+            assertEquals("Appuie sur Marche et Volume moins.\n\nAppuie.\n\nRelâche.", text)
+        } finally { AnswerAi.wire = null; prefs.apiKey = "" }
+    }
 }

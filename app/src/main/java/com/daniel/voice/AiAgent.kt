@@ -94,9 +94,9 @@ class AiAgent(private val context: Context, private val prefs: Prefs) {
     @Volatile
     private var latest = ""
 
-    /** « Montre-moi comment… » : la suite n'est pas encore dite, et l'IA qui répondra se tient déjà prête. */
-    fun warm() {
-        val first = AiRouter.order(context, sensitive = false, needVision = false).firstOrNull() ?: return
+    /** « Montre-moi comment… », « comment… » : la suite n'est pas encore dite, et l'IA qui répondra se tient déjà prête. */
+    fun warm(usage: String) {
+        val first = AiRouter.order(context, sensitive = false, needVision = false, usage = usage).firstOrNull() ?: return
         if (running || brain != null) return
         Thread({ if (first.local) LocalAi.warm(context) else if (first.id == "gemini") CloudAi.warm(prefs) }, "daniel-connexion").start()
     }
