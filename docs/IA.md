@@ -16,13 +16,14 @@ Sans IA, Daniel sait déjà :
 
 - ouvrir une appli, chercher dedans, appeler, envoyer un SMS, régler le téléphone
 - lire un texte à voix haute, traduire une photo, scanner en PDF
+- répondre aux [questions les plus posées](COMMANDES.md#questions-fréquentes) sur un téléphone, dire d'où vient un numéro
 - vérifier un message, dépanner, analyser la santé du téléphone
 - suivre tes règles « Quand… alors… » et refaire une tâche que tu lui as montrée
 - te montrer une cinquantaine de gestes courants, et ceux qu'il t'a déjà montrés
 
 Avec une IA, il sait aussi :
 
-- répondre à tes questions
+- répondre à toutes tes autres questions
 - expliquer un courrier
 - décrire une photo et chercher un objet dans la pièce
 - trouver le chemin d'un geste plus rare, puis te montrer où toucher

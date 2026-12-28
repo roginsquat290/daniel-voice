@@ -48,6 +48,12 @@ object GuideText {
         }
     }
 
+    /** Un trajet connu, écrit : une ligne par geste. Ce qui ne sert que si l'on est déjà dans l'appli n'y est pas. */
+    fun onPaper(steps: List<GuideStep>): List<String> = steps.filter { it.act != Act.END && it.skip != Skip.NO_CHAT }.map { s ->
+        val t = with(expected(s.at), of(s))
+        if (s.skip == Skip.ABSENT) "S'il le faut, " + t.replaceFirstChar { it.lowercaseChar() } else t
+    }.ifEmpty { steps.map { of(it) } }
+
     private fun plain(step: GuideStep, label: String, password: Boolean): String {
         val name = label.ifBlank { step.name }.substringBefore(" – ").trim().take(50)
         return when (step.act) {

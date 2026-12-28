@@ -4,16 +4,25 @@ Ce qui a été vérifié, ce qui a été corrigé, et ce qui reste à essayer. S
 
 Gravité : **bloquant**, l'application s'arrête ou des données sont perdues ; **majeur**, une fonction se trompe ou trompe ; **mineur**, un cas rare, un texte.
 
-## Dernier passage : version 1.16, 24 décembre 2026
+## Dernier passage : version 1.17, 28 décembre 2026
 
 | Vérification | Résultat |
 |---|---|
-| Tests, édition complète | 599 tests, 0 échec |
-| Tests, édition Google Play | 577 tests, 0 échec |
+| Tests, édition complète | 637 tests, 0 échec |
+| Tests, édition Google Play | 615 tests, 0 échec |
 | Analyse Android (lint), deux éditions | 0 erreur |
 | Écrans modifiés | Captures relues une à une |
 
 Ces tests tournent sur un téléphone simulé. Il n'a ni micro, ni caméra, ni voix.
+
+### Les questions fréquentes
+
+| Essai | Résultat |
+|---|---|
+| Façons de poser ces questions, telles qu'on les tape ou les dit | 172 sur 172 comprises |
+| Phrases proches qui demandent autre chose, comme « supprimer une photo sur Instagram » | 60 sur 60 laissées à la bonne fonction |
+| Les 12 débuts de numéro réservés aux appels automatiques en métropole, et leurs 12 voisins | 12 reconnus, aucun voisin confondu |
+| Petit téléphone, grande écriture | Tout se lit, rien ne se chevauche |
 
 ### La vitesse de « Montre-moi comment »
 
@@ -57,6 +66,9 @@ Quand l'ordre n'est pas compris, Daniel se tait et t'écoute. Quand personne n'a
 ## À essayer sur un vrai téléphone
 
 - « Montre-moi comment » : le temps de la première consigne, le nom des boutons des demandes connues d'avance (WhatsApp, Messages, Contacts, Gmail…), la place de la consigne.
+- « À qui est ce numéro ? » : coller un numéro copié dans ses appels, l'ajouter aux numéros bloqués, le SMS préparé pour le 33700.
+- Un appel masqué, chez chaque opérateur.
+- Les boutons des questions fréquentes : Google Drive pour un PDF, l'ajout d'une adresse Gmail, les pages d'Instagram et de Facebook.
 - « Daniel, stop » pendant une longue lecture, avec le son fort et du bruit autour.
 - Le mot « Daniel » : la distance, le bruit autour, le temps de réponse.
 - La photo guidée : le rythme des conseils, le moment où la photo part, les petites lettres.
@@ -75,6 +87,11 @@ Aucun problème connu dans cette version.
 
 | N° | Version | Gravité | Constat |
 |---|---|---|---|
+| QA-44 | 1.17 | mineur | Le signalement au 33700 était annoncé gratuit chez tous les opérateurs. |
+| QA-43 | 1.17 | mineur | « Capture d'écran », sans le contrôle de l'écran, ne disait pas comment la faire soi-même. |
+| QA-42 | 1.17 | majeur | Édition Google Play : certaines réponses de l'IA n'avaient pas le lien pour les signaler, que Google demande. |
+| QA-41 | 1.17 | majeur | Avec une IA, « comment faire… » lançait une tâche à l'écran au lieu de donner une réponse. |
+| QA-40 | 1.17 | majeur | Sans IA, Daniel ne répondait à aucune des questions les plus posées sur un téléphone, comme « comment faire une capture d'écran ». |
 | QA-39 | 1.16 | mineur | « Montre-moi comment activer le partage de connexion » partait à l'IA, alors que Daniel sait ouvrir ce réglage. |
 | QA-38 | 1.16 | mineur | Les mots avec « œ », comme « sœur », étaient coupés en deux. |
 | QA-37 | 1.16 | majeur | « Montre-moi comment » attendait l'IA avant la première consigne, même pour les demandes les plus courantes. Signalé lent sur un vrai téléphone. |

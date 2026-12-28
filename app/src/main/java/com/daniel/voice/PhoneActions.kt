@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.provider.AlarmClock
+import android.provider.CallLog
 import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.provider.Settings
@@ -79,6 +80,20 @@ class PhoneActions(private val context: Context) {
         }
         val best = found.maxOfOrNull { it.score } ?: return emptyList()
         return found.filter { it.score == best }.sortedBy { it.rank }.distinctBy { it.contact.name }.map { it.contact }
+    }
+
+    /** La liste des appels, dans l'appli Téléphone : Daniel ne la lit pas. */
+    fun callHistory(): Boolean = start(Intent(Intent.ACTION_VIEW).setType(CallLog.Calls.CONTENT_TYPE)) || start(Intent(Intent.ACTION_DIAL))
+
+    /** Le nom sous lequel ce numéro est enregistré, si les contacts sont accessibles. */
+    fun nameOf(number: String): String? {
+        if (!canReadContacts) return null
+        val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
+        return try {
+            context.contentResolver.query(uri, arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     /** Renvoie un numéro si ce qui a été dit ressemble à un numéro de téléphone (« le 15 » compris). */

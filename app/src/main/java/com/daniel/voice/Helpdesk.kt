@@ -81,7 +81,7 @@ object SettingsGuide {
             "tether", "le partage de connexion",
             "partage de (la )?connexion|point d acces( wi ?fi)?|hotspot|modem|connexion partagee",
             listOf("android.settings.TETHER_SETTINGS", Settings.ACTION_WIRELESS_SETTINGS),
-            "Active « Point d'accès Wi-Fi ». Le mot de passe est affiché sur le même écran."
+            "Active le point d'accès. Sur l'autre appareil, choisis ce réseau Wi-Fi et écris le mot de passe affiché ici."
         ),
         Entry(
             "saver", "l'économiseur de batterie",

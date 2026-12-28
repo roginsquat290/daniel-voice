@@ -3,16 +3,16 @@
 Ce guide présente Daniel écran par écran. En gras, c'est ce que tu touches dans Daniel. Entre guillemets, c'est ce que tu dis.
 
 - [L'accueil](#laccueil)
-- [Il écoute](#il-écoute) : la voix, la bulle, l'écriture
+- [Il écoute](#il-écoute) : la voix, la bulle, l'écriture, les questions fréquentes
 - [Il voit](#il-voit) : courrier, traduction, affiche, scan
 - [Il agit](#il-agit) : applis, missions, apprentissage, règles
-- [Il veille](#il-veille) : arnaques, dépannage, santé, fichiers, internet
+- [Il veille](#il-veille) : arnaques, numéros inconnus, dépannage, santé, fichiers, internet
 - [Ce que Daniel retient](#ce-que-daniel-retient)
 - [Les paramètres](#les-paramètres)
 
 ## L'accueil
 
-Au début, tu trouves en haut un champ pour écrire à Daniel et trois exemples à toucher, puis une carte avec le prochain réglage à faire, un seul à la fois. Quand tout est prêt, cette carte passe en premier et te propose de parler.
+Au début, tu trouves en haut un champ pour écrire à Daniel et quatre exemples à toucher, puis une carte avec le prochain réglage à faire, un seul à la fois. Quand tout est prêt, cette carte passe en premier et te propose de parler.
 
 Plus bas, six boutons mènent à tout ce que Daniel sait faire :
 
@@ -49,6 +49,16 @@ Pendant une tâche, elle écrit chaque étape : « J'ouvre Messages », puis 
 ### Lui écrire
 
 Le champ de l'accueil accepte les mêmes demandes que ta voix. Il marche sans micro, et même si Daniel est arrêté. La réponse s'affiche à l'écran, avec des boutons **Oui** et **Non** quand il te pose une question.
+
+### Questions fréquentes
+
+« comment faire une capture d'écran ? », « comment appeler en masqué ? », « comment supprimer un compte Instagram ? » : demande comme tu le taperais sur Google. La réponse s'affiche et se dit tout de suite, sans IA, sans internet et sans autorisation. Elle suit la marque de ton téléphone, et un bouton t'emmène au bon endroit.
+
+La liste est dans **Confier une tâche** > **Questions fréquentes**.
+
+<p align="center"><img src="images/ecrans/questions.png" width="300" alt="La liste Questions fréquentes : à qui est ce numéro, comment faire une capture d'écran, comment supprimer un compte Instagram, comment appeler en masqué, et sept autres."> <img src="images/ecrans/reponse.png" width="300" alt="La réponse à « Comment faire une capture d'écran ? » : appuie en même temps sur le bouton Marche et sur Volume moins, puis les étapes."></p>
+
+Pour une autre question, ton [IA](IA.md) répond si tu en as une. Sinon, Daniel te propose de la chercher sur Internet, et attend ton « oui ».
 
 ### Aller plus vite
 
@@ -122,7 +132,9 @@ Le **Journal des missions** garde le compte rendu, le plan, les étapes et ce qu
 
 ### Apprendre à faire toi-même
 
-« montre-moi comment envoyer une photo sur WhatsApp » : Daniel ouvre l'application, entoure l'endroit à toucher et te dit où il est, par exemple « En bas à droite, touche le trombone ». Tu fais le geste, et l'endroit suivant s'affiche aussitôt. Pratique pour apprendre, ou pour aider un proche. Il faut le contrôle de l'écran.
+« montre-moi comment envoyer une photo sur WhatsApp » : Daniel ouvre l'application, entoure l'endroit à toucher et te dit où il est, par exemple « En bas à droite, touche le trombone ». Tu fais le geste, et l'endroit suivant s'affiche aussitôt. Pratique pour apprendre, ou pour aider un proche.
+
+Pour entourer l'endroit, il faut le contrôle de l'écran. Sans lui, les étapes des demandes courantes s'affichent par écrit.
 
 <p align="center"><img src="images/montre-moi.png" width="100%" alt="Quelqu'un dit : « Montre-moi comment envoyer une photo ». Daniel entoure le bouton Photo et dit : « En bas à gauche, touche Photo »."></p>
 
@@ -181,13 +193,27 @@ Daniel peut défiler, toucher un bouton par son nom, écrire et lire l'écran. S
 
 Touche **Ce message est-il une arnaque ?** sur l'accueil et colle le message. Plus rapide : dans tes SMS ou tes mails, touche « Partager », puis « Vérifier avec Daniel ». Une capture d'écran marche aussi. Rien à autoriser, pas besoin d'internet.
 
-Daniel dit pourquoi il se méfie et quoi faire. Il prépare aussi le signalement au 33700, le service gratuit contre les SMS frauduleux. Trop tard ? **J'ai déjà cliqué ou payé** donne la marche à suivre, dans l'ordre.
+Daniel dit pourquoi il se méfie et quoi faire. Il prépare aussi le signalement au 33700, le service contre les SMS indésirables. Trop tard ? **J'ai déjà cliqué ou payé** donne la marche à suivre, dans l'ordre.
 
 Daniel ne dit jamais qu'un message est sûr : au moindre doute, appelle l'organisme avec le numéro de son site officiel.
 
 <p align="center"><img src="images/ecrans/verifier.png" width="320" alt="Le résultat pour un faux SMS de colis : attention, ça ressemble fort à une arnaque, avec les raisons et les boutons pour signaler."></p>
 
 Quand il est démarré et que le contrôle de l'écran est activé, il te prévient aussi à voix haute dès qu'un message reçu ressemble fort à une arnaque.
+
+### Savoir d'où vient un numéro
+
+Un numéro inconnu t'a appelé ? Touche **À qui est ce numéro ?** sur l'accueil et écris-le, ou copie-le dans tes appels puis touche **Coller le numéro copié**. Daniel lit ses premiers chiffres, sur ton téléphone :
+
+- téléphone portable ou fixe
+- appel automatique, le plus souvent du démarchage
+- numéro surtaxé, avec le prix maximum
+- pays étranger
+- l'un de tes contacts, si tu lui donnes accès aux contacts
+
+<p align="center"><img src="images/ecrans/numero.png" width="320" alt="Le résultat pour un numéro qui commence par 01 62 : sans doute du démarchage, avec les boutons Le bloquer, Le signaler au 33700 et Le chercher sur Internet."></p>
+
+Il t'aide ensuite à le bloquer, à le signaler ou à le chercher sur Internet. Il ne peut pas donner le nom : aucun annuaire ne contient tous les numéros. Le numéro affiché peut aussi être faux.
 
 ### Dépanner le téléphone
 

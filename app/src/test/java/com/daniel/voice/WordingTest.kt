@@ -18,8 +18,8 @@ class WordingTest {
         "Shortcuts.kt",       // formules de politesse retirées des phrases de l'utilisateur
     )
 
-    /** Des boutons d'autres applis, écrits comme à l'écran : Daniel doit les reconnaître, il ne les dit pas. */
-    private val buttons = setOf("Envoyer votre localisation actuelle", "Envoyer votre position actuelle", "Sélectionner votre propre plan")
+    /** Des boutons d'autres applis, écrits comme à l'écran : Daniel les reconnaît, ou les cite. */
+    private val buttons = setOf("Envoyer votre localisation actuelle", "Envoyer votre position actuelle", "Sélectionner votre propre plan", "Affichage de votre ID appelant")
 
     private val vouvoiement = Regex(
         "(?<![\\p{L}-])(vous|votre|vos|veuillez|touchez|dites|ouvrez|appuyez|activez|désactivez|réactivez|installez|autorisez|" +

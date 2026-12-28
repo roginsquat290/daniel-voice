@@ -91,6 +91,8 @@ abstract class DanielScreen : Activity() {
     protected open val showsReplies get() = true
     /** Faux si l'écran montre déjà lui-même la question d'une tâche. */
     protected open val showsQuestions get() = true
+    /** Vrai si l'écran affiche déjà cette réponse en grand. */
+    protected open fun repeats(r: Replies.Reply) = false
     private var replyBox: LinearLayout? = null
     private val replyWatcher: (Replies.Reply?) -> Unit = { r -> ui.post { if (!isDestroyed) showReply(r) } }
 
@@ -99,8 +101,9 @@ abstract class DanielScreen : Activity() {
         val box = replyBox ?: return
         if (r != null && r.question != 0L && !showsQuestions) return
         box.removeAllViews()
-        box.visibility = if (r == null) View.GONE else View.VISIBLE
-        if (r == null) return
+        val hidden = r == null || repeats(r)
+        box.visibility = if (hidden) View.GONE else View.VISIBLE
+        if (r == null || hidden) return
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         head.addView(ImageView(this).apply { setImageResource(R.drawable.ic_daniel_emblem) }, LinearLayout.LayoutParams(dp(24), dp(24)))
         head.addView(TextView(this).apply {
@@ -624,6 +627,19 @@ abstract class DanielScreen : Activity() {
             ui.postDelayed({ VoiceService.start(this) }, 1200)
         }
     }
+
+    /** Une ligne à toucher : une question, un exemple. */
+    protected fun row(icon: Int, t: String, tag: String, into: LinearLayout = container, onClick: () -> Unit) = TextView(this).apply {
+        text = t; textSize = 15f; setTextColor(Color.WHITE)
+        gravity = Gravity.CENTER_VERTICAL
+        minHeight = dp(48)
+        setPadding(dp(14), dp(8), dp(14), dp(8))
+        background = RippleDrawable(ColorStateList.valueOf(0x3322D3EE), round(NAVY, dp(14), STROKE), null)
+        icon(icon, CYAN)
+        isClickable = true; isFocusable = true
+        this.tag = tag
+        setOnClickListener { onClick() }
+    }.also { into.addView(it, lpFull(dp(6))) }
 
     protected class Tile(val icon: Int, val title: String, val subtitle: String, val tag: String? = null, val onClick: () -> Unit)
 

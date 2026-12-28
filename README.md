@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  Version 1.16 · Android 8 ou plus récent · environ 80 Mo<br>
+  Version 1.17 · Android 8 ou plus récent · environ 80 Mo<br>
   Gratuit, sans publicité, sans compte, en français
 </p>
 
@@ -36,6 +36,7 @@ Dis « Daniel », puis ta demande. Le téléphone peut rester posé sur la tab
 - « mets un réveil à 7 heures »
 - « ouvre la météo puis monte le son »
 - « cherche une recette de crêpes sur YouTube »
+- « comment faire une capture d'écran ? » : la réponse tout de suite, sans IA ni internet
 
 Tu préfères écrire ? Le champ de l'accueil fait la même chose, même sans micro.
 
@@ -68,6 +69,7 @@ Daniel se sert de tes applications à ta place. Il relit un SMS avant de l'envoy
 Un message louche, un téléphone qui ne sonne plus, un stockage plein : demande-lui.
 
 - « est-ce que c'est une arnaque ? » : il dit pourquoi il se méfie, et quoi faire
+- « à qui est ce numéro ? » : portable, démarchage, numéro surtaxé ou étranger, et quoi faire
 - « je n'entends pas mes appels » : il trouve le réglage en cause et propose de le corriger
 - « analyse mon téléphone » : une note sur 100, et ce qui peut aller mieux
 - « supprime les doublons de photos » : tu vérifies la liste, puis tout reste 30 jours à la corbeille
@@ -88,9 +90,9 @@ Android affiche un avertissement, ou tu as un Xiaomi, un Redmi, un POCO ou un Sa
 
 ## Avec ou sans IA
 
-**Sans intelligence artificielle**, Daniel sait déjà ouvrir, appeler, écrire un SMS, te montrer les gestes les plus courants, régler le téléphone, lire et traduire un texte, scanner en PDF, vérifier un message et dépanner.
+**Sans intelligence artificielle**, Daniel sait déjà ouvrir, appeler, écrire un SMS, répondre aux questions les plus posées sur un téléphone, te montrer les gestes les plus courants, régler le téléphone, lire et traduire un texte, scanner en PDF, vérifier un message et dépanner.
 
-**Avec une IA**, il comprend aussi les demandes libres : il explique un courrier, décrit une photo, répond à tes questions, trouve le chemin des gestes plus rares et mène une tâche compliquée du début à la fin.
+**Avec une IA**, il comprend aussi les demandes libres : il explique un courrier, décrit une photo, répond à tes autres questions, trouve le chemin des gestes plus rares et mène une tâche compliquée du début à la fin.
 
 Deux IA sont gratuites : Gemini, de Google, ou une IA installée sur ton téléphone, qui marche sans internet. Daniel te guide pas à pas. [Choisir une IA](docs/IA.md)
 

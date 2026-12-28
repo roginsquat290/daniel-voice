@@ -139,6 +139,39 @@ class ShowMeOnPhoneTest : AgentOnFakePhone() {
         assertTrue("rien à retenir", RouteBook(app).all().isEmpty())
     }
 
+    /** « Comment… ? », sans « montre-moi » : un trajet connu se montre aussi, tout de suite et sans IA. */
+    @Test
+    fun aPlainQuestionIsShownToo() {
+        Prefs(app).apiKey = ""
+        conversation()
+        cp.handle("Comment envoyer un message vocal ?")
+        until("consigne") { consigne().isNotEmpty() }
+        assertTrue("rien d'autre ne s'ouvre", shadowOf(app).peekNextStartedActivity() == null)
+        cp.cancelAgent(); end()
+    }
+
+    /** Une question que Daniel ne connaît pas : l'IA répond, ou dit que c'est un geste, et Daniel propose de le montrer. Il ne le fait jamais lui-même. */
+    @Test
+    fun aQuestionIsAnsweredOrShownNeverDone() {
+        routes(route(tap("Nouvelle communauté"), act("do" to "end", "say" to "Ta communauté est créée.")))
+        AiText.brain = { _, prompt -> if (prompt.contains("communauté")) "TELEPHONE" else "Oui, jusqu'à cinq mille personnes." }
+        try {
+            conversation()
+            cp.handle("Comment inviter beaucoup de monde dans une grande fête ?")
+            until("réponse") { said.isNotEmpty() }
+            assertEquals(listOf("Oui, jusqu'à cinq mille personnes."), said.toList())
+            cp.handle("Comment créer une communauté sur WhatsApp ?")
+            until("proposition") { asked.isNotEmpty() }
+            assertEquals("Je peux te montrer où toucher. On y va ?", asked.single().text)
+            assertTrue("rien ne commence avant le oui", !cp.agentRunning && seen.isEmpty() && done.isEmpty())
+            cp.handle("oui")
+            until("l'IA cherche le chemin") { seen.isNotEmpty() }
+            assertTrue(seen[0], seen[0].contains("créer une communauté sur WhatsApp") && !seen[0].contains("Comment créer"))
+            assertTrue("Daniel montre, il ne touche pas : $done", cp.agent.guiding && done.isEmpty())
+            cp.cancelAgent(); end()
+        } finally { AiText.brain = null }
+    }
+
     /** Un trajet retenu par une ancienne version ne passe pas devant celui que Daniel connaît maintenant. */
     @Test
     fun anOldRouteGivesWay() {

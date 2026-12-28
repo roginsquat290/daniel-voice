@@ -63,7 +63,7 @@ class CommandProcessor(
     /** Exécute une commande. [raw] est la phrase telle que reconnue. */
     fun handle(raw: String, onNotUnderstood: (() -> Unit)? = null) {
         // « Daniel, ouvre WhatsApp », écrit comme on le dirait
-        val text = raw.trim().trimEnd('.', '!', '?').replace(Regex("^(?:dis |hé |ok )?${Regex.escape(prefs.wakeWord)}\\s*[,:!]\\s*", RegexOption.IGNORE_CASE), "")
+        val text = raw.trim().trimEnd(*END).replace(Regex("^(?:dis |hé |ok )?${Regex.escape(prefs.wakeWord)}\\s*[,:!]\\s*", RegexOption.IGNORE_CASE), "")
         if (text.isEmpty()) return
         // Une tâche attend une réponse : « Daniel, oui » y répond, même longtemps après la question
         Questions.current?.let { q -> if (q.accepts(text) && Questions.answer(q.id, q.choice(text) ?: text)) return }
@@ -138,8 +138,8 @@ class CommandProcessor(
     /** « ouvre WhatsApp puis descends » → deux commandes enchaînées. */
     private fun splitChain(text: String): List<String> {
         val n = TextUtil.norm(text)
-        // Pas de découpe dans un message dicté (« envoie un SMS à Paul disant j'arrive puis je mange »)
-        if (Regex("\\b(sms|message|texto|disant|ecris|ecrit|dicte|note)\\b").containsMatchIn(n)) return listOf(text)
+        // Pas de découpe dans un message dicté (« envoie un SMS à Paul disant j'arrive puis je mange »), ni dans une question
+        if (Regex("\\b(sms|message|texto|disant|ecris|ecrit|dicte|note)\\b|^comment\\b").containsMatchIn(n)) return listOf(text)
         return text.split(Regex("\\s*(?:,\\s*)?\\b(?:puis|et ensuite|ensuite|et apr[eè]s|apr[eè]s [çc]a)\\b\\s*", RegexOption.IGNORE_CASE))
             .map { it.trim().trim(',') }.filter { it.isNotBlank() }
     }
@@ -258,11 +258,47 @@ class CommandProcessor(
     /** La connexion à l'IA s'ouvre pendant qu'il termine sa phrase. */
     fun warm() = agent.warm()
 
-    /** Il semble avoir fini : le trajet est déjà demandé. */
-    fun prepare(partial: String) { showMe(partial, norm(partial))?.takeIf { ' ' in it.trim() }?.let { agent.prepare(it) } }
+    /** Il semble avoir fini : le trajet est déjà demandé, sauf si la réponse est écrite d'avance. */
+    fun prepare(partial: String) { showMe(partial, norm(partial))?.takeIf { ' ' in it.trim() && ReadyAnswers.key(partial) == null }?.let { agent.prepare(it) } }
 
-    /** Daniel sait déjà montrer exactement cela : il n'a rien de plus à entendre. */
-    fun knowsAll(partial: String): Boolean = asksToSee(partial) && showMe(partial, norm(partial))?.let { agent.knowsRoute(it) } == true
+    /** Daniel sait déjà montrer exactement cela : il n'a rien de plus à entendre. « … une capture d'écran » peut encore finir par « sur un ordinateur ». */
+    fun knowsAll(partial: String): Boolean =
+        asksToSee(partial) && ReadyAnswers.key(partial) == null && showMe(partial, norm(partial))?.let { agent.knowsRoute(it) } == true
+
+    // ---------------- une question reçoit une réponse
+
+    /** « Comment faire une capture d'écran ? », « à qui est ce numéro ? » : la réponse s'affiche et se dit aussitôt, sans IA ni autorisation. */
+    private fun readyAnswer(raw: String): Boolean {
+        val number = UnknownNumber.asked(raw)
+        val said = when {
+            number != null -> number.number?.let { UnknownNumber.about(it, phone.nameOf(it)).said } ?: ASK_NUMBER
+            // Un réglage que Daniel connaît : la page s'ouvre, le chemin jusqu'à elle est inutile
+            ReadyAnswers.key(raw) == ReadyAnswers.HOTSPOT -> return helpdesk.openSetting("partage de connexion")
+            else -> ReadyAnswers.find(raw, AnswerActivity.brand)?.said ?: return false
+        }
+        show(raw)
+        listener.say(said)
+        return true
+    }
+
+    private fun show(question: String) = phone.start(AnswerActivity.intent(context, question).addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))
+
+    /** Un trajet connu : entouré à l'écran si Daniel y a accès, sinon écrit, étape par étape. */
+    private fun showRoute(goal: String) {
+        if (acc != null) guide(goal) else { show("comment $goal"); listener.say(WRITTEN) }
+    }
+
+    /** Daniel n'a pas la réponse. Une question peut partir sur Internet si l'utilisateur le veut ; une demande mal entendue se répète. */
+    private fun dontKnow(raw: String, onNotUnderstood: (() -> Unit)?) {
+        val n = norm(raw)
+        when {
+            // « Quels sont mes derniers messages ? » : Internet n'en sait rien
+            !automatic && A_QUESTION.containsMatchIn(n) && (howTo(raw) != null || !SearchIntent.aboutPhone(n)) ->
+                propose("Je n'ai pas cette réponse. Je la cherche sur Internet ?") { yes -> if (yes) phone.webSearch(raw) else listener.say("D'accord.") }
+            onNotUnderstood != null -> onNotUnderstood()
+            else -> listener.say(notUnderstood(raw))
+        }
+    }
 
     private fun dirOf(w: String): ControlService.Dir? = when {
         w.contains("bas") || w.contains("descend") || w.contains("suivant") -> ControlService.Dir.DOWN
@@ -283,14 +319,32 @@ class CommandProcessor(
             listener.say("Voici tout ce que je sais faire."); return true
         }
 
+        if (m("(?:(?:ouvre|montre|affiche)(?: moi)? )?(?:les |la liste des |des )?questions frequentes") != null) {
+            phone.start(AnswerActivity.intent(context)); listener.say("Touche une question, la réponse s'affiche tout de suite."); return true
+        }
+
+        // ---------------- bavardage
+        if (has("^(comment (vas tu|tu vas|ca va|allez vous|va tu)|(est ce que )?(ca va|tu vas bien))$")) {
+            listener.say("Très bien, merci. Dis-moi ce que je peux faire pour toi."); return true
+        }
+        if (has("^(comment (tu t appelles|t appelles tu|est ce que tu t appelles)|(quel est|c est quoi) ton (nom|prenom)|(qui es tu|tu es qui|t es qui))$")) {
+            listener.say("Je m'appelle Daniel. Je t'aide à te servir de ton téléphone, à la voix ou au doigt."); return true
+        }
+
+        // ---------------- les questions les plus posées : la réponse est prête
+        if (readyAnswer(raw)) return true
+
         // ---------------- « Montre-moi comment » : Daniel montre où toucher, l'utilisateur fait les gestes
         settingToSee(n)?.let { return helpdesk.openSetting(it) }
         showMe(raw, n)?.let { goal ->
-            // Une demande courante ou un trajet déjà montré ne demandent pas d'IA
-            if (!aiReady() && !agent.knowsRoute(goal)) { listener.say(GuideText.NEEDS_AI); return true }
+            // Une demande courante ou un trajet déjà montré ne demandent ni IA ni accès à l'écran
+            if (agent.knowsRoute(goal)) { showRoute(goal); return true }
+            if (!aiReady()) { listener.say(GuideText.NEEDS_AI); return true }
             if (acc == null) { listener.needAccessibility(); return true }
             guide(goal); return true
         }
+        // « Comment envoyer une photo sur WhatsApp ? », sans dire « montre-moi »
+        howTo(raw)?.takeIf { SettingsGuide.find(n) == null && agent.knowsRoute(it) }?.let { showRoute(it); return true }
 
         // ---------------- « Regarde-moi faire » : apprendre une tâche en observant l'utilisateur
         if (ControlService.recorder != null && has("^(c est fini|c est termine|j ai fini|j ai termine|termine|fini|c est bon j ai fini|arrete de regarder|stop|tu peux arreter)$")) {
@@ -553,9 +607,14 @@ class CommandProcessor(
             if (!a.lockScreen()) listener.say("Le verrouillage demande Android 9 ou plus.")
             return true
         }
-        if (has("^(fais |prends )?(une )?capture( d ecran)?$|^screenshot$")) {
-            val a = needAcc() ?: return true
-            if (!a.screenshot()) listener.say("La capture demande Android 9 ou plus.")
+        if (ReadyAnswers.order(raw) == ReadyAnswers.CAPTURE) {
+            if (acc?.screenshot() == true) return true
+            // Daniel ne peut pas la faire : il dit pourquoi, et comment la faire soi-même
+            val why = if (acc == null) "Pour la faire à ta place, il me faut le contrôle de l'écran." else "Je ne peux la faire qu'à partir d'Android 9."
+            val how = ReadyAnswers.of(ReadyAnswers.CAPTURE, AnswerActivity.brand)
+            if (automatic || how == null) { listener.say(why); return true }
+            show(how.question)
+            listener.say("$why Toi, tu peux déjà la faire. ${how.said}")
             return true
         }
         if (has("^(menu (d )?alimentation|eteindre le telephone|eteins le telephone|redemarre( le telephone)?)$")) {
@@ -584,7 +643,7 @@ class CommandProcessor(
         if (has("^(scanne|scanner|numerise|fais un pdf|cree un pdf|transforme en pdf|mets en pdf)( (ce|le|la|ces|les) (tableau|cours|document|page|pages|feuille|feuilles|texte))?( en pdf)?$")) {
             ViewerActivity.open(context, "pdf"); return true
         }
-        if (has("^(scanne|lis|lire|ouvre)( le| un| ce)? (qr ?code|code qr|code barre|code-barre)$")) {
+        if (ReadyAnswers.order(raw) == ReadyAnswers.QR || has("^(scanne|scanner|lis|lire|ouvre)( le| un| ce)? codes? barres?$")) {
             ViewerActivity.open(context, "qr"); return true
         }
         if (has("^(lecture|mode|lis|lire) (en )?mains libres$|^(active|lance) (la )?lecture mains libres$|^(ouvre |affiche |montre )?(le )?clavier (des yeux|avec les yeux|de la tete|discret)$|^(contacteurs? camera|commande (par|avec) (le visage|les yeux|la tete))$")) {
@@ -647,6 +706,10 @@ class CommandProcessor(
         }
 
         // ---------------- appels et SMS
+        if (m(CALLS) != null) {
+            listener.say(if (phone.callHistory()) "Voici tes derniers appels. Un numéro inconnu ? Copie-le, puis demande-moi à qui il est." else "Je n'ai pas pu ouvrir l'appli Téléphone.")
+            return true
+        }
         rawAfter(raw, "(?:envoie|envoyer|écris|ecris) un (?:sms|message|texto) (?:à|a|au)|(?:sms|texto|message) (?:à|a|au)|écris (?:à|au)|ecris (?:à|a|au)")?.let { rest ->
             val split = Regex("\\s+(?:disant|pour dire|qui dit|en disant|que|:)\\s+", RegexOption.IGNORE_CASE).split(rest, 2)
             val body = split.getOrNull(1)
@@ -656,8 +719,11 @@ class CommandProcessor(
             return true
         }
         m("(?:appelle|appeler|(?:telephone|telephoner|passe un appel) (?:a|au|aux)|compose le|compose) (.+)")?.let {
-            val who = rawAfter(raw, "appelle|appeler|téléphone (?:à|au)|telephone (?:a|au)|téléphoner (?:à|au)|passe un appel (?:à|au)|compose le|compose") ?: it.groupValues[1]
-            PhoneActions.emergency(it.groupValues[1])?.let { number ->
+            // « Appelle Marie en masqué »
+            val hide = HIDE_ME.find(raw)
+            val asked = if (hide == null) raw else raw.removeRange(hide.range)
+            val who = rawAfter(asked, "appelle|appeler|téléphone (?:à|au)|telephone (?:a|au)|téléphoner (?:à|au)|passe un appel (?:à|au)|compose le|compose") ?: it.groupValues[1]
+            PhoneActions.emergency(norm(who))?.let { number ->
                 if (number == "114") {
                     listener.say("Le 114 répond par SMS, pour les personnes qui ne peuvent pas parler ou entendre. J'ouvre un message.")
                     phone.start(android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:114"))); return true
@@ -665,7 +731,10 @@ class CommandProcessor(
                 listener.say("Je prépare l'appel au $number, ${PhoneActions.EMERGENCY[number]}. Touche le bouton vert pour appeler.")
                 phone.call(number); return true
             }
-            withContact(raw, who) { c -> listener.say("J'appelle ${c.name}."); main.postDelayed({ phone.call(c.number) }, 900) }
+            withContact(raw, who) { c ->
+                listener.say("J'appelle ${c.name}" + if (hide == null) "." else ", sans montrer ton numéro.")
+                main.postDelayed({ phone.call(if (hide == null) c.number else ReadyAnswers.HIDE_ME + c.number) }, 900)
+            }
             return true
         }
         if (has("^(decroche|reponds|repondre|accepte)( l| a l)?( appel)?$")) {
@@ -1021,28 +1090,35 @@ class CommandProcessor(
         acc?.let { a -> a.findBest(raw)?.let { if (TextUtil.matchScore(raw, it.label) >= 80 && a.clickElement(it)) return } }
         if (raw.trim().split(Regex("\\s+")).size <= 3) launcher.find(raw)?.let { if (launcher.launch(it)) return }
         // L'enchaînement s'arrête ici : la suite dépend de la réponse
-        val goal = (listOf(raw) + chainRest).joinToString(" puis ")
+        val goal = (listOf(howTo(raw) ?: raw) + chainRest).joinToString(" puis ")
         chainRest = emptyList()
         chainCut = true
         when {
             automatic -> listener.say(notByRule(raw))
-            !aiReady() -> if (onNotUnderstood != null) onNotUnderstood() else listener.say(notUnderstood(raw))
+            !aiReady() -> dontKnow(raw, onNotUnderstood)
             !AiText.ready(context) -> offerGuide(goal)
-            else -> {
-                listener.status("Je réfléchis…")
-                Thread {
-                    val answer = try { Result.success(AiText.ask(context, ANSWER_OR_ACTION, raw).trim()) } catch (e: Exception) { Result.failure(e) }
-                    main.post {
-                        val text = answer.getOrNull()
-                        when {
-                            text == null -> listener.say(noAnswer(raw, answer.exceptionOrNull()))
-                            text.isBlank() || isAction(text) -> offerGuide(goal)
-                            else -> listener.say(text)
-                        }
-                    }
-                }.start()
-            }
+            else -> answerOrGuide(raw, goal)
         }
+    }
+
+    /**
+     * L'IA répond à la question. Si la réponse est un geste à faire sur le téléphone, Daniel propose de le montrer ; sans accès à l'écran,
+     * l'IA dit les étapes.
+     */
+    private fun answerOrGuide(raw: String, goal: String = raw) {
+        listener.status("Je réfléchis…")
+        val prompt = if (acc == null && howTo(raw) != null) ANSWER_STEPS else ANSWER_OR_ACTION
+        Thread {
+            val answer = try { Result.success(AiText.ask(context, prompt, raw).trim()) } catch (e: Exception) { Result.failure(e) }
+            main.post {
+                val text = answer.getOrNull()
+                when {
+                    text == null -> listener.say(noAnswer(raw, answer.exceptionOrNull()))
+                    text.isBlank() || isAction(text) -> offerGuide(goal)
+                    else -> listener.say(Replies.fromAi(text))
+                }
+            }
+        }.start()
     }
 
     private fun noAnswer(raw: String, e: Throwable?): String {
@@ -1209,22 +1285,23 @@ class CommandProcessor(
 
     private fun fallback(raw: String, onNotUnderstood: (() -> Unit)?) {
         if (!Edition.AUTONOMOUS_AI) { answerOrShow(raw, onNotUnderstood); return }
-        // 1) Mode IA : il voit l'écran et enchaîne les actions tout seul.
+        // 1) Mode IA : il voit l'écran et enchaîne les actions tout seul. « Comment… ? » attend une réponse, pas que Daniel le fasse.
         if (aiReady()) {
+            val asked = howTo(raw)
+            if (asked != null && !automatic && !agent.running && AiText.ready(context)) { answerOrGuide(raw, asked); return }
             if (acc == null) {
                 listener.needAccessibility(); return
             }
             agent.run(raw, agentCallback(), mission = Missions.looksLikeMission(norm(raw)))
             return
         }
-        // 2) Sans IA : peut-être le nom d'un bouton dit tout seul ("Paramètres", "Suivant")
-        if (acc?.clickByText(raw) == true) return
-        // 3) ou le nom d'une application
-        launcher.find(raw)?.let { if (launcher.launch(it)) return }
-        if (onNotUnderstood != null) {
-            onNotUnderstood(); return
+        if (!A_QUESTION.containsMatchIn(norm(raw))) {
+            // 2) Sans IA : peut-être le nom d'un bouton dit tout seul ("Paramètres", "Suivant")
+            if (acc?.clickByText(raw) == true) return
+            // 3) ou le nom d'une application
+            launcher.find(raw)?.let { if (launcher.launch(it)) return }
         }
-        listener.say(notUnderstood(raw))
+        dontKnow(raw, onNotUnderstood)
     }
 
     companion object {
@@ -1232,6 +1309,28 @@ class CommandProcessor(
         fun notUnderstood(raw: String) =
             if (Edition.AUTONOMOUS_AI) "Je n'ai pas compris « $raw ». Dis « aide » pour la liste des commandes."
             else "Je n'ai pas compris « $raw ». $NO_AI"
+
+        /** Dit quand le trajet demandé s'affiche par écrit. */
+        const val WRITTEN = "Voici les étapes."
+        const val ASK_NUMBER = "Écris le numéro ici : ses premiers chiffres disent d'où vient l'appel."
+
+        /** « Comment envoyer une photo ? » : « envoyer une photo ». Null si ce n'est pas une question de ce genre. */
+        fun howTo(question: String): String? = HOW_TO.find(question.trim().trimEnd(*END))?.groupValues?.get(1)?.trim()
+        /** La fin d'une phrase écrite : en français, une espace précède « ? ». */
+        private val END = charArrayOf('?', '.', '!', ' ', '\u00A0', '\u202F')
+        private val HOW_TO = Regex("^comment\\s+(?:est[- ]ce\\s+qu(?:e\\s+|['’]\\s*))?(.+)$", RegexOption.IGNORE_CASE)
+        /** Une question, plutôt qu'une demande mal entendue. */
+        private val A_QUESTION = Regex("^(?:(?:dis|dites) moi )?(?:comment|pourquoi|combien|quand|quel|quelle|quels|quelles|qui|qu est ce|est ce|c est quoi|que (?:faire|faut|veut|signifie)|(?:a|de|avec|pour) (?:qui|quoi)|d ou|ou (?:est|sont|se|trouver|acheter|puis|peut)|(?:peut|doit) on|faut il)\\b")
+        /** « Qui m'a appelé ? », « mes appels manqués ». « Qui m'appelle ? » n'en est pas : l'écran de l'appel le dit. */
+        private const val CALLS =
+            "(?:(?:ouvre|montre|affiche|voir)(?: moi)? )?(?:mes|les|la liste (?:des|de mes)|(?:l )?historique (?:des|d|de mes)|(?:le )?journal (?:des|d|de mes)) (?:derniers )?appels(?: (?:manques|recents|recus|en absence|rates|passes))?|" +
+                "(?:dis moi )?(?:c est )?qui (?:m a (?:appelee?|telephone)|a (?:appele|telephone|essaye de (?:m appeler|me joindre))|vient de m appeler)(?: (?:hier|aujourd hui|ce matin|cet apres midi|ce soir|tout a l heure|cette nuit|en dernier))?|" +
+                "(?:est ce que )?(?:j ai|ai je) (?:(?:eu|rate|recu|manque) )?(?:des |un |de l |d )?appels?(?: (?:manques?|en absence|rates?))?"
+        /** « Appelle Marie en masqué », « appelle Marie sans montrer mon numéro ». */
+        private val HIDE_ME = Regex(
+            "\\s+(?:en (?:(?:num[ée]ro|appel|mode) )?(?:masqu[ée]e?|inconnue?|priv[ée]e?|anonyme|cach[ée]e?|incognito)|(?:en (?:masquant|cachant)|sans (?:montrer|afficher|donner)) mon num[ée]ro|avec (?:mon |un )?num[ée]ro (?:masqu[ée]|cach[ée]))(?!\\p{L})",
+            RegexOption.IGNORE_CASE
+        )
 
         /** Réponses naturelles à « On y va ? », en plus de oui. */
         private val GO = Regex("^(?:on y va|allons y|c est parti|montre(?: moi)?|je veux bien)(?: s il te plait| merci)?$")
@@ -1253,6 +1352,13 @@ Tu es Daniel, un assistant vocal français. Voici une phrase dite par l'utilisat
 Si c'est une question ou une demande d'information, réponds-y en deux ou trois phrases courtes, faciles à écouter, sans liste ni mise en forme.
 Si tu ne sais pas, dis-le simplement.
 Si c'est une action à faire sur le téléphone ou dans une application (ouvrir, régler, envoyer, trouver un message…), n'y réponds pas : écris seulement TELEPHONE.
+""".trimIndent()
+
+        /** Sans accès à l'écran, Daniel ne peut pas montrer : les étapes se disent. */
+        private val ANSWER_STEPS = """
+Tu es Daniel, un assistant vocal français, dans un téléphone Android de marque ${android.os.Build.MANUFACTURER}. Réponds à la question en trois ou quatre phrases courtes, faciles à écouter, sans liste ni mise en forme.
+Si c'est un geste à faire sur le téléphone, dis les étapes dans l'ordre, avec le nom exact des boutons.
+Si tu ne sais pas, dis-le simplement.
 """.trimIndent()
 
         internal fun isAction(answer: String) = Regex("^\\W*T[EÉ]L[EÉ]PHONE\\b").containsMatchIn(answer)

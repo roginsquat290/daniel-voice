@@ -351,6 +351,20 @@ class DocCapturesTest {
         arrayOf(GradientDrawable().apply { cornerRadius = dp(11).toFloat(); setColor(color) }, InsetDrawable(image, dp(margin)))
     )
 
+    // ---------------------------------------------------------------- les questions fréquentes
+
+    @Test fun questions() = open(AnswerActivity::class.java, 1100) { _, d -> cut(d, "questions", null, d.tagged("question:${ReadyAnswers.PDF}"), 14) }
+
+    @Test fun reponse() = open(AnswerActivity::class.java, 1500, AnswerActivity.intent(app, ReadyAnswers.question(ReadyAnswers.CAPTURE))) { _, d ->
+        cut(d, "reponse", null, d.text("3. Relâche"), 26)
+    }
+
+    /** Un numéro inventé, dont la fin est cachée : aucun vrai numéro dans la documentation. */
+    @Test fun numero() = open(AnswerActivity::class.java, 1100, AnswerActivity.intent(app, "à qui est le 01 62 00 00 00")) { _, d ->
+        (d.tagged("numero:affiche") as TextView).text = "01 62 \u2022\u2022 \u2022\u2022 \u2022\u2022"
+        cut(d, "numero", null, d.tagged("numero:resultat"), 14)
+    }
+
     // ---------------------------------------------------------------- veiller
 
     @Test fun verifier() {

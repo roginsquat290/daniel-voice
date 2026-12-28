@@ -27,7 +27,7 @@ Télécharge toujours Daniel depuis cette page. Un fichier reçu par message ou 
 
 Ouvre Daniel. Écris une demande dans le champ de l'accueil, ou touche un exemple : ça marche avant tout réglage.
 
-<p align="center"><img src="images/ecrans/premiers-pas.png" width="320" alt="Le premier lancement : un champ pour écrire, trois exemples à toucher, puis la carte Étape 1 sur 5, le micro."></p>
+<p align="center"><img src="images/ecrans/premiers-pas.png" width="320" alt="Le premier lancement : un champ pour écrire, quatre exemples à toucher, puis la carte Étape 1 sur 5, le micro."></p>
 
 ## Donner les autorisations
 

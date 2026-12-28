@@ -6,10 +6,10 @@ Tout ce qui se dit peut aussi s'écrire, dans le champ de l'accueil.
 
 Ce sont des exemples : Daniel comprend beaucoup de variantes, comme « augmente le volume » ou « monte le son ». Avec une [IA](IA.md), il comprend aussi des demandes libres.
 
-- [Il écoute](#il-écoute) : appeler, ouvrir, chercher, régler
+- [Il écoute](#il-écoute) : appeler, demander, ouvrir, chercher, régler
 - [Il voit](#il-voit) : lire, traduire, expliquer, scanner
 - [Il agit](#il-agit) : faire à ta place, te montrer, apprendre, automatiser
-- [Il veille](#il-veille) : arnaques, dépannage, santé du téléphone
+- [Il veille](#il-veille) : arnaques, numéros inconnus, dépannage, santé du téléphone
 - [Daniel lui-même](#daniel-lui-même) : l'arrêter, recommencer, revoir l'aide
 
 ## Il écoute
@@ -19,9 +19,26 @@ Ce sont des exemples : Daniel comprend beaucoup de variantes, comme « augment
 - « appelle Marie »
 - « envoie un SMS à Paul disant j'arrive »
 - « envoie un SMS à Paul » : Daniel te demande quoi écrire
+- « appelle Marie en masqué » : ton numéro ne s'affiche pas
 - « décroche », « raccroche »
+- « qui m'a appelé ? », « mes appels manqués »
 
 Avant l'envoi, Daniel relit le message et attend ton « oui ». Sans l'accès aux SMS, il ouvre le message tout prêt et c'est toi qui l'envoies.
+
+### Questions fréquentes
+
+La réponse s'affiche et se dit tout de suite, sans IA, sans internet et sans autorisation.
+
+- « comment faire une capture d'écran ? », « où sont mes captures d'écran ? »
+- « comment faire une capture d'écran sur un ordinateur ? »
+- « comment scanner un QR code ? »
+- « comment partager ma connexion internet ? » : Daniel ouvre directement ce réglage
+- « comment appeler en masqué ? »
+- « comment savoir si on m'a bloqué sur WhatsApp ? »
+- « comment supprimer un compte Instagram ? », « comment supprimer un compte Facebook ? »
+- « comment créer une adresse mail ? »
+- « comment modifier un PDF ? »
+- « questions fréquentes » : la liste, à toucher
 
 ### Ouvrir une application, chercher dedans
 
@@ -103,7 +120,7 @@ Avec une IA. Daniel fait un plan, avance seul, te demande ton accord quand il le
 
 ### Te montrer comment faire
 
-Daniel entoure l'endroit à toucher et te dit où il est : c'est toi qui fais le geste. Les demandes courantes, comme celles-ci, s'affichent tout de suite, sans IA. Les autres en demandent une la première fois.
+Daniel entoure l'endroit à toucher et te dit où il est : c'est toi qui fais le geste. Les demandes courantes, comme celles-ci, s'affichent tout de suite, sans IA. Les autres en demandent une la première fois. Tu peux aussi dire seulement « comment envoyer une photo sur WhatsApp ? ».
 
 - « montre-moi comment envoyer un message vocal sur WhatsApp »
 - « montre-moi comment envoyer une photo sur WhatsApp »
@@ -153,6 +170,11 @@ Daniel entoure l'endroit à toucher et te dit où il est : c'est toi qui fais l
 - « est-ce que c'est une arnaque ? », avec le message affiché à l'écran
 - « ce lien est fiable ? », « vérifie ce message »
 - « je me suis fait arnaquer », « j'ai donné mon code » : quoi faire, dans l'ordre
+
+### Numéro inconnu
+
+- « à qui est ce numéro ? », « un numéro inconnu m'a appelé » : portable, démarchage, numéro surtaxé ou étranger, et quoi faire
+- « c'est quel pays, le +225 ? »
 
 ### Quand quelque chose ne va pas
 

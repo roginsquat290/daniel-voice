@@ -267,7 +267,7 @@ const IMAGES = [
 /** De vrais écrans, ou un morceau, avec des coins ronds et un bord fin : [image, capture, ce que voit la caméra]. */
 const ECRANS = [
   ["premiers-pas", "premier-lancement"], ["autorisations", "autorisations"], ["bulle-aide", "bulle-aide"], ["accueil", "accueil-boutons"],
-  ["voix", "voix"], ["cle-gemini", "cle-gemini"],
+  ["voix", "voix"], ["cle-gemini", "cle-gemini"], ["questions", "questions"], ["reponse", "reponse"], ["numero", "numero"],
   ["courrier", "camera-courrier", vue(facture, 78, 150, 1.12, -2)], ["traduction", "camera-traduction", vue(menu, 110, 126, .92, 1.5)], ["agenda", "camera-agenda", vue(affiche, 116, 150, .98, -2)],
   ["applis", "applis"], ["mission", "taches-mission"], ["journal", "journal"], ["regarde-moi", "taches-regarde"], ["automatisations", "automatisations"],
   ["verifier", "verifier"], ["entretien", "entretien"], ["bilan", "bilan"], ["fichiers", "fichiers"], ["memoire", "memoire"],

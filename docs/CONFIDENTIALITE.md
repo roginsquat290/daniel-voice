@@ -1,6 +1,6 @@
 # Politique de confidentialité de Daniel
 
-Dernière mise à jour : 24 décembre 2026 · [Short version in English](#privacy-policy-of-daniel-short-version)
+Dernière mise à jour : 28 décembre 2026 · [Short version in English](#privacy-policy-of-daniel-short-version)
 
 Daniel est une application Android (`com.daniel.voice`). Elle te permet d'utiliser ton téléphone en parlant ou en écrivant. Cette page dit ce que Daniel lit, ce qu'il garde et ce qu'il envoie. Elle vaut pour ses deux éditions :
 
@@ -81,13 +81,15 @@ ML Kit envoie en revanche à Google des **mesures techniques** : modèle du tél
 
 ### 6. Internet et tes autres applis
 
-- **Recherches, itinéraires, vidéos, musique** : Daniel ouvre l'appli ou le navigateur de ton téléphone avec les mots de ta demande. Une question à laquelle l'IA n'a pas répondu peut aussi finir en recherche internet.
+- **Recherches, itinéraires, vidéos, musique** : Daniel ouvre l'appli ou le navigateur de ton téléphone avec les mots de ta demande. Une question comme « qui est… » ou « c'est quoi… » devient une recherche internet si aucune IA n'y répond. Pour les autres questions, Daniel te demande d'abord.
 - **Appels et SMS** : ils passent par ton téléphone et ton opérateur. Dans l'édition Google Play, Daniel prépare le SMS et c'est toi qui touches « Envoyer ».
 - **IA du téléphone** : si tu l'installes, son fichier est téléchargé depuis huggingface.co. Les outils de lecture et les langues de traduction viennent de Google.
 - **Test de connexion** : quand tu le lances, Daniel contacte des serveurs de Cloudflare (dont speed.cloudflare.com) et de Google, et cherche les adresses de wikipedia.org et d'example.com.
 - **Mises à jour** : dans l'édition Google Play, elles viennent du Play Store. L'édition complète regarde sur GitHub s'il y a une nouvelle version quand tu ouvres son accueil, deux fois par jour au plus.
 
 - **Vérifier un message** : Daniel ouvre ton appli de SMS avec le message prêt à partir vers le 33700, le service français de signalement, ou le site 17cyber.gouv.fr. Rien ne part sans que tu le touches.
+- **À qui est ce numéro ?** : le numéro est lu sur ton téléphone. Il ne part vers Google que si tu touches « Le chercher sur Internet », et vers le 33700 que si tu envoies le SMS que Daniel prépare.
+- **Questions fréquentes** : la réponse est déjà dans l'appli. Une page officielle (Instagram, Facebook, Google, annuaire des numéros surtaxés) ne s'ouvre que si tu touches son bouton.
 
 Comme pour toute visite sur internet, ces services voient ton adresse IP et, souvent, le modèle de ton téléphone.
 
@@ -103,10 +105,10 @@ Dans l'édition Google Play, Daniel n'écoute pas et ne lit pas l'écran tant qu
 |---|---|---|
 | **L'écran**, par le service d'accessibilité | Lire, toucher, écrire ou faire défiler quand tu le demandes. Te montrer où toucher. Apprendre une tâche que tu lui montres. Suivre tes règles « Quand… alors… » | Reste sur le téléphone, sauf avec une voix ou une IA en ligne (points 2 et 3) |
 | **Les notifications**, par le même service | Suivre tes règles. T'avertir d'un message qui ressemble à une arnaque | Analysées sur le téléphone, jamais gardées. Si une règle te les lit, voir le point 2 |
-| **Les contacts** | Trouver le numéro de la personne à appeler ou à qui écrire | Ton carnet n'est jamais envoyé |
+| **Les contacts** | Trouver le numéro de la personne à appeler ou à qui écrire. Te dire si un numéro que tu lui donnes est celui d'un contact | Ton carnet n'est jamais envoyé |
 | **L'appareil photo** | Lire, décrire, traduire, scanner. Quand tu demandes à la voix, Daniel t'aide à viser et prend la photo tout seul, avec un déclic | Photo coupée à ce que montre l'écran (sauf avec un lecteur d'écran), et non gardée. Seul le PDF d'un scan est enregistré. Avec une IA en ligne, voir le point 3 |
 | **La liste de tes applis** | Les ouvrir, chercher dedans | Reste sur le téléphone, sauf si une IA en ligne te montre comment faire ou mène une tâche |
-| **Le presse-papiers** | Te proposer la clé d'IA que tu viens de copier, coller un message à vérifier quand tu touches le bouton | Ni gardé, ni envoyé |
+| **Le presse-papiers** | Te proposer la clé d'IA que tu viens de copier, coller un message ou un numéro à vérifier quand tu touches le bouton | Ni gardé, ni envoyé |
 | **Un message ou une image que tu partages** avec « Vérifier avec Daniel » | Dire s'il ressemble à une arnaque | Analysé sur le téléphone, pas gardé |
 | **L'état du téléphone** (batterie, mémoire, réseau, réglages) | Le bilan de santé, le dépannage | Reste sur le téléphone |
 | **Fichiers et photos, temps d'utilisation des applis, nom du Wi-Fi** (édition complète, avec ton autorisation) | Le rangement, le bilan de santé, le test du réseau | Restent sur le téléphone |
@@ -157,7 +159,7 @@ Ouvre une demande sur <https://github.com/roginsquat290/daniel-voice/issues>. **
 
 ## Privacy policy of Daniel (short version)
 
-Last updated: 24 December 2026. The French text above is the full version.
+Last updated: 28 December 2026. The French text above is the full version.
 
 Daniel (`com.daniel.voice`) is an Android app that lets you use your phone by voice or by typing, in French. This policy covers the Google Play edition and the full edition distributed on GitHub.
 
@@ -170,7 +172,7 @@ Daniel (`com.daniel.voice`) is an Android app that lets you use your phone by vo
 - **Reporting an AI answer** (Google Play edition): we receive the text you have reviewed, the reason and the app version. We do not ask for your name. Reports are deleted after one year at most.
 - **Sensitive data**: by default, Daniel tries not to send banking, health, password and code-related content to an online AI. This detection can fail.
 - **Google ML Kit** reads text, translates, scans documents and reads QR codes on the phone. It sends technical metrics (device model, app version, installation identifier, performance, errors) to Google. We do not receive them.
-- **Other connections**: optional AI model from huggingface.co; language and reading models from Google; connection test, on request, to Cloudflare and Google servers; searches opened in your own apps or browser. Full edition only: update check on GitHub.
+- **Other connections**: optional AI model from huggingface.co; language and reading models from Google; connection test, on request, to Cloudflare and Google servers; searches opened in your own apps or browser. An unknown phone number you ask about is read on the phone; it leaves only if you tap the web search or the report to 33700, the French reporting service. Full edition only: update check on GitHub.
 - **Full edition only**, with your permission: files and photos, app usage, Wi-Fi name (location permission). They stay on the phone.
 - **Storage and deletion**: settings, keys, learned tasks, the steps Daniel has shown you and rules are stored in the app's private storage. Delete them in the app, or all at once with Android Settings > Apps > Daniel > Storage > Clear data, or by uninstalling. Scanned PDFs stay in Downloads. Daniel is not included in Google cloud backups.
 - **We do not sell or rent any data.** Daniel is intended for adults (18+).
