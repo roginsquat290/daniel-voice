@@ -141,7 +141,9 @@ class TypedCommandsUiTest {
     class FakeContacts : ContentProvider() {
         override fun onCreate() = true
         override fun query(u: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?): Cursor = MatrixCursor(p).apply {
-            fun add(name: String, number: String, type: Int) = addRow(p!!.map {
+            // Qui a ce numéro ? Seulement lui
+            val wanted = if (u.path.orEmpty().startsWith("/phone_lookup")) u.lastPathSegment else null
+            fun add(name: String, number: String, type: Int) = if (wanted != null && wanted != number) Unit else addRow(p!!.map {
                 when (it) { ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME -> name; ContactsContract.CommonDataKinds.Phone.NUMBER -> number; ContactsContract.CommonDataKinds.Phone.TYPE -> type; else -> 0 }
             })
             add("Paul Martin", "0100000001", ContactsContract.CommonDataKinds.Phone.TYPE_HOME)

@@ -7,6 +7,7 @@ Daniel est une application Android native, en Kotlin, sans serveur. Cette page e
 - [Le chemin d'une demande](#le-chemin-dune-demande)
 - [Où se trouve quoi](#où-se-trouve-quoi)
 - [Les trajets connus d'avance](#les-trajets-connus-davance)
+- [Les réponses écrites d'avance](#les-réponses-écrites-davance)
 - [Tester](#tester)
 - [Les images de la documentation](#les-images-de-la-documentation)
 - [Les agents](#les-agents)
@@ -77,6 +78,7 @@ Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com
 - `Speaker`, `VoicePicker` : voix de Daniel
 - `BargeIn`, `TalkButton` : l'interrompre pendant une longue lecture, à la voix ou au doigt
 - `QuietDaniel`, `Replies` : demandes écrites, réponses à l'écran
+- `ReadyAnswers`, `UnknownNumber`, `AnswerActivity` : les questions fréquentes, « À qui est ce numéro ? » et leur écran
 - `Bubble`, `BubbleFace` : la bulle et son visage
 
 **Voir**
@@ -141,6 +143,25 @@ Pour en ajouter une, écris la demande et ses gestes dans `GuideLibrary`, avec l
 | Chrome | [historique](https://support.google.com/chrome/answer/95589?hl=fr) |
 | Horloge | [alarmes](https://support.google.com/clock/answer/2840926?hl=fr) |
 | WhatsApp | Des guides en français, faute d'avoir pu lire son centre d'aide : à confirmer sur un vrai téléphone |
+
+## Les réponses écrites d'avance
+
+`ReadyAnswers` répond aux questions que l'on pose le plus à Google sur son téléphone. Comme pour les trajets, une question n'est reconnue que si chacun de ses mots est compris : « supprimer une photo sur Instagram » n'est pas « supprimer un compte Instagram ». `UnknownNumber` lit les premiers chiffres d'un numéro. Les deux sont de la logique pure, sans Android ni réseau.
+
+Pour ajouter une réponse, écris-la dans `ReadyAnswers`, puis des façons de poser la question et des phrases proches dans `ReadyAnswersTest`. N'écris que ce que dit une source officielle, et garde son lien ici :
+
+| Réponse | Source |
+|---|---|
+| Capture d'écran, téléphone | [Google](https://support.google.com/android/answer/9075928?hl=fr), [Xiaomi](https://www.mi.com/fr/support/faq/details/KA-915322/), [Samsung](https://www.samsung.com/fr/support/mobile-devices/comment-puis-je-faire-une-capture-d-ecran-avec-mon-smartphone-ou-ma-tablette/) |
+| Capture d'écran, ordinateur | [Windows](https://support.microsoft.com/fr-fr/windows/apps/use-snipping-tool-to-capture-screenshots), [Mac](https://support.apple.com/fr-afri/102646) |
+| QR code | [Google](https://support.google.com/pixelphone/answer/16561572?hl=fr) |
+| Numéro masqué | [Samsung](https://www.samsung.com/fr/support/mobile-devices/comment-masquer-mon-numero-lorsque-j-appelle-avec-mon-smartphone/). Le code `#31#` est le même chez tous les opérateurs |
+| Bloqué sur WhatsApp | [WhatsApp](https://faq.whatsapp.com/666362298345682) |
+| Supprimer un compte | [Instagram](https://help.instagram.com/139886812848894), [Facebook](https://www.facebook.com/help/224562897555674) |
+| Modifier un PDF | [formulaire](https://support.google.com/drive/answer/9463834?hl=fr) et [annotations](https://support.google.com/drive/answer/13207179?hl=fr) dans Google Drive, [Word](https://support.microsoft.com/fr-fr/word/opening-pdfs-in-word) |
+| Adresse mail | [Google](https://support.google.com/accounts/answer/27441?hl=fr) |
+| Origine et prix d'un numéro | [Arcep](https://www.arcep.fr/la-regulation/grands-dossiers-thematiques-transverses/la-numerotation.html), [annuaire des numéros surtaxés](https://www.surmafacture.fr/) |
+| Appels indésirables | Service Public : [signaler un appel](https://www.service-public.gouv.fr/particuliers/vosdroits/F36525/0?idFicheParent=F33267), [démarchage interdit sans accord](https://www.service-public.gouv.fr/particuliers/actualites/A19003). CNIL : [prix du 33700](https://cnil.fr/cnil-direct/question/185) |
 
 ## Tester
 

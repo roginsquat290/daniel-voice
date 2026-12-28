@@ -6,7 +6,7 @@ Textes à copier dans la Play Console, pour l'**édition Google Play**. Chaque c
 |---|---|---|---|
 | Titre conseillé | 30 | 24 | 30 |
 | Description courte conseillée | 80 | 78 | 77 |
-| Description longue | 4 000 | 3 442 | 3 164 |
+| Description longue | 4 000 | 3 845 | 3 501 |
 | Notes de version | 500 | 437 | 449 |
 
 Limites : [créer et configurer son appli](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) et [préparer une version](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en), lues le 22 décembre 2026.
@@ -33,7 +33,7 @@ Où les coller : dans la Play Console, **Grow users > Store presence > Store lis
 
 ## 3. Description longue
 
-3 503 caractères.
+3 845 caractères.
 
 ```text
 Ton téléphone te résiste ? Demande à Daniel. Il fait le geste que tu demandes, ou il te montre où toucher. Tu n'as plus à chercher dans les menus.
@@ -46,6 +46,10 @@ Dis « Daniel », puis ta demande. Tu peux aussi l'écrire.
 - Appelle un contact, ou prépare un SMS : c'est toi qui touches Envoyer.
 - Règle le son, la lampe, la luminosité, un réveil ou un minuteur.
 - Fais défiler, touche un bouton par son nom, écris dans une case, fais lire l'écran.
+
+Pose ta question
+- « Comment faire une capture d'écran ? », « comment appeler en masqué ? », « comment créer une adresse mail ? » : la réponse s'affiche tout de suite, sans IA ni internet.
+- « À qui est ce numéro ? » : portable, démarchage, numéro surtaxé ou étranger, et quoi faire. Personne ne peut donner tous les noms, et Daniel le dit.
 
 Apprends à ton rythme
 - « Montre-moi comment envoyer une photo » : Daniel entoure l'endroit à toucher. Tu fais le geste, la suite s'affiche aussitôt. Les demandes courantes marchent sans IA.
@@ -97,7 +101,7 @@ Une question, une idée ? L'adresse pour nous écrire est sur cette fiche.
 | `Speak or type in French: Daniel opens, reads, translates, scans and guides you.` | 79 | Montre l'étendue |
 | `Stuck on your phone? Ask in French: Daniel does it or shows you where to tap.` | 77 | Pour ceux qui sont bloqués |
 
-Description longue, 3 193 caractères :
+Description longue, 3 501 caractères :
 
 ```text
 Stuck on your phone? Ask Daniel. It does what you ask, or shows you where to tap. No more digging through menus.
@@ -110,6 +114,10 @@ Say "Daniel", then your request. You can also type it.
 - Call a contact, or prepare a text message: you tap Send yourself.
 - Set the sound, the torch, the brightness, an alarm or a timer.
 - Scroll, tap a button by its name, type in a field, have the screen read aloud.
+
+Ask your question
+- "How do I take a screenshot?", "how do I hide my number?", "how do I create an email address?": the answer appears at once, without AI or internet.
+- "Whose number is this?": mobile, cold calling, premium rate or foreign, and what to do. Nobody can name every owner, and Daniel says so.
 
 Learn at your own pace
 - "Show me how to send a photo": Daniel circles the spot to tap. You tap, and the next step appears at once. Common requests need no AI.
@@ -153,7 +161,7 @@ A question, an idea? The address to write to us is on this page.
 
 **Étiquettes** (« tags », cinq au plus, à choisir dans la liste de Google) : prends les plus proches de assistant, commande vocale, traduction, scanner de documents. Laisse de côté l'étiquette accessibilité : Daniel n'est pas déclaré comme outil pour personnes handicapées (voir [DECLARATIONS.md](DECLARATIONS.md)).
 
-**Mots que les gens cherchent**, déjà placés dans des phrases : assistant vocal, utiliser son téléphone à la voix, en français, montrer où toucher, lire l'écran, traduire une photo, scanner en PDF, QR code, arnaque, courrier expliqué, régler le son, réveil. N'ajoute pas de liste de mots à la fin de la description : Google l'interdit.
+**Mots que les gens cherchent**, déjà placés dans des phrases : assistant vocal, utiliser son téléphone à la voix, en français, montrer où toucher, lire l'écran, traduire une photo, scanner en PDF, QR code, capture d'écran, numéro inconnu, numéro masqué, arnaque, courrier expliqué, régler le son, réveil. N'ajoute pas de liste de mots à la fin de la description : Google l'interdit.
 
 ## 6. Notes de la première version
 

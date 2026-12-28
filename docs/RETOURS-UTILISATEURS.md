@@ -41,4 +41,4 @@ Pas encore fait : un seul bouton qui prépare le téléphone à marcher entièr
 | L'accord ne dit pas à qui part le message | Il nomme le geste et la personne, et ne vaut qu'une fois |
 | Les limites sont dites trop tard | Elles sont écrites avant de commencer |
 | Tout ne se fait pas au doigt | Les demandes écrites marchent sans micro |
-| Le premier lancement est une suite de réglages | Trois exemples marchent tout de suite, puis une étape à la fois |
+| Le premier lancement est une suite de réglages | Des exemples marchent tout de suite, puis une étape à la fois |

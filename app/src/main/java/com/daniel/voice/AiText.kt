@@ -4,6 +4,9 @@ import android.content.Context
 
 /** Question texte simple avec l'aiguillage mixte (local pour le sensible, Gemini, puis IA payante). */
 object AiText {
+    /** Tests : tient le rôle de l'IA choisie (reçoit la consigne et la demande). */
+    internal var brain: ((String, String) -> String)? = null
+
     /** null si aucune IA n'est utilisable pour cet usage. */
     fun ready(ctx: Context, usage: String = "chat"): Boolean = AiRouter.anyReady(ctx, usage)
 
@@ -25,7 +28,7 @@ object AiText {
         var last: Exception? = null
         for (e in engines) {
             try {
-                return (if (e.local) LocalAi.generate(ctx, system, prompt, null)
+                return (brain?.invoke(system, prompt) ?: if (e.local) LocalAi.generate(ctx, system, prompt, null)
                 else CloudAi.ask(prefs, e.id, system, prompt, null, json)).trim()
             } catch (ex: Exception) {
                 last = ex

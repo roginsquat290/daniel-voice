@@ -85,6 +85,10 @@ class ScamActivity : DanielScreen() {
             }.icon(R.drawable.ic_phone).apply { tag = "verif:aide" }
             button("Ouvrir 17cyber.gouv.fr") { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://17cyber.gouv.fr"))) }.icon(R.drawable.ic_web)
         }
+        section("C'est un appel, pas un message ?", R.drawable.ic_phone) {
+            para("Daniel dit d'où vient un numéro inconnu : portable, démarchage, numéro surtaxé, étranger.")
+            button(ReadyAnswers.question(ReadyAnswers.NUMBER)) { open(AnswerActivity.intent(this, ReadyAnswers.question(ReadyAnswers.NUMBER))) }.icon(R.drawable.ic_search).tag = "verif:numero"
+        }
         if (savedInstanceState == null) receive(intent)
     }
 
@@ -135,6 +139,8 @@ class ScamActivity : DanielScreen() {
     // ------------------------------------------------------------------ résultat
 
     private fun check(text: String) {
+        // Un numéro tout seul n'est pas un message : c'est celui d'un appel
+        UnknownNumber.only(text)?.let { open(AnswerActivity.intent(this, it)); return }
         val v = ScamDetector.analyze(text)
         show(v, text)
         // Une IA prête peut donner un second avis, mais seulement si on le demande : le message part alors chez elle
@@ -158,7 +164,7 @@ class ScamActivity : DanielScreen() {
         val color = when (v.level) { 2 -> RED; 1 -> AMBER; else -> CYAN }
         show(ScamDetector.title(v), v.reasons.take(4), ScamDetector.advice(v), color, if (v.level > 0) R.drawable.ic_warning else R.drawable.ic_shield)
         if (v.level > 0) {
-            result.addView(newButton("Signaler ce SMS au 33700 (gratuit)").apply {
+            result.addView(newButton("Signaler ce SMS au 33700").apply {
                 icon(R.drawable.ic_send); tag = "verif:signaler"
                 setOnClickListener {
                     // Transférer le SMS tel quel, sans commentaire : c'est ce que demande le service. L'envoi reste ton geste.

@@ -223,6 +223,32 @@ object Features {
             )
         ),
         Section(
+            R.drawable.ic_help, "Questions fréquentes",
+            "Les questions que tout le monde se pose sur son téléphone. La réponse s'affiche et se dit tout de suite, sans IA, sans internet et sans autorisation. " +
+                "Au doigt : Accueil > $TASKS > Questions fréquentes.",
+            listOf(
+                Item(
+                    "« Comment faire… ? »",
+                    "Pose la question comme tu la taperais sur Google. Daniel donne les gestes de ton téléphone et un bouton pour agir : la page officielle, ton appareil photo, le bon réglage.",
+                    listOf(
+                        "comment faire une capture d'écran ?", "comment scanner un QR code ?", "comment supprimer un compte Instagram ?", "comment savoir si on m'a bloqué sur WhatsApp ?",
+                        "comment modifier un PDF ?", "comment créer une adresse mail ?", "comment partager ma connexion internet ?"
+                    )
+                ),
+                Item(
+                    "« À qui est ce numéro ? »",
+                    "Daniel lit les premiers chiffres, sur ton téléphone : portable, démarchage, numéro surtaxé et son prix, pays étranger. Personne n'a la liste de tous les noms. " +
+                        "Il propose de bloquer le numéro, de le signaler ou de le chercher sur Internet.",
+                    listOf("à qui est ce numéro ?", "!à qui est le 01 62…")
+                ),
+                Item(
+                    "Appeler sans montrer son numéro",
+                    "Ton numéro reste caché pour cet appel seulement. Les secours le voient toujours.",
+                    listOf("comment appeler en masqué ?", "!appelle Marie en masqué")
+                ),
+            )
+        ),
+        Section(
             R.drawable.ic_shield, "Anti-arnaque et courrier expliqué",
             "Daniel veille sur tes messages et t'explique tes papiers.",
             listOf(
@@ -236,7 +262,7 @@ object Features {
                 Item(
                     "Vérifier un message au doigt",
                     "Accueil > Ce message est-il une arnaque ?, puis colle le message. Plus rapide : depuis tes SMS, tes mails ou une capture d'écran, touche « Partager », puis « Vérifier avec Daniel ». " +
-                        "Aucun réglage n'est nécessaire. Daniel dit pourquoi il se méfie, quoi faire, et prépare le signalement au 33700, le service gratuit de signalement des SMS. " +
+                        "Aucun réglage n'est nécessaire. Daniel dit pourquoi il se méfie, quoi faire, et prépare le signalement au 33700, le service de signalement des SMS indésirables. " +
                         "« Rien reconnu » ne veut pas dire que le message est sûr : au moindre doute, appelle l'organisme.",
                     emptyList()
                 ),

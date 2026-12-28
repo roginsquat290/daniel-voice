@@ -178,6 +178,14 @@
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
+        <!-- Questions fréquentes : la réponse, écrite d'avance, sans internet ni autorisation -->
+        <activity
+            android:name=".AnswerActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <!-- Confier une tâche : missions, montre-moi comment, regarde-moi faire, automatisations -->
         <activity
             android:name=".TasksHubActivity"

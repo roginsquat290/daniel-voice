@@ -4,6 +4,28 @@ Ce qui change à chaque version, de la plus récente à la plus ancienne.
 
 Pour mettre à jour, ouvre Daniel : la carte de mise à jour est en bas de l'accueil, et remonte dès qu'une version t'attend. Tu peux aussi [télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) et l'installer par-dessus : tes réglages restent.
 
+## 1.17 (28 décembre 2026)
+
+Daniel répond tout de suite aux questions que l'on tape le plus sur Google à propos de son téléphone, sans IA et sans internet.
+
+**Nouveau**
+
+- « Comment faire une capture d'écran ? », « comment supprimer un compte Instagram ? », « comment savoir si on m'a bloqué sur WhatsApp ? » : la réponse s'affiche et se dit aussitôt, avec un bouton pour agir. Onze questions sont prêtes, dans Confier une tâche > Questions fréquentes.
+- « À qui est ce numéro ? » : Daniel lit ses premiers chiffres et te dit si c'est un portable, du démarchage, un numéro surtaxé et son prix, ou un pays étranger. Il t'aide à le bloquer ou à le signaler.
+- « Appelle Marie en masqué » : ton numéro ne s'affiche pas, pour cet appel seulement.
+- « Qui m'a appelé ? » ouvre la liste de tes appels.
+
+**Amélioré**
+
+- « Comment envoyer une photo sur WhatsApp ? » suffit, sans dire « montre-moi ». Si le contrôle de l'écran n'est pas activé, les étapes s'affichent par écrit.
+- Avec une IA, une question qui commence par « comment » reçoit une réponse. Avant, Daniel essayait de faire la chose à ta place.
+- Quand Daniel n'a pas la réponse, il te propose de la chercher sur Internet et attend ton « oui ».
+- « Capture d'écran », sans le contrôle de l'écran : Daniel te dit comment la faire toi-même.
+
+**Corrigé**
+
+- Le signalement au 33700 n'est plus annoncé comme gratuit : ce n'est confirmé que chez Bouygues, Orange et SFR.
+
 ## 1.16 (24 décembre 2026)
 
 « Montre-moi comment » n'attend plus l'IA pour les demandes courantes.

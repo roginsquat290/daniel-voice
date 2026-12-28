@@ -173,7 +173,7 @@ class MainActivity : DanielScreen() {
     // ---------------------------------------------------------------- écrire à Daniel
 
     /**
-     * Écrire à Daniel, et trois exemples à toucher : tout marche sans aucun réglage, on voit tout de suite à quoi sert Daniel.
+     * Écrire à Daniel, et quatre exemples à toucher : tout marche sans aucun réglage, on voit tout de suite à quoi sert Daniel.
      * Tags : « accueil_essais », « accueil_ecrire », « accueil_ecrire:champ », « accueil_ecrire:envoyer ».
      */
     private fun buildTypeBox(): View {
@@ -185,22 +185,10 @@ class MainActivity : DanielScreen() {
         }
         box.addView(label)
         sendRow("Ex. : mets un réveil à 7 heures", "Envoyer à Daniel", "accueil_ecrire", parent = box)
-        fun example(icon: Int, t: String, tag: String, onClick: () -> Unit) = box.addView(TextView(this).apply {
-            text = t; textSize = 15f; setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER_VERTICAL
-            minHeight = dp(48)
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            background = android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x3322D3EE), round(NAVY, dp(14), STROKE), null
-            )
-            icon(icon, CYAN)
-            isClickable = true; isFocusable = true
-            this.tag = tag
-            setOnClickListener { onClick() }
-        }, lpFull(dp(6)))
-        example(R.drawable.ic_shield, "Ce message est-il une arnaque ?", "accueil_arnaque") { ScamActivity.open(this) }
-        example(R.drawable.ic_network, "Pourquoi internet est lent ?", "accueil_internet") { NetworkActivity.open(this, "test") }
-        example(R.drawable.ic_search, "Cherche une recette de crêpes sur YouTube", "accueil_exemple") { sendToDaniel("cherche une recette de crêpes sur YouTube") }
+        row(R.drawable.ic_phone, ReadyAnswers.question(ReadyAnswers.NUMBER), "accueil_numero", box) { open(AnswerActivity.intent(this, ReadyAnswers.question(ReadyAnswers.NUMBER))) }
+        row(R.drawable.ic_shield, "Ce message est-il une arnaque ?", "accueil_arnaque", box) { ScamActivity.open(this) }
+        row(R.drawable.ic_smartphone, ReadyAnswers.question(ReadyAnswers.CAPTURE), "accueil_capture", box) { sendToDaniel(ReadyAnswers.question(ReadyAnswers.CAPTURE)) }
+        row(R.drawable.ic_search, "Cherche une recette de crêpes sur YouTube", "accueil_exemple", box) { sendToDaniel("cherche une recette de crêpes sur YouTube") }
         return box
     }
 

@@ -164,7 +164,7 @@ Ce sont toutes les permissions de l'édition Google Play. Un test du projet (`Ma
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE` | Continuer d'écouter pendant que l'utilisateur est dans une autre appli, avec une notification visible | Keep listening while the user is in another app, with a visible notification |
 | `POST_NOTIFICATIONS` | Afficher la notification d'écoute, les questions et les alertes de Daniel | Show the listening notification, Daniel's questions and alerts |
 | `SYSTEM_ALERT_WINDOW` | Afficher la bulle de Daniel et ses questions par-dessus l'appli ouverte | Show Daniel's bubble and questions on top of the current app |
-| `READ_CONTACTS` | Trouver sur le téléphone le numéro de la personne nommée dans « appelle Marie » ou « écris à Paul » | Find, on the device, the number of the person named in "call Marie" or "write to Paul" |
+| `READ_CONTACTS` | Trouver sur le téléphone le numéro de la personne nommée dans « appelle Marie » ou « écris à Paul », et dire si un numéro donné par l'utilisateur est celui d'un contact | Find, on the device, the number of the person named in "call Marie" or "write to Paul", and tell whether a number given by the user belongs to a contact |
 | `CALL_PHONE` | Lancer l'appel que l'utilisateur vient de demander | Place the call the user has just asked for |
 | `CAMERA` | Lire, traduire, décrire ou scanner ce que l'utilisateur vise, et lire les QR codes | Read, translate, describe or scan what the user points at, and read QR codes |
 | `ACCESS_NOTIFICATION_POLICY` | Activer ou couper « Ne pas déranger » quand l'utilisateur le demande | Turn Do Not Disturb on or off when the user asks |
@@ -180,7 +180,7 @@ Ce sont toutes les permissions de l'édition Google Play. Un test du projet (`Ma
 **Contacts, pour plus tard.** Une déclaration sera demandée aux applis qui visent l'API 37 ou plus, au 27 janvier 2027 ([page de Google](https://support.google.com/googleplay/android-developer/answer/16935362?hl=en), lue le 22 décembre 2026). Cette édition vise l'API 36 : rien à faire aujourd'hui. Texte à garder :
 
 ```text
-Daniel is a personal voice assistant. READ_CONTACTS is used only to find, on the device, the phone number of the person named by the user ("call Marie", "write to Paul"). The user speaks the name, so a contact picker would defeat the hands-free purpose. Contacts are never sent off the device, stored or shared.
+Daniel is a personal voice assistant. READ_CONTACTS is used only to find, on the device, the phone number of the person named by the user ("call Marie", "write to Paul"), and to tell whether a number the user asks about belongs to a contact. The user speaks the name, so a contact picker would defeat the hands-free purpose. Contacts are never sent off the device, stored or shared.
 ```
 
 ## 5. Sécurité des données (« Data safety »)
@@ -258,7 +258,7 @@ Choisis l'option qui permet d'ajouter des instructions, même si rien n'est verr
 ```text
 No account, no login, no paid key. The app is in French: requests can be typed.
 1. Open Daniel. Without any permission, type in the box at the top: quelle heure est-il.
-2. Scam check, no permission, no AI: tap "Ce message est-il une arnaque ?".
+2. No permission, no AI: tap "Ce message est-il une arnaque ?" (scam check), then "Comment faire une capture d'écran ?" (built-in answer).
 3. Follow the steps: microphone, notifications, accessibility (consent screen first). Then type: ouvre les paramètres puis montre les numéros.
 4. AI without a key: Paramètres > Intelligence artificielle > install « IA légère (Qwen3 0.6B) » (330 MB). Then type: qui est Victor Hugo.
 ```
@@ -268,6 +268,7 @@ No account, no login, no paid key. The app is in French: requests can be typed.
 | À écrire ou à toucher | What happens |
 |---|---|
 | `quelle heure est-il` | Daniel says the time |
+| `comment appeler en masqué` | The answer is written in the app: it shows at once, without AI or permission |
 | `allume la lampe`, puis `éteins la lampe` | The torch turns on, then off |
 | `mets un réveil à 7 heures` | The Clock app creates an alarm |
 | `ouvre les paramètres puis montre les numéros` | Android settings open, each button gets a number |

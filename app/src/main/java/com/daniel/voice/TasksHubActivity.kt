@@ -59,6 +59,10 @@ class TasksHubActivity : DanielScreen() {
             para("Les demandes courantes s'affichent tout de suite, sans IA : un message vocal, une photo, un groupe, un contact, un mail…", 13f)
             if (!Edition.AUTONOMOUS_AI) whoSees("Pour les autres demandes, il faut une IA. Gemini est gratuit.")
             sendRow("Ex. : envoyer une photo sur WhatsApp", "Me montrer comment faire", "taches_montre") { ScreenAccess.howTo(it) }
+            button(AnswerActivity.TITLE) { open(AnswerActivity.intent(this)) }.icon(R.drawable.ic_help).apply {
+                tag = "taches_montre:questions"
+                contentDescription = "Questions fréquentes : la réponse tout de suite, sans IA ni internet"
+            }
         }
 
         // ---- regarde-moi faire

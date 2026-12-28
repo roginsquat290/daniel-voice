@@ -30,6 +30,9 @@ object SearchIntent {
     private val SEARCH = Regex("^(?:recherche|cherche)(?: moi)? (.+)$")
     private val QUESTION = Regex("^(?:c est quoi|qu est ce que|qu est ce qu|qui est|qui etait|qui a|que veut dire|ca veut dire quoi|definition de)\\b ?(.*)$")
 
+    /** Cette phrase parle du téléphone et de ce qu'il contient : Internet n'a pas la réponse. */
+    fun aboutPhone(n: String): Boolean = PHONE.containsMatchIn(n)
+
     /** null : la phrase n'est ni une recherche ni une question. */
     fun classify(n: String): Result? {
         (EXPLICIT_LEAD.find(n) ?: EXPLICIT_TAIL.find(n) ?: GOOGLE.find(n))?.let {
