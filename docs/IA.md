@@ -16,14 +16,14 @@ Sans IA, Daniel sait déjà :
 
 - ouvrir une appli, chercher dedans, appeler, envoyer un SMS, régler le téléphone
 - lire un texte à voix haute, traduire une photo, scanner en PDF
-- répondre aux [questions les plus posées](COMMANDES.md#questions-fréquentes) sur un téléphone, dire d'où vient un numéro
+- dire d'où vient un numéro, et donner une réponse de secours aux [questions les plus posées](COMMANDES.md#questions-fréquentes) sur un téléphone
 - vérifier un message, dépanner, analyser la santé du téléphone
 - suivre tes règles « Quand… alors… » et refaire une tâche que tu lui as montrée
 - te montrer une cinquantaine de gestes courants, et ceux qu'il t'a déjà montrés
 
 Avec une IA, il sait aussi :
 
-- répondre à toutes tes autres questions
+- répondre à toutes tes questions, posées avec tes mots
 - expliquer un courrier
 - décrire une photo et chercher un objet dans la pièce
 - trouver le chemin d'un geste plus rare, puis te montrer où toucher
@@ -84,13 +84,14 @@ Tu paies ce que tu utilises, directement au fournisseur. Un abonnement Claude Pr
 
 Une IA en ligne reçoit ce qu'il lui faut pour ta demande :
 
-- une question, une photo à décrire, le texte d'un courrier ou d'une traduction
+- une question, où Daniel cache le numéro de téléphone d'une personne
+- une photo à décrire, le texte d'un courrier ou d'une traduction
 - pour « montre-moi comment », ta demande, le nom des boutons, des titres et des personnes à l'écran, et le nom de tes applications. Le texte de tes messages n'y est pas. Une seule demande suffit en général pour tout le chemin, et rien ne part pour les gestes courants que Daniel connaît d'avance
 - pendant une tâche ou une mission, le texte et l'image de l'écran à chaque étape, avec le nom de tes applications
 
 « montre-moi comment » n'envoie une image de l'écran que si les boutons n'ont pas de nom. Ces images peuvent être coupées dans **Paramètres** > **Confidentialité et sécurité**.
 
-Pour te répondre plus vite, Daniel envoie cette demande dès que ta phrase semble finie. Si l'IA tarde, il interroge aussi la suivante dans l'ordre que tu as choisi : d'abord le second modèle de Gemini, puis ton IA payante si tu en as une.
+Pour te répondre plus vite, Daniel envoie une demande « montre-moi comment » dès que ta phrase semble finie. Pour elle, et pour tes questions sur ton téléphone, si l'IA tarde, il interroge aussi la suivante dans l'ordre que tu as choisi : d'abord le second modèle de Gemini, puis ton IA payante si tu en as une.
 
 Daniel repère ce qui est privé : applis de banque et de santé, champs de mot de passe, numéros de carte et d'IBAN, mots comme « code secret » ou « virement ». Il le confie à l'IA du téléphone, ou s'arrête. Pour un courrier, il te demande d'abord. Tu peux ajouter tes propres mots dans **À protéger aussi**.
 

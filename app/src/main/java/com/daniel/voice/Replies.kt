@@ -49,7 +49,11 @@ object Replies {
     fun ask(text: String) =
         set(Reply(ids.incrementAndGet(), text, waiting = true, choices = if (ConsentGuard.isYesNo(text)) Questions.YES_NO else emptyList()))
 
-    fun ask(q: Questions.Question) = set(Reply(ids.incrementAndGet(), q.text, q.detail, waiting = true, choices = q.choices, question = q.id, head = q.reminder, hint = q.hint(VoiceService.isRunning)))
+    fun ask(q: Questions.Question) = set(Reply(
+        ids.incrementAndGet(), q.text, q.detail, waiting = true, choices = q.choices, question = q.id,
+        // « … Je te montre où toucher ? » : ce qui précède la question peut venir d'une IA
+        ai = aiAnswer?.let { it.isNotEmpty() && q.text.startsWith(it) } == true, head = q.reminder, hint = q.hint(VoiceService.isRunning)
+    ))
 
     /** La question n'attend plus de réponse. */
     fun answered() { if (current?.waiting == true) set(null) }

@@ -59,7 +59,7 @@ class QuietDaniel private constructor(private val app: Context) : CommandProcess
             return
         }
         processor.handle(text) { say(CommandProcessor.notUnderstood(text)) }
-        if (processor.agentRunning && !processor.agent.guiding) say("Je m'en occupe.")
+        if (processor.agentRunning && !processor.agent.guiding && !processor.thinking) say("Je m'en occupe.")
     }
 
     /** Daniel montre un geste : la carte à l'écran porte déjà la consigne. */

@@ -4,6 +4,23 @@ Ce qui change à chaque version, de la plus récente à la plus ancienne.
 
 Pour mettre à jour, ouvre Daniel : la carte de mise à jour est en bas de l'accueil, et remonte dès qu'une version t'attend. Tu peux aussi [télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) et l'installer par-dessus : tes réglages restent.
 
+## 1.18 (28 décembre 2026)
+
+C'est de nouveau l'IA qui répond à tes questions sur ton téléphone.
+
+**Amélioré**
+
+- « Comment faire une capture d'écran ? », « à qui est ce numéro ? », les questions touchées dans Questions fréquentes : ton IA répond. La réponse s'affiche pendant qu'elle s'écrit, et Daniel en dit l'essentiel.
+- Pour ces questions, l'IA reçoit les gestes, les boutons et les prix vérifiés dans les aides officielles, pour ne rien inventer.
+- Les réponses écrites de la 1.17 ne servent plus que de secours : si tu n'as pas d'IA, pas d'internet, ou si la limite gratuite est atteinte. La page dit pourquoi, et un bouton redemande à l'IA.
+- « Comment envoyer une photo sur WhatsApp ? » : l'IA t'explique, puis Daniel propose de te montrer où toucher.
+- Quand ta phrase commence par « comment », Daniel ouvre déjà la connexion avec Gemini, pour répondre plus vite. Si l'IA prend son temps, il te dit qu'il réfléchit encore.
+
+**Corrigé**
+
+- « Stop » arrête aussi une réponse que l'IA est en train de préparer.
+- Dans une question, le numéro d'une personne est caché à l'IA. Seul celui d'un service, comme un numéro surtaxé, lui est envoyé.
+
 ## 1.17 (28 décembre 2026)
 
 Daniel répond tout de suite aux questions que l'on tape le plus sur Google à propos de son téléphone, sans IA et sans internet.

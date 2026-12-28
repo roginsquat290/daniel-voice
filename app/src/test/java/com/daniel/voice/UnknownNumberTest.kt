@@ -128,6 +128,14 @@ class UnknownNumberTest {
         assertNull(UnknownNumber.first("Aucun numéro ici"))
     }
 
+    /** Dans une question posée à une IA, le numéro d'une personne est caché. Celui d'un service aide à répondre. */
+    @Test
+    fun aPersonsNumberIsHidden() {
+        assertEquals("comment enregistrer le [numéro caché] ?", UnknownNumber.hide("comment enregistrer le 06 39 98 12 34 ?"))
+        assertEquals("pourquoi le [numéro caché] et le [numéro caché] m'appellent", UnknownNumber.hide("pourquoi le +44 20 7946 0018 et le 0162123456 m'appellent"))
+        for (q in listOf("pourquoi le 0899 12 34 56 est cher", "comment joindre le 36 46", "qui a gagné en 1998", "combien font 12 fois 12")) assertEquals(q, UnknownNumber.hide(q))
+    }
+
     /** Ce que Daniel dit tient en trois phrases, sans jamais promettre un nom. */
     @Test
     fun saidShortly() {

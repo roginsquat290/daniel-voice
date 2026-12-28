@@ -262,6 +262,37 @@ class ScreenCapturesTest {
         Questions.Question(3, "J'envoie à « cabinet@exemple.fr », dans Gmail : « Bonjour Madame, je vous confirme notre rendez-vous… ». C'est d'accord ?",
             "Bonjour Madame, je vous confirme notre rendez-vous de mardi à 10 heures. Pouvez-vous me dire quels papiers apporter ? Merci d'avance et bonne journée."), "10-question-grand")
 
+    // ------------------------------------------------------------------ les questions fréquentes
+
+    private fun answers(suffix: String) {
+        val capture = ReadyAnswers.question(ReadyAnswers.CAPTURE)
+        fun page(name: String, question: String? = null) = capture(AnswerActivity::class.java, "17-$name$suffix", AnswerActivity.intent(ctx, question))
+        // Sans laisser passer le temps : au bout de quelques secondes, Daniel n'attend plus l'IA
+        fun writing(name: String, question: String) = Robolectric.buildActivity(AnswerActivity::class.java, AnswerActivity.intent(ctx, question)).setup().run {
+            repeat(20) { ShadowLooper.idleMainLooper(20, TimeUnit.MILLISECONDS); Thread.sleep(10) }
+            save(draw(get().window.decorView), "17-$name$suffix"); pause().stop().destroy()
+        }
+        try {
+            page("questions-sans-ia")
+            Prefs(ctx).apiKey = "cle-d-essai"
+            page("questions")
+            AnswerSamples.play("", end = false); writing("reponse-attente", capture)
+            AnswerSamples.play(AnswerSamples.CAPTURE.substringBefore(" : un aperçu"), end = false); writing("reponse-s-ecrit", capture)
+            AnswerSamples.play(AnswerSamples.CAPTURE); page("reponse", capture)
+            AnswerSamples.play(AnswerSamples.NUMBER); page("reponse-numero", "à qui est le 01 62 00 00 00")
+            FakeApps(ApplicationProvider.getApplicationContext()).install("WhatsApp", "com.whatsapp")
+            AnswerSamples.play(AnswerSamples.PHOTO); page("reponse-trajet", "comment envoyer une photo sur WhatsApp")
+            AnswerAi.wire = { _, _, _, _ -> throw CloudAi.CloudException("limite gratuite de Gemini atteinte pour le moment") }
+            page("reponse-secours", capture)
+        } finally { AnswerAi.wire = null; Prefs(ctx).apiKey = "" }
+    }
+
+    @Test fun reponses() = answers("")
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w320dp-h569dp-xhdpi", fontScale = 1.3f)
+    fun reponsesPetitTelephone() = answers("-petit")
+
     // ------------------------------------------------------------------ « Montre-moi comment »
 
     /** Une conversation inventée. Ce qu'elle dessine est exactement ce que Daniel lit pour placer sa carte. */

@@ -111,7 +111,7 @@ class GuideRaceTest {
     @Test
     fun whoIsAskedAndWhen() {
         val gemini = AiRouter.Engine("gemini"); val claude = AiRouter.Engine("claude"); val phone = AiRouter.LOCAL
-        fun plan(vararg ais: AiRouter.Engine, model: String = MAIN) = GuideAi.racers(ais.toList(), model).map { it.model.ifEmpty { it.engine!!.id } to it.after }
+        fun plan(vararg ais: AiRouter.Engine, model: String = MAIN) = AiRelay.racers(ais.toList(), model).map { it.model.ifEmpty { it.engine!!.id } to it.after }
         assertEquals(listOf(MAIN to 0L, SPARE to 1200L, "claude" to 3500L, "local" to 9500L), plan(gemini, claude, phone))
         assertEquals("l'IA payante a le temps de réfléchir", listOf("claude" to 0L, MAIN to 6000L, SPARE to 7200L, "local" to 9500L), plan(claude, gemini, phone))
         assertEquals(listOf(MAIN to 0L, SPARE to 1200L, "local" to 8000L), plan(gemini, phone))

@@ -1,9 +1,9 @@
 package com.daniel.voice
 
 /**
- * Les questions que l'on pose le plus à Google sur son téléphone, et leur réponse, écrite d'avance : elle s'affiche et se dit aussitôt,
- * sans IA, sans internet et sans autorisation. Une question n'est reconnue que si chacun de ses mots est compris : « supprimer une
- * photo sur Instagram » n'est pas « supprimer un compte Instagram ».
+ * Les questions que l'on pose le plus à Google sur son téléphone, et ce que l'on en sait de sûr. L'IA répond en s'appuyant dessus
+ * ([AnswerAi]) ; sans IA, ou si elle ne répond pas, c'est la réponse de secours, sans internet ni autorisation. Une question n'est
+ * reconnue que si chacun de ses mots est compris : « supprimer une photo sur Instagram » n'est pas « supprimer un compte Instagram ».
  *
  * Les gestes viennent des aides officielles de Google, Xiaomi, Samsung, Microsoft et Apple (docs/DEVELOPPEMENT.md). Logique pure, sans
  * Android ni réseau (ReadyAnswersTest).

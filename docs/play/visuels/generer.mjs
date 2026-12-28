@@ -140,9 +140,9 @@ const SCENES = [
     avant: voix(535, 250) + medaillon(535, 250, marque("daniel-embleme"), 175),
   }) },
   { fichier: "2-parle-ou-ecris", html: () => fiche({
-    titre: "Parle<br>ou écris", voile: "rgba(8,10,30,.3)",
+    titre: "Parle<br>ou écris", haut: 400, voile: "rgba(8,10,30,.3)",
     contenu: ecran("fiche-ecrire", "01-accueil-suite"),
-    avant: loupe("fiche-ecrire-champ", { zoom: 1.22, dx: 14, dy: 8, libre: true }) + loupe("fiche-ecrire-parler", { zoom: 1.24, dx: -36, dy: 26 }),
+    avant: loupe("fiche-ecrire-champ", { zoom: 1.22, dx: 14, dy: 8, libre: true, haut: 400 }) + loupe("fiche-ecrire-parler", { zoom: 1.24, dx: -36, dy: 22, haut: 400 }),
   }) },
   { fichier: "3-il-demande-avant-d-agir", html: () => fiche({
     titre: "Il demande<br>avant d’agir", voile: "linear-gradient(rgba(8,10,30,.25) 540px, rgba(8,10,30,.985) 640px 845px, rgba(8,10,30,.35) 875px)",

@@ -367,7 +367,7 @@ class VoiceService : Service(), CommandProcessor.Listener {
         main.postDelayed(stablePartial, delay)
     }
 
-    // ---------------------------------------------------------------- « Montre-moi comment… » : la réponse se prépare pendant la phrase
+    // ---------------------------------------------------------------- « Montre-moi comment… », une question : la réponse se prépare pendant la phrase
     private var request = ""
     private var warmedAt = -WARM_MS
     private val prepare = Runnable { processor.prepare(request) }
@@ -375,9 +375,11 @@ class VoiceService : Service(), CommandProcessor.Listener {
     /** [open] : la phrase n'est sûrement pas finie. */
     private fun getReady(text: String, open: Boolean) {
         main.removeCallbacks(prepare)
-        if (!processor.asksToSee(text)) return
+        val toSee = processor.asksToSee(text)
+        if (!toSee && !processor.asks(text)) return
         val now = android.os.SystemClock.uptimeMillis()
-        if (now - warmedAt >= WARM_MS) { warmedAt = now; processor.warm() }
+        if (now - warmedAt >= WARM_MS) { warmedAt = now; processor.warm(text) }
+        if (!toSee) return
         request = text
         if (!open) main.postDelayed(prepare, 280)
     }
@@ -756,8 +758,8 @@ class VoiceService : Service(), CommandProcessor.Listener {
      * aussitôt comme commencée et on dit « Je m'en occupe » pendant que l'IA travaille.
      */
     private fun onTaskStarted(cmd: String) {
-        // Pendant un guidage, c'est l'utilisateur qui agit
-        if (!processor.agentRunning || processor.agent.guiding) return
+        // Pendant un guidage, c'est l'utilisateur qui agit. Une question attend une réponse, pas « je m'en occupe ».
+        if (!processor.agentRunning || processor.agent.guiding || processor.thinking) return
         if (!TaskStatus.active) TaskStatus.start(cmd, TaskStatus.Mode.AI, 0)
         if (!speaker.speaking) say("Je m'en occupe.")
     }

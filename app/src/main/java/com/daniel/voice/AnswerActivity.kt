@@ -21,10 +21,12 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 /**
- * La réponse à une question sur le téléphone : écrite d'avance ([ReadyAnswers]), lue dans les chiffres d'un numéro ([UnknownNumber]) ou
- * tirée d'un trajet connu ([GuideLibrary]). Sans question, la liste « Questions fréquentes ».
+ * La réponse de l'IA à une question sur le téléphone ([AnswerAi]), et de quoi agir : la page officielle, l'appel masqué, l'appareil
+ * photo… Sans IA, ou si elle ne répond pas, la réponse de secours : écrite d'avance ([ReadyAnswers]), lue dans les chiffres d'un numéro
+ * ([UnknownNumber]) ou tirée d'un trajet connu ([GuideLibrary]). Sans question, la liste « Questions fréquentes ».
  *
- * Aucune autorisation n'est nécessaire et rien ne quitte le téléphone : une page, une appli ou un appel s'ouvrent au toucher, jamais seuls.
+ * Aucune autorisation n'est nécessaire. Une page, une appli ou un appel s'ouvrent au toucher, jamais seuls. Le numéro d'une personne ne
+ * part que si l'on touche « Le chercher sur Internet ».
  */
 class AnswerActivity : DanielScreen() {
 
@@ -43,11 +45,15 @@ class AnswerActivity : DanielScreen() {
 
         /** Les gestes de cette demande, si Daniel les connaît. */
         fun steps(ctx: Context, goal: String): List<GuideStep>? = GuideLibrary.find(goal, InstalledApps.of(ctx).all())?.steps ?: RouteBook(ctx).find(goal)?.steps
+
+        /** Les boutons de cette réponse. Celui de WhatsApp n'a de sens que si WhatsApp est installé. */
+        fun buttons(ctx: Context, a: ReadyAnswers.Answer) = a.buttons.filter { it.go != ReadyAnswers.Go.WhatsApp || whatsApp(ctx) != null }
+        private fun whatsApp(ctx: Context): Intent? = WHATSAPP.firstNotNullOfOrNull { ctx.packageManager.getLaunchIntentForPackage(it) }
     }
 
     /** Ce que cet écran affiche déjà en grand : inutile de le répéter en bas. */
-    private var said = ""
-    override fun repeats(r: Replies.Reply) = r.text == said
+    private var said = setOf<String>()
+    override fun repeats(r: Replies.Reply) = r.text in said
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,11 +64,26 @@ class AnswerActivity : DanielScreen() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        refreshers.clear()
         build()
     }
 
+    /** Une IA vient d'être choisie, ou une autre question avait pris la place de celle-ci : elle est posée à nouveau. */
+    override fun onResume() {
+        if (withAi != AiText.ready(this) || talk?.state == AnswerAi.State.STOPPED) build()
+        super.onResume()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        leave()
+    }
+
+    private var withAi = false
+
     private fun build() {
+        leave()
+        refreshers.clear()
+        withAi = AiText.ready(this)
         setupScreen()
         val question = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
         val number = UnknownNumber.asked(question)
@@ -71,7 +92,7 @@ class AnswerActivity : DanielScreen() {
         val steps = if (number == null && answer == null) goal?.let { steps(this, it) } else null
         when {
             number != null -> number(number.number)
-            answer != null -> answer(answer)
+            answer != null -> answer(question, answer)
             goal != null && steps != null -> route(goal, steps)
             else -> list()
         }
@@ -80,11 +101,23 @@ class AnswerActivity : DanielScreen() {
     // ------------------------------------------------------------------ la liste
 
     private fun list() {
-        topBar(TITLE, "La réponse tout de suite, sans internet")
+        topBar(TITLE, if (withAi) "Touche une question, l'IA te répond" else "Des réponses prêtes, même sans IA")
         for (key in ReadyAnswers.LIST) row(icon(key), ReadyAnswers.question(key), "question:$key") { ask(key) }
         section("Une autre question ?", R.drawable.ic_edit) {
             sendRow("Ex. : comment bloquer un numéro ?", "Poser cette question", "question")
+            offerAi()
         }
+    }
+
+    /** Sans IA, il n'y a que les réponses de secours. */
+    private fun offerAi() {
+        if (withAi) return
+        para("Avec une IA gratuite, je réponds à toutes tes questions, posées avec tes mots.", 15f)
+        aiSettings("Choisir mon IA")
+    }
+
+    private fun aiSettings(label: String) {
+        button(label) { open(Intent(this, SettingsActivity::class.java).putExtra(SettingsActivity.EXTRA_GEMINI_GUIDE, true)) }.tag = "question:ia"
     }
 
     private fun ask(key: String) {
@@ -104,33 +137,123 @@ class AnswerActivity : DanielScreen() {
         else -> R.drawable.ic_smartphone
     }
 
-    // ------------------------------------------------------------------ une réponse
+    // ------------------------------------------------------------------ la réponse de l'IA
 
-    private fun answer(a: ReadyAnswers.Answer) {
+    private var talk: AnswerAi.Talk? = null
+    private var follower: (AnswerAi.Talk) -> Unit = {}
+
+    private fun leave() {
+        talk?.let { AnswerAi.leave(it, keep = isChangingConfigurations, follower = follower) }
+        talk = null
+    }
+
+    private fun inside(parent: LinearLayout, body: () -> Unit) {
+        val before = container
+        container = parent
+        try { body() } finally { container = before }
+    }
+
+    private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+    /**
+     * L'IA répond dans [zone], pendant qu'elle écrit ; [act] donne ensuite de quoi agir. Sans IA, ou si elle ne répond pas : [written],
+     * qui rend ce que Daniel dit alors. [framed] : la réponse a sa propre carte. [private] : le numéro n'est pas parti.
+     */
+    private fun reply(zone: LinearLayout, ask: AnswerAi.Ask, framed: Boolean = true, private: Boolean = false, again: Boolean = false, act: () -> Unit, written: () -> String) {
+        leave()
+        zone.removeAllViews()
+        val card = if (framed) card().apply { tag = "question:reponse" }.also { zone.addView(it) } else zone
+        val lines = column().also { card.addView(it, lpFull()) }
+        askAgain = { reply(zone, ask, framed, private, again = true, act, written) }
+        follower = { t ->
+            talk = t
+            if (t.missing) {
+                zone.removeAllViews()
+                inside(zone) { written().let { said = setOf(AnswerAi.THINKING, AnswerAi.STILL, it, "${AnswerAi.FAILED} $it") } }
+            } else if (t.state != AnswerAi.State.STOPPED) {
+                said = setOf(AnswerAi.THINKING, AnswerAi.STILL, t.text.said)
+                write(lines, t.text)
+                if (t.state == AnswerAi.State.DONE) {
+                    inside(card) { signed(t, private); act(); listen(t.text.whole) }
+                    if (!Speaker.talking) card.announceForAccessibility(t.text.said)
+                }
+            }
+            if (t.over) refreshAll()
+        }
+        AnswerAi.follow(this, ask, again, follower)
+    }
+
+    /** Sous une réponse de secours : pourquoi ce n'est pas l'IA qui répond. */
+    private fun whyNotAi() {
+        val t = talk?.takeIf { it.state == AnswerAi.State.FAILED } ?: return
+        val why = t.error?.trim()?.trimEnd('.').orEmpty()
+        para("L'IA n'a pas répondu${if (why.isEmpty()) "" else " : $why"}. C'est ma réponse de secours.", 14f)
+            .icon(R.drawable.ic_warning, AMBER).tag = "question:echec"
+    }
+
+    private var askAgain = {}
+    private fun retry() {
+        val failed = talk?.takeIf { it.state == AnswerAi.State.FAILED } ?: return
+        if (failed.error == GeminiKey.REFUSED) aiSettings("Créer une nouvelle clé")
+        button("Redemander à l'IA") { askAgain() }.icon(R.drawable.ic_refresh).tag = "question:redemander"
+    }
+
+    /** Les lignes déjà affichées restent en place : seule la dernière s'allonge. */
+    private fun write(into: LinearLayout, text: AnswerText) {
+        val shown = text.lines.map { it.shown to it.first }.ifEmpty { listOf(AnswerAi.THINKING to false) }
+        inside(into) {
+            shown.forEachIndexed { i, (t, first) ->
+                val v = into.getChildAt(i) as TextView? ?: para("", 16f).apply { setTextIsSelectable(true) }
+                v.tag = "question:ligne$i"
+                v.textSize = if (first) 17f else 16f
+                v.setTextColor(if (first) Color.WHITE else LILAC)
+                if (v.text.toString() != t) v.text = t
+            }
+            while (into.childCount > shown.size) into.removeViewAt(into.childCount - 1)
+        }
+    }
+
+    /** Qui a répondu. Dans l'édition Google Play, la réponse se signale d'ici. */
+    private fun signed(t: AnswerAi.Talk, private: Boolean) {
+        val by = "Réponse de ${t.author}." + if (private && t.by?.local == false) " Le numéro ne lui a pas été envoyé." else ""
+        if (AiReportActivity.available) container.addView(reportLink("$by La signaler", t.text.whole).apply { tag = "question:signaler" }, lpFull())
+        else para(by, 13f).tag = "question:auteur"
+    }
+
+    // ------------------------------------------------------------------ une question reconnue
+
+    private fun answer(question: String, a: ReadyAnswers.Answer) {
         topBar(a.question)
-        short(a.said) {
+        val zone = column().also { page.addView(it, lpFull()) }
+        fun act() {
             if (a.key == ReadyAnswers.HIDDEN) hiddenCall()
-            a.buttons.filter { it.go != ReadyAnswers.Go.WhatsApp || whatsApp() != null }.forEachIndexed { i, b ->
+            buttons(this, a).forEachIndexed { i, b ->
                 // En bleu, seulement ce qui répond à la question
                 button(b.label, primary = i == 0 && (b.go is ReadyAnswers.Go.Page || b.go in ACTS)) { go(b.go) }.icon(icon(b.go)).tag = "question:bouton$i"
             }
-            listen((listOf(a.said) + a.parts.flatMap { listOf(it.title + " :") + it.steps } + a.good).joinToString("\n\n"))
         }
-        for (p in a.parts) section(p.title) { p.steps.forEachIndexed { i, s -> para("${i + 1}. $s", 15f) } }
-        if (a.good.isNotEmpty()) section("Bon à savoir", R.drawable.ic_notes) { a.good.forEach { para(it, 15f) } }
+        reply(zone, AnswerAi.about(this, question, a), act = ::act) {
+            short(a.said) {
+                whyNotAi()
+                act()
+                listen((listOf(a.said) + a.parts.flatMap { listOf(it.title + " :") + it.steps } + a.good).joinToString("\n\n"))
+                retry()
+            }
+            for (p in a.parts) section(p.title) { p.steps.forEachIndexed { i, s -> para("${i + 1}. $s", 15f) } }
+            if (a.good.isNotEmpty()) section("Bon à savoir", R.drawable.ic_notes) { a.good.forEach { para(it, 15f) } }
+            a.said
+        }
         others()
     }
 
-    /** La réponse en une ou deux phrases, puis de quoi agir. */
+    /** La réponse de secours en une ou deux phrases, puis de quoi agir. */
     private fun short(text: String, body: () -> Unit) {
-        said = text
         val c = card().apply { tag = "question:reponse" }
-        page.addView(c)
-        val before = container
-        container = c
-        para(text, 17f).apply { setTextColor(Color.WHITE); setTextIsSelectable(true) }
-        body()
-        container = before
+        container.addView(c)
+        inside(c) {
+            para(text, 17f).apply { setTextColor(Color.WHITE); setTextIsSelectable(true) }
+            body()
+        }
     }
 
     /** Tout lire à voix haute, et de quoi l'arrêter. */
@@ -142,6 +265,7 @@ class AnswerActivity : DanielScreen() {
 
     private fun others() = section("Autres questions", R.drawable.ic_help) {
         button("Voir la liste") { open(intent(this)) }.tag = "question:liste"
+        offerAi()
     }
 
     private fun icon(go: ReadyAnswers.Go) = when (go) {
@@ -174,7 +298,7 @@ class AnswerActivity : DanielScreen() {
                 Intent(Settings.ACTION_ADD_ACCOUNT).putExtra(Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google")),
                 Intent(Intent.ACTION_VIEW, Uri.parse("https://accounts.google.com/signup"))
             )
-            ReadyAnswers.Go.WhatsApp -> whatsApp()?.let { open(it) }
+            ReadyAnswers.Go.WhatsApp -> whatsApp(this)?.let { open(it) }
         }
     }
 
@@ -182,8 +306,6 @@ class AnswerActivity : DanielScreen() {
     private fun first(vararg intents: Intent) {
         if (intents.none { try { startActivity(it); true } catch (_: Exception) { false } }) toast("Impossible d'ouvrir cet écran sur ce téléphone", true)
     }
-
-    private fun whatsApp(): Intent? = WHATSAPP.firstNotNullOfOrNull { packageManager.getLaunchIntentForPackage(it) }
 
     /** Le PDF choisi s'ouvre dans Google Drive, qui sait le remplir et l'annoter ; sans Drive, dans l'appli de son choix. */
     @Deprecated("Deprecated in Java")
@@ -223,8 +345,8 @@ class AnswerActivity : DanielScreen() {
     // ------------------------------------------------------------------ à qui est ce numéro
 
     private fun number(asked: String?) {
-        said = CommandProcessor.ASK_NUMBER
-        topBar(ReadyAnswers.question(ReadyAnswers.NUMBER), "Rien n'est envoyé : je lis ses premiers chiffres")
+        said = setOf(CommandProcessor.ASK_NUMBER)
+        topBar(ReadyAnswers.question(ReadyAnswers.NUMBER), "Je lis ses premiers chiffres, sur ton téléphone")
         val result = card().apply { tag = "numero:resultat"; visibility = View.GONE }
         page.addView(result)
         section("Le numéro qui t'a appelé", R.drawable.ic_phone) {
@@ -250,22 +372,40 @@ class AnswerActivity : DanielScreen() {
         others()
     }
 
+    /** Ce que disent les chiffres s'affiche aussitôt ; l'IA l'explique. */
     private fun show(result: LinearLayout, n: String) {
         val v = UnknownNumber.about(n, PhoneActions(this).nameOf(n))
-        said = v.said
+        // Si l'écran tourne, ou revient après un réglage, c'est encore de ce numéro qu'il s'agit
+        intent.putExtra(Intent.EXTRA_TEXT, "à qui est le $n")
         result.removeAllViews()
         result.visibility = View.VISIBLE
         val careful = v.kind == UnknownNumber.Kind.AUTOMATIC || v.kind == UnknownNumber.Kind.PAID || v.kind == UnknownNumber.Kind.FOREIGN
-        val before = container
-        container = result
-        result.addView(TextView(this).apply {
-            tag = "numero:titre"
-            text = v.title; textSize = 19f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
-            icon(if (careful) R.drawable.ic_warning else R.drawable.ic_phone, if (careful) AMBER else CYAN)
-        })
-        para(v.number, 15f).tag = "numero:affiche"
-        para(v.why, 16f).apply { tag = "numero:raison"; setTextColor(Color.WHITE) }
-        v.tips.forEach { para(it, 15f) }
+        inside(result) {
+            result.addView(TextView(this).apply {
+                tag = "numero:titre"
+                text = v.title; textSize = 19f; setTypeface(typeface, Typeface.BOLD); setTextColor(Color.WHITE)
+                icon(if (careful) R.drawable.ic_warning else R.drawable.ic_phone, if (careful) AMBER else CYAN)
+            })
+            para(v.number, 15f).tag = "numero:affiche"
+        }
+        result.announceForAccessibility("${v.title}.")
+        val zone = column().also { result.addView(it, lpFull()) }
+        fun written(): String {
+            para(v.why, 16f).apply { tag = "numero:raison"; setTextColor(Color.WHITE) }
+            v.tips.forEach { para(it, 15f) }
+            whyNotAi()
+            act(v, n)
+            retry()
+            return v.said
+        }
+        val ask = AnswerAi.about(v)
+        if (ask != null) reply(zone, ask, framed = false, private = !v.kind.named, act = { act(v, n) }, written = ::written)
+        else { leave(); inside(zone) { said = setOf(written()) } }
+        (page.parent as? ScrollView)?.let { s -> s.post { s.smoothScrollTo(0, 0) } }
+    }
+
+    /** Quoi faire de ce numéro. */
+    private fun act(v: UnknownNumber.Info, n: String) {
         if (v.kind == UnknownNumber.Kind.CONTACT) button("Appeler", primary = true) { open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(n)))) }.icon(R.drawable.ic_phone).tag = "numero:appeler"
         if (v.kind.service) button("Voir l'annuaire officiel", primary = true) { go(ReadyAnswers.Go.Page(DIRECTORY_URL)) }.icon(R.drawable.ic_web).tag = "numero:annuaire"
         if (v.kind.blockable) button("Le bloquer") { block(n) }.icon(R.drawable.ic_close).tag = "numero:bloquer"
@@ -277,9 +417,6 @@ class AnswerActivity : DanielScreen() {
             button("Le chercher sur Internet") { PhoneActions(this).webSearch("\"$n\" OR \"${v.number}\"") }.icon(R.drawable.ic_search).tag = "numero:chercher"
             para("Le numéro part alors chez Google. D'autres personnes l'ont peut-être déjà signalé.", 13f)
         }
-        container = before
-        result.announceForAccessibility(v.said)
-        (page.parent as? ScrollView)?.let { s -> s.post { s.smoothScrollTo(0, 0) } }
     }
 
     /** Android tient la liste des numéros bloqués : le numéro est déjà copié, il ne reste qu'à l'y coller. */
@@ -297,15 +434,24 @@ class AnswerActivity : DanielScreen() {
 
     private fun route(goal: String, steps: List<GuideStep>) {
         topBar("Comment ${goal.replaceFirstChar { it.lowercaseChar() }} ?")
+        val zone = column().also { page.addView(it, lpFull()) }
         val lines = GuideText.onPaper(steps)
-        short(CommandProcessor.WRITTEN) {
-            lines.forEachIndexed { i, s -> para("${i + 1}. $s", 16f).tag = "question:etape$i" }
-            steps.lastOrNull()?.takeIf { it.act == Act.END && steps.size > 1 }?.let { para(it.say, 15f) }
+        fun act() {
             button("Me le montrer à l'écran", primary = true) {
                 if (accessibilityEnabled()) sendToDaniel("montre-moi comment $goal") else openAccessibility()
             }.icon(R.drawable.ic_eye).tag = "question:montrer"
             onlyIf({ !accessibilityEnabled() }) { para("Pour entourer chaque bouton sur ton écran, il me faut le contrôle de l'écran (accessibilité).", 13f) }
-            listen(lines.joinToString("\n\n"))
+        }
+        reply(zone, AnswerAi.about(goal, steps, read = true), act = ::act) {
+            short(CommandProcessor.WRITTEN) {
+                lines.forEachIndexed { i, s -> para("${i + 1}. $s", 16f).tag = "question:etape$i" }
+                steps.lastOrNull()?.takeIf { it.act == Act.END && steps.size > 1 }?.let { para(it.say, 15f) }
+                whyNotAi()
+                act()
+                listen(lines.joinToString("\n\n"))
+                retry()
+            }
+            CommandProcessor.WRITTEN
         }
         others()
     }

@@ -70,7 +70,7 @@ class DocCapturesTest {
         Tours.ALL.forEach { Prefs(app).setTourSeen(it.key, true) }
     }
 
-    @After fun rest() = running(false)
+    @After fun rest() { running(false); AnswerAi.wire = null }
 
     // ---------------------------------------------------------------- outils
 
@@ -353,16 +353,20 @@ class DocCapturesTest {
 
     // ---------------------------------------------------------------- les questions fréquentes
 
-    @Test fun questions() = open(AnswerActivity::class.java, 1100) { _, d -> cut(d, "questions", null, d.tagged("question:${ReadyAnswers.PDF}"), 14) }
+    @Test fun questions() { ready(); open(AnswerActivity::class.java, 1100) { _, d -> cut(d, "questions", null, d.tagged("question:${ReadyAnswers.PDF}"), 14) } }
 
-    @Test fun reponse() = open(AnswerActivity::class.java, 1500, AnswerActivity.intent(app, ReadyAnswers.question(ReadyAnswers.CAPTURE))) { _, d ->
-        cut(d, "reponse", null, d.text("3. Relâche"), 26)
-    }
+    @Test fun reponse() = answer(ReadyAnswers.question(ReadyAnswers.CAPTURE), AnswerSamples.CAPTURE) { d -> cut(d, "reponse", null, d.tagged("question:reponse"), 14) }
 
     /** Un numéro inventé, dont la fin est cachée : aucun vrai numéro dans la documentation. */
-    @Test fun numero() = open(AnswerActivity::class.java, 1100, AnswerActivity.intent(app, "à qui est le 01 62 00 00 00")) { _, d ->
+    @Test fun numero() = answer("à qui est le 01 62 00 00 00", AnswerSamples.NUMBER) { d ->
         (d.tagged("numero:affiche") as TextView).text = "01 62 \u2022\u2022 \u2022\u2022 \u2022\u2022"
         cut(d, "numero", null, d.tagged("numero:resultat"), 14)
+    }
+
+    /** [text] : un exemple de ce que l'IA répond. */
+    private fun answer(question: String, text: String, body: (View) -> Unit) {
+        ready(); AnswerSamples.play(text)
+        open(AnswerActivity::class.java, 1300, AnswerActivity.intent(app, question), done = { it.window.decorView.findViewWithTag<View>("question:ecouter") != null }) { _, d -> body(d) }
     }
 
     // ---------------------------------------------------------------- veiller

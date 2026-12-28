@@ -224,12 +224,13 @@ object Features {
         ),
         Section(
             R.drawable.ic_help, "Questions fréquentes",
-            "Les questions que tout le monde se pose sur son téléphone. La réponse s'affiche et se dit tout de suite, sans IA, sans internet et sans autorisation. " +
-                "Au doigt : Accueil > $TASKS > Questions fréquentes.",
+            "Pose une question sur ton téléphone : l'IA te répond, à voix haute et à l'écran. Sans IA, ou si elle ne répond pas, Daniel a une réponse de secours pour les questions " +
+                "les plus courantes. Au doigt : Accueil > $TASKS > Questions fréquentes.",
             listOf(
                 Item(
                     "« Comment faire… ? »",
-                    "Pose la question comme tu la taperais sur Google. Daniel donne les gestes de ton téléphone et un bouton pour agir : la page officielle, ton appareil photo, le bon réglage.",
+                    "Pose la question avec tes mots. L'IA dit l'essentiel et écrit les étapes ; pour les questions courantes, elle s'appuie sur les aides officielles. Dessous, un bouton pour agir : " +
+                        "la page officielle, ton appareil photo, le bon réglage. Quand il connaît le chemin, Daniel propose de te le montrer à l'écran.",
                     listOf(
                         "comment faire une capture d'écran ?", "comment scanner un QR code ?", "comment supprimer un compte Instagram ?", "comment savoir si on m'a bloqué sur WhatsApp ?",
                         "comment modifier un PDF ?", "comment créer une adresse mail ?", "comment partager ma connexion internet ?"
@@ -237,8 +238,8 @@ object Features {
                 ),
                 Item(
                     "« À qui est ce numéro ? »",
-                    "Daniel lit les premiers chiffres, sur ton téléphone : portable, démarchage, numéro surtaxé et son prix, pays étranger. Personne n'a la liste de tous les noms. " +
-                        "Il propose de bloquer le numéro, de le signaler ou de le chercher sur Internet.",
+                    "Daniel lit les premiers chiffres, sur ton téléphone : portable, démarchage, numéro surtaxé et son prix, pays étranger. L'IA t'explique quoi faire, sans recevoir le numéro d'une personne. " +
+                        "Personne n'a la liste de tous les noms. Daniel propose de bloquer le numéro, de le signaler ou de le chercher sur Internet.",
                     listOf("à qui est ce numéro ?", "!à qui est le 01 62…")
                 ),
                 Item(

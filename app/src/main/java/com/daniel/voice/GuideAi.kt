@@ -6,7 +6,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * « Montre-moi comment » : demande le trajet entier à l'IA et le donne geste par geste, pendant qu'il s'écrit. Une seule demande suffit
- * quand tout se passe comme prévu. Si l'IA tarde, la suivante est interrogée aussi, et la première qui répond l'emporte ([Race]). Voir
+ * quand tout se passe comme prévu. Si l'IA tarde, la suivante est interrogée aussi, et la première qui répond l'emporte ([AiRelay]). Voir
  * [GuideRunner] pour la suite, sans IA.
  */
 class GuideAi(private val context: Context, private val prefs: Prefs, private val brain: ((String) -> String)? = null) : GuidePlanner {
@@ -17,9 +17,9 @@ class GuideAi(private val context: Context, private val prefs: Prefs, private va
     var picture: () -> ByteArray? = { null }
 
     /** Tests : tient le rôle des IA et du réseau. */
-    internal var wire: ((Racer, String, CloudAi.Call, (String) -> Unit) -> Unit)? = null
+    internal var wire: ((AiRelay.Racer, String, CloudAi.Call, (String) -> Unit) -> Unit)? = null
 
-    private val races = ConcurrentHashMap<Route, Race>()
+    private val races = ConcurrentHashMap<Route, AiRelay<GuideStep>>()
     private val index get() = InstalledApps.of(context)
 
     /** La demande elle-même touche à la banque, à la santé ou à un mot de passe : seule l'IA du téléphone peut la lire. */
@@ -48,82 +48,26 @@ class GuideAi(private val context: Context, private val prefs: Prefs, private va
     override fun ask(r: GuidePlanner.Request): Route? {
         if (AiRouter.isSensitive(context, r.goal)) secret = true
         val hidden = secret || r.screen?.let { sensitive(it) } == true
-        val racers = if (brain != null) listOf(Racer(null, "", 0)) else racers(AiRouter.order(context, hidden, needVision = false), prefs.aiModel)
+        val racers = if (brain != null) listOf(AiRelay.Racer(null, "", 0)) else AiRelay.racers(AiRouter.order(context, hidden, needVision = false), prefs.aiModel)
         if (racers.isEmpty()) return null
         asked++
-        return Race(r, racers).also { races[it.route] = it; Thread(it, "daniel-trajet").start() }.route
+        val route = Route()
+        /** Une seule image de l'écran, quel que soit le nombre d'IA interrogées. */
+        val jpeg by lazy { picture() }
+        val race = AiRelay<GuideStep>(
+            racers,
+            talk = { me, call, give -> talk(me, r, call, { jpeg }, give) },
+            take = { me, step -> if (by == null) by = me.engine; route.add(step) },
+            over = { why -> route.close(why); races.remove(route); onStep() }
+        )
+        races[route] = race
+        Thread(race, "daniel-trajet").start()
+        return route
     }
 
     override fun drop(route: Route) { races.remove(route)?.abandon() }
 
     fun cancelAll() { races.keys.toList().forEach { drop(it) } }
-
-    /** Une IA à interroger, si aucune n'a encore donné de geste [after] millisecondes après la demande. [model] : celui de Gemini. */
-    internal class Racer(val engine: AiRouter.Engine?, val model: String, val after: Long)
-
-    /**
-     * Un trajet demandé. D'habitude, la première IA répond seule. Quand elle tarde, la suivante part à son tour sans attendre qu'elle
-     * renonce ; quand elle échoue, aussitôt. Celle qui donne le premier geste écrit tout le trajet, les autres s'arrêtent.
-     */
-    private inner class Race(private val r: GuidePlanner.Request, private val racers: List<Racer>) : Runnable {
-        val route = Route()
-        private val lock = Object()
-        private val calls = HashMap<Racer, CloudAi.Call>()
-        private var leader: Racer? = null
-        private var abandoned = false
-        /** Pourquoi la première IA n'a rien donné : c'est celle que l'utilisateur a choisie. */
-        private var why: String? = null
-        /** Une seule image de l'écran, quel que soit le nombre d'IA interrogées. */
-        private val jpeg by lazy { picture() }
-
-        override fun run() {
-            val from = System.nanoTime()
-            var next = 0
-            synchronized(lock) {
-                while (!abandoned) {
-                    val waiting = racers.getOrNull(next)?.takeIf { leader == null }
-                    val left = waiting?.let { it.after - (System.nanoTime() - from) / 1_000_000 } ?: 60_000L
-                    val busy = if (leader == null) calls.isNotEmpty() else leader in calls
-                    if (waiting != null && (!busy || left <= 0)) { next++; start(waiting) }
-                    else if (!busy) break
-                    else lock.wait(left)
-                }
-            }
-            route.close(why)
-            races.remove(route)
-            onStep()
-        }
-
-        private fun start(me: Racer) {
-            val call = CloudAi.Call()
-            calls[me] = call
-            Thread({
-                val failure = try { talk(me, r, call, { jpeg }) { leads(me) && route.add(it).let { true } }; null } catch (x: Throwable) { x.message ?: x.javaClass.simpleName }
-                synchronized(lock) {
-                    calls.remove(me)
-                    if (leader === me) why = failure else if (leader == null && why == null) why = failure ?: "réponse illisible"
-                    lock.notifyAll()
-                }
-            }, "daniel-ia").start()
-        }
-
-        /** [me] donne un geste : est-ce son trajet que l'on suit ? */
-        private fun leads(me: Racer): Boolean = synchronized(lock) {
-            if (abandoned) return false
-            if (leader == null) {
-                leader = me; why = null
-                if (by == null) by = me.engine
-                calls.forEach { (other, call) -> if (other !== me) call.cancel() }
-            }
-            leader === me
-        }
-
-        fun abandon() = synchronized(lock) {
-            abandoned = true
-            calls.values.forEach { it.cancel() }
-            lock.notifyAll()
-        }
-    }
 
     override fun canSee(screen: GuideScreen): Boolean = brain != null || !secret && !sensitive(screen) || AiRouter.order(context, sensitive = true, needVision = false).isNotEmpty()
 
@@ -148,7 +92,7 @@ class GuideAi(private val context: Context, private val prefs: Prefs, private va
     private fun harmless(s: GuideScreen) = !AiRouter.isSensitive(context, "", s.pkg, s.spots.joinToString("\n") { "${it.label} ${it.text}" }.take(4000), s.spots.any { it.password })
 
     /** Interroge une IA. Chaque geste est donné à [give] dès qu'il est écrit ; faux : on n'en veut plus. */
-    private fun talk(me: Racer, r: GuidePlanner.Request, call: CloudAi.Call, sight: () -> ByteArray?, give: (GuideStep) -> Boolean) {
+    private fun talk(me: AiRelay.Racer, r: GuidePlanner.Request, call: CloudAi.Call, sight: () -> ByteArray?, give: (GuideStep) -> Boolean) {
         val engine = me.engine
         val local = engine?.local == true
         val seen = r.screen?.let { if (local) GuideMatch.outline(it, 30, 1400) else outline(it) }
@@ -168,7 +112,7 @@ class GuideAi(private val context: Context, private val prefs: Prefs, private va
         when {
             engine == null -> take(brain!!(prompt))
             local -> LocalAi.stream(context, LOCAL_PROMPT, prompt, jpeg, call, take)
-            else -> CloudAi.stream(prefs, engine.id, PROMPT, prompt, jpeg, call, me.model, take)
+            else -> CloudAi.stream(prefs, engine.id, PROMPT, prompt, jpeg, call, me.model, onText = take)
         }
     }
 
@@ -211,26 +155,6 @@ class GuideAi(private val context: Context, private val prefs: Prefs, private va
     companion object {
         /** Sous ce nombre d'éléments nommés, une image aide l'IA. */
         private const val FEW = 5
-
-        /** Gemini donne d'habitude son premier geste en moins d'une seconde : passé ce délai, son modèle de secours part aussi. */
-        private const val SPARE_MS = 1_200L
-        /** Le temps laissé à une IA en ligne avant d'en déranger une autre. Une IA payante réfléchit davantage. */
-        private const val CLOUD_MS = 3_500L
-        private const val PAID_MS = 6_000L
-        /** L'IA du téléphone met plusieurs secondes à se charger, et occupe tout le téléphone. */
-        private const val LOCAL_MS = 8_000L
-
-        /** Qui interroger, et quand. [order] : les IA dans l'ordre choisi par l'utilisateur ; [model] : celui de Gemini. */
-        internal fun racers(order: List<AiRouter.Engine>, model: String): List<Racer> {
-            val out = ArrayList<Racer>()
-            var at = 0L
-            for (e in order) when {
-                e.local -> out.add(Racer(e, "", if (out.isEmpty()) 0L else maxOf(at, LOCAL_MS)))
-                e.paid -> { out.add(Racer(e, "", at)); at += PAID_MS }
-                else -> { out.add(Racer(e, model, at)); out.add(Racer(e, CloudAi.spareModel(model), at + SPARE_MS)); at += CLOUD_MS }
-            }
-            return out
-        }
 
         /** Là où l'on lit ce que d'autres ont écrit. */
         private val LETTERS = setOf(ConsentGuard.Place.CHAT, ConsentGuard.Place.MAIL)

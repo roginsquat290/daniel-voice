@@ -91,16 +91,16 @@ object CloudAi {
     }
 
     /**
-     * Comme [ask] en JSON, mais la réponse est donnée à [onText] pendant qu'elle s'écrit : le début sert sans attendre la fin.
+     * Comme [ask], mais la réponse est donnée à [onText] pendant qu'elle s'écrit : le début sert sans attendre la fin.
      * Réflexion au minimum. Bloquant jusqu'au dernier morceau, ou jusqu'à [Call.cancel]. [model] : le modèle de Gemini.
      */
-    fun stream(prefs: Prefs, provider: String, system: String, prompt: String, jpeg: ByteArray?, call: Call, model: String = prefs.aiModel, onText: (String) -> Unit) {
+    fun stream(prefs: Prefs, provider: String, system: String, prompt: String, jpeg: ByteArray?, call: Call, model: String = prefs.aiModel, json: Boolean = true, onText: (String) -> Unit) {
         val img = jpeg?.let { b64(it) }
         try {
             when (provider) {
                 "gemini" -> {
                     val url = "$GEMINI/$model:streamGenerateContent?alt=sse"
-                    fun go(fast: Boolean) = events("Gemini", url, mapOf("x-goog-api-key" to prefs.apiKey), geminiBody(system, prompt, img, json = true, search = false, if (fast) model else null), call) { geminiPiece(it)?.let(onText) }
+                    fun go(fast: Boolean) = events("Gemini", url, mapOf("x-goog-api-key" to prefs.apiKey), geminiBody(system, prompt, img, json, search = false, if (fast) model else null), call) { geminiPiece(it)?.let(onText) }
                     // Ce modèle n'accepte pas ce réglage de réflexion : même demande sans lui
                     try { go(true) } catch (e: HttpFail) { if (e.code == 400) go(false) else throw e }
                 }
@@ -112,12 +112,12 @@ object CloudAi {
                 "openai", "mistral" -> {
                     val name = if (provider == "openai") "OpenAI" else "Mistral"
                     val url = if (provider == "openai") "https://api.openai.com/v1/chat/completions" else "https://api.mistral.ai/v1/chat/completions"
-                    val body = chatBody(prefs.paidModel(provider), system, prompt, img, json = true).put("stream", true)
+                    val body = chatBody(prefs.paidModel(provider), system, prompt, img, json).put("stream", true)
                     try {
                         events(name, url, mapOf("Authorization" to "Bearer " + prefs.paidKey(provider)), body, call) { chatPiece(it)?.let(onText) }
                     } catch (e: HttpFail) {
                         // Ce modèle ne sait pas répondre au fil de l'eau : la réponse arrive d'un bloc
-                        if (e.code == 400) onText(ask(prefs, provider, system, prompt, jpeg, json = true)) else throw e
+                        if (e.code == 400) onText(ask(prefs, provider, system, prompt, jpeg, json)) else throw e
                     }
                 }
                 else -> throw CloudException("IA inconnue : $provider")

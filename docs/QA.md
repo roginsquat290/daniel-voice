@@ -4,12 +4,12 @@ Ce qui a été vérifié, ce qui a été corrigé, et ce qui reste à essayer. S
 
 Gravité : **bloquant**, l'application s'arrête ou des données sont perdues ; **majeur**, une fonction se trompe ou trompe ; **mineur**, un cas rare, un texte.
 
-## Dernier passage : version 1.17, 28 décembre 2026
+## Dernier passage : version 1.18, 28 décembre 2026
 
 | Vérification | Résultat |
 |---|---|
-| Tests, édition complète | 637 tests, 0 échec |
-| Tests, édition Google Play | 615 tests, 0 échec |
+| Tests, édition complète | 661 tests, 0 échec |
+| Tests, édition Google Play | 640 tests, 0 échec |
 | Analyse Android (lint), deux éditions | 0 erreur |
 | Écrans modifiés | Captures relues une à une |
 
@@ -19,6 +19,10 @@ Ces tests tournent sur un téléphone simulé. Il n'a ni micro, ni caméra, ni v
 
 | Essai | Résultat |
 |---|---|
+| Une question dite, écrite ou touchée | Une seule demande part à l'IA. La voix et la page suivent la même réponse |
+| L'IA refuse, se tait, ou il n'y a pas d'internet | La réponse de secours arrive avec la raison, après 12 secondes de silence au plus avec une IA en ligne |
+| Le numéro d'une personne dans une question | Il ne part pas |
+| « Stop » pendant que l'IA prépare sa réponse | Elle s'arrête, et rien n'est dit ensuite |
 | Façons de poser ces questions, telles qu'on les tape ou les dit | 172 sur 172 comprises |
 | Phrases proches qui demandent autre chose, comme « supprimer une photo sur Instagram » | 60 sur 60 laissées à la bonne fonction |
 | Les 12 débuts de numéro réservés aux appels automatiques en métropole, et leurs 12 voisins | 12 reconnus, aucun voisin confondu |
@@ -66,6 +70,7 @@ Quand l'ordre n'est pas compris, Daniel se tait et t'écoute. Quand personne n'a
 ## À essayer sur un vrai téléphone
 
 - « Montre-moi comment » : le temps de la première consigne, le nom des boutons des demandes connues d'avance (WhatsApp, Messages, Contacts, Gmail…), la place de la consigne.
+- Une question à voix haute : le temps avant la réponse de l'IA, et si Daniel en dit bien l'essentiel.
 - « À qui est ce numéro ? » : coller un numéro copié dans ses appels, l'ajouter aux numéros bloqués, le SMS préparé pour le 33700.
 - Un appel masqué, chez chaque opérateur.
 - Les boutons des questions fréquentes : Google Drive pour un PDF, l'ajout d'une adresse Gmail, les pages d'Instagram et de Facebook.
@@ -87,6 +92,9 @@ Aucun problème connu dans cette version.
 
 | N° | Version | Gravité | Constat |
 |---|---|---|---|
+| QA-47 | 1.18 | mineur | « Stop » n'arrêtait pas une réponse que l'IA préparait. |
+| QA-46 | 1.18 | mineur | Le numéro d'une personne, dit dans une question que Daniel ne reconnaît pas, partait à l'IA. |
+| QA-45 | 1.18 | majeur | Avec une IA, les questions les plus posées recevaient une réponse écrite d'avance au lieu de la sienne. Signalé à l'usage. |
 | QA-44 | 1.17 | mineur | Le signalement au 33700 était annoncé gratuit chez tous les opérateurs. |
 | QA-43 | 1.17 | mineur | « Capture d'écran », sans le contrôle de l'écran, ne disait pas comment la faire soi-même. |
 | QA-42 | 1.17 | majeur | Édition Google Play : certaines réponses de l'IA n'avaient pas le lien pour les signaler, que Google demande. |

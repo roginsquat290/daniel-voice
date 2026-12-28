@@ -6,7 +6,7 @@ Textes à copier dans la Play Console, pour l'**édition Google Play**. Chaque c
 |---|---|---|---|
 | Titre conseillé | 30 | 24 | 30 |
 | Description courte conseillée | 80 | 78 | 77 |
-| Description longue | 4 000 | 3 845 | 3 501 |
+| Description longue | 4 000 | 3 873 | 3 529 |
 | Notes de version | 500 | 437 | 449 |
 
 Limites : [créer et configurer son appli](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) et [préparer une version](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en), lues le 22 décembre 2026.
@@ -33,7 +33,7 @@ Où les coller : dans la Play Console, **Grow users > Store presence > Store lis
 
 ## 3. Description longue
 
-3 845 caractères.
+3 873 caractères.
 
 ```text
 Ton téléphone te résiste ? Demande à Daniel. Il fait le geste que tu demandes, ou il te montre où toucher. Tu n'as plus à chercher dans les menus.
@@ -48,7 +48,7 @@ Dis « Daniel », puis ta demande. Tu peux aussi l'écrire.
 - Fais défiler, touche un bouton par son nom, écris dans une case, fais lire l'écran.
 
 Pose ta question
-- « Comment faire une capture d'écran ? », « comment appeler en masqué ? », « comment créer une adresse mail ? » : la réponse s'affiche tout de suite, sans IA ni internet.
+- « Comment faire une capture d'écran ? », « comment appeler en masqué ? », « comment créer une adresse mail ? » : l'IA te répond, à voix haute et à l'écran. Sans IA, Daniel a une réponse de secours.
 - « À qui est ce numéro ? » : portable, démarchage, numéro surtaxé ou étranger, et quoi faire. Personne ne peut donner tous les noms, et Daniel le dit.
 
 Apprends à ton rythme
@@ -101,7 +101,7 @@ Une question, une idée ? L'adresse pour nous écrire est sur cette fiche.
 | `Speak or type in French: Daniel opens, reads, translates, scans and guides you.` | 79 | Montre l'étendue |
 | `Stuck on your phone? Ask in French: Daniel does it or shows you where to tap.` | 77 | Pour ceux qui sont bloqués |
 
-Description longue, 3 501 caractères :
+Description longue, 3 529 caractères :
 
 ```text
 Stuck on your phone? Ask Daniel. It does what you ask, or shows you where to tap. No more digging through menus.
@@ -116,7 +116,7 @@ Say "Daniel", then your request. You can also type it.
 - Scroll, tap a button by its name, type in a field, have the screen read aloud.
 
 Ask your question
-- "How do I take a screenshot?", "how do I hide my number?", "how do I create an email address?": the answer appears at once, without AI or internet.
+- "How do I take a screenshot?", "how do I hide my number?", "how do I create an email address?": the AI answers, aloud and on screen. Without an AI, Daniel has a backup answer.
 - "Whose number is this?": mobile, cold calling, premium rate or foreign, and what to do. Nobody can name every owner, and Daniel says so.
 
 Learn at your own pace
