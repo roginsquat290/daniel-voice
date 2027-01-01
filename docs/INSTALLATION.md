@@ -30,12 +30,9 @@ Une seule règle : ne dis jamais oui à une appli que quelqu'un te demande d'in
 Deux messages sont possibles :
 
 - Un simple avertissement : touche « Plus de détails », puis « Installer quand même ».
-- « Appli bloquée », avec un seul bouton, « OK ». Ce n'est pas un virus : Google bloque ainsi les applis téléchargées hors du Play Store qui demandent à voir l'écran ([sa page, pour les développeurs](https://developers.google.com/android/play-protect/warning-dev-guidance?hl=fr)).
+- « Appli bloquée », avec un seul bouton, « OK ». Ce n'est pas un virus : Google bloque ainsi les applis téléchargées hors du Play Store qui demandent à voir l'écran ([sa page, pour les développeurs](https://developers.google.com/android/play-protect/warning-dev-guidance?hl=fr)). Touche « OK » et attends Guidâge sur le Play Store.
 
-Dans le deuxième cas, touche « OK », puis choisis :
-
-1. Le plus sûr : attends Guidâge sur le Play Store. Ce message n'y existe pas.
-2. Avec l'aide d'un proche à l'aise avec les téléphones : dans le Play Store, il touche ta photo en haut à droite, puis « Play Protect », puis « Paramètres », et coupe « Analyser les applications avec Play Protect » ([la page de Google](https://support.google.com/android/answer/2812853?hl=fr)). Il installe Guidâge depuis cette page, puis rallume Play Protect tout de suite : c'est lui qui protège ton téléphone.
+Play Protect protège ton téléphone. Si quelqu'un te demande de le couper, au téléphone ou par message, refuse : c'est ce que font les escrocs.
 
 ### « Paramètre restreint »
 

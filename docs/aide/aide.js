@@ -141,13 +141,13 @@
       ]);
   }
 
-  /** « Appli bloquée » : d'abord rassurer et proposer d'attendre. Le reste se fait à deux, et se remet aussitôt. */
+  /** « Appli bloquée » : rassurer, et s'arrêter là. Couper Play Protect est ce que demandent les escrocs : cette page ne l'explique jamais. */
   const blocked = (l) => el("details", { id: "bloquee" }, el("summary", {}, t("Un message dit « Appli bloquée »", "A message says “App blocked”")),
-    el("p", {}, t("Google bloque ainsi les applications qui peuvent voir l'écran et qui ne viennent pas encore du Play Store. Ce n'est pas un virus, et ton téléphone va bien. Touche le bouton du message, puis arrête-toi là.",
-      "This is how Google blocks apps that can see the screen and don't come from the Play Store yet. It isn't a virus, and your phone is fine. Tap the button in the message, then stop there.")),
-    el("p", {}, t(`Le plus sûr est d'attendre Guidâge sur le Play Store. Sinon, fais-le avec ${l.de || "un proche"} à côté de toi. Dans le Play Store, touche ta photo en haut à droite, « Play Protect », « Paramètres », et coupe « Analyser les applications avec Play Protect ». Installe Guidâge depuis cette page, puis rallume-le tout de suite : c'est lui qui protège ton téléphone.`,
-      `The safest choice is to wait for Guidâge on the Play Store. Otherwise, do it with ${l.de || "someone you trust"} next to you. In the Play Store, tap your photo at the top right, “Play Protect”, “Settings”, and turn off “Scan apps with Play Protect”. Install Guidâge from this page, then turn it back on right away: it is what protects your phone.`)),
-    el("p", {}, el("b", {}, t("Ne le fais jamais pour une application que quelqu'un te demande d'installer au téléphone ou par message.", "Never do this for an app that someone asks you to install over the phone or by message."))));
+    el("p", {}, t("Google bloque ainsi les applications qui peuvent voir l'écran et qui ne viennent pas encore du Play Store. Ce n'est pas un virus, et ton téléphone va bien.",
+      "This is how Google blocks apps that can see the screen and don't come from the Play Store yet. It isn't a virus, and your phone is fine.")),
+    el("p", {}, t(`Touche « OK » et arrête-toi là. Sur ce téléphone, il faut attendre Guidâge sur le Play Store. Préviens ${l.de || "ton proche"}.`,
+      `Tap “OK” and stop there. On this phone, you have to wait for Guidâge on the Play Store. Let ${l.de || "your loved one"} know.`)),
+    el("p", {}, el("b", {}, t("Si quelqu'un te demande de couper Play Protect, au téléphone ou par message, refuse : c'est ce que font les escrocs.", "If anyone asks you to turn off Play Protect, over the phone or by message, say no: that is what scammers do."))));
 
   function install2(l) {
     const who = l.de || t("ton proche", "your loved one");

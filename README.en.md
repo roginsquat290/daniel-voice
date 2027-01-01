@@ -73,7 +73,7 @@ Your grandmother calls you about every new button, and you are at work or at the
 Guidâge isn't on the Play Store yet, so Android shows warnings. That is normal:
 
 - **It refuses unknown apps**: tap “Settings”, turn the switch on, then go back.
-- **Play Protect shows a warning**: tap “More details”, then “Install anyway”. If there is only an “OK” button, [wait for the Play Store version, or ask someone you trust for help](docs/INSTALLATION.md#play-protect-bloque-linstallation) (page in French).
+- **Play Protect shows a warning**: tap “More details”, then “Install anyway”. If there is only an “OK” button, tap it and wait for the Play Store version ([why, in French](docs/INSTALLATION.md#play-protect-bloque-linstallation)).
 - **“Restricted setting”, or a page titled “Danger”**: Guidâge explains both, on a drawing, before you start.
 
 Always download Guidâge from this page. Never install an app because someone asks you to, over the phone or by message.
