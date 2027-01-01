@@ -2571,6 +2571,116 @@ Touche « {0} », puis « {1} ».
 = Tap “{0}”, then “{1}”.
 Désinstaller
 = Uninstall
+{0} et {1}
+= {0} and {1}
+à {0}
+= at {0}
+Tous les jours
+= Every day
+Du lundi au vendredi
+= Monday to Friday
+seulement du lundi au vendredi
+= only Monday to Friday
+Une seule fois, {0}
+= Just once, {0}
+toutes les heures, de {0} à {1}
+= every hour, from {0} to {1}
+toutes les {0} heures, de {1} à {2}
+= every {0} hours, from {1} to {2}
+toutes les {0} minutes, de {1} à {2}
+= every {0} minutes, from {1} to {2}
+entre {0} et {1}
+= between {0} and {1}
+Quand la batterie arrive à {0} %
+= When the battery reaches {0}%
+Quand tu débranches ton casque ou tes écouteurs
+= When you unplug your headphones or earphones
+Quand un appareil Bluetooth audio se déconnecte (ta voiture, par exemple)
+= When a Bluetooth audio device disconnects (your car, for example)
+Quand un message contient « {0} »
+= When a message contains “{0}”
+Quand un numéro inconnu t'envoie un lien
+= When an unknown number sends you a link
+Quand tu as un appel manqué
+= When you miss a call
+Quand tu as un appel manqué de {0}
+= When you miss a call from {0}
+Quand le téléphone passe en silencieux
+= When the phone goes silent
+Le matin, la première fois que tu déverrouilles ton téléphone
+= In the morning, the first time you unlock your phone
+Quand tu ouvres {0}
+= When you open {0}
+Ta batterie est à {0} pour cent.
+= Your battery is at {0} percent.
+Ton casque est débranché.
+= Your headphones are unplugged.
+L'appareil Bluetooth est déconnecté.
+= The Bluetooth device is disconnected.
+Un message contient « {0} ».
+= A message contains “{0}”.
+Attention : un numéro que tu ne connais pas t'envoie un lien. N'y touche pas.
+= Careful: a number you don't know sent you a link. Don't tap it.
+Tu as un appel manqué.
+= You have a missed call.
+Tu as un appel manqué de {0}.
+= You have a missed call from {0}.
+Ton téléphone est en silencieux : il ne sonnera pas.
+= Your phone is on silent: it won't ring.
+Bonjour !
+= Good morning!
+Tu viens d'ouvrir {0}.
+= You just opened {0}.
+je fais : « {0} »
+= I do: “{0}”
+je mets de la musique
+= I play music
+je coupe la musique
+= I stop the music
+je mets le téléphone en silencieux
+= I put the phone on silent
+je mets le téléphone en vibreur
+= I put the phone on vibrate
+je remets la sonnerie
+= I turn the ringer back on
+j'active « {0} »
+= I turn on “{0}”
+je désactive « {0} »
+= I turn off “{0}”
+je mets la sonnerie à {0} %
+= I set the ringer to {0}%
+je mets le volume à {0} %
+= I set the volume to {0}%
+j'allume la lampe
+= I turn on the flashlight
+j'éteins la lampe
+= I turn off the flashlight
+je te dis l'heure
+= I tell you the time
+je te dis la date
+= I tell you the date
+je te dis le niveau de la batterie
+= I tell you the battery level
+je dis : « {0} »
+= I say: “{0}”
+je te le rappelle en grand : « {0} »
+= I remind you in large letters: “{0}”
+je te propose de te montrer : « {0} »
+= I offer to show you: “{0}”
+j'ouvre {0}
+= I open {0}
+je refais « {0} »
+= I repeat “{0}”
+Je ne le lis pas à voix haute : il contient peut-être un code ou quelque chose de privé.
+= I won't read it aloud: it may contain a code or something private.
+Rappel de {0}
+= {0} reminder
+Montre-moi
+= Show me
+C'est fait
+= Done
+Dans 10 minutes
+= In 10 minutes
 
 [boutons]
 Message vocal = Voice message | Record voice message

@@ -89,6 +89,46 @@ class AutomationsTest {
         assertEquals("мария NOTIFY", said("Quand Мария m'écrit, préviens-moi"))
     }
 
+    private fun said(s: String) = Automations.read(s)?.let { r -> (listOf(r.kind.name, r.param, r.act.name) + r.commands).filter { it.isNotEmpty() }.joinToString(" ") }
+
+    @Test
+    fun theOtherTriggers() {
+        for ((s, want) in listOf(
+            "Quand la batterie arrive à 80 %, préviens-moi" to "BATTERY_ABOVE 80 NOTIFY", "Quand la batterie est à 15 %, préviens-moi" to "BATTERY_LOW 15 NOTIFY", "Quand je débranche mon casque, coupe la musique" to "HEADPHONES_OFF COMMAND coupe la musique",
+            "Quand je débranche le téléphone, dis-moi l'heure" to "CHARGER_OFF COMMAND dis moi l heure", "Quand je sors de la voiture, remets le son" to "BLUETOOTH_OFF voiture COMMAND remets le son", "Quand j'ai un appel manqué de Paul, préviens-moi" to "MISSED_CALL paul NOTIFY",
+            "Préviens-moi quand j'ai un appel manqué" to "MISSED_CALL NOTIFY", "Quand un inconnu m'envoie un lien, préviens-moi" to "UNKNOWN_LINK NOTIFY", "Quand un message contient urgent, lis-moi le message" to "KEYWORD urgent READ",
+            "Quand j'ouvre WhatsApp, mets le volume à 80" to "APP_OPENED whatsapp COMMAND mets le volume a 80", "Quand le téléphone est en silencieux, préviens-moi" to "SILENT NOTIFY", "Quand je déverrouille mon téléphone le matin, dis-moi la date" to "UNLOCK COMMAND dis moi la date",
+            "Tous les dimanches à 18 h, montre-moi comment appeler Paul en vidéo" to "TIME 18:00 COMMAND montre:appeler Paul en vidéo", "Tous les matins à 8 h, mets la sonnerie à fond" to "TIME 08:00 COMMAND mets la sonnerie a fond",
+            "Tous les jours à 8 h, préviens-moi de prendre mes gouttes" to "TIME 08:00 COMMAND affiche:Prendre mes gouttes"
+        )) assertEquals(s, want, said(s))
+    }
+
+    /** Ce qui se dit ou s'affiche garde ses accents et ses majuscules. */
+    @Test
+    fun theWordsStayAsWritten() {
+        assertEquals("TIME 09:00 COMMAND affiche:Appeler Hélène à l'hôpital", said("Rappelle-moi d'appeler Hélène à l'hôpital tous les lundis à 9 h"))
+        assertEquals("HEADPHONES COMMAND dis:Ton casque est prêt", said("Quand je branche mon casque, dis-moi que ton casque est prêt")); assertEquals("HEADPHONES COMMAND ouvre Spotify", said("Quand je branche mon casque, ouvre Spotify"))
+        val r = Automations.read("Tous les jours à 8 h et 20 h, rappelle-moi de prendre mes gouttes")!!
+        assertEquals("Tous les jours à 8\u00A0h et 20\u00A0h, je te le rappelle en grand : « Prendre mes gouttes ».", Automations.describe(r))
+    }
+
+    /** Plusieurs actions se suivent, mais un texte à rappeler ne se coupe pas. */
+    @Test
+    fun severalActions() {
+        assertEquals(listOf("coupe la musique", "allume la lampe"), Automations.read("Quand je débranche mon casque, coupe la musique puis allume la lampe")!!.commands)
+        assertEquals(listOf("mets le silencieux", "eteins la lampe"), Automations.read("Tous les soirs à 22 h, mets le silencieux et éteins la lampe")!!.commands)
+        assertEquals(listOf("affiche:Prendre mes clés et ouvre la fenêtre"), Automations.read("Tous les jours à 8 h, rappelle-moi de prendre mes clés et ouvre la fenêtre")!!.commands)
+    }
+
+    @Test
+    fun itIsKeptWhole() {
+        val r = Automations.Rule(5, "…", Automations.Kind.APP_OPENED, "WhatsApp", Automations.Act.COMMAND, "mets le volume a 80", days = setOf(6, 7), from = "22:00", to = "07:00", more = listOf("dis:Bonjour"))
+        assertEquals(r, Automations.fromJson(Automations.toJson(r)))
+        assertEquals("Quand tu ouvres WhatsApp, seulement le samedi et le dimanche, entre 22\u00A0h et 7\u00A0h, je mets le volume à 80\u00A0% et je dis : « Bonjour ».", Automations.describe(r))
+        // Un réflexe d'avant la 2.3
+        Automations.fromJson(org.json.JSONObject("""{"id":1,"phrase":"p","kind":"TIME","param":"08:30","act":"COMMAND","command":"dis moi la date","enabled":true}"""))!!.let { assertEquals("Tous les jours à 8\u00A0h\u00A030, je te dis la date.", Automations.describe(it)) }
+    }
+
     @Test
     fun idsNeverRepeat() {
         assertEquals(1000L, Automations.nextId(1000L, emptyList()))

@@ -9,14 +9,17 @@ import java.util.Calendar
 /**
  * Les réflexes, « quand… alors… » : des automatisations écrites en une phrase, avec des conditions du téléphone.
  * « Quand la batterie est pleine, préviens-moi », « quand Paul m'écrit, lis-moi son message »,
- * « quand je branche mon casque, mets de la musique », « tous les jours à 8 heures, dis-moi la date ».
- * L'analyse de la phrase est pure (testée) ; [AutomationEngine] les déclenche.
+ * « quand je branche mon casque, mets de la musique », « tous les lundis à 8 heures, rappelle-moi la gym ».
+ * L'analyse de la phrase est pure (testée) ; [AutomationEngine] les déclenche. Ce qu'elle ne comprend pas, l'IA le met en forme ([ReflexAi]).
  */
 object Automations {
 
     enum class Kind {
-        BATTERY_FULL, BATTERY_LOW, CHARGER_ON, CHARGER_OFF, HEADPHONES, BLUETOOTH,
-        MESSAGE_FROM, APP_NOTIFICATION, WIFI_ON, WIFI_OFF, TIME
+        BATTERY_FULL, BATTERY_LOW, BATTERY_ABOVE, CHARGER_ON, CHARGER_OFF, HEADPHONES, HEADPHONES_OFF, BLUETOOTH, BLUETOOTH_OFF,
+        MESSAGE_FROM, APP_NOTIFICATION, KEYWORD, UNKNOWN_LINK, MISSED_CALL, WIFI_ON, WIFI_OFF, SILENT, UNLOCK, APP_OPENED, TIME;
+
+        /** Il reçoit un message, que Guidâge peut lire. */
+        val hears get() = this == MESSAGE_FROM || this == APP_NOTIFICATION || this == KEYWORD
     }
 
     /** Ce que fait l'automatisation : prévenir, lire le message reçu, ou faire une action de [RuleActions]. */
@@ -26,15 +29,29 @@ object Automations {
         val id: Long,
         val phrase: String,
         val kind: Kind,
-        /** Nom du contact, de l'appli, seuil de batterie, ou heure « HH:MM ». */
+        /** Nom du contact, de l'appli, mot attendu, seuil de batterie, ou heures « 08:00 20:00 ». Vide : pas encore choisi, ou sans objet. */
         val param: String,
         val act: Act,
         /** L'action, en français quelle que soit la langue : [RuleActions] la comprend, même si la personne en change. */
         val command: String,
         val enabled: Boolean = true,
         /** L'action, telle que la personne l'a écrite. */
-        val shown: String = command
-    )
+        val shown: String = command,
+        /** Les seuls jours où il marche, de 1 (lundi) à 7 (dimanche). Vide : tous. */
+        val days: Set<Int> = emptySet(),
+        /** Pour une heure : une date ([ReflexTime]), au lieu des jours. */
+        val date: String = "",
+        /** Il ne marche qu'entre ces deux heures, « 22:00 » et « 07:00 ». Vides : à toute heure. */
+        val from: String = "",
+        val to: String = "",
+        /** Ce qu'il fait ensuite, comme [command]. */
+        val more: List<String> = emptyList()
+    ) {
+        val commands: List<String> get() = if (act == Act.COMMAND) listOf(command) + more else emptyList()
+    }
+
+    /** Trois actions au plus : au-delà, personne ne s'y retrouve. */
+    const val MOST_ACTIONS = 3
 
     /** Montrés sous le champ, et quand une phrase n'est pas comprise. */
     val EXAMPLES: List<String> get() = listOf(
@@ -45,8 +62,27 @@ object Automations {
     /** Ce que la personne a écrit, dans sa langue. Null si ce n'est pas un réflexe. */
     fun read(phrase: String): Rule? = (if (Lang.french) french(phrase) else Reflexes.read(phrase, Lang.now.book.gloss))?.copy(phrase = phrase.trim())
 
-    /** La virgule sépare la condition de l'action, comme le ferait « alors » : « un message de mon petit-fils, lis-le-moi ». */
-    private fun french(phrase: String): Rule? = (if (',' in phrase) parse(TextUtil.norm(phrase.replaceFirst(",", " alors "))) else null) ?: parse(TextUtil.norm(phrase))
+    private fun french(phrase: String): Rule? {
+        ReflexTime.read(phrase)?.let { t ->
+            val act = actOf(Folded(t.rest).text)
+            return if (t.rest.isEmpty() || act == Act.READ) null else Rule(0, "", Kind.TIME, t.hours, act, "", days = t.days, date = t.date).doing(t.rest)
+        }
+        // « Préviens-moi quand la batterie est pleine » : la condition d'abord
+        val said = TURNED.matchEntire(phrase.trim())?.let { m -> "${m.groupValues[2]}, ${m.groupValues[1]}" } ?: phrase
+        // La virgule sépare la condition de l'action, comme le ferait « alors » : « un message de mon petit-fils, lis-le-moi »
+        for (s in listOfNotNull(if (',' in said) said.replaceFirst(",", " alors ") else null, said)) {
+            val f = Folded(s)
+            val r = parse(f.text) ?: continue
+            // L'action finit toujours la phrase : ses vrais mots sont les derniers
+            return if (r.act == Act.COMMAND) r.doing(f.words(f.text.length - r.command.length until f.text.length)) else r
+        }
+        return null
+    }
+
+    private val TURNED = Regex("(?i)(.+?),? ((?:quand|lorsque|lorsqu['’]|dès que|dès qu['’]|chaque fois que|chaque fois qu['’]) ?.+)")
+
+    /** L'action écrite [written], découpée s'il y en a plusieurs : « coupe la musique puis allume la lampe ». */
+    private fun Rule.doing(written: String): Rule = if (act != Act.COMMAND) this else RuleActions.split(written).let { copy(command = it.first(), more = it.drop(1), shown = written) }
 
     private val MESSAGE_APPS = listOf(
         "messaging", "mms", "sms", "whatsapp", "telegram", "signal", "messenger", "orca", "android.gm", "email", "mail", "outlook", "viber", "instagram", "snapchat"
@@ -77,6 +113,9 @@ object Automations {
             "appelle|appeler|alors|fais|faire|tu|lance|lancer|joue|jouer|coupe|active|desactive|rappelle|affiche|montre|" +
             "donne|baisse|monte|augmente|allume|eteins|remets|remettre|arrete|arreter|passe|ferme|refais|il|je|peux|est)\\b)"
 
+    /** Un nom de trois mots au plus, « mon petit-fils » compris. */
+    private const val NAMED = "(?:(?:mon|ma|mes|notre|nos|une?) )?[\\p{L}0-9]+(?: $NOT_ACTION[\\p{L}0-9]+){0,2}"
+
     /** Identifiant libre : l'heure actuelle, ou juste après le plus grand déjà pris (deux ajouts dans la même milliseconde). */
     fun nextId(now: Long, existing: Collection<Long>): Long = maxOf(now, (existing.maxOrNull() ?: 0L) + 1)
 
@@ -104,17 +143,26 @@ object Automations {
             kind = k; param = paramOf(m); rest = m.groupValues.last(); return true
         }
         val ok =
-            on(Kind.BATTERY_FULL, "(?:la |ma )?batterie (?:est |sera )?(?:pleine|chargee|completement chargee|a 100(?: pour ?cents?| %)?)|le telephone (?:est |sera )?(?:charge|completement charge)") ||
+            on(Kind.BATTERY_ABOVE, "(?:la |ma )?batterie (?:arrive a|monte a|remonte a|atteint|depasse|passe au dessus de|est chargee a) (\\d{1,2})(?: pour ?cents?| %)?") { it.groupValues[1] } ||
+                on(Kind.BATTERY_FULL, "(?:la |ma )?batterie (?:est |sera )?(?:pleine|chargee|completement chargee|a 100(?: pour ?cents?| %)?)|le telephone (?:est |sera )?(?:charge|completement charge)") ||
                 on(Kind.BATTERY_LOW, "(?:la |ma )?batterie (?:est |passe |descend |tombe )?(?:sous|en dessous de|a|inferieure a|sous les) (\\d{1,2})(?: pour ?cents?| %)?") { it.groupValues[1] } ||
                 on(Kind.BATTERY_LOW, "(?:la |ma )?batterie (?:est |devient )?(?:faible|basse|presque vide)") { "20" } ||
                 on(Kind.HEADPHONES, "je (?:branche|connecte|mets|met)(?: mon| mes| le| les)? (?:casque|ecouteurs|oreillettes|airpods|buds)|(?:mon |mes |le |les )?(?:casque|ecouteurs|airpods) (?:est |sont )?(?:branches?|connectes?)") ||
+                on(Kind.HEADPHONES_OFF, "je (?:debranche|retire|enleve|deconnecte)(?: mon| mes| le| les)? (?:casque|ecouteurs|oreillettes|airpods|buds)|(?:mon |mes |le |les )?(?:casque|ecouteurs|airpods) (?:est |sont |se )?(?:debranches?|deconnectent?|deconnectes?)") ||
+                on(Kind.SILENT, "(?:le |mon )?telephone (?:est|passe|se met|se retrouve) (?:en|sur) (?:mode )?(?:silencieux|vibreur)|je mets (?:le |mon )?telephone en silencieux") ||
+                on(Kind.UNLOCK, "(?:j allume|je deverrouille)(?: le| mon)? telephone(?: le matin| pour la premiere fois| pour la premiere fois de la journee)?") ||
                 on(Kind.CHARGER_OFF, "je (?:debranche|retire|enleve)(?: le| mon)?(?: telephone| chargeur| cable)?|(?:le |mon )?telephone (?:est )?debranche|(?:le |mon )?chargeur (?:est )?debranche") ||
                 on(Kind.CHARGER_ON, "je (?:branche|mets|met)(?: le| mon)? (?:telephone|chargeur|portable)(?: a charger| en charge| sur secteur)?|je (?:le )?mets (?:a|en) charge(?:r)?|(?:le |mon )?telephone (?:est )?(?:branche|en charge)|je le branche") ||
                 on(Kind.BLUETOOTH, "je (?:monte|suis|rentre) (?:dans|en) (?:la |ma )?voiture|(?:la |ma )?voiture (?:est |se )?connecte(?:e)?|je me connecte (?:a|en) (?:la |ma )?voiture|je me connecte en bluetooth|(?:le )?bluetooth (?:est |se )?connecte") { "voiture" } ||
+                on(Kind.BLUETOOTH_OFF, "je (?:descends|sors) de (?:la |ma )?voiture|(?:la |ma )?voiture (?:est |se )?deconnecte(?:e)?|(?:le )?bluetooth (?:est |se )?deconnecte") { "voiture" } ||
                 on(Kind.WIFI_OFF, "je (?:perds|quitte|coupe) (?:le )?wi ?fi|(?:le )?wi ?fi (?:est )?(?:coupe|deconnecte|perdu)") ||
                 on(Kind.WIFI_ON, "je (?:me connecte|suis connecte) (?:au|a un|a mon) wi ?fi|(?:le )?wi ?fi (?:est |se )?connecte|je (?:rentre|arrive) (?:a la maison|chez moi)") ||
                 on(Kind.APP_NOTIFICATION, "(?:je recois|j ai|il y a) une notification (?:de|d|sur) ([\\p{L}0-9]+(?: $NOT_ACTION[\\p{L}0-9]+)?)") { it.groupValues[1] } ||
-                on(Kind.MESSAGE_FROM, "(?:je recois|j ai|il y a) un (?:message|sms|mail|texto) (?:de|d) ((?:(?:mon|ma|mes|notre|nos|une?) )?\\p{L}+(?: $NOT_ACTION\\p{L}+){0,2})") { it.groupValues[1] } ||
+                on(Kind.MISSED_CALL, "(?:je (?:recois|rate|manque)|j ai|il y a) un appel(?: manque)?(?: (?:de|d) ($NAMED))?") { it.groupValues[1] } ||
+                on(Kind.UNKNOWN_LINK, "(?:un (?:numero )?inconnu|un numero que je ne connais pas|quelqu un que je ne connais pas) m (?:envoie|ecrit)(?: un)?(?: message)?(?: avec)?(?: un)? lien") ||
+                on(Kind.KEYWORD, "un (?:message|mail|sms) (?:contient|dit|parle de)(?: le mot)? ($NAMED)") { it.groupValues[1] } ||
+                on(Kind.APP_OPENED, "j (?:ouvre|lance)(?: l application| l appli)? ($NAMED)") { it.groupValues[1] } ||
+                on(Kind.MESSAGE_FROM, "(?:je recois|j ai|il y a) un (?:message|sms|mail|texto) (?:de|d) ($NAMED)") { it.groupValues[1] } ||
                 on(Kind.MESSAGE_FROM, "(\\p{L}+(?: \\p{L}+){0,3}) m (?:ecrit|envoie (?:une? )?(?:message|sms|mail|texto|photo|video)|repond|a ecrit|envoie quelque chose)") { it.groupValues[1] }
         if (!ok) return null
         val k = kind ?: return null
@@ -122,16 +170,18 @@ object Automations {
         return finish(n0, k, param, rest ?: "")
     }
 
+    private fun actOf(rest: String): Act = when {
+        ACT_READ.matches(rest) -> Act.READ
+        ACT_NOTIFY.matches(rest) -> Act.NOTIFY
+        else -> Act.COMMAND
+    }
+
     private fun finish(phrase: String, kind: Kind, param: String, rest0: String): Rule? {
         val rest = rest0.trim().replace(Regex("^(?:alors|tu|il faut|je veux que tu|peux tu|est ce que tu peux)\\s+"), "").trim()
         if (rest.isEmpty()) return null
-        val act = when {
-            ACT_READ.matches(rest) -> Act.READ
-            ACT_NOTIFY.matches(rest) -> Act.NOTIFY
-            else -> Act.COMMAND
-        }
-        if (act == Act.READ && kind != Kind.MESSAGE_FROM && kind != Kind.APP_NOTIFICATION) return null
-        if (kind == Kind.BATTERY_LOW && (param.toIntOrNull() ?: 0) !in 5..95) return null
+        val act = actOf(rest)
+        if (act == Act.READ && !kind.hears) return null
+        if ((kind == Kind.BATTERY_LOW || kind == Kind.BATTERY_ABOVE) && (param.toIntOrNull() ?: 0) !in 5..95) return null
         return Rule(0, phrase.trim(), kind, param, act, if (act == Act.COMMAND) rest else "")
     }
 
@@ -145,14 +195,17 @@ object Automations {
     }
 
     /** L'heure, comme elle s'écrit ici : « 8 h 30 », « 8:30 AM », « 08:30 ». */
-    private fun clock(hhmm: String): String = if (Lang.french) clock(hhmm, "h") else hhmm.split(':').let { (h, m) ->
+    internal fun clock(hhmm: String): String = if (Lang.french) clock(hhmm, "h") else hhmm.split(':').let { (h, m) ->
         Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, h.toInt()); set(Calendar.MINUTE, m.toInt()) }.let { DateFormat.getTimeInstance(DateFormat.SHORT, Lang.locale).format(it.time) }
     }
 
     private fun cap(s: String) = s.split(' ').joinToString(" ") { Lang.cap(it) }
 
     /** La condition, en mots simples. */
-    fun whenText(r: Rule): String = when (r.kind) {
+    fun whenText(r: Rule): String = eventText(r) + (if (r.kind == Kind.TIME || r.days.isEmpty()) "" else ", " + ReflexTime.onlyText(r.days)) +
+        if (r.from.isEmpty() || r.to.isEmpty()) "" else ", " + tr("entre {0} et {1}", clock(r.from), clock(r.to))
+
+    private fun eventText(r: Rule): String = when (r.kind) {
         Kind.BATTERY_FULL -> tr("Quand la batterie est pleine")
         Kind.BATTERY_LOW -> tr("Quand la batterie passe sous {0}$NBSP%", r.param)
         Kind.CHARGER_ON -> tr("Quand tu branches le téléphone")
@@ -163,13 +216,23 @@ object Automations {
         Kind.APP_NOTIFICATION -> tr("Quand tu reçois une notification de {0}", cap(r.param))
         Kind.WIFI_ON -> tr("Quand le téléphone se connecte au Wi-Fi")
         Kind.WIFI_OFF -> tr("Quand le téléphone perd le Wi-Fi")
-        Kind.TIME -> tr("Tous les jours à {0}", clock(r.param))
+        Kind.BATTERY_ABOVE -> tr("Quand la batterie arrive à {0}$NBSP%", r.param)
+        Kind.HEADPHONES_OFF -> tr("Quand tu débranches ton casque ou tes écouteurs")
+        Kind.BLUETOOTH_OFF -> tr("Quand un appareil Bluetooth audio se déconnecte (ta voiture, par exemple)")
+        Kind.KEYWORD -> tr("Quand un message contient « {0} »", r.param)
+        Kind.UNKNOWN_LINK -> tr("Quand un numéro inconnu t'envoie un lien")
+        Kind.MISSED_CALL -> if (r.param.isEmpty()) tr("Quand tu as un appel manqué") else tr("Quand tu as un appel manqué de {0}", cap(r.param))
+        Kind.SILENT -> tr("Quand le téléphone passe en silencieux")
+        Kind.UNLOCK -> tr("Le matin, la première fois que tu déverrouilles ton téléphone")
+        Kind.APP_OPENED -> tr("Quand tu ouvres {0}", cap(r.param))
+        Kind.TIME -> ReflexTime.text(r)
     }
 
+    /** Le réflexe en entier, écrit par Guidâge et jamais par l'IA : la personne relit exactement ce qui se passera. */
     fun describe(r: Rule): String = when (r.act) {
         Act.NOTIFY -> tr("{0}, je te préviens.", whenText(r))
         Act.READ -> tr("{0}, je te lis le message.", whenText(r))
-        Act.COMMAND -> tr("{0}, je fais : « {1} ».", whenText(r), r.shown)
+        Act.COMMAND -> "${whenText(r)}, ${ReflexTime.and(r.commands.map { RuleActions.say(it) ?: tr("je fais : « {0} »", r.shown) })}."
     }
 
     /** Ce que Guidâge dit quand la règle se déclenche, pour NOTIFY. */
@@ -184,14 +247,23 @@ object Automations {
         Kind.APP_NOTIFICATION -> tr("Nouvelle notification de {0}.", cap(r.param))
         Kind.WIFI_ON -> tr("Tu es connecté au Wi-Fi.")
         Kind.WIFI_OFF -> tr("Tu as perdu le Wi-Fi.")
-        Kind.TIME -> timeText(r.param)
+        Kind.BATTERY_ABOVE -> tr("Ta batterie est à {0} pour cent.", r.param)
+        Kind.HEADPHONES_OFF -> tr("Ton casque est débranché.")
+        Kind.BLUETOOTH_OFF -> tr("L'appareil Bluetooth est déconnecté.")
+        Kind.KEYWORD -> tr("Un message contient « {0} ».", r.param)
+        Kind.UNKNOWN_LINK -> tr("Attention : un numéro que tu ne connais pas t'envoie un lien. N'y touche pas.")
+        Kind.MISSED_CALL -> if (r.param.isEmpty()) tr("Tu as un appel manqué.") else tr("Tu as un appel manqué de {0}.", cap(r.param))
+        Kind.SILENT -> tr("Ton téléphone est en silencieux : il ne sonnera pas.")
+        Kind.UNLOCK -> tr("Bonjour !")
+        Kind.APP_OPENED -> tr("Tu viens d'ouvrir {0}.", cap(r.param))
+        Kind.TIME -> timeText(ReflexTime.HHMM.format(ReflexTime.last(r.param)))
     }
 
     /** « Il est 8 heures 30. » */
     internal fun timeText(hhmm: String) = if (Lang.french) "Il est " + clock(hhmm, "heures") + "." else tr("Il est {0}.", clock(hhmm))
 
     /** « Ma fille » : un message ne porte que le nom de la personne, tel qu'il est enregistré. À demander quand le réflexe se crée. */
-    fun unnamed(r: Rule): Boolean = r.kind == Kind.MESSAGE_FROM && (if (Lang.french) RELATIVE.containsMatchIn(TextUtil.norm(r.param)) else Lang.now.book.gloss.read(r.param).any { it.says("quelqu") })
+    fun unnamed(r: Rule): Boolean = (r.kind == Kind.MESSAGE_FROM || r.kind == Kind.MISSED_CALL && r.param.isNotEmpty()) && (if (Lang.french) RELATIVE.containsMatchIn(TextUtil.norm(r.param)) else Lang.now.book.gloss.read(r.param).any { it.says("quelqu") })
     private val RELATIVE = Regex("^(?:(?:ma|mon|mes|notre|nos|une?) |quelqu)")
 
     /** Le message reçu concerne-t-il ce contact ? (titre de notification « Paul Martin », « Paul : … ») */
@@ -205,14 +277,17 @@ object Automations {
 
     private const val KEY = "automations"
 
-    private fun toJson(r: Rule) = JSONObject()
+    internal fun toJson(r: Rule) = JSONObject()
         .put("id", r.id).put("phrase", r.phrase).put("kind", r.kind.name).put("param", r.param)
         .put("act", r.act.name).put("command", r.command).put("enabled", r.enabled).put("shown", r.shown)
+        .put("days", r.days.sorted().joinToString("")).put("date", r.date).put("from", r.from).put("to", r.to).put("more", JSONArray(r.more))
 
-    private fun fromJson(o: JSONObject): Rule? = try {
+    internal fun fromJson(o: JSONObject): Rule? = try {
         Rule(
             o.getLong("id"), o.optString("phrase"), Kind.valueOf(o.getString("kind")), o.optString("param"),
-            Act.valueOf(o.getString("act")), o.optString("command"), o.optBoolean("enabled", true), o.optString("shown").ifEmpty { o.optString("command") }
+            Act.valueOf(o.getString("act")), o.optString("command"), o.optBoolean("enabled", true), o.optString("shown").ifEmpty { o.optString("command") },
+            o.optString("days").mapNotNull { it.digitToIntOrNull() }.toSet(), o.optString("date"), o.optString("from"), o.optString("to"),
+            o.optJSONArray("more")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
         )
     } catch (_: Exception) {
         null

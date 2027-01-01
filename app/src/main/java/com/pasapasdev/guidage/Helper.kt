@@ -102,7 +102,7 @@ object Helper {
         else tr("Un message de {0} me demande de te montrer : « {1} ». C'est bien quelqu'un que tu connais ?", r.from, r.goal)
 
     /** Montre aussitôt ce qui peut l'être par-dessus l'appli affichée ; le reste se lit dans Guidâge. */
-    private fun show(ctx: Context, goal: String) {
+    internal fun show(ctx: Context, goal: String) {
         when (val w = Hand.way(ctx, goal, goal)) {
             is Hand.Way.Setting -> Hand.open(ctx, w.entry)
             Hand.Way.Show -> Hand.show(ctx, goal)

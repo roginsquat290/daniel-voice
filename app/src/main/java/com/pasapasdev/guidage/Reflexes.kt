@@ -1,9 +1,9 @@
 package com.pasapasdev.guidage
 
 /**
- * « When the battery is full, let me know » : lire un réflexe écrit en anglais ([Automations.read]). La phrase
- * se coupe en deux, d'un côté la condition, de l'autre l'action, dans n'importe quel ordre ; chaque moitié se compare sans l'ordre de ses
- * mots ([Gloss]). L'action est retenue en français, telle que [RuleActions] la comprend. Logique pure (ReflexesTest).
+ * « When the battery is full, let me know » : lire un réflexe écrit en anglais ([Automations.read]). Un moment se lit d'abord ([ReflexTime]).
+ * Sinon la phrase se coupe en deux, d'un côté la condition, de l'autre l'action, dans n'importe quel ordre ; chaque moitié se compare sans
+ * l'ordre de ses mots ([Gloss]). L'action est retenue en français, telle que [RuleActions] la comprend. Logique pure (ReflexesTest).
  */
 internal object Reflexes {
 
@@ -56,25 +56,78 @@ internal object Reflexes {
     /** Un petit mot se retire de chaque bout : ce qui est à dire n'en a pas besoin. */
     private fun text(phrase: String, bits: List<Gloss.Bit>) = bits.ifEmpty { null }?.let { phrase.substring(it.first().start, it.last().end).trim().trim(',', '.', ':', '"', '«', '»', '“', '”', ' ') }.orEmpty()
 
+    private const val LEAD = "(?:when|whenever|if|once|as soon as|every time|each time)"
+    private val FIRST = Regex("(?i)$LEAD (.+?), (.+)")
+    private val LAST = Regex("(?i)(.+?),? $LEAD (.+)")
+    private const val WIRES = "(?:headphones?|earphones?|earbuds?|headset|airpods)"
+    /** Une condition entière, et le nom ou le nombre qu'elle attend. */
+    private val EVENTS = listOf(
+        Automations.Kind.BATTERY_ABOVE to "(?:the |my )?battery (?:reaches|gets to|hits|goes above|is above|goes over|is charged to) (\\d{1,2})(?: percent)?",
+        Automations.Kind.HEADPHONES_OFF to "i (?:unplug|remove|take off|take out|disconnect) (?:my |the )?$WIRES",
+        Automations.Kind.BLUETOOTH_OFF to "i (?:get out of|leave) (?:my |the )?car|(?:the |my )?(?:car|bluetooth) disconnects",
+        Automations.Kind.MISSED_CALL to "i (?:miss|missed|get a missed|have a missed) (?:a )?(?:phone )?call(?: from (.+))?",
+        Automations.Kind.UNKNOWN_LINK to "(?:an unknown number|a stranger|someone i don t know|an unknown person) (?:sends|texts|writes) me (?:a )?(?:(?:text |message |text message )with a )?link",
+        Automations.Kind.KEYWORD to "a (?:message|text|text message|email) (?:contains|says|has|mentions)(?: the word)? (.+)",
+        Automations.Kind.APP_OPENED to "i (?:open|launch|start)(?: the)? (.+?)(?: app)?",
+        Automations.Kind.SILENT to "(?:the |my )?phone (?:is|goes|gets|is put|is set)(?: on| to| in| into)? (?:silent|vibrate)(?: mode)?",
+        Automations.Kind.UNLOCK to "i (?:unlock|turn on|pick up) (?:my |the )?phone(?: in the morning| for the first time(?: in the morning| of the day)?)?"
+    ).map { (kind, r) -> kind to Regex(r) }
+
+    /** « When I open WhatsApp » : la condition, sans « when ». */
+    private fun event(clause: String): Pair<Automations.Kind, String>? = Folded(clause).let { f ->
+        EVENTS.firstNotNullOfOrNull { (kind, r) -> r.matchEntire(f.text)?.let { m -> kind to (m.groups.drop(1).firstNotNullOfOrNull { it }?.let { g -> f.words(g.range) } ?: if (kind == Automations.Kind.BLUETOOTH_OFF) "voiture" else "") } }
+            ?.takeIf { (kind, p) -> kind != Automations.Kind.BATTERY_ABOVE || p.toInt() in 5..95 }
+    }
+
     /** L'identifiant vaut 0 : il est donné à l'enregistrement. */
     fun read(phrase: String, gloss: Gloss): Automations.Rule? {
+        ReflexTime.read(phrase)?.let { t -> return doing(Automations.Rule(0, phrase, Automations.Kind.TIME, t.hours, Automations.Act.NOTIFY, "", days = t.days, date = t.date), t.rest, gloss) }
+        for ((clause, todo) in listOfNotNull(FIRST.matchEntire(phrase.trim())?.destructured?.let { (a, b) -> a to b }, LAST.matchEntire(phrase.trim())?.destructured?.let { (a, b) -> b to a })) {
+            val (kind, param) = event(clause) ?: continue
+            return doing(Automations.Rule(0, phrase, kind, param, Automations.Act.NOTIFY, ""), todo, gloss)
+        }
         val bits = gloss.read(phrase)
         if (bits.size < 2 || bits.size > 60) return null
         // La virgule d'abord : c'est là que la plupart des phrases se coupent
         val commas = bits.indices.drop(1).filter { i -> phrase.substring(bits[i - 1].end, maxOf(bits[i - 1].end, bits[i].start)).any { it in ",;" || it == ':' && !(isNumber(bits[i - 1]) && isNumber(bits[i])) } }
         for (i in commas + (1 until bits.size).filter { it !in commas }) {
             val (a, b) = bits.subList(0, i) to bits.subList(i, bits.size)
-            pair(phrase, a, b)?.let { return it }
-            pair(phrase, b, a)?.let { return it }
+            pair(phrase, a, b, gloss)?.let { return it }
+            pair(phrase, b, a, gloss)?.let { return it }
         }
         return null
     }
 
-    private fun pair(phrase: String, condition: List<Gloss.Bit>, action: List<Gloss.Bit>): Automations.Rule? {
+    private fun pair(phrase: String, condition: List<Gloss.Bit>, action: List<Gloss.Bit>, gloss: Gloss): Automations.Rule? {
         val (kind, param) = condition(condition) ?: return null
-        val (act, command) = action(phrase, action) ?: return null
-        if (act == Automations.Act.READ && kind != Automations.Kind.MESSAGE_FROM && kind != Automations.Kind.APP_NOTIFICATION) return null
-        return Automations.Rule(0, phrase, kind, param, act, command, shown = if (command.isEmpty()) "" else text(phrase, action))
+        return doing(Automations.Rule(0, phrase, kind, param, Automations.Act.NOTIFY, ""), text(phrase, action), gloss)
+    }
+
+    private val THEN = Regex("(?i),? (?:and )?then |,? and |, ")
+
+    /** [rule], avec [todo], ce qu'il faut faire. « Open WhatsApp and turn on the flashlight » : deux actions. Null : ce n'en est pas une. */
+    private fun doing(rule: Automations.Rule, todo: String, gloss: Gloss): Automations.Rule? {
+        val all = todo.split(THEN).filter { it.isNotBlank() }.map { action(it, gloss) }
+        if (all.size in 2..Automations.MOST_ACTIONS && RuleActions.distinct(all.map { a -> a?.takeIf { it.first == Automations.Act.COMMAND }?.second }))
+            return rule.copy(act = Automations.Act.COMMAND, command = all[0]!!.second, more = all.drop(1).map { it!!.second }, shown = todo)
+        val (act, command) = action(todo, gloss) ?: return null
+        if (act == Automations.Act.READ && !rule.kind.hears) return null
+        return rule.copy(act = act, command = command, shown = if (command.isEmpty()) "" else todo)
+    }
+
+    private val REMIND = Regex("(?:please )?remind me (?:to |of |about |that )?(.+)")
+    private val GUIDE = Regex("(?:please )?(?:(?:show|teach) me how to|help me(?: to)?|guide me to|offer to) (.+)")
+    private val RING = Regex("(?:set|put|turn)(?: up| down)?(?: the| my)? (?:ringer|ringtone|ring tone|ring)(?: volume)?(?: up| down)?(?: to| at) (?:(\\d{1,3})(?: percent)?|(?:the )?(?:max(?:imum)?|full)(?: volume)?)")
+    private val LOUDEST = Regex("(?:set|put|turn)(?: up)?(?: the)? (?:volume|sound)(?: up)? to (?:the )?(?:max(?:imum)?|full)|turn the volume all the way up")
+
+    private fun action(todo: String, gloss: Gloss): Pair<Automations.Act, String>? {
+        val f = Folded(todo)
+        fun words(r: Regex) = r.matchEntire(f.text)?.let { m -> f.words(m.groups[1]?.range) }
+        words(REMIND)?.let { return Automations.Act.COMMAND to RuleActions.SHOW + Lang.cap(it) }
+        words(GUIDE)?.let { return Automations.Act.COMMAND to RuleActions.GUIDANCE + it }
+        words(RING)?.let { return Automations.Act.COMMAND to "mets la sonnerie a ${it.ifEmpty { "100" }}" }
+        if (LOUDEST.matches(f.text)) return Automations.Act.COMMAND to "mets le volume a 100"
+        return gloss.read(todo).takeIf { it.isNotEmpty() }?.let { action(todo, it) }
     }
 
     private fun numbers(bits: List<Gloss.Bit>) = bits.filter { it.unknown }.flatMap { it.words }.mapNotNull { it.toIntOrNull() }
