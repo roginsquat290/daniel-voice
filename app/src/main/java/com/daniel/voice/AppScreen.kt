@@ -68,6 +68,23 @@ abstract class AppScreen : Activity() {
         private const val RIPPLE = 0x22125F47
         private const val DICTATE = 4200
         private const val DICTATING = "micro"
+
+        /** Les boutons de Guidoigt. [primary] : ce que la page propose d'abord. */
+        internal fun style(b: Button, primary: Boolean) {
+            val d = b.resources.displayMetrics.density
+            fun dp(v: Int) = (v * d).toInt()
+            b.isAllCaps = false
+            b.textSize = 15f
+            b.setTextColor(if (primary) Color.WHITE else INK)
+            b.stateListAnimator = null
+            b.minHeight = dp(48); b.minimumHeight = dp(48)
+            b.setPadding(dp(16), dp(10), dp(16), dp(10))
+            b.background = RippleDrawable(
+                ColorStateList.valueOf(if (primary) 0x40FFFFFF else RIPPLE),
+                GradientDrawable().apply { cornerRadius = dp(24).toFloat(); setColor(if (primary) GREEN else FIELD); if (!primary) setStroke(dp(1), STROKE) },
+                null
+            )
+        }
     }
 
     protected lateinit var prefs: Prefs
@@ -97,7 +114,7 @@ abstract class AppScreen : Activity() {
         // La personne revient d'un autre écran, où elle a changé de langue
         if (Lang.now !== written) { recreate(); return }
         refreshAll()
-        wanted?.let { (asked, settled) -> wanted = null; if (settled()) askHow(asked) }
+        wanted?.let { w -> wanted = null; if (w.settled()) w.go() }
         tour()?.let { Bubbles.first(this, it) }
     }
 
@@ -179,7 +196,7 @@ abstract class AppScreen : Activity() {
             is Hand.Way.Setting -> if (!Hand.open(this, w.entry)) toast(tr("Impossible d'ouvrir cet écran sur ce téléphone"), true)
             Hand.Way.Read -> open(AnswerActivity.intent(this, asked))
             Hand.Way.Steps -> open(AnswerActivity.how(this, goal))
-            Hand.Way.NeedsScreen -> askForScreen(tr("Pour te montrer où toucher"), asked)
+            Hand.Way.NeedsScreen -> askForScreen(tr("Pour te montrer où toucher")) { askHow(asked) }
             Hand.Way.NeedsAi -> askForAi(tr("Ce chemin-là, je ne le connais pas par cœur. Gemini peut le trouver."), asked)
             Hand.Way.Private -> say(tr("Je ne peux pas t'aider ici"), AiRouter.BLOCKED)
             Hand.Way.Show -> Hand.show(this, goal)
@@ -191,14 +208,15 @@ abstract class AppScreen : Activity() {
     }
 
     /** Ce que la personne voulait, et ce qui manquait : à son retour, si c'est réglé, sa demande repart toute seule. */
-    private var wanted: Pair<String, () -> Boolean>? = null
+    private class Wanted(val settled: () -> Boolean, val go: () -> Unit)
+    private var wanted: Wanted? = null
 
-    /** [why] : « Pour te montrer où toucher ». [asked] : la demande à reprendre ensuite. */
-    protected fun askForScreen(why: String, asked: String? = null) {
+    /** [why] : « Pour te montrer où toucher ». [then] : ce qui reprend ensuite. */
+    protected fun askForScreen(why: String, then: (() -> Unit)? = null) {
         AlertDialog.Builder(this)
             .setTitle(tr("Il me faut le contrôle de l'écran"))
             .setMessage(tr("{0}, je dois lire l'écran. C'est un réglage d'Android, à activer une seule fois.", why))
-            .setPositiveButton(tr("Ouvrir le réglage")) { _, _ -> wanted = asked?.let { it to { ControlService.isRunning } }; openAccessibility() }
+            .setPositiveButton(tr("Ouvrir le réglage")) { _, _ -> openAccessibility(then) }
             .setNegativeButton(tr("Plus tard"), null)
             .show()
     }
@@ -208,7 +226,7 @@ abstract class AppScreen : Activity() {
         AlertDialog.Builder(this)
             .setTitle(tr("Il me faut une IA pour ça"))
             .setMessage(why + " " + IncludedAi.needs)
-            .setPositiveButton(IncludedAi.add) { _, _ -> wanted = asked to { AiRouter.ready(this) }; open(AiSetupActivity.intent(this)) }
+            .setPositiveButton(IncludedAi.add) { _, _ -> wanted = Wanted({ AiRouter.ready(this) }) { askHow(asked) }; open(AiSetupActivity.intent(this)) }
             .setNegativeButton(tr("Plus tard"), null)
             .show()
     }
@@ -476,19 +494,7 @@ abstract class AppScreen : Activity() {
         }, lpFull())
     }.also { into.addView(it, lpFull()) }
 
-    protected fun styleButton(b: Button, primary: Boolean) {
-        b.isAllCaps = false
-        b.textSize = 15f
-        b.setTextColor(if (primary) Color.WHITE else INK)
-        b.stateListAnimator = null
-        b.minHeight = dp(48); b.minimumHeight = dp(48)
-        b.setPadding(dp(16), dp(10), dp(16), dp(10))
-        b.background = RippleDrawable(
-            ColorStateList.valueOf(if (primary) 0x40FFFFFF else RIPPLE),
-            if (primary) round(GREEN, dp(24)) else round(FIELD, dp(24), STROKE),
-            null
-        )
-    }
+    protected fun styleButton(b: Button, primary: Boolean) = style(b, primary)
 
     /** Un bouton qui se voit de loin : l'action principale de la page. */
     protected fun Button.big() { textSize = 18f; minHeight = dp(60); minimumHeight = dp(60) }
@@ -578,8 +584,11 @@ abstract class AppScreen : Activity() {
     protected fun ignoringBattery(): Boolean =
         (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
 
-    /** Mène à la page qui accompagne ce réglage ([ScreenSetupActivity]). */
-    protected fun openAccessibility() = open(ScreenSetupActivity.intent(this))
+    /** Mène à la page qui accompagne ce réglage ([ScreenSetupActivity]). Au retour, s'il est fait, [then] part tout seul. */
+    protected fun openAccessibility(then: (() -> Unit)? = null) {
+        wanted = then?.let { Wanted({ ControlService.isRunning }, it) }
+        open(ScreenSetupActivity.intent(this))
+    }
 
     /**
      * Ouvre le réglage d'Android, en essayant plusieurs écrans selon le téléphone (Xiaomi compris). Une fois le réglage fait, Guidoigt ramène

@@ -21,9 +21,10 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 /**
- * « Réponses » : la réponse de l'IA à une question sur le téléphone ([AnswerAi]), et de quoi agir : la page officielle, l'appel masqué…
- * Sans IA, ou si elle ne répond pas, la réponse de secours : écrite d'avance ([ReadyAnswers]), lue dans les chiffres d'un numéro
- * ([UnknownNumber]) ou tirée d'un trajet connu ([GuideLibrary]). Sans question, la liste des plus fréquentes.
+ * « Réponses » : ce qui se fait passe avant ce qui se lit. En haut, le bouton qui montre dans l'appli, geste après geste ([Hand]), ou celui
+ * qui ouvre la bonne page ; quand le pas à pas est impossible, les gestes dessinés et animés ([DemoView]). Ensuite la réponse de l'IA
+ * ([AnswerAi]). Sans IA, ou si elle ne répond pas, la réponse de secours : écrite d'avance ([ReadyAnswers]), lue dans les chiffres d'un
+ * numéro ([UnknownNumber]) ou tirée d'un trajet connu ([GuideLibrary]). Sans question, la liste des plus fréquentes.
  *
  * Aucune autorisation n'est nécessaire. Une page, une appli ou un appel s'ouvrent au toucher, jamais seuls. Le numéro d'une personne ne
  * part que si l'on touche « Le chercher sur Internet ».
@@ -38,7 +39,8 @@ class AnswerActivity : AppScreen() {
         private const val DRIVE = "com.google.android.apps.docs"
         private const val DIRECTORY_URL = "https://www.surmafacture.fr/"
         private val WHATSAPP = listOf("com.whatsapp", "com.whatsapp.w4b")
-        private val ACTS = setOf<ReadyAnswers.Go>(ReadyAnswers.Go.PickPdf, ReadyAnswers.Go.AddGoogle)
+        /** Ces boutons commencent ce que la personne demande. Les deux premiers ouvrent une page où les gestes continuent. */
+        private val STARTS = setOf(ReadyAnswers.Go.PickPdf, ReadyAnswers.Go.AddGoogle, ReadyAnswers.Go.Camera)
 
         /** [question] : telle qu'elle a été posée. Null : la liste. */
         fun intent(ctx: Context, question: String? = null): Intent = Intent(ctx, AnswerActivity::class.java).putExtra(Intent.EXTRA_TEXT, question)
@@ -171,22 +173,26 @@ class AnswerActivity : AppScreen() {
     private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
     /**
-     * L'IA répond dans [zone], pendant qu'elle écrit ; [act] donne ensuite de quoi agir. Sans IA, ou si elle ne répond pas : [written]. [framed] : la réponse a sa propre carte. [private] : le numéro n'est pas parti.
+     * L'IA répond dans [zone], pendant qu'elle écrit ; [act] donne ensuite de quoi agir. Sans IA, ou si elle ne répond pas : [written].
+     * [framed] : la réponse a sa propre carte. [private] : le numéro n'est pas parti. [drawn] : les gestes qu'elle décrit se dessinent.
      */
-    private fun reply(zone: LinearLayout, ask: AnswerAi.Ask, framed: Boolean = true, private: Boolean = false, again: Boolean = false, act: () -> Unit, written: () -> Unit) {
+    private fun reply(
+        zone: LinearLayout, ask: AnswerAi.Ask, framed: Boolean = true, private: Boolean = false, again: Boolean = false, act: () -> Unit, drawn: () -> Boolean = { false }, written: () -> Unit
+    ) {
         leave()
         zone.removeAllViews()
         val card = if (framed) card().apply { tag = "question:reponse" }.also { zone.addView(it) } else zone
         val lines = column().also { card.addView(it, lpFull()) }
-        askAgain = { reply(zone, ask, framed, private, again = true, act, written) }
+        askAgain = { reply(zone, ask, framed, private, again = true, act, drawn, written) }
         follower = { t ->
             talk = t
             if (t.missing) {
                 zone.removeAllViews()
                 inside(zone) { written() }
             } else if (t.state != AnswerAi.State.STOPPED) {
-                                write(lines, t.text)
+                write(lines, t.text)
                 if (t.state == AnswerAi.State.DONE) {
+                    if (drawn()) illustrate(lines, t.text)
                     inside(card) { signed(t, private); act(); listen(t.text.whole) }
                     if (!Speaker.talking) card.announceForAccessibility(t.text.said)
                 }
@@ -227,6 +233,12 @@ class AnswerActivity : AppScreen() {
         }
     }
 
+    /** Les étapes écrites par l'IA, dessinées juste après l'essentiel. Une réponse sans geste reconnu reste un texte. */
+    private fun illustrate(into: LinearLayout, text: AnswerText) {
+        val scenes = Demo.readAll(text.lines.filter { !it.first }.ifEmpty { text.lines }.map { it.text })
+        if (Demo.shows(scenes)) into.addView(drawn(scenes), text.lines.count { it.first }, lpFull(dp(12)).apply { bottomMargin = dp(14) })
+    }
+
     /** Qui a répondu. Dans l'édition Google Play, la réponse se signale d'ici. */
     private fun signed(t: AnswerAi.Talk, private: Boolean) {
         val by = tr("Réponse de Gemini, une IA : elle peut se tromper.") + if (private) " " + tr("Le numéro ne lui a pas été envoyé.") else ""
@@ -234,19 +246,52 @@ class AnswerActivity : AppScreen() {
         else para(by, 13f).tag = "question:auteur"
     }
 
+    // ------------------------------------------------------------------ montrer
+
+    private fun top(body: () -> Unit) { val c = card().also { page.addView(it) }; inside(c) { body() } }
+
+    /** Le bouton qui montre dans l'appli. Le contrôle de l'écran s'active d'abord, et [show] part tout seul au retour. */
+    private fun guide(show: () -> Unit) {
+        button(tr("Me montrer pas à pas"), primary = true) { if (accessibilityEnabled()) show() else openAccessibility(show) }.icon(R.drawable.ic_hand).apply { big(); tag = "question:montrer" }
+        onlyIf({ !accessibilityEnabled() }) { para(tr("Pour entourer chaque bouton sur ton écran, il me faut le contrôle de l'écran (accessibilité)."), 13f) }
+    }
+
+    /** Les gestes dessinés, tant qu'ils ne peuvent pas se montrer dans l'appli. [next] : ils se font sur la page qu'un bouton ouvre. */
+    private fun demo(scenes: List<Demo.Scene>, guided: Boolean, next: Boolean = false) {
+        if (!Demo.shows(scenes)) return
+        onlyIf({ !guided || !accessibilityEnabled() }) {
+            if (next) para(tr("Voici ce que tu feras ensuite :"), 16f).setTextColor(INK)
+            container.addView(drawn(scenes), lpFull(dp(8)))
+        }
+    }
+
+    private fun drawn(scenes: List<Demo.Scene>) = DemoView(this, scenes, brand) { Say.aloud(this, it) }.apply { tag = "question:geste" }
+
     // ------------------------------------------------------------------ une question reconnue
 
     private fun answer(question: String, a: ReadyAnswers.Answer) {
         topBar(a.question)
-        val zone = column().also { page.addView(it, lpFull()) }
-        fun act() {
+        val found = GuideLibrary.answer(a.key, InstalledApps.of(this).all())
+        // Une appli qui n'est pas là, ou une page à ouvrir d'abord
+        val inApp = found?.takeIf { it.app != null }
+        val all = buttons(this, a)
+        val first = all.firstOrNull { it.go in STARTS || inApp == null && (it.go is ReadyAnswers.Go.Page || a.key == ReadyAnswers.WHERE) }
+        fun key(b: ReadyAnswers.Button, primary: Boolean) =
+            button(b.label, primary) { go(b.go) { found?.let { Hand.show(this, a.question, it) } } }.icon(icon(b.go)).apply { if (primary) big(); tag = "question:bouton${all.indexOf(b)}" }
+
+        if (a.key == ReadyAnswers.HIDDEN || inApp != null || first != null) top {
             if (a.key == ReadyAnswers.HIDDEN) hiddenCall()
-            buttons(this, a).forEachIndexed { i, b ->
-                // En bleu, seulement ce qui répond à la question
-                button(b.label, primary = i == 0 && (b.go is ReadyAnswers.Go.Page || b.go in ACTS)) { go(b.go) }.icon(icon(b.go)).tag = "question:bouton$i"
-            }
+            // Ce qui ne se rattrape pas se lit avant
+            if (a.key == ReadyAnswers.INSTAGRAM || a.key == ReadyAnswers.FACEBOOK) para(a.parts.first().steps.first(), 15f).icon(R.drawable.ic_warning, RUST)
+            if (inApp != null) guide { Hand.show(this, a.question, inApp) }
+            first?.let { key(it, primary = true) }
         }
-        reply(zone, AnswerAi.about(this, question, a), act = ::act) {
+        // Les quatre signes de WhatsApp se dessinent mieux qu'ils ne se suivent
+        demo(if (inApp != null && a.key != ReadyAnswers.BLOCKED) Demo.of(inApp.steps) else Demo.ready(a), guided = found != null, next = first != null && first.go != ReadyAnswers.Go.Camera && a.key != ReadyAnswers.WHERE)
+
+        val zone = column().also { page.addView(it, lpFull()) }
+        fun act() = all.forEach { if (it !== first) key(it, primary = false) }
+        reply(zone, AnswerAi.about(question, a), act = ::act) {
             short(a.said) {
                 whyNotAi()
                 act()
@@ -292,9 +337,14 @@ class AnswerActivity : AppScreen() {
         ReadyAnswers.Go.PickPdf -> R.drawable.ic_pdf
         ReadyAnswers.Go.AddGoogle -> R.drawable.ic_edit
         ReadyAnswers.Go.WhatsApp -> R.drawable.ic_apps
+        ReadyAnswers.Go.Camera -> R.drawable.ic_camera
     }
 
-    private fun go(go: ReadyAnswers.Go) {
+    /** Ce qui reprend une fois le fichier choisi. */
+    private var chosen = {}
+
+    /** [then] : montrer la suite, sur la page qui vient de s'ouvrir. Sans le contrôle de l'écran, la personne a les dessins. */
+    private fun go(go: ReadyAnswers.Go, then: () -> Unit = {}) {
         when (go) {
             // Dans le navigateur : l'appli ouvrirait autre chose que la page de suppression
             is ReadyAnswers.Go.Page -> first(
@@ -306,6 +356,7 @@ class AnswerActivity : AppScreen() {
                 Intent(Intent.ACTION_VIEW).setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*")
             )
             ReadyAnswers.Go.PickPdf -> try {
+                chosen = then
                 @Suppress("DEPRECATION")
                 startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf"), PICK_PDF)
             } catch (_: Exception) {
@@ -314,15 +365,16 @@ class AnswerActivity : AppScreen() {
             ReadyAnswers.Go.AddGoogle -> first(
                 Intent(Settings.ACTION_ADD_ACCOUNT).putExtra(Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google")),
                 Intent(Intent.ACTION_VIEW, Uri.parse("https://accounts.google.com/signup"))
-            )
+            ).let { if (it != null && ControlService.isRunning) then() }
             ReadyAnswers.Go.WhatsApp -> whatsApp(this)?.let { open(it) }
+            // Il vise, sans prendre de photo : aucune autorisation
+            ReadyAnswers.Go.Camera -> first(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
         }
     }
 
-    /** Le premier qui s'ouvre sur ce téléphone. */
-    private fun first(vararg intents: Intent) {
-        if (intents.none { try { startActivity(it); true } catch (_: Exception) { false } }) toast(tr("Impossible d'ouvrir cet écran sur ce téléphone"), true)
-    }
+    /** Ouvre le premier que ce téléphone accepte. Null : aucun. */
+    private fun first(vararg intents: Intent): Intent? = intents.firstOrNull { try { startActivity(it); true } catch (_: Exception) { false } }
+        .also { if (it == null) toast(tr("Impossible d'ouvrir cet écran sur ce téléphone"), true) }
 
     /** Le PDF choisi s'ouvre dans Google Drive, qui sait le remplir et l'annoter ; sans Drive, dans l'appli de son choix. */
     @Deprecated("Deprecated in Java")
@@ -332,7 +384,8 @@ class AnswerActivity : AppScreen() {
         val uri = data?.data ?: return
         if (requestCode != PICK_PDF || resultCode != RESULT_OK) return
         val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        first(Intent(view).setPackage(DRIVE), Intent.createChooser(view, tr("Ouvrir le PDF avec")))
+        val drive = Intent(view).setPackage(DRIVE)
+        if (first(drive, Intent.createChooser(view, tr("Ouvrir le PDF avec"))) === drive && ControlService.isRunning) chosen()
     }
 
     // ------------------------------------------------------------------ appeler en masqué
@@ -448,20 +501,15 @@ class AnswerActivity : AppScreen() {
 
     private fun route(goal: String, steps: List<GuideStep>) {
         topBar(Phrases.question(goal))
+        top { guide { askHow(Phrases.how(goal)) } }
+        demo(Demo.of(steps), guided = true)
         val zone = column().also { page.addView(it, lpFull()) }
         val lines = GuideText.onPaper(steps)
-        fun act() {
-            button(tr("Me le montrer à l'écran"), primary = true) {
-                if (accessibilityEnabled()) askHow(Phrases.how(goal)) else openAccessibility()
-            }.icon(R.drawable.ic_hand).tag = "question:montrer"
-            onlyIf({ !accessibilityEnabled() }) { para(tr("Pour entourer chaque bouton sur ton écran, il me faut le contrôle de l'écran (accessibilité)."), 13f) }
-        }
-        reply(zone, AnswerAi.about(goal, steps, read = true), act = ::act) {
+        reply(zone, AnswerAi.about(goal, steps, read = true), act = {}) {
             short(tr("Voici les étapes, une par une.")) {
                 lines.forEachIndexed { i, s -> para("${i + 1}. $s", 16f).tag = "question:etape$i" }
                 steps.lastOrNull()?.takeIf { it.act == Act.END && steps.size > 1 }?.let { para(it.say, 15f) }
                 whyNotAi()
-                act()
                 listen(lines.joinToString("\n\n"))
                 retry()
             }
@@ -473,11 +521,11 @@ class AnswerActivity : AppScreen() {
 
     private fun free(question: String, goal: String?) {
         topBar(question.replaceFirstChar { it.uppercaseChar() })
+        // C'est l'IA qui trouvera le chemin
+        val shows = goal != null && AnswerAi.ready(this, AnswerAi.about(question))
+        if (shows) top { guide { askHow(Phrases.how(goal!!)) } }
         val zone = column().also { page.addView(it, lpFull()) }
-        fun act() {
-            if (goal != null) button(tr("Me le montrer à l'écran"), primary = true) { askHow(Phrases.how(goal)) }.icon(R.drawable.ic_hand).tag = "question:montrer"
-        }
-        reply(zone, AnswerAi.about(question), act = ::act) {
+        reply(zone, AnswerAi.about(question), act = {}, drawn = { !shows || !accessibilityEnabled() }) {
             short(when {
                 AiRouter.isSensitive(this, question) -> AiRouter.BLOCKED
                 withAi -> tr("Je n'ai pas de réponse écrite pour cette question.")

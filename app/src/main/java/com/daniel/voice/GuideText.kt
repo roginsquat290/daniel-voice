@@ -117,6 +117,7 @@ object GuideText {
             Act.RECENTS -> tr("Ouvre la liste des applications récentes.")
             Act.NOTIFICATIONS -> tr("Fais glisser le haut de l'écran vers le bas pour voir tes notifications.")
             Act.QUICK -> tr("Fais glisser le haut de l'écran vers le bas, avec deux doigts, pour ouvrir les réglages rapides.")
+            Act.LOOK -> tr("Regarde bien cet endroit.")
             Act.END -> tr("C'est fini.")
         }
     }

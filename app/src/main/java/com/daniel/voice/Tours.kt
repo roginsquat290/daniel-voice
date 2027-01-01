@@ -77,6 +77,7 @@ class Tour(val key: String, vararg steps: Step) {
         val ANSWER get() = Tour(
             "reponse",
             s("question:montrer", tr("Touche ici : j'ouvre l'application et j'entoure chaque endroit à toucher.")),
+            s("geste:suivant", tr("Le dessin montre le geste. Touche ici pour le suivant, ou pour le revoir.")),
             s("question:ecouter", tr("Touche ici pour que je te lise la réponse."))
         )
         val KNACKS get() = Tour(

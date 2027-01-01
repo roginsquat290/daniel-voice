@@ -87,6 +87,8 @@ enum class Act(vararg val names: String, val target: Boolean = false) {
     RECENTS("recents"),
     NOTIFICATIONS("notifications"),
     QUICK("quick", "quick_settings"),
+    /** Quelque chose à lire, rien à toucher : « une seule coche grise ? ». La carte a un bouton pour passer à la suite. */
+    LOOK("look"),
     /** La demande peut vouloir dire plusieurs choses : une question, et les réponses possibles dans [GuideStep.on]. */
     ASK("ask", "question", "clarify"),
     /** Toujours le dernier : ce qui a été obtenu, ou la réponse quand il n'y a rien à montrer. */

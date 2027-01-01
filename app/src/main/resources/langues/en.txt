@@ -873,8 +873,6 @@ Dans l'appli Téléphone, garde le doigt appuyé sur cet appel, puis touche « {
 = In the Phone app, press and hold this call, then tap “{0}”.
 Bloquer
 = Block
-Me le montrer à l'écran
-= Show me on the screen
 Pour entourer chaque bouton sur ton écran, il me faut le contrôle de l'écran (accessibilité).
 = To circle each button on your screen, I need screen control (accessibility).
 Voici les étapes, une par une.
@@ -1876,7 +1874,7 @@ La corbeille est vide.
 Touche Nouveau message.
 = Tap Compose.
 Écris sur la ligne « À » le nom ou l'adresse e-mail de la personne.
-= On the “To” line, type the person's name or email address.
+= Type the person's name or email address on the “To” line.
 Touche cette ligne, puis écris en deux ou trois mots de quoi parle ton mail.
 = Tap this line, then say in two or three words what your email is about.
 Touche Envoyer, le mail part.
@@ -2399,6 +2397,144 @@ Les secours voient quand même ton numéro.
 = The emergency services still see your number.
 Sur un Mac, appuie en même temps sur Majuscule, Commande et 4, puis entoure ce que tu veux garder. Avec 3 au lieu de 4, tu prends tout l'écran.
 = On a Mac, press Shift, Command and 4 at the same time, then draw around what you want to keep. With 3 instead of 4, you capture the whole screen.
+Me montrer pas à pas
+= Show me step by step
+Voici ce que tu feras ensuite :
+= Here is what you will do next:
+Volume plus
+= Volume up
+Volume moins
+= Volume down
+Marche
+= Power
+Appuie en même temps sur Marche et Volume moins, une seconde.
+= Press Power and Volume down at the same time, for one second.
+Ou glisse trois doigts vers le bas, au milieu de l'écran.
+= Or slide three fingers down, in the middle of the screen.
+Ou passe la tranche de la main sur l'écran, d'un bord à l'autre.
+= Or slide the edge of your hand across the screen, from one side to the other.
+Ouvre ton appli de photos.
+= Open your photo app.
+Touche Collections ou Albums, en bas.
+= Tap Collections or Albums, at the bottom.
+Touche Captures d'écran.
+= Tap Screenshots.
+Captures d'écran
+= Screenshots
+Sur le clavier, appuie en même temps sur ces trois touches.
+= On the keyboard, press these three keys at the same time.
+Maj
+= Shift
+Commande
+= Command
+Avec la souris, entoure ce que tu veux garder. L'image arrive sur le bureau.
+= With the mouse, draw around what you want to keep. The picture appears on the desktop.
+Avec la souris, entoure ce que tu veux garder.
+= With the mouse, draw around what you want to keep.
+Ouvre ton mail ou ton document, puis appuie sur ces deux touches : l'image se colle.
+= Open your email or your document, then press these two keys: the picture is pasted in.
+Appareil photo
+= Camera
+Dans l'appli Téléphone, écris {0}, puis le numéro.
+= In the Phone app, type {0}, then the number.
+Ouvre sa discussion. Sous son nom, tu ne vois plus « en ligne ».
+= Open the chat with this person. Under their name, you no longer see “online”.
+Sa photo a disparu, ou ne change plus.
+= Their photo is gone, or no longer changes.
+Tes messages gardent une seule coche grise.
+= Your messages keep a single grey tick.
+Tes appels n'aboutissent pas.
+= Your calls don't go through.
+Touche Supprimer le compte.
+= Tap Delete account.
+Supprimer le compte
+= Delete account
+Touche Continuer.
+= Tap Continue.
+Écris ton mot de passe, puis confirme.
+= Type your password, then confirm.
+Touche Modifier, en bas à droite.
+= Tap Edit, at the bottom right.
+Modifier
+= Edit
+Choisis le formulaire, le stylo ou le surligneur.
+= Choose the form, the pen or the highlighter.
+Touche Enregistrer, en haut à droite.
+= Tap Save, at the top right.
+Touche Créer un compte.
+= Tap Create account.
+Créer un compte
+= Create account
+Touche Pour mon usage personnel.
+= Tap For my personal use.
+Pour mon usage personnel
+= For my personal use
+Écris ton prénom.
+= Type your first name.
+Prénom
+= First name
+Choisis une adresse proposée.
+= Choose one of the suggested addresses.
+Écris un mot de passe.
+= Type a password.
+Ouvrir le lien
+= Open the link
+Son nom
+= Their name
+envoyé
+= sent
+reçu
+= received
+Appel
+= Calling
+Précédent
+= Previous
+Revoir
+= Watch again
+Voir une autre façon
+= See another way
+Regarde bien cet endroit.
+= Look closely at this spot.
+Le dessin montre le geste. Touche ici pour le suivant, ou pour le revoir.
+= The drawing shows what to do. Tap here for the next one, or to see it again.
+Ouvrir l'appareil photo
+= Open the camera
+Touche Sur cet appareil.
+= Tap On this device.
+Voici tes captures d'écran.
+= Here are your screenshots.
+Touche Albums.
+= Tap Albums.
+Touche Espace Comptes.
+= Tap Accounts Center.
+Touche Informations personnelles.
+= Tap Personal details.
+Touche Propriété et contrôle du compte.
+= Tap Account ownership and control.
+Touche Désactivation ou suppression.
+= Tap Deactivation or deletion.
+Touche le compte à supprimer.
+= Tap the account you want to delete.
+Choisis Supprimer le compte, puis Continuer. Tu as trente jours pour changer d'avis.
+= Choose Delete account, then Continue. You have thirty days to change your mind.
+Touche la discussion avec cette personne.
+= Tap the chat with this person.
+Regarde tout en haut : plus de « en ligne », plus de photo ?
+= Look at the very top: no more “online”, no more photo?
+Regarde tes messages : une seule coche grise à chacun ?
+= Look at your messages: only one grey tick on each?
+Les deux à la fois ? Tu es peut-être bloqué. Un seul signe ne prouve rien.
+= Both at once? You may be blocked. One sign alone proves nothing.
+Touche Paramètres et confidentialité.
+= Tap Settings & privacy.
+Choisis le formulaire, le stylo ou le surligneur. À la fin, touche Enregistrer.
+= Choose the form, the pen or the highlighter. When you have finished, tap Save.
+Touche ici, puis écris ton prénom.
+= Tap here, then type your first name.
+Touche Suivant.
+= Tap Next.
+Continue page par page : ta date de naissance, ton adresse, puis un mot de passe.
+= Go on page by page: your date of birth, your address, then a password.
 
 [boutons]
 Message vocal = Voice message | Record voice message
@@ -2490,6 +2626,22 @@ Supprimer les données = Delete data | Clear data
 Nouvel onglet de navigation privée = New Incognito tab
 Alarme = Alarm | Alarms
 Ajouter une alarme = Add alarm
+Sur cet appareil = On this device
+Captures d'écran = Screenshots
+Albums = Albums
+Espace Comptes = Accounts Center
+Informations personnelles = Personal details
+Propriété et contrôle du compte = Account ownership and control
+Désactivation ou suppression = Deactivation or deletion
+Profil = Profile
+Options = Options
+Menu = Menu
+Paramètres et confidentialité = Settings & privacy
+Créer un compte = Create account
+Pour mon usage personnel = For my personal use
+Envoyé = Sent
+Distribué = Delivered
+Lu = Read
 
 [mots]
 - = a | an | the | my | your | his | her | its | their | our | some | this | that | these | those | one | of | please | thanks | thank you | now | quickly | easily | just | again | also | so | me | i | i m | i am | you | it | them | us | its | is | are | was | were | be | been | has | have | had | do | does | did | can | could | will | would | should | and | at | new | then | there | want | want to | i want to | i would like to | i d like to | like to | need to | help | help me | try to | trying to | new | free | hi | hello | guidoigt | show me | phone s | s | t | re | ll | ve | d

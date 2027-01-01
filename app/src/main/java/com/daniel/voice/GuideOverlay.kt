@@ -169,7 +169,8 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
             try { wm.updateViewLayout(v, p) } catch (_: Exception) {}
         }
         // Le doigt est déjà posé (« Parle, puis relâche ») : un trait cacherait ce que l'appli montre au-dessus de lui
-        ring?.point(shown?.zone, RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()), linked = shown?.place?.isNotEmpty() == true)
+        val linked = shown?.place?.isNotEmpty() == true
+        ring?.point(shown?.zone, RectF(x.toFloat(), y.toFloat(), (x + w).toFloat(), (y + h).toFloat()), linked, if (linked && shown?.long == true) "hold" else shown?.finger.orEmpty())
     }
 
     /** L'écran, sans la barre d'état ni la barre de navigation. */
@@ -293,7 +294,10 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         return true
     }
 
-    /** L'anneau, et la flèche qui le relie à la carte. Il bat trois fois en apparaissant, puis reste immobile : rien à redessiner. */
+    /**
+     * L'anneau, et la flèche qui le relie à la carte. Il bat trois fois en apparaissant, puis reste immobile : rien à redessiner. Un geste
+     * qui ne se dit pas bien (pousser la page, tirer le haut de l'écran, garder le doigt posé), une main le montre, de temps en temps.
+     */
     private class Ring(ctx: Context) : View(ctx) {
         private val d = ctx.resources.displayMetrics.density
         private var zone: Zone? = null
@@ -303,23 +307,75 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 4 * d; color = AppScreen.CORAL }
         /** Visible aussi sur une appli claire. */
         private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 8 * d; color = AppScreen.NIGHT and 0xFFFFFF or (190 shl 24) }
-        private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(36, 255, 122, 69) }
+        private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(GLOW, 255, 122, 69) }
         private val tip = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = AppScreen.CORAL }
         private val path = Path()
         private val box = RectF()
         private val at = IntArray(2)
+        private val hand = HandShape()
+        private var finger = ""
+        private val trail = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = 14 * d; color = Color.argb(150, 255, 122, 69) }
 
-        fun point(z: Zone?, c: RectF?, linked: Boolean) {
-            if (z != zone) since = SystemClock.uptimeMillis()
-            zone = z; card = c; this.linked = linked
+        fun point(z: Zone?, c: RectF?, linked: Boolean, finger: String) {
+            if (z != zone || finger != this.finger) since = SystemClock.uptimeMillis()
+            zone = z; card = c; this.linked = linked; this.finger = finger
             invalidate()
         }
 
         override fun onDraw(canvas: Canvas) {
-            val z = zone ?: return
+            val t = SystemClock.uptimeMillis() - since
             getLocationOnScreen(at)
             canvas.translate(-at[0].toFloat(), -at[1].toFloat())
-            val t = SystemClock.uptimeMillis() - since
+            zone?.let { ring(canvas, it, t) }
+            if (finger.isNotEmpty()) hand(canvas, t)
+        }
+
+        /** Trois fois le geste, puis une pause : la personne lit la consigne, et regarde à nouveau. */
+        private fun hand(canvas: Canvas, t: Long) {
+            val moves = ValueAnimator.areAnimatorsEnabled()
+            val turn = t % (MOVES * MOVE_MS + REST_MS)
+            if (moves && turn >= MOVES * MOVE_MS) { postInvalidateDelayed(MOVES * MOVE_MS + REST_MS - turn); return }
+            val k = if (moves) (turn % MOVE_MS) / MOVE_MS.toFloat() else 0.62f
+            val w = width.toFloat()
+            // La plus grande place libre, au-dessus ou au-dessous de la carte
+            val top = at[1].toFloat()
+            val end = top + height
+            val over = card?.let { it.top - top >= end - it.bottom } ?: true
+            val from = if (over) top else card!!.bottom
+            val room = (if (over) card?.top ?: end else end) - from
+            val z = zone
+            val (x0, y0, x1, y1) = when {
+                finger == "hold" && z != null -> floatArrayOf(z.cx.toFloat(), z.cy.toFloat(), z.cx.toFloat(), z.cy.toFloat())
+                finger.startsWith("shade") -> floatArrayOf(w * 0.5f, top + 8 * d, w * 0.5f, top + height * 0.42f)
+                finger == "left" -> floatArrayOf(w * 0.74f, from + room * 0.5f, w * 0.24f, from + room * 0.5f)
+                finger == "right" -> floatArrayOf(w * 0.24f, from + room * 0.5f, w * 0.74f, from + room * 0.5f)
+                finger == "down" -> floatArrayOf(w * 0.56f, from + room * 0.26f, w * 0.56f, from + room * 0.68f)
+                else -> floatArrayOf(w * 0.56f, from + room * 0.74f, w * 0.56f, from + room * 0.3f)
+            }
+            // Le doigt arrive, se pose, avance, se lève
+            val go = ((k - 0.2f) / 0.5f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+            val seen = minOf(k / 0.12f, (1 - k) / 0.14f, 1f).coerceIn(0f, 1f)
+            val x = x0 + (x1 - x0) * go
+            val y = y0 + (y1 - y0) * go
+            val lift = if (k < 0.2f) (1 - k / 0.2f) * 26 * d else if (k > 0.84f) (k - 0.84f) / 0.16f * 26 * d else 0f
+            canvas.saveLayerAlpha(minOf(x0, x) - 50 * d, minOf(y0, y) - 50 * d, maxOf(x0, x) + 80 * d, maxOf(y0, y) + 130 * d, (255 * seen).toInt())
+            val fingers = if (finger == "shade2") listOf(-17 * d, 17 * d) else listOf(0f)
+            for (f in fingers) {
+                if (finger == "hold") canvas.drawCircle(x, y, (12 + 20 * ((k - 0.2f) / 0.6f).coerceIn(0f, 1f)) * d, glow.also { it.alpha = 130 })
+                else if (go > 0f) canvas.drawLine(x0 + f, y0, x + f, y, trail)
+                if (lift == 0f) canvas.drawCircle(x + f, y, 13 * d, edge)
+                if (lift == 0f) canvas.drawCircle(x + f, y, 13 * d, line)
+            }
+            glow.alpha = GLOW
+            canvas.save()
+            canvas.translate(x + fingers.last(), y + lift)
+            hand.draw(canvas, 1.5f * d)
+            canvas.restore()
+            canvas.restore()
+            if (moves) postInvalidateOnAnimation()
+        }
+
+        private fun ring(canvas: Canvas, z: Zone, t: Long) {
             val beating = t < BEATS * BEAT_MS && ValueAnimator.areAnimatorsEnabled()
             val grow = 6 * d + if (beating) 7 * d * sin((t % BEAT_MS) / BEAT_MS.toFloat() * Math.PI).toFloat() else 0f
             box.set(z.left - grow, z.top - grow, z.right + grow, z.bottom + grow)
@@ -362,5 +418,9 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         const val NB = "\u00A0"
         const val BEATS = 3
         const val BEAT_MS = 900L
+        const val GLOW = 36
+        const val MOVES = 3
+        const val MOVE_MS = 1900L
+        const val REST_MS = 4500L
     }
 }

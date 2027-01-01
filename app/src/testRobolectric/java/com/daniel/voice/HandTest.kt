@@ -36,6 +36,17 @@ class HandTest : Screens() {
         assertEquals("NeedsAi", way("créer un sondage dans mon groupe"))
     }
 
+    /** Une réponse prête qui se montre dans l'appli : plus besoin de la lire. Supprimer un compte se lit toujours d'abord. */
+    @Test
+    fun aReadyAnswerIsShownWhenItCanBe() {
+        FakeApps(app).run { install("Photos", "com.google.android.apps.photos"); install("Instagram", "com.instagram.android") }
+        val shown = listOf("savoir si on m'a bloqué sur WhatsApp", "retrouver mes captures d'écran")
+        for (q in shown) assertEquals(q, "Read", way(q))
+        screenControl()
+        for (q in shown) assertEquals(q, "Show", way(q))
+        assertEquals("Read", way("supprimer mon compte Instagram")); assertEquals("Read", way("faire une capture d'écran"))
+    }
+
     /** Avec une clé Gemini, l'IA cherche ce qui n'est pas connu, mais jamais pour la banque. */
     @Test
     fun theAiIsNeverAskedAboutTheBank() {

@@ -28,7 +28,7 @@ class GuideTextEnglishTest {
     /** Toutes les consignes écrites d'avance commencent par le geste : l'endroit se met devant. */
     @Test
     fun everyKnownRouteReadsWell() {
-        val odd = GuideLibrary.ways.flatMap { it.steps }.filter { it.act.target }.map { tr(it.say) }.distinct().filter { GuideText.with("At the top", it).startsWith(it) }
+        val odd = Sentences.ROUTES.flatMap { it.second }.filter { it.act.target }.map { tr(it.say) }.distinct().filter { GuideText.with("At the top", it).startsWith(it) }
         assertEquals(emptyList<String>(), odd)
     }
 

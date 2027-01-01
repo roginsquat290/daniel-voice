@@ -138,9 +138,82 @@ class ScreenCapturesTest : Screens() {
         shot("reponse", AnswerActivity::class.java, 891, AnswerActivity.intent(app, "Comment faire une capture d'écran ?"), ready = { it.tagged<View>("question:ecouter") != null })
     }
 
+    /** La même page, selon ce que Guidoigt peut montrer : dans l'appli, sur un dessin, ou après un bouton. */
+    @Test fun reponses() {
+        FakeApps(app).run { install("Instagram", "com.instagram.android"); install("Photos", "com.google.android.apps.photos") }
+        fun page(name: String, question: String, height: Int = 1500, answer: String = AnswerSamples.CAPTURE) {
+            AnswerSamples.play(answer)
+            shot("reponse-$name", AnswerActivity::class.java, height, AnswerActivity.intent(app, question), ready = { it.tagged<View>("question:ecouter") != null })
+        }
+        page("whatsapp", ReadyAnswers.question(ReadyAnswers.BLOCKED), 1000)
+        page("envoyer", "Comment envoyer une photo sur WhatsApp ?", 1000)
+        prefs.setSeen(Tour.ANSWER.key, true)
+        ReflectionHelpers.setStaticField(ControlService::class.java, "instance", null)
+        Settings.Secure.putString(app.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "")
+        page("whatsapp-dessin", ReadyAnswers.question(ReadyAnswers.BLOCKED))
+        page("instagram", ReadyAnswers.question(ReadyAnswers.INSTAGRAM), 1600)
+        page("facebook", ReadyAnswers.question(ReadyAnswers.FACEBOOK), 1600)
+        page("pdf", ReadyAnswers.question(ReadyAnswers.PDF))
+        page("mail", ReadyAnswers.question(ReadyAnswers.MAIL))
+        page("qr", ReadyAnswers.question(ReadyAnswers.QR))
+        page("masque", ReadyAnswers.question(ReadyAnswers.HIDDEN))
+        page("libre", "Comment agrandir les lettres de mes messages ?", 1700, "Les lettres s'agrandissent dans les réglages du téléphone.\n1. Ouvre Paramètres.\n2. Touche Affichage, puis Taille du texte.\n3. Fais glisser le point vers la droite.")
+    }
+
+    /** La main qui montre un geste par-dessus l'appli. */
+    @Test fun mains() {
+        val d = app.resources.displayMetrics.density
+        val cls = Class.forName("com.daniel.voice.GuideOverlay\$Ring")
+        val w = (200 * d).toInt(); val h = (430 * d).toInt()
+        val moves = listOf("up", "down", "left", "shade", "shade2", "hold")
+        val b = Bitmap.createBitmap(4 * (w + 20), moves.size * (h + 20), Bitmap.Config.ARGB_8888)
+        val c = Canvas(b).apply { drawColor(Color.GRAY) }
+        moves.forEachIndexed { i, m ->
+            val v = cls.getDeclaredConstructor(android.content.Context::class.java).apply { isAccessible = true }.newInstance(app) as View
+            v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); v.layout(0, 0, w, h)
+            val card = android.graphics.RectF(10 * d, h * 0.66f, w - 10 * d, h - 20 * d)
+            cls.getDeclaredMethod("point", Zone::class.java, android.graphics.RectF::class.java, Boolean::class.java, String::class.java).apply { isAccessible = true }
+                .invoke(v, if (m == "hold") Zone((120 * d).toInt(), (90 * d).toInt(), (170 * d).toInt(), (130 * d).toInt()) else null, card, true, m)
+            var t = 0L
+            listOf(300L, 800L, 1150L, 1650L).forEachIndexed { k, to ->
+                idle(to - t); t = to
+                c.save(); c.translate(k * (w + 20f), i * (h + 20f)); c.clipRect(0, 0, w, h); c.drawColor(Color.WHITE); v.draw(c)
+                c.drawRect(card, android.graphics.Paint().apply { color = AppScreen.NIGHT }); c.restore()
+            }
+        }
+        FileOutputStream(File(outDir, "mains.png")).use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     @Test fun parametres() { prefs.remoteHelp = true; prefs.relatives = setOf("Claire"); shot("parametres", SettingsActivity::class.java, 1700) }
     @Test fun accord() { prefs.accessConsent = false; shot("accord", ConsentActivity::class.java, 1100) }
     @Test fun signaler() = shot("signaler", AiReportActivity::class.java, 891, Intent(app, AiReportActivity::class.java).putExtra("reponse", "Appuie sur Marche et Volume moins."))
+
+    /** Chaque dessin animé, à quatre instants : une planche pour les relire d'un coup d'œil. */
+    @Test fun gestes() {
+        val d = app.resources.displayMetrics.density
+        fun sheet(name: String, scenes: List<Demo.Scene>, brand: ReadyAnswers.Brand) {
+            val w = (330 * d).toInt(); val h = (DemoPainter.HEIGHT * d).toInt(); val gap = (10 * d).toInt()
+            val painter = DemoPainter(app, brand) { l -> if (l == "WhatsApp") app.getDrawable(R.drawable.ic_emblem) else null }
+            val b = Bitmap.createBitmap(4 * (w + gap), scenes.size * (h + gap), Bitmap.Config.ARGB_8888)
+            val c = Canvas(b).apply { drawColor(AppScreen.PAPER) }
+            scenes.forEachIndexed { i, s ->
+                listOf(0.15f, 0.36f, DemoPainter.still(s), 0.86f).forEachIndexed { k, t ->
+                    c.save(); c.translate(k * (w + gap).toFloat(), i * (h + gap).toFloat()); c.clipRect(0, 0, w, h); c.drawColor(Color.WHITE)
+                    painter.draw(c, s, t, 330f); c.restore()
+                }
+            }
+            FileOutputStream(File(outDir, "gestes-$name.png")).use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        fun ready(key: String, brand: ReadyAnswers.Brand) = Demo.ready(ReadyAnswers.of(key, brand)!!)
+        sheet("capture", ready(ReadyAnswers.CAPTURE, ReadyAnswers.Brand.XIAOMI) + ready(ReadyAnswers.CAPTURE, ReadyAnswers.Brand.SAMSUNG).last(), ReadyAnswers.Brand.XIAOMI)
+        sheet("ordinateur", ready(ReadyAnswers.COMPUTER, ReadyAnswers.Brand.OTHER), ReadyAnswers.Brand.OTHER)
+        sheet("whatsapp", ready(ReadyAnswers.BLOCKED, ReadyAnswers.Brand.OTHER), ReadyAnswers.Brand.OTHER)
+        sheet("qr", ready(ReadyAnswers.QR, ReadyAnswers.Brand.OTHER) + ready(ReadyAnswers.HIDDEN, ReadyAnswers.Brand.OTHER), ReadyAnswers.Brand.OTHER)
+        sheet("trajet", Demo.of(listOf(GuideStep(Act.OPEN, app = "WhatsApp"), GuideStep(Act.PICK, say = "Touche la discussion de ton choix."), GuideStep(Act.TAP, listOf("Joindre"), "bas droite", say = "Touche le trombone."),
+            GuideStep(Act.TAP, listOf("Galerie"), say = "Touche Galerie."), GuideStep(Act.PICK, say = "Choisis ta photo."), GuideStep(Act.LONG, listOf("Micro"), "bas droite", say = "Garde le doigt appuyé sur le micro et parle."))), ReadyAnswers.Brand.OTHER)
+        sheet("autres", Demo.of(listOf(GuideStep(Act.LONG, say = "Garde le doigt appuyé sur la discussion."), GuideStep(Act.TYPE, listOf("Prénom"), say = "Écris son prénom."), GuideStep(Act.ENTER, say = "Touche la loupe du clavier."),
+            GuideStep(Act.SCROLL, listOf("Corbeille"), say = "Fais défiler."), GuideStep(Act.SWIPE, dir = "left"), GuideStep(Act.QUICK), GuideStep(Act.BACK))) + Demo.read("Touche Paramètres, puis Réseau et internet, puis Wi-Fi."), ReadyAnswers.Brand.XIAOMI)
+    }
 
     /** La vraie carte de guidage, seule. */
     @Test fun carte() {

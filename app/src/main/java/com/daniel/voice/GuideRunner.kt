@@ -61,7 +61,9 @@ data class GuideCard(
     /** Il y a une consigne d'avant : la flèche « précédent » est là. */
     val back: Boolean = false,
     /** Les réponses possibles à une question : un grand bouton chacune. */
-    val choices: List<String> = emptyList()
+    val choices: List<String> = emptyList(),
+    /** Le chemin du doigt, qu'une main montre par-dessus l'appli ([GuideOverlay]) : up, down, left, right, et shade ou shade2 depuis le haut de l'écran. */
+    val finger: String = ""
 ) {
     /** La consigne entière, comme elle est écrite et dite : « En bas à droite, touche le trombone. » */
     val said: String get() = GuideText.with(place, text)
@@ -123,7 +125,9 @@ class GuideRunner(
     /** L'appli que Guidoigt peut ouvrir même sans [acts] : celle que l'utilisateur a nommée (docs/play/DECLARATIONS.md le promet). */
     private val free: Set<String> = emptySet(),
     /** Ce qui s'affiche tant que l'IA n'a pas donné le premier geste. */
-    private val searching: GuideCard = GuideCard(GuideText.SEARCHING)
+    private val searching: GuideCard = GuideCard(GuideText.SEARCHING),
+    /** Le trajet commence sur une page qui vient de s'ouvrir : le temps qu'on lui laisse pour arriver. */
+    private val patience: Long = 0
 ) {
     enum class End { DONE, ANSWER, ASK, STOPPED, IDLE, FAILED }
 
@@ -348,10 +352,25 @@ class GuideRunner(
     }
 
     /** Le geste [step], avant que l'endroit soit trouvé : la carte laisse libre la partie de l'écran où il devrait apparaître. */
-    private fun awaited(step: GuideStep) = GuideCard(
-        GuideText.of(step), place = if (step.act.target) GuideText.expected(step.at) else "", at = if (step.act.target) step.at else "",
-        free = step.act == Act.PICK || step.act == Act.SCROLL, long = step.act == Act.LONG
-    )
+    private fun awaited(step: GuideStep): GuideCard {
+        val finger = finger(step)
+        return GuideCard(
+            GuideText.of(step), place = if (step.act.target) GuideText.expected(step.at) else "", at = if (finger.startsWith("shade")) "haut" else if (step.act.target || step.act == Act.LOOK) step.at else "",
+            free = step.act == Act.PICK || step.act == Act.SCROLL, long = step.act == Act.LONG, finger = finger
+        )
+    }
+
+    /** Faire défiler vers le bas, c'est pousser la page vers le haut. */
+    private fun finger(step: GuideStep): String {
+        val dir = when (step.dir) { "up", "haut" -> "up"; "left", "gauche" -> "left"; "right", "droite" -> "right"; else -> "down" }
+        return when (step.act) {
+            Act.SCROLL -> mapOf("up" to "down", "down" to "up", "left" to "right", "right" to "left").getValue(dir)
+            Act.SWIPE -> dir
+            Act.NOTIFICATIONS -> "shade"
+            Act.QUICK -> "shade2"
+            else -> ""
+        }
+    }
 
     /** « 2 sur 4 » quand tout le trajet est connu, « Étape 2 » tant qu'il arrive. */
     private fun counter(): String {
@@ -491,7 +510,7 @@ class GuideRunner(
                 if (next) { next = false; if (w.aside.isEmpty()) return Next.Skipped else w.kept.add(w.aside) }
                 if (back || pressed && review >= 0) look(null)
                 if (repeat) { repeat = false; say(w, shown?.said ?: GuideText.of(step)) }
-                if (pressed) { pressed = false; last?.pkg?.let { device.open(it) } }
+                if (pressed) { pressed = false; if (step.act == Act.LOOK && shown?.button == GuideText.RESUME) return done(w); last?.pkg?.let { device.open(it) } }
                 // Un doigt se pose sur le micro : Guidoigt se tait avant même de relire l'écran, sa voix serait enregistrée
                 if (w.seenAt != 0L && marks.touch > maxOf(w.seenAt, w.hushedAt) && speaks(w)) { w.hushedAt = marks.touch; device.hush() }
 
@@ -532,6 +551,8 @@ class GuideRunner(
                     }
                 } else if (step.act == Act.ENTER) {
                     enter(w, s, now, last)?.let { return it }
+                } else if (step.act == Act.LOOK) {
+                    if (away(s, last)) comeBack(w, last) else card(awaited(step).copy(zone = GuideSight.look(step, s), button = GuideText.RESUME), own = true)
                 } else {
                     if (w.before == null && (now - marks.last >= 200 || now - w.t0 >= 900 || step.act == Act.SCROLL)) {
                         w.before = s
@@ -569,8 +590,8 @@ class GuideRunner(
     }
 
     /** Une phrase affichée à la place de la consigne, et dite une seule fois pendant ce geste. */
-    private fun note(w: Watch, text: String, button: String = "") {
-        card(text, button)
+    private fun note(w: Watch, text: String, button: String = "", finger: String = "") {
+        card(GuideCard(text, button = button, finger = finger))
         if (w.notes.add(text)) { w.told = true; say(w, text) }
     }
 
@@ -585,7 +606,7 @@ class GuideRunner(
             if (w.seenAt != 0L) return true
             val f = GuideMatch.find(step, s)
             // Le bouton qui vient d'être touché est encore là un instant : ce n'est pas la confirmation attendue
-            if (f != null && last?.zone?.near(f.zone, 8) != true) return true
+            if (f != null && (last?.zone?.near(f.zone, 8) != true || GuideMatch.name(last.step.on, f.spot.label) < GuideMatch.SURE)) return true
             shown?.let { card(it.copy(zone = null, place = "", next = null)) }
             val age = now - w.t0
             return if (nextSure(s) || age >= ABSENT_MS && settled || age >= LOOK_MS) false else null
@@ -870,13 +891,14 @@ class GuideRunner(
         if (permission(s)) { note(w, GuideText.YOUR_CHOICE); w.missingAt = now; return null }
         if (away(s, last)) { if (now - w.t0 >= 900) comeBack(w, last); w.missingAt = now; return null }
         rerouted(w)?.let { return it }
+        if (made.isEmpty() && now - w.t0 < patience) return null
         val age = now - w.missingAt
         val calm = now - marks.last
         if (age >= 500) skip(s)?.let { return Next.Jump(it) }
         if (age >= 400 && calm >= 300 && unsent(s)) return Next.First(ENTER)
         if (w.step.on.isNotEmpty() && age >= 250) when (device.hidden(w.step.on)) {
-            1 -> { note(w, tr("Fais défiler vers le bas, jusqu'à « {0} ».", w.name)); return null }
-            -1 -> { note(w, tr("Fais défiler vers le haut, jusqu'à « {0} ».", w.name)); return null }
+            1 -> { note(w, tr("Fais défiler vers le bas, jusqu'à « {0} ».", w.name), finger = "up"); return null }
+            -1 -> { note(w, tr("Fais défiler vers le haut, jusqu'à « {0} ».", w.name), finger = "down"); return null }
         }
         if (age < QUIET_MS || calm < QUIET_MS && age < LOOK_MS || s.spots.size < 2 && age < EMPTY_MS) return null
         // L'appui vient d'être signalé, pendant la lecture de l'écran : pas besoin d'aide

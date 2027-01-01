@@ -56,12 +56,11 @@ class AnswerText private constructor(
                 "$PLAIN If you are not certain of a button, a figure or a price, say so instead of making it up."
         )
 
-        fun facts(a: ReadyAnswers.Answer, buttons: List<ReadyAnswers.Button> = a.buttons): String = buildString {
+        /** Les boutons de la page n'y sont pas : l'IA les recopierait à la fin de sa réponse. */
+        fun facts(a: ReadyAnswers.Answer): String = buildString {
             append(a.said)
             a.parts.forEach { p -> append('\n').append(p.title).append(" : ").append(p.steps.joinToString(" ")) }
             if (a.good.isNotEmpty()) append(ai("\nBon à savoir : ", "\nGood to know: ")).append(a.good.joinToString(" "))
-            if (a.key == ReadyAnswers.HIDDEN) append(ai("\nSous ta réponse, un champ prépare l'appel masqué : il suffit d'y écrire le numéro.", "\nBelow your answer, a field prepares the hidden call: the user only has to write the number there."))
-            if (buttons.isNotEmpty()) append(ai("\nSous ta réponse, à toucher : ", "\nBelow your answer, buttons to tap: ")).append(buttons.joinToString(", ") { "« ${it.label} »" }).append('.')
         }
 
         /** Le numéro d'une personne n'y est pas : l'IA ne le connaît pas, et n'a pas à le recevoir. Celui d'un service, elle peut savoir lequel. */

@@ -68,6 +68,19 @@ object GuideSight {
         return Who(zone, (group.ifEmpty { all }).map { it.head }, Regex("compte|account").containsMatchIn(words(title.label)))
     }
 
+    // ------------------------------------------------------------------ ce qui se lit
+
+    /** Ce qu'il y a à regarder ([Act.LOOK]) : le plus récent de ceux qui portent ce nom, donc le plus bas ; sans nom, le haut de la discussion. */
+    fun look(step: GuideStep, s: GuideScreen): Zone? {
+        if (step.on.isEmpty()) {
+            val bar = s.spots.filter { !it.editable && it.zone.bottom < s.height * if (s.width > s.height) 0.3 else 0.16 }
+            val title = bar.filter { it.label.isNotBlank() && it.zone.width > s.width / 4 }.maxByOrNull { it.zone.width } ?: return null
+            return title.zone.copy(left = bar.filter { it.zone.cy in title.zone.top..title.zone.bottom }.minOf { it.zone.left })
+        }
+        val names = step.on.map { words(it) }
+        return s.spots.filter { b -> b.label.split(" – ").any { words(it) in names } }.maxByOrNull { it.zone.bottom }?.zone
+    }
+
     // ------------------------------------------------------------------ un album de photos
 
     private val PICTURE = Regex("(?:^| )(?:photos?|images?|videos?|pictures?|gif|selfies?|captures?|screenshots?)(?: |$)")

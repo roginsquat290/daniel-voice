@@ -37,7 +37,7 @@ class LanguagesTest {
     /** Chaque bouton que les trajets connus font toucher a son nom dans chaque langue. */
     @Test
     fun everyButtonHasItsName() = everywhere { t, wrong ->
-        for (s in GuideLibrary.ways.flatMap { it.steps }.distinctBy { it.on }) if (s.on.isNotEmpty() && s.on.none { t.book.button(it).isNotEmpty() }) wrong += "${t.code} : ${s.on}"
+        for (s in Sentences.ROUTES.flatMap { it.second }.distinctBy { it.on }) if (s.on.isNotEmpty() && s.on.none { t.book.button(it).isNotEmpty() }) wrong += "${t.code} : ${s.on}"
     }
 
     // ------------------------------------------------------------------ comprendre

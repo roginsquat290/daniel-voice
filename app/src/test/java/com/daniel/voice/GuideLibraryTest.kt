@@ -121,16 +121,15 @@ class GuideLibraryTest {
     /** Chaque trajet se suit : il s'ouvre, il finit, et chaque bouton a un nom à chercher et une consigne courte. */
     @Test
     fun everyRouteIsComplete() {
-        for (way in GuideLibrary.ways) {
-            val steps = way.steps
-            assertEquals(way.asks, Act.END, steps.last().act)
-            assertEquals("${way.asks} : une seule fin", 1, steps.count { it.act == Act.END })
-            assertTrue("${way.asks} : rien à montrer ?", way.place == null || steps.size > 1)
+        assertEquals("rien à montrer", listOf("(faire|prendre)"), GuideLibrary.ways.filter { it.steps.size == 1 }.map { it.asks.toString().substringBefore(' ') })
+        for ((asks, steps) in Sentences.ROUTES) {
+            assertEquals(asks, Act.END, steps.last().act)
+            assertEquals("$asks : une seule fin", 1, steps.count { it.act == Act.END })
             for (s in steps) {
-                assertTrue("${way.asks} : ${s.say}", s.say.isNotBlank() && s.say.last() in ".!")
+                assertTrue("$asks : ${s.say}", s.say.isNotBlank() && s.say.last() in ".!?")
                 assertTrue("trop long pour être lu d'un coup d'œil : ${s.say}", s.say.split(' ').size <= 16)
                 assertTrue("un bouton sans nom : ${s.say}", s.act != Act.TAP || s.on.isNotEmpty())
-                assertTrue("le téléphone dira où c'est : ${s.say}", GuideText.placeless(s.say, s.on).second.isEmpty() || s.act == Act.PICK || s.act == Act.END)
+                assertTrue("le téléphone dira où c'est : ${s.say}", GuideText.placeless(s.say, s.on).second.isEmpty() || s.act == Act.PICK || s.act == Act.LOOK || s.act == Act.END)
                 assertEquals("garde son sens une fois enregistré", s, GuideStep.of(s.toJson()))
                 assertTrue("« vous » : ${s.say}", !Regex("\\b(?:vous|votre|vos|\\p{L}+ez)\\b").containsMatchIn(s.say.replace("Sélectionner votre propre plan", "")))
             }
@@ -140,9 +139,9 @@ class GuideLibraryTest {
     /** Un bouton qui engage le dit : aucun avertissement ne doit s'ajouter à la consigne. */
     @Test
     fun aButtonThatEngagesSaysSo() {
-        for (way in GuideLibrary.ways) for (s in way.steps.filter { it.act == Act.TAP }) for (name in s.on) {
+        for ((asks, steps) in Sentences.ROUTES) for (s in steps.filter { it.act == Act.TAP }) for (name in s.on) {
             val kind = ConsentGuard.kindOf(name, ConsentGuard.Sight("com.whatsapp", "", ConsentGuard.Place.CHAT))
-            assertEquals("${way.asks} : « ${s.say} » pour « $name »", "", GuideText.warning(kind, s.say))
+            assertEquals("$asks : « ${s.say} » pour « $name »", "", GuideText.warning(kind, s.say))
         }
     }
 }

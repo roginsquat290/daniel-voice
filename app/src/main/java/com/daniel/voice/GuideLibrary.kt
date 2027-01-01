@@ -23,7 +23,11 @@ object GuideLibrary {
         MAPS("cartes", "com.google.android.apps.maps"),
         YOUTUBE("", "com.google.android.youtube"),
         CHROME("navigateur", "com.android.chrome"),
-        CLOCK("", "com.google.android.deskclock")
+        CLOCK("", "com.google.android.deskclock"),
+        /** La galerie de Xiaomi et celle de Samsung. */
+        GALLERY("photos", "com.miui.gallery", "com.sec.android.gallery3d"),
+        INSTAGRAM("", "com.instagram.android"),
+        FACEBOOK("", "com.facebook.katana")
     }
 
     /** Un trajet prêt à montrer. [app] : l'appli où il se fait, null s'il n'en demande aucune. */
@@ -79,7 +83,10 @@ object GuideLibrary {
     private class Hit(val found: Found? = null, val which: List<InstalledApp> = emptyList())
 
     /** Le trajet de cette demande, ou null si elle n'est pas connue mot pour mot. [here] : l'appli que l'utilisateur a sous les yeux. */
-    fun find(goal: String, apps: List<InstalledApp>, here: String = ""): Found? = hit(goal, apps, here)?.found
+    fun find(goal: String, apps: List<InstalledApp>, here: String = ""): Found? {
+        hit(goal, apps, here)?.let { return it.found }
+        return ReadyAnswers.key(goal)?.takeIf { it in AT_ONCE }?.let { answer(it, apps) }
+    }
 
     /** La demande est claire, mais deux applis ou plus la font : « envoyer un mail » avec Gmail et Outlook. Vide s'il n'y a rien à demander. */
     fun which(goal: String, apps: List<InstalledApp>, here: String = ""): List<InstalledApp> = hit(goal, apps, here)?.which.orEmpty()
@@ -89,7 +96,7 @@ object GuideLibrary {
         val said = said(goal, apps)
         for (way in ways) {
             val who = person(way.match(said.text) ?: continue, said) ?: continue
-            if (way.place == null) return Hit(found(null, way, who)).takeIf { said.app == null }
+            if (way.place == null) return Hit(found(null, way.steps, who)).takeIf { said.app == null }
             return hit(way, who, said.app, apps, here) ?: continue
         }
         return null
@@ -103,7 +110,7 @@ object GuideLibrary {
         if (who == null) return null
         for (way in ways) {
             if (!way.asked(said.words, who.isNotEmpty())) continue
-            if (way.place == null) return Hit(found(null, way, who)).takeIf { said.app == null }
+            if (way.place == null) return Hit(found(null, way.steps, who)).takeIf { said.app == null }
             return hit(way, who, said.app, apps, here) ?: continue
         }
         return null
@@ -111,12 +118,12 @@ object GuideLibrary {
 
     private fun hit(way: Way, who: String, named: InstalledApp?, apps: List<InstalledApp>, here: String): Hit? {
         val place = way.place ?: return null
-        where(place, way.alone, named, apps, here)?.let { return Hit(found(it, way, who)) }
+        where(place, way.alone, named, apps, here)?.let { return Hit(found(it, way.steps, who)) }
         val rivals = if (way.alone && named == null && place != Place.WHATSAPP) AppFamily.byKey(place.rivals)?.toOpen(apps).orEmpty() else emptyList()
         return if (rivals.size > 1) Hit(which = rivals) else null
     }
 
-    private fun found(app: InstalledApp?, way: Way, who: String) = Found(app, (if (app == null) emptyList() else listOf(GuideStep(Act.OPEN, app = app.label))) + way.steps.map { it.told(who) })
+    private fun found(app: InstalledApp?, steps: List<GuideStep>, who: String = "") = Found(app, (if (app == null) emptyList() else listOf(GuideStep(Act.OPEN, app = app.label))) + steps.map { it.told(who) })
 
     /** L'appli nommée, celle que l'utilisateur regarde, ou la seule où cela se fait. */
     private fun where(place: Place, alone: Boolean, named: InstalledApp?, apps: List<InstalledApp>, here: String): InstalledApp? {
@@ -237,6 +244,8 @@ object GuideLibrary {
     private fun hold(say: String) = GuideStep(Act.LONG, say = say)
     /** Rien à faire si c'est déjà visible. */
     private fun scroll(vararg on: String) = GuideStep(Act.SCROLL, on.toList(), say = "Fais défiler.")
+    /** Rien à toucher. */
+    private fun look(say: String, vararg on: String, at: String = "") = GuideStep(Act.LOOK, on.toList(), at, say = say)
     private fun end(say: String) = GuideStep(Act.END, say = say)
     /** Un menu ou une confirmation que tous les téléphones n'affichent pas. */
     private fun maybe(s: GuideStep) = s.copy(skip = Skip.ABSENT)
@@ -453,5 +462,55 @@ object GuideLibrary {
             tap("Touche Alarme.", "Alarme", "Alarm", at = "bas"), tap("Touche le bouton plus.", "Ajouter une alarme", "Ajouter", "Add alarm", at = "bas"), end("Règle l'heure, puis touche OK."))
 
         add(Way(null, "(faire|prendre) (capture|capture ecran|copie ecran|photo ecran|screenshot)|capturer ecran", alone = true, listOf(end("Appuie en même temps sur le bouton Marche et sur Volume moins."))))
+    }
+
+    // ------------------------------------------------------------------ les réponses prêtes qui se montrent
+
+    /** [place] null : sur la page que le bouton de la réponse vient d'ouvrir. */
+    internal class Shown(val place: Place?, val steps: List<GuideStep>)
+
+    /** Rien à lire avant : demandées à l'accueil, celles-ci se montrent aussitôt. Supprimer un compte se lit d'abord. */
+    internal val AT_ONCE = setOf(ReadyAnswers.WHERE, ReadyAnswers.BLOCKED)
+
+    /** Une réponse prête ([ReadyAnswers]) montrée geste par geste, dans la première de ses applis qui est installée. Null : elle se lit, ou se dessine ([Demo]). */
+    fun answer(key: String, apps: List<InstalledApp>): Found? = answers[key]?.firstNotNullOfOrNull { s ->
+        if (s.place == null) found(null, s.steps) else s.place.pkgs.firstNotNullOfOrNull { p -> apps.firstOrNull { it.pkg == p } }?.let { found(it, s.steps) }
+    }
+
+    internal val answers: Map<String, List<Shown>> by lazy {
+        val shots = arrayOf("Captures d'écran", "Screenshots")
+        val album = listOf(scroll(*shots), tap("Touche Captures d'écran.", *shots), end("Voici tes captures d'écran."))
+        // Instagram et Facebook partagent ces pages
+        val account = listOf(
+            tap("Touche Espace Comptes.", "Espace Comptes", "Accounts Center"), scroll("Informations personnelles", "Personal details"),
+            tap("Touche Informations personnelles.", "Informations personnelles", "Personal details"),
+            tap("Touche Propriété et contrôle du compte.", "Propriété et contrôle du compte", "Propriété et contrôle des comptes", "Account ownership and control"),
+            tap("Touche Désactivation ou suppression.", "Désactivation ou suppression", "Deactivation or deletion"), pick("Touche le compte à supprimer."),
+            end("Choisis Supprimer le compte, puis Continuer. Tu as trente jours pour changer d'avis.")
+        )
+        mapOf(
+            ReadyAnswers.WHERE to listOf(
+                Shown(Place.PHOTOS, listOf(tap("Touche Collections.", "Collections", at = "bas"), tap("Touche Sur cet appareil.", "Sur cet appareil", "On this device")) + album),
+                Shown(Place.GALLERY, listOf(tap("Touche Albums.", "Albums")) + album)
+            ),
+            ReadyAnswers.BLOCKED to listOf(Shown(Place.WHATSAPP, listOf(
+                LIST, GuideStep(Act.PICK, say = "Touche la discussion avec cette personne.", skip = Skip.IN_CHAT),
+                look("Regarde tout en haut : plus de « en ligne », plus de photo ?", at = "haut"), look("Regarde tes messages : une seule coche grise à chacun ?", "Envoyé", "Distribué", "Lu", "Sent", "Delivered"),
+                end("Les deux à la fois ? Tu es peut-être bloqué. Un seul signe ne prouve rien.")
+            ))),
+            ReadyAnswers.INSTAGRAM to listOf(Shown(Place.INSTAGRAM, listOf(
+                tap("Touche ton image de profil.", "Profil", "Profile", at = "bas droite"), tap("Touche les trois traits.", "Options", "Menu", at = "haut droite")) + account)),
+            ReadyAnswers.FACEBOOK to listOf(Shown(Place.FACEBOOK, listOf(
+                tap("Touche les trois traits.", "Menu", at = "haut droite"), scroll("Paramètres et confidentialité", "Settings & privacy"),
+                tap("Touche Paramètres et confidentialité.", "Paramètres et confidentialité", "Settings & privacy"), tap("Touche Paramètres.", "Paramètres", "Settings")) + account)),
+            // Le PDF vient de s'ouvrir dans Google Drive
+            ReadyAnswers.PDF to listOf(Shown(null, listOf(
+                tap("Touche Modifier.", "Modifier", "Annoter", "Edit", "Annotate", at = "bas droite"), end("Choisis le formulaire, le stylo ou le surligneur. À la fin, touche Enregistrer.")))),
+            // La page de Google où se crée une adresse. La suite demande un mot de passe : la personne la fait seule
+            ReadyAnswers.MAIL to listOf(Shown(null, listOf(
+                tap("Touche Créer un compte.", "Créer un compte", "Create account"), maybe(tap("Touche Pour mon usage personnel.", "Pour mon usage personnel", "For my personal use")),
+                type("Touche ici, puis écris ton prénom.", "Prénom", "First name"), tap("Touche Suivant.", "Suivant", "Next"),
+                end("Continue page par page : ta date de naissance, ton adresse, puis un mot de passe."))))
+        )
     }
 }

@@ -21,6 +21,9 @@ object ReadyAnswers {
                 "samsung" -> SAMSUNG
                 else -> OTHER
             }
+
+            /** Sur un téléphone de Google, le bouton Marche est au-dessus du volume. */
+            fun powerFirst(name: String?): Boolean = TextUtil.norm(name) == "google"
         }
     }
 
@@ -34,6 +37,7 @@ object ReadyAnswers {
         data object PickPdf : Go
         data object AddGoogle : Go
         data object WhatsApp : Go
+        data object Camera : Go
     }
 
     class Button(val label: String, val go: Go)
@@ -324,7 +328,8 @@ object ReadyAnswers {
         listOf(Part("Avec l'appareil photo", listOf("Ouvre l'appareil photo de ton téléphone.", "Vise le code, sans prendre de photo.", "Touche le lien qui s'affiche."))),
         listOf(
             "Lis l'adresse avant d'ouvrir le lien : un faux code collé sur une affiche ou un parcmètre peut mener à un site piégé."
-        )
+        ),
+        Button("Ouvrir l'appareil photo", Go.Camera)
     )
 
     private fun hidden(brand: Brand) = answer(

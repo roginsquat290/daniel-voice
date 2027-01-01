@@ -241,6 +241,31 @@ class AnswerAiTest {
         assertTrue(sent.single().system, "au lieu de l'inventer" in sent.single().system)
     }
 
+    /** Une question libre sur un geste : « Me montrer pas à pas » tout de suite, et les étapes de l'IA dessinées tant que l'écran ne peut pas être entouré. */
+    @Test
+    fun theStepsOfTheAiAreDrawn() {
+        val end = CountDownLatch(1)
+        ai { _, _, write -> write("C'est dans les réglages."); end.await(20, TimeUnit.SECONDS); write("\n1. Ouvre Paramètres.\n2. Touche Affichage, puis Taille du texte.") }
+        val a = open("comment agrandir les lettres de mes messages ?")
+        until("le début") { a.lines() == listOf("C'est dans les réglages.") }
+        assertNotNull("sans attendre la fin", a.tagged<View>("question:montrer")); assertNull(a.tagged<View>("question:geste"))
+        end.countDown()
+        until("la fin") { a.tagged<View>("question:ecouter") != null }
+        assertEquals("1 sur 2. Ouvre Paramètres.", a.text("geste:bulle")); assertEquals("2. Touche Affichage, puis Taille du texte.", a.text("question:ligne2"))
+    }
+
+    /** L'IA ne reçoit pas le nom des boutons de la page : elle les recopiait à la fin de sa réponse. */
+    @Test
+    fun theButtonsOfThePageAreNotSent() {
+        ai { _, _, write -> write("Voilà.") }
+        for (key in ReadyAnswers.LIST - ReadyAnswers.HOTSPOT - ReadyAnswers.NUMBER) {
+            sent.clear()
+            val a = open(ReadyAnswers.question(key))
+            until(key) { a.tagged<View>("question:ecouter") != null }
+            assertFalse(key, "Sous ta réponse" in sent.single().system || "à toucher" in sent.single().system)
+        }
+    }
+
     // ------------------------------------------------------------------ s'arrêter, changer d'avis
 
     @Test
@@ -275,8 +300,8 @@ class AnswerAiTest {
         FakeApps(app).install("WhatsApp", "com.whatsapp")
         ai { _, _, write -> write("Ouvre la discussion et touche le trombone.\n1. Ouvre WhatsApp.\n2. Touche le trombone.") }
         val a = open("comment envoyer une photo sur WhatsApp ?")
-        until("réponse") { a.tagged<View>("question:montrer") != null }
-        assertEquals("2. Touche le trombone.", a.text("question:ligne2"))
+        until("réponse") { a.tagged<View>("question:ecouter") != null }
+        assertEquals("2. Touche le trombone.", a.text("question:ligne2")); assertNotNull(a.tagged<View>("question:montrer"))
         assertEquals("Comment envoyer une photo sur WhatsApp ?", sent.single().prompt)
         assertTrue(sent[0].system, sent[0].system.contains("trombone"))
     }

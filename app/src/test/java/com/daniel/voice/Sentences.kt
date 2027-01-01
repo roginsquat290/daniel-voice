@@ -24,7 +24,7 @@ internal object Sentences {
 
     val composed: Set<String> by lazy {
         val out = LinkedHashSet<String>()
-        GuideLibrary.ways.flatMap { it.steps }.filter { it.act != Act.SCROLL }.mapTo(out) { it.say }
+        ROUTES.flatMap { it.second }.filter { it.act != Act.SCROLL }.mapTo(out) { it.say }
         out += GuideText.PLACES
         GuideField.entries.mapTo(out) { it.text }
         SettingsGuide.ENTRIES.forEach { out += it.label; out += it.tip }
@@ -40,4 +40,7 @@ internal object Sentences {
     }
 
     val all: Set<String> by lazy { written.keys + composed }
+
+    /** Les trajets connus d'avance, et de quoi les nommer : ceux d'une demande, et ceux d'une réponse prête. */
+    val ROUTES: List<Pair<String, List<GuideStep>>> get() = GuideLibrary.ways.map { "${it.asks}" to it.steps } + GuideLibrary.answers.flatMap { (key, all) -> all.map { key to it.steps } }
 }

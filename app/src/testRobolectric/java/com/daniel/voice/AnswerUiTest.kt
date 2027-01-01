@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.Application
 import android.content.ClipData
+import android.content.ComponentName
 import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
@@ -92,6 +93,60 @@ class AnswerUiTest {
         @Suppress("UNCHECKED_CAST") (screens.last() as ActivityController<AnswerActivity>).pause().newIntent(AnswerActivity.intent(app, "comment scanner un qr code")).resume(); idle()
         assertTrue("Comment scanner un QR code ?" in a.all()); assertFalse("Comment faire une capture d'écran ?" in a.all())
         
+    }
+
+    // ------------------------------------------------------------------ montrer avant d'écrire
+
+    private fun Activity.top(tag: String) = tagged<View>(tag)!!.let { v -> IntArray(2).also { v.getLocationInWindow(it) }[1] }
+
+    /** Sans le contrôle de l'écran, chaque réponse montre le geste sur un dessin, au-dessus du texte. */
+    @Test
+    fun theGestureIsDrawnAboveTheText() {
+        for (key in ReadyAnswers.LIST - ReadyAnswers.HOTSPOT - ReadyAnswers.NUMBER) {
+            val a = open(ReadyAnswers.question(key))
+            assertTrue(key, a.shown("question:geste") && a.shown("geste:dessin"))
+            assertTrue("$key : le texte vient après", a.top("question:geste") < a.top("question:reponse"))
+        }
+    }
+
+    /** La bulle dit le geste du moment ; on avance, on revient, on revoit. */
+    @Test
+    fun theGesturesAreSeenOneByOne() {
+        val a = open("comment scanner un qr code ?")
+        assertEquals("1 sur 3. Ouvre l'appareil photo de ton téléphone.", a.text("geste:bulle")); assertFalse("rien avant le premier", a.shown("geste:precedent"))
+        a.touch("geste:suivant"); assertEquals("2 sur 3. Vise le code, sans prendre de photo.", a.text("geste:bulle"))
+        a.touch("geste:precedent"); assertTrue(a.text("geste:bulle")!!.startsWith("1 sur 3."))
+        a.touch("geste:dessin"); a.touch("geste:dessin"); assertEquals("le doigt posé sur le dessin passe à la suite", "3 sur 3. Touche le lien qui s'affiche.", a.text("geste:bulle"))
+        assertEquals("Revoir", a.text("geste:suivant")); a.touch("geste:suivant"); assertTrue(a.text("geste:bulle")!!.startsWith("1 sur 3."))
+    }
+
+    /** Deux façons de faire la même chose ne se comptent pas. */
+    @Test
+    fun anotherWayIsNotTheNextStep() {
+        val a = open("comment faire une capture d'écran sur un Xiaomi ?")
+        assertEquals("Appuie en même temps sur Marche et Volume moins, une seconde.", a.text("geste:bulle")); assertEquals("Voir une autre façon", a.text("geste:suivant"))
+        a.touch("geste:suivant"); assertEquals("Ou glisse trois doigts vers le bas, au milieu de l'écran.", a.text("geste:bulle"))
+    }
+
+    /** Le contrôle de l'écran est actif : plus besoin de dessin, Guidoigt montre dans l'appli. */
+    @Test
+    fun whatCanBeShownInTheAppNeedsNoDrawing() {
+        FakeApps(app).install("WhatsApp", "com.whatsapp")
+        val q = ReadyAnswers.question(ReadyAnswers.BLOCKED)
+        open(q).let { a ->
+            assertTrue(a.shown("question:montrer") && a.shown("question:geste"))
+            a.touch("question:montrer"); assertEquals("le réglage à faire d'abord", ScreenSetupActivity::class.java.name, started().single().component!!.className)
+        }
+        Settings.Secure.putString(app.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, ComponentName(app, ControlService::class.java).flattenToString())
+        try { open(q).let { a -> assertTrue(a.shown("question:montrer")); assertFalse(a.shown("question:geste")) } }
+        finally { Settings.Secure.putString(app.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "") }
+    }
+
+    /** L'appareil photo s'ouvre, sans rien prendre. */
+    @Test
+    fun theCameraOpensToReadACode() {
+        open("comment scanner un qr code ?").touch("question:bouton0")
+        assertEquals(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA, started().single().action)
     }
 
     // ------------------------------------------------------------------ les boutons
@@ -190,7 +245,7 @@ class AnswerUiTest {
         assertTrue("${a.all()}", "Comment envoyer une photo sur WhatsApp ?" in a.all())
         assertEquals("1. Ouvre WhatsApp.", a.text("question:etape0"))
         assertEquals("3. En bas à droite, touche le trombone.", a.text("question:etape2"))
-        assertTrue(a.shown("question:montrer"))
+        assertTrue(a.shown("question:montrer")); assertEquals("1 sur 6. Ouvre WhatsApp.", a.text("geste:bulle"))
     }
 
     /** Guidoigt n'a rien d'écrit : il le dit, et propose l'IA gratuite. */

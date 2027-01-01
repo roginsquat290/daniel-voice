@@ -67,8 +67,7 @@ object AnswerAi {
     // ------------------------------------------------------------------ ce qui part
 
     /** Une question que Guidoigt reconnaît. [raw] : telle qu'elle est posée. */
-    fun about(ctx: Context, raw: String, a: ReadyAnswers.Answer) =
-        ask(raw, AnswerText.aboutPhone(Build.MANUFACTURER, AnswerText.facts(a, AnswerActivity.buttons(ctx, a)), read = true))
+    fun about(raw: String, a: ReadyAnswers.Answer) = ask(raw, AnswerText.aboutPhone(Build.MANUFACTURER, AnswerText.facts(a), read = true))
 
     /** Un chemin que Guidoigt connaît. [read] : la réponse s'affiche en entier ; sinon elle est seulement dite. */
     fun about(goal: String, steps: List<GuideStep>, read: Boolean) =

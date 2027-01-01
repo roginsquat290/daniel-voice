@@ -3,9 +3,6 @@ package com.daniel.voice
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -56,23 +53,7 @@ class Rehearsal(ctx: Context, private val scenes: List<Scene>, private val onSay
     private fun dp(v: Int) = (v * d).toInt()
     private fun box(color: Int, radius: Int, width: Int = 0, stroke: Int = 0) = GradientDrawable().apply { setColor(color); cornerRadius = radius * d; if (width > 0) setStroke(dp(width), stroke) }
 
-    private val bubble = TextView(ctx).apply {
-        textSize = 20f; setTextColor(0xFFFFFFFF.toInt()); setTypeface(typeface, Typeface.BOLD); setLineSpacing(0f, 1.1f); tag = "essai:bulle"
-        setPadding(dp(18), dp(14), dp(18), dp(14)); background = box(AppScreen.NIGHT, 20, 2, AppScreen.CORAL)
-        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-    }
-    /** La pointe de la bulle, tournée vers ce qu'il faut toucher. */
-    private val tip = object : View(ctx) {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = AppScreen.CORAL }
-        private val path = Path()
-        /** Ce qu'il faut toucher est au bout de la ligne, à droite. */
-        var end = false
-        override fun onDraw(canvas: Canvas) {
-            val x = if (end) width - 58 * d else width / 2f
-            path.rewind(); path.moveTo(x - 13 * d, 0f); path.lineTo(x + 13 * d, 0f); path.lineTo(x, height.toFloat()); path.close()
-            canvas.drawPath(path, paint)
-        }
-    }
+    private val bubble = SpeechBubble(ctx, "essai:bulle")
     private val screen = LinearLayout(ctx).apply {
         orientation = VERTICAL; setPadding(dp(14), dp(16), dp(14), dp(18)); background = box(0xFFFFFFFF.toInt(), 26, 3, AppScreen.NIGHT)
     }
@@ -84,7 +65,6 @@ class Rehearsal(ctx: Context, private val scenes: List<Scene>, private val onSay
     init {
         orientation = VERTICAL
         addView(bubble, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        addView(tip, LayoutParams(LayoutParams.MATCH_PARENT, dp(14)).apply { topMargin = -dp(2) })
         addView(screen, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4); marginStart = dp(18); marginEnd = dp(18) })
         addView(TextView(ctx).apply {
             text = tr("C'est un dessin pour t'entraîner. Rien ne change sur ton téléphone."); textSize = 15f; setTextColor(AppScreen.SOFT); gravity = Gravity.CENTER
@@ -94,19 +74,18 @@ class Rehearsal(ctx: Context, private val scenes: List<Scene>, private val onSay
     }
 
     /** Ce que dit la bulle maintenant. */
-    val said: String get() = bubble.text.toString()
+    val said: String get() = bubble.said
 
     private fun draw(say: Boolean) {
         screen.removeAllViews()
         val s = scenes.getOrNull(at)
-        tip.visibility = if (s == null) View.INVISIBLE else View.VISIBLE
-        tip.end = s?.lines?.any { it.kind == Kind.DOTS } == true
-        tip.invalidate()
+        bubble.points = s != null
+        bubble.end = s?.lines?.any { it.kind == Kind.DOTS } == true
         if (s == null) {
-            bubble.text = tr("Bravo ! Tu as tout compris. Maintenant, fais la même chose pour de vrai.")
+            bubble.said = tr("Bravo ! Tu as tout compris. Maintenant, fais la même chose pour de vrai.")
             screen.addView(ImageView(context).apply { setImageResource(R.drawable.ic_check); imageTintList = ColorStateList.valueOf(AppScreen.GREEN); importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }, LayoutParams(dp(72), dp(72)).apply { gravity = Gravity.CENTER_HORIZONTAL })
         } else {
-            bubble.text = if (scenes.size > 1) tr("{0} sur {1}. {2}", at + 1, scenes.size, s.say) else s.say
+            bubble.said = if (scenes.size > 1) tr("{0} sur {1}. {2}", at + 1, scenes.size, s.say) else s.say
             val title = TextView(context).apply { text = s.title; textSize = 19f; setTypeface(typeface, Typeface.BOLD); setTextColor(AppScreen.INK); setPadding(dp(6), dp(4), dp(6), dp(8)) }
             val dots = s.lines.firstOrNull { it.kind == Kind.DOTS }
             if (dots == null) screen.addView(title)

@@ -57,9 +57,10 @@ object Hand {
 
     fun way(ctx: Context, asked: String, goal: String): Way {
         SettingsGuide.asked(goal)?.let { return Way.Setting(it) }
-        val question = Phrases.how(goal)
-        if (UnknownNumber.asked(asked) != null || listOf(asked, question).any { ReadyAnswers.find(it, AnswerActivity.brand) != null }) return Way.Read
         val known = known(ctx, goal) != null
+        if (UnknownNumber.asked(asked) != null) return Way.Read
+        // Une réponse prête se lit, sauf si elle se montre dans l'appli
+        if (listOf(asked, Phrases.how(goal)).any { ReadyAnswers.find(it, AnswerActivity.brand) != null } && (ControlService.instance == null || ReadyAnswers.key(goal) !in GuideLibrary.AT_ONCE || !known)) return Way.Read
         return when {
             ControlService.instance == null -> if (known) Way.Steps else Way.NeedsScreen
             known || brain != null -> Way.Show
@@ -79,14 +80,14 @@ object Hand {
         return ok
     }
 
-    /** Commence à montrer. Rend la main aussitôt ; la fin est dite et affichée. */
-    fun show(ctx: Context, goal: String) {
+    /** Commence à montrer. Rend la main aussitôt ; la fin est dite et affichée. [given] : le trajet d'une réponse prête. */
+    fun show(ctx: Context, goal: String, given: GuideLibrary.Found? = null) {
         stop()
         val mine = turn
         busy = true
         worker.execute {
             if (mine != turn) return@execute
-            val said = try { guide(ctx.applicationContext, goal) { mine != turn } } catch (e: Exception) { tr("Je n'ai pas pu te montrer : {0}.", e.message ?: tr("erreur inconnue")) }
+            val said = try { guide(ctx.applicationContext, goal, given) { mine != turn } } catch (e: Exception) { tr("Je n'ai pas pu te montrer : {0}.", e.message ?: tr("erreur inconnue")) }
             if (mine == turn) { Say.tell(ctx, said); busy = false }
         }
     }
@@ -131,7 +132,7 @@ object Hand {
     @Volatile private var wakePhone: (() -> Unit)? = null
 
     /** Montre le trajet jusqu'au bout. Renvoie la phrase de fin, vide s'il n'y a rien à dire. */
-    internal fun guide(ctx: Context, asked: String, cancelled: () -> Boolean = { false }): String {
+    internal fun guide(ctx: Context, asked: String, given: GuideLibrary.Found? = null, cancelled: () -> Boolean = { false }): String {
         val acc = ControlService.instance ?: return NO_SCREEN
         val prefs = Prefs(ctx)
         val index = InstalledApps.of(ctx)
@@ -176,11 +177,13 @@ object Hand {
             repeat(MAX_QUESTIONS + 1) { round ->
                 val here = phone.screen()
                 // « Envoyer un mail », avec deux applis de mail : celle d'Android, celle de la dernière fois, ou une question
-                val rivals = if (book.find(goal) != null) emptyList() else GuideLibrary.which(goal, index.all(), here.pkg)
+                val rivals = if (given != null || book.find(goal) != null) emptyList() else GuideLibrary.which(goal, index.all(), here.pkg)
                 val mine = if (rivals.isEmpty()) null else usual(ctx, prefs, rivals) ?: ask(tr("Avec quelle application ?"), rivals.take(MAX_CHOICES).map { it.label })?.let { said -> rivals.firstOrNull { it.label == said } }
                     ?.also { prefs.usualApp(MAILS, it.pkg) } ?: return GuideText.STOPPED
-                val byHeart = GuideLibrary.find(goal, index.all(), mine?.pkg ?: here.pkg)?.steps
-                val known = book.find(goal)?.takeIf { !it.old || byHeart == null }
+                val byHeart = (given ?: GuideLibrary.find(goal, index.all(), mine?.pkg ?: here.pkg))?.steps
+                // Son document, son inscription : aucune IA ne regarde ces pages, et rien n'en est retenu
+                val private = given != null && given.app == null
+                val known = if (private) null else book.find(goal)?.takeIf { !it.old || byHeart == null }
                 val rest = known?.from(here, phone::packageOf)
                 val ready = rest ?: byHeart
                 val named = mine ?: AppNames.place(goal, index.all())
@@ -188,7 +191,7 @@ object Hand {
                 val route = ready?.let { Route(it, closed = true) } ?: ai.ask(ai.first(goal, here, place))
                     ?: return if (AiRouter.isSensitive(ctx, goal)) AiRouter.BLOCKED else GuideText.NEEDS_AI
                 val before = ai.asked
-                val g = GuideRunner(goal, phone, ai, Edition.GUIDE_ACTS, setOfNotNull(named?.pkg))
+                val g = GuideRunner(goal, phone, if (private) Nobody else ai, Edition.GUIDE_ACTS, setOfNotNull(named?.pkg, given?.app?.pkg), patience = if (private) ARRIVES_MS else 0)
                 runner = g
                 if (left()) g.stop()
                 if (route[0] == null) Say.aloud(ctx, GuideText.START)
@@ -201,7 +204,7 @@ object Hand {
                 }
                 when {
                     // Connu d'avance, et l'IA n'a rien eu à corriger : il n'y a rien à retenir
-                    ready != null && rest == null && ai.asked == before -> {}
+                    private || ready != null && rest == null && ai.asked == before -> {}
                     r.steps.isNotEmpty() -> book.keep(goal, (if (rest == null) emptyList() else known.steps.dropLast(rest.size)) + r.steps)
                     // Ce trajet ne mène plus au bout : la prochaine fois, l'IA en cherchera un autre
                     rest != null && r.lost -> book.forget(goal)
@@ -222,6 +225,13 @@ object Hand {
         }
     }
 
+    /** Personne ne regarde l'écran : le trajet se suit sans aide. */
+    private object Nobody : GuidePlanner {
+        override fun ask(r: GuidePlanner.Request): Route? = null
+        override fun drop(route: Route) {}
+        override fun canSee(screen: GuideScreen) = false
+    }
+
     /** La réponse touchée sur la carte. */
     private class Answer { @Volatile var given: String? = null }
 
@@ -232,6 +242,8 @@ object Hand {
     }
 
     private const val MAILS = "mails"
+    /** La page de Google met parfois longtemps à s'afficher. */
+    private const val ARRIVES_MS = 10_000L
     private const val MAX_CHOICES = 4
     /** Deux questions au plus : au-delà, c'est un interrogatoire. */
     private const val MAX_QUESTIONS = 2
