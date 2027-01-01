@@ -13,12 +13,28 @@ class RelativeActivity : AppScreen() {
 
     companion object {
         private const val BACK = "retour"
+        private const val MINE = "langue"
 
         /** Depuis les premiers pas : un « non » y revient. */
         fun intent(ctx: Context, link: String): Intent = Intent(ctx, RelativeActivity::class.java).setData(Uri.parse(link)).putExtra(BACK, true)
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); render() }
+    /** La langue choisie avant ce lien, ou "" : elle revient si la personne part sans dire oui. */
+    private var mine = ""
+    private var agreed = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        mine = savedInstanceState?.getString(MINE) ?: prefs.tongue
+        render()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); outState.putString(MINE, mine) }
+
+    override fun onPause() {
+        super.onPause()
+        if (isFinishing && !agreed && prefs.tongue != mine) Lang.choose(this, Lang.byCode(mine))
+    }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); render() }
 
@@ -51,9 +67,13 @@ class RelativeActivity : AppScreen() {
     }
 
     private fun settings(l: HelpLink) {
+        // La page s'écrit dans la langue que le proche propose : c'est peut-être la seule que la personne lit
+        Lang.byCode(l.tongue)?.takeIf { it !== Lang.now }?.let { Lang.choose(this, it); return }
         topBar(if (l.from.isEmpty()) tr("Un proche veut t'aider") else tr("{0} veut t'aider", l.from))
         section(tr("Ce que ce lien va régler"), R.drawable.ic_settings) {
             fun does(t: String, name: String, icon: Int = R.drawable.ic_check) { para(t, 17f).apply { setTextColor(INK); tag = "proche:$name" }.icon(icon, GREEN) }
+            // Chaque langue dit son propre nom
+            if (l.tongue.isNotEmpty()) does(tr("Guidoigt en français"), "langue")
             if (l.letters) does(tr("De grandes lettres dans Guidoigt"), "lettres")
             if (l.voice) does(tr("Les consignes lues à voix haute"), "voix")
             if (l.remote) does(tr("Ton proche pourra t'écrire pour te montrer un geste. Je te demanderai à chaque fois."), "aide")
@@ -68,6 +88,7 @@ class RelativeActivity : AppScreen() {
     }
 
     private fun apply(l: HelpLink) {
+        agreed = true
         if (l.letters) prefs.bigLetters = true
         if (l.voice) prefs.speakReplies = true
         if (l.remote) prefs.remoteHelp = true

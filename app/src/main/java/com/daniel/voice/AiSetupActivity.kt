@@ -90,7 +90,7 @@ class AiSetupActivity : KeyScreen() {
         para(tr("La page de Google va s'ouvrir. J'entoure ce qu'il faut toucher, et tu reviens ici à la fin."), 16f)
         collapsible(tr("Les étapes par écrit"), "ia:etapes") {
             GeminiKey.STEPS.forEachIndexed { i, t -> para("${i + 1}. $t", 16f) }
-            button("Ouvrir Google AI Studio") { open(Intent(Intent.ACTION_VIEW, Uri.parse(GeminiKey.URL))) }.icon(R.drawable.ic_web).tag = "ia:studio"
+            button(tr("Ouvrir Google AI Studio")) { open(Intent(Intent.ACTION_VIEW, Uri.parse(GeminiKey.URL))) }.icon(R.drawable.ic_web).tag = "ia:studio"
         }
         collapsible(tr("J'ai déjà une clé"), "ia:deja") {
             field = field(tr("Ta clé Gemini"), prefs.apiKey, password = true).apply {
@@ -127,7 +127,7 @@ class AiSetupActivity : KeyScreen() {
         val raw = clipboardText()
         val key = GeminiKey.fromPaste(raw)
         when {
-            raw.isBlank() -> toast("Rien n'est copié. Copie d'abord ta clé sur la page de Google.", true)
+            raw.isBlank() -> toast(tr("Rien n'est copié. Copie d'abord ta clé sur la page de Google."), true)
             key == null -> toast(GeminiKey.notAKey(raw), true)
             else -> useKey(key)
         }
@@ -144,7 +144,7 @@ class AiSetupActivity : KeyScreen() {
     }
 
     private fun check() {
-        say("Je vérifie la clé auprès de Google…", SOFT)
+        say(tr("Je vérifie la clé auprès de Google…"), SOFT)
         checkKey(prefs.apiKey) {
             say(it.message, if (it.ok) GREEN else RUST)
             over.visibility = if (it.ok) View.VISIBLE else View.GONE

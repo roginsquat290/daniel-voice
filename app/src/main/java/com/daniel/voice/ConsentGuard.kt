@@ -108,14 +108,16 @@ object ConsentGuard {
     private val SEARCH_FIELD = Regex("\\b(?:recherch\\w*|chercher|search|trouver|ou allez vous|destination|url|adresse web|query)\\b")
     private val COMPOSER = Regex("\\b(?:message|msg|repond\\w*|reponse|reply|comment\\w*|ecri\\w*|sms|texto|chat|compose\\w*|exprimez vous|quoi de neuf)\\b")
 
-    private val PRICE = Regex("\\d{1,3}(?:[ \\u00A0\\u202F.]\\d{3})+(?:[.,]\\d{1,2})? ?(?:€|eur\\b|euros?\\b)|\\d+(?:[.,]\\d{1,2})?[ \\u00A0\\u202F]?(?:€|eur\\b|euros?\\b|\\$|£|chf\\b)|[€$£] ?\\d+(?:[.,]\\d{1,2})?", RegexOption.IGNORE_CASE)
+    private const val MONEY = "(?:€|eur\\b|euros?\\b|[a-z]{0,2}\\$|£|₹|(?:chf|usd|gbp|cad|aud|nzd|sgd|zar|inr|mad|dzd|tnd|dhs?|fcfa|cfa|xof|xaf)(?!\\p{L}))"
+    private val PRICE = Regex("\\d{1,3}(?:[ \\u00A0\\u202F.,]\\d{3})+(?:[.,]\\d{1,2})?[ \\u00A0\\u202F]?$MONEY|\\d+(?:[.,]\\d{1,3})?[ \\u00A0\\u202F]?$MONEY|$MONEY[ \\u00A0\\u202F]?\\d+(?:[.,]\\d{1,3})*", RegexOption.IGNORE_CASE)
+
+    private val TOTAL = Regex("\\b(?:total|montant|a payer|amount|to pay|net a payer)\\b")
 
     /** Le montant qui compte : celui du bouton, sinon celui du total, sinon le seul prix de l'écran. */
     fun amount(label: String, items: List<Item>): String {
         PRICE.find(label)?.let { return it.value.trim() }
-        val total = Regex("\\b(?:total|montant|a payer|amount|to pay|net a payer)\\b")
         items.forEachIndexed { i, it ->
-            if (!total.containsMatchIn(words(it.label))) return@forEachIndexed
+            if (!says(TOTAL, "total", words(it.label))) return@forEachIndexed
             PRICE.findAll(it.label).lastOrNull()?.let { p -> return p.value.trim() }
             items.drop(i + 1).take(2).firstNotNullOfOrNull { n -> PRICE.find(n.label) }?.let { p -> return p.value.trim() }
         }
@@ -124,32 +126,39 @@ object ConsentGuard {
 
     /** Champs où quelque chose est écrit, hors recherche : ce qui partirait en touchant « Envoyer ». */
     fun drafts(items: List<Item>): String =
-        items.filter { it.editable && it.typed.isNotBlank() && !SEARCH_FIELD.containsMatchIn(words(it.hint)) }.joinToString(" · ") { it.typed.trim() }
+        items.filter { it.editable && it.typed.isNotBlank() && !forSearch(words(it.hint)) }.joinToString(" · ") { it.typed.trim() }
+
+    /** « texte – description » : chaque partie compte. [r] : en français et en anglais ; [key] : dans la langue du téléphone et de Guidoigt ([Guard]). */
+    private fun List<String>.any(r: Regex, key: String) = any { r.containsMatchIn(it) || Guards.starts(key, it) }
+    private fun says(r: Regex, key: String, w: String) = r.containsMatchIn(w) || Guards.holds(key, w)
 
     /** Le genre de geste que fait ce bouton, ou null s'il est sans conséquence. */
     fun kindOf(label: String, s: Sight): Kind? {
         // « texte – description » : chaque partie compte
         val parts = label.split(" – ").map { words(it) }.filter { it.isNotEmpty() }
         if (parts.isEmpty()) return null
-        if (s.place == Place.PERMISSION) return if (parts.any { NEGATIVE.matches(it) || it.startsWith("refuser") }) null else ofSystemDialog(s)
-        if (parts.any { NEGATIVE.matches(it) }) return null
-        fun any(r: Regex) = parts.any { r.containsMatchIn(it) }
+        fun no(w: String) = NEGATIVE.matches(w) || Guards.whole("non", w)
+        if (s.place == Place.PERMISSION) return if (parts.any { no(it) || it.startsWith("refuser") || Guards.starts("non", it) }) null else ofSystemDialog(s)
+        if (parts.any { no(it) }) return null
         val price by lazy { amount(label, s.items) }
+        // « Tout effacer » dans le volet des notifications, « Effacer » dans une recherche : rien n'est perdu
+        fun all(w: String) = w.startsWith("tout effacer") || w == "clear all" || Guards.whole("tout effacer", w)
         return when {
-            any(HARMLESS_CLEAR) -> null
-            any(DELETE) -> if (s.pkg.contains("calculator") || (s.pkg.contains("systemui") && parts.any { it.startsWith("tout effacer") || it == "clear all" }) ||
-                (parts.any { it == "effacer" || it == "clear all" } && searching(s))) null else Kind.DELETE
-            any(PAY) -> if (any(PAY_IF_PRICE) && price.isEmpty()) null else Kind.PAY
+            parts.any(HARMLESS_CLEAR, "effacer sans risque") -> null
+            parts.any(DELETE, "supprimer") -> if (s.pkg.contains("calculator") || s.pkg.contains("systemui") && parts.any { all(it) } ||
+                (parts.any { it == "effacer" || it == "clear all" || Guards.whole("effacer", it) } && searching(s))) null else Kind.DELETE
+            parts.any(PAY, "payer") -> if (parts.any(PAY_IF_PRICE, "payer si prix") && price.isEmpty()) null else Kind.PAY
             // Un bouton qui n'affiche qu'un prix, dans le Play Store : l'achat
             s.place == Place.STORE && PRICE.matches(label.trim()) -> Kind.PAY
-            any(PUBLISH) -> Kind.PUBLISH
-            s.place == Place.SOCIAL && any(PUBLISH_SOCIAL) && (parts.any { it == "partager" || it == "share" } || drafts(s.items).isNotEmpty()) -> Kind.PUBLISH
-            any(SEND) -> Kind.SEND
-            any(CALL) -> Kind.CALL
-            any(INSTALL) -> Kind.INSTALL
-            any(ALLOW) -> Kind.ALLOW
-            any(GENERIC) -> context(s, strict = false)
-            any(GENERIC_SOFT) -> context(s, strict = true)
+            parts.any(PUBLISH, "publier") -> Kind.PUBLISH
+            s.place == Place.SOCIAL && (parts.any { PUBLISH_SOCIAL.matches(it) || Guards.whole("repondre", it) || Guards.whole("partager", it) }) &&
+                (parts.any { it == "partager" || it == "share" || Guards.whole("partager", it) } || drafts(s.items).isNotEmpty()) -> Kind.PUBLISH
+            parts.any { SEND.containsMatchIn(it) || Guards.starts("envoyer", it) && !Guards.starts("envoyer plus tard", it) } -> Kind.SEND
+            parts.any(CALL, "appeler") -> Kind.CALL
+            parts.any(INSTALL, "installer") -> Kind.INSTALL
+            parts.any(ALLOW, "autoriser") -> Kind.ALLOW
+            parts.any { GENERIC.matches(it) || Guards.whole("ok", it) } -> context(s, strict = false)
+            parts.any { GENERIC_SOFT.matches(it) || Guards.whole("continuer", it) } -> context(s, strict = true)
             else -> null
         }
     }
@@ -158,13 +167,15 @@ object ConsentGuard {
     private fun ofSystemDialog(s: Sight): Kind {
         val texts = s.items.map { words(it.label) }
         return when {
-            texts.any { DELETE_TEXT.containsMatchIn(it) } -> Kind.DELETE
-            s.pkg.contains("packageinstaller") && texts.any { INSTALL_TEXT.containsMatchIn(it) } -> Kind.INSTALL
+            texts.any { says(DELETE_TEXT, "dit supprimer", it) } -> Kind.DELETE
+            s.pkg.contains("packageinstaller") && texts.any { says(INSTALL_TEXT, "dit installer", it) } -> Kind.INSTALL
             else -> Kind.ALLOW
         }
     }
 
-    private fun searching(s: Sight) = s.items.any { it.editable && SEARCH_FIELD.containsMatchIn(words(it.hint + " " + it.label)) }
+    private fun forSearch(w: String) = says(SEARCH_FIELD, "chercher", w)
+    private fun forWriting(w: String) = says(COMPOSER, "ecrire", w)
+    private fun searching(s: Sight) = s.items.any { it.editable && forSearch(words(it.hint + " " + it.label)) }
 
     private val DELETE_TEXT = Regex("\\b(?:supprim\\w*|effac\\w*|desinstall\\w*|reinitialis\\w*|corbeille|delete\\w*|erase\\w*|uninstall\\w*|resili\\w*)\\b")
     private val WARNING = Regex("\\b(?:sera|seront|voulez|veux tu|etes vous sur|es tu sur|sur de|are you sure|will be|cannot be undone|definitive\\w*|irreversible|permanently)\\b")
@@ -175,12 +186,12 @@ object ConsentGuard {
     /** « OK », « Valider », « Continuer » : ce que ces boutons confirment dépend du texte affiché. [strict] : seulement une vraie question. */
     private fun context(s: Sight, strict: Boolean): Kind? {
         val texts = s.items.filter { !it.editable && !it.clickable && it.label.isNotBlank() }.map { it.label }
-        fun asks(r: Regex) = texts.any { r.containsMatchIn(words(it)) && (it.contains('?') || WARNING.containsMatchIn(words(it))) }
+        fun asks(r: Regex, key: String) = texts.any { t -> words(t).let { says(r, key, it) && (t.contains('?') || says(WARNING, "attention", it)) } }
         return when {
-            asks(DELETE_TEXT) -> Kind.DELETE
-            asks(SEND_TEXT) -> Kind.SEND
-            asks(INSTALL_TEXT) -> Kind.INSTALL
-            !strict && texts.any { PAY_TEXT.containsMatchIn(words(it)) } && amount("", s.items).isNotEmpty() -> Kind.PAY
+            asks(DELETE_TEXT, "dit supprimer") -> Kind.DELETE
+            asks(SEND_TEXT, "dit envoyer") -> Kind.SEND
+            asks(INSTALL_TEXT, "dit installer") -> Kind.INSTALL
+            !strict && texts.any { says(PAY_TEXT, "dit payer", words(it)) } && amount("", s.items).isNotEmpty() -> Kind.PAY
             else -> null
         }
     }
@@ -209,15 +220,15 @@ object ConsentGuard {
 
     /** Un message est écrit dans un champ de conversation. */
     private fun hasDraft(s: Sight): Boolean = s.items.any {
-        it.editable && it.typed.isNotBlank() && !SEARCH_FIELD.containsMatchIn(words(it.hint)) && (s.place == Place.CHAT || COMPOSER.containsMatchIn(words(it.hint)))
+        it.editable && it.typed.isNotBlank() && !forSearch(words(it.hint)) && (s.place == Place.CHAT || forWriting(words(it.hint)))
     }
 
     /** La touche Entrée envoie dans une conversation, publie dans un commentaire ; ailleurs elle cherche ou passe à la ligne. */
     private fun enter(s: Sight): Kind? {
         if (s.place == Place.MAIL) return null
         val f = s.items.firstOrNull { it.editable && it.focused } ?: s.items.firstOrNull { it.editable && it.typed.isNotBlank() } ?: return null
-        if (SEARCH_FIELD.containsMatchIn(words(f.hint)) || (f.typed.isBlank() && SEARCH_FIELD.containsMatchIn(words(f.label)))) return null
-        val composer = COMPOSER.containsMatchIn(words(f.hint))
+        if (forSearch(words(f.hint)) || (f.typed.isBlank() && forSearch(words(f.label)))) return null
+        val composer = forWriting(words(f.hint))
         return when {
             s.place == Place.CHAT -> Kind.SEND
             s.place == Place.SOCIAL && (composer || f.typed.isNotBlank()) -> Kind.PUBLISH
@@ -241,7 +252,7 @@ object ConsentGuard {
         val before = s.items.indexOfFirst { it.editable }.let { if (it < 0) s.items.size else it }
         val names = s.items.take(minOf(before, 7)).filter { i ->
             val w = words(i.label)
-            w.length in 2..50 && w.any { it.isLetter() } && !NOT_A_RECIPIENT.containsMatchIn(w)
+            w.length in 2..50 && w.any { it.isLetter() } && !NOT_A_RECIPIENT.containsMatchIn(w) && !Guards.starts("pas un nom", w)
         }.map { it.label.substringBefore(" – ").trim() }
         // « Paul Martin en ligne » est la zone à toucher ; « Paul Martin », juste à côté, est le nom
         return names.firstOrNull()?.let { first -> names.filter { first.startsWith(it) }.minByOrNull { it.length } }.orEmpty()
@@ -257,14 +268,14 @@ object ConsentGuard {
         val at = if (s.target in s.items.indices) s.target else s.items.indexOfFirst { it.label == label }
         if (at <= 0) return ""
         val from = (at - 1 downTo 0).firstOrNull { s.items[it].label == s.items[at].label }?.plus(1) ?: 0
-        val texts = s.items.subList(from, at).filter { !it.editable && it.label.trim().length >= 2 && !NOT_A_NAME.containsMatchIn(words(it.label)) }
+        val texts = s.items.subList(from, at).filter { !it.editable && it.label.trim().length >= 2 && words(it.label).let { w -> !NOT_A_NAME.containsMatchIn(w) && !Guards.holds("pas une appli", w) } }
         return (texts.firstOrNull { !it.clickable } ?: texts.firstOrNull())?.label?.trim().orEmpty()
     }
 
     private fun need(kind: Kind, label: String, s: Sight): Need {
-        val app = s.app.ifBlank { "cette appli" }
+        val app = s.app.ifBlank { tr("cette appli") }
         val name = short(label.substringBefore(" – "), 60)
-        val touch = if (name.isEmpty()) "je valide" else "je touche « $name »"
+        val touch = if (name.isEmpty()) tr("Dans {0}, je valide.", app) else tr("Dans {0}, je touche « {1} ».", app, name)
         val system = s.place == Place.PERMISSION
         val dialog = if (system) dialogTexts(s) else emptyList()
         val installed = if (kind == Kind.INSTALL && !system) nameAbove(s, label) else ""
@@ -277,20 +288,29 @@ object ConsentGuard {
         val price = if (kind == Kind.PAY) amount(label, s.items) else ""
         val to = if (kind == Kind.SEND) recipient(s) else ""
         // Une question affichée ne vaut que si elle parle de ce geste : « Tu viens ce soir ? » est un message
-        val asked = if (system && dialog.any { it.contains('?') }) short(dialog.joinToString(". ") { it.trimEnd('.') }, 200)
-            else s.items.firstOrNull { !it.editable && !it.clickable && it.label.contains('?') && it.label.length <= 160 && VERBS[kind]?.containsMatchIn(words(it.label)) == true }?.label?.trim()
+        fun question(t: String) = '?' in t
+        val asked = if (system && dialog.any { question(it) }) short(dialog.joinToString(". ") { it.trimEnd('.') }, 200)
+            else s.items.firstOrNull { !it.editable && !it.clickable && question(it.label) && it.label.length <= 160 && names(kind, words(it.label)) }?.label?.trim()
+        val agree = tr("C'est d'accord ?")
         val q = when (kind) {
             // Dire à qui, ou dire qu'on ne le voit pas : celui qui écoute ne lit pas toujours le haut de l'écran
-            Kind.SEND -> (if (to.isNotEmpty()) "J'envoie à « $to », dans $app" else "Dans $app, j'envoie") +
-                (if (content.isNotEmpty()) " : « ${short(content)} »." else ".") +
-                (if (to.isEmpty() && s.place == Place.CHAT) " Je ne vois pas à qui : vérifie en haut de l'écran." else "") + " C'est d'accord ?"
-            Kind.PUBLISH -> if (content.isNotEmpty()) "Dans $app, je publie : « ${short(content)} ». C'est d'accord ?" else "Dans $app, $touch. Je publie ?"
-            Kind.CALL -> "Dans $app, $touch pour appeler. C'est d'accord ?"
-            Kind.PAY -> "Dans $app, $touch" + (if (price.isNotEmpty() && !name.contains(price)) ", pour $price" else "") + ". C'est un paiement : tu es d'accord ?"
-            Kind.DELETE -> if (asked != null) "$app demande : « $asked » Je confirme ?" else "Dans $app, $touch. Je supprime vraiment ?"
-            Kind.INSTALL -> if (asked != null && system) "Le téléphone demande : « $asked » J'accepte ?"
-                else "J'installe ${if (installed.isEmpty()) "cette application" else "« ${short(installed, 60)} »"} depuis $app. C'est d'accord ?"
-            Kind.ALLOW -> if (asked != null) "Le téléphone demande : « $asked » J'accepte ?" else "Dans $app, $touch. J'accorde cette autorisation ?"
+            Kind.SEND -> listOf(
+                when {
+                    to.isNotEmpty() && content.isNotEmpty() -> tr("J'envoie à « {0} », dans {1} : « {2} ».", to, app, short(content))
+                    to.isNotEmpty() -> tr("J'envoie à « {0} », dans {1}.", to, app)
+                    content.isNotEmpty() -> tr("Dans {0}, j'envoie : « {1} ».", app, short(content))
+                    else -> tr("Dans {0}, j'envoie.", app)
+                },
+                if (to.isEmpty() && s.place == Place.CHAT) tr("Je ne vois pas à qui : vérifie en haut de l'écran.") else "", agree
+            ).filter { it.isNotEmpty() }.joinToString(" ")
+            Kind.PUBLISH -> if (content.isNotEmpty()) tr("Dans {0}, je publie : « {1} ».", app, short(content)) + " " + agree else touch + " " + tr("Je publie ?")
+            Kind.CALL -> (if (name.isEmpty()) tr("Dans {0}, je valide pour appeler.", app) else tr("Dans {0}, je touche « {1} » pour appeler.", app, name)) + " " + agree
+            Kind.PAY -> when { price.isEmpty() || name.contains(price) -> touch; name.isEmpty() -> tr("Dans {0}, je valide, pour {1}.", app, price); else -> tr("Dans {0}, je touche « {1} », pour {2}.", app, name, price) } +
+                " " + tr("C'est un paiement : tu es d'accord ?")
+            Kind.DELETE -> if (asked != null) tr("{0} demande : « {1} » Je confirme ?", app, asked) else touch + " " + tr("Je supprime vraiment ?")
+            Kind.INSTALL -> if (asked != null && system) tr("Le téléphone demande : « {0} » J'accepte ?", asked)
+                else (if (installed.isEmpty()) tr("J'installe cette application depuis {0}.", app) else tr("J'installe « {0} » depuis {1}.", short(installed, 60), app)) + " " + agree
+            Kind.ALLOW -> if (asked != null) tr("Le téléphone demande : « {0} » J'accepte ?", asked) else touch + " " + tr("J'accorde cette autorisation ?")
         }
         return Need(kind, q, content = content, to = to, amount = price)
     }
@@ -308,5 +328,10 @@ object ConsentGuard {
     )
 
     /** Les gestes sensibles nommés dans une phrase. */
-    fun kindsIn(text: String): Set<Kind> = words(text).let { w -> VERBS.filterValues { it.containsMatchIn(w) }.keys }
+    fun kindsIn(text: String): Set<Kind> = words(text).let { w -> Kind.entries.filterTo(LinkedHashSet()) { names(it, w) } }
+
+    private fun names(kind: Kind, w: String) = says(VERBS.getValue(kind), when (kind) {
+        Kind.SEND -> "dit envoyer"; Kind.CALL -> "dit appeler"; Kind.PUBLISH -> "dit publier"; Kind.PAY -> "dit payer"
+        Kind.DELETE -> "dit supprimer"; Kind.INSTALL -> "dit installer"; Kind.ALLOW -> "dit autoriser"
+    }, w)
 }

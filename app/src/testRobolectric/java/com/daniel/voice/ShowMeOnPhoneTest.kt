@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit
  * rôle de l'utilisateur, et l'IA ne doit répondre qu'une fois. Les demandes que Guidoigt connaît d'avance n'en ont pas besoin du tout.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(qualifiers = "fr-rFR-w411dp-h891dp-xxhdpi")
 class ShowMeOnPhoneTest : FakePhone() {
 
     private fun AccessibilityNodeInfo.at(left: Int, top: Int, right: Int, bottom: Int) = apply { setBoundsInScreen(Rect(left, top, right, bottom)) }

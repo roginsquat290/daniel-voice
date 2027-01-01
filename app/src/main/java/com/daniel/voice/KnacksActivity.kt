@@ -26,7 +26,7 @@ class KnacksActivity : AppScreen() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setupScreen()
-        topBar(Features.KNACKS, "Montre une fois, je refais ensuite", help = true)
+        topBar(Features.KNACKS, tr("Montre une fois, je refais ensuite"), help = true)
         body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(body, lpFull())
         refreshers.add { render() }
@@ -44,17 +44,17 @@ class KnacksActivity : AppScreen() {
         try {
             Gestures.seen?.let { name(it) } ?: teach()
             val all = Knacks(this).all()
-            if (all.isEmpty() && Gestures.seen == null) emptyState(R.drawable.ill_tours_de_main, 96, "Aucun tour de main pour l'instant.")
+            if (all.isEmpty() && Gestures.seen == null) emptyState(R.drawable.ill_tours_de_main, 96, tr("Aucun tour de main pour l'instant."))
             all.forEach { k ->
                 section(k.name.replaceFirstChar { it.uppercaseChar() }, R.drawable.ic_hand) {
                     para(k.summary, 15f)
-                    button("Refaire maintenant", primary = true) {
-                        if (ControlService.isRunning) Gestures.replay(this, k) else askForScreen("Pour refaire tes gestes")
+                    button(tr("Refaire maintenant"), primary = true) {
+                        if (ControlService.isRunning) Gestures.replay(this, k) else askForScreen(tr("Pour refaire tes gestes"))
                     }.icon(R.drawable.ic_play).tag = "tour:refaire:${k.name}"
-                    button("Oublier") {
-                        AlertDialog.Builder(this).setTitle("Oublier « ${k.name} » ?").setMessage("Il faudra me montrer la tâche à nouveau.")
-                            .setPositiveButton("Oublier") { _, _ -> Knacks(this).forget(k.name); render() }
-                            .setNegativeButton("Annuler", null).show()
+                    button(tr("Oublier")) {
+                        AlertDialog.Builder(this).setTitle(tr("Oublier « {0} » ?", k.name)).setMessage(tr("Il faudra me montrer la tâche à nouveau."))
+                            .setPositiveButton(tr("Oublier")) { _, _ -> Knacks(this).forget(k.name); render() }
+                            .setNegativeButton(tr("Annuler"), null).show()
                     }.icon(R.drawable.ic_delete).tag = "tour:oublier:${k.name}"
                 }
             }
@@ -63,24 +63,24 @@ class KnacksActivity : AppScreen() {
         }
     }
 
-    private fun teach() = section("Montre-moi une tâche", R.drawable.ic_eye) {
-        para("Touche le bouton, fais la tâche comme d'habitude, puis touche « C'est fini » en haut de l'écran. Je ne retiens ni mot de passe, ni code, ni numéro de carte.", 15f)
-        button("Commencer", primary = true) { if (!Gestures.watch(this)) askForScreen("Pour retenir tes gestes") }.icon(R.drawable.ic_hand).tag = "tour:montrer"
+    private fun teach() = section(tr("Montre-moi une tâche"), R.drawable.ic_eye) {
+        para(tr("Touche le bouton, fais la tâche comme d'habitude, puis touche « C'est fini » en haut de l'écran. Je ne retiens ni mot de passe, ni code, ni numéro de carte."), 15f)
+        button(tr("Commencer"), primary = true) { if (!Gestures.watch(this)) askForScreen(tr("Pour retenir tes gestes")) }.icon(R.drawable.ic_hand).tag = "tour:montrer"
     }
 
-    private fun name(seen: Gestures.Seen) = section("J'ai retenu tes gestes", R.drawable.ic_check) {
+    private fun name(seen: Gestures.Seen) = section(tr("J'ai retenu tes gestes"), R.drawable.ic_check) {
         container.tag = "tour:nommer"
-        para("J'ai vu : ${TaskRecorder.summary(seen.steps)}.", 15f)
-        if (seen.password) para("Je n'ai pas retenu ce que tu as écrit de secret (mot de passe, code ou numéro de carte) : tu l'écriras toi-même.", 14f).apply { setTextColor(RUST) }.icon(R.drawable.ic_warning, RUST)
-        para("Donne-lui un nom, pour le retrouver :", 15f)
-        sendRow("Ex. : écrire à Marie", "Garder ce tour de main", "tour:nom") { n ->
-            if (!Knacks(this).keep(n, TaskRecorder.toActions(seen.steps))) { toast("Je ne peux pas garder ces gestes sous ce nom. Essaie un autre nom.", true); return@sendRow false }
+        para(tr("J'ai vu : {0}.", TaskRecorder.summary(seen.steps)), 15f)
+        if (seen.password) para(tr("Je n'ai pas retenu ce que tu as écrit de secret (mot de passe, code ou numéro de carte) : tu l'écriras toi-même."), 14f).apply { setTextColor(RUST) }.icon(R.drawable.ic_warning, RUST)
+        para(tr("Donne-lui un nom, pour le retrouver :"), 15f)
+        sendRow(tr("Ex. : écrire à Marie"), tr("Garder ce tour de main"), "tour:nom") { n ->
+            if (!Knacks(this).keep(n, TaskRecorder.toActions(seen.steps))) { toast(tr("Je ne peux pas garder ces gestes sous ce nom. Essaie un autre nom."), true); return@sendRow false }
             Gestures.seen = null
-            toast("C'est retenu.")
+            toast(tr("C'est retenu."))
             render()
             Bubbles.first(this, Tour.REDO)
             true
         }
-        button("Ne pas le garder") { Gestures.seen = null; render() }.icon(R.drawable.ic_close).tag = "tour:jeter"
+        button(tr("Ne pas le garder")) { Gestures.seen = null; render() }.icon(R.drawable.ic_close).tag = "tour:jeter"
     }
 }

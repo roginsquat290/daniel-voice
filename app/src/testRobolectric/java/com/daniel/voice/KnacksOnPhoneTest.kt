@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit
 
 /** Tours de main et réflexes, du début à la fin : montrer, nommer, refaire, et l'accord avant un geste qui engage. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(qualifiers = "fr-rFR-w411dp-h891dp-xxhdpi")
 class KnacksOnPhoneTest : FakePhone() {
 
     private fun steps(vararg s: org.json.JSONObject) = JSONArray(s.toList())

@@ -34,6 +34,16 @@ class SettingsGuideTest {
         assertEquals("overlay", key("affichage par dessus les autres applis"))
     }
 
+    /** « Comment mettre le mode avion » : ce qui s'allume et s'éteint se demande sans le mot « réglages ». */
+    @Test
+    fun aSwitchHasManyVerbs() {
+        for ((asked, want) in listOf(
+            "mettre le mode avion" to "airplane", "enlever le mode avion" to "airplane", "passer en mode avion" to "airplane", "couper le Wi-Fi" to "wifi", "allumer le bluetooth" to "bluetooth", "éteindre le bluetooth" to "bluetooth",
+            "couper les données mobiles" to "network", "remettre les notifications" to "notifs", "ouvrir les réglages du son" to "sound"
+        )) assertEquals(asked, want, SettingsGuide.asked(asked)?.key?.trimEnd('2'))
+        for (other in listOf("couper la batterie", "enlever la batterie", "mettre de la musique", "couper une photo", "arrêter un abonnement", "éteindre le téléphone")) assertNull(other, SettingsGuide.asked(other))
+    }
+
     @Test
     fun ordinaryCommandsAreNotSettings() {
         assertNull(key("ouvre whatsapp"))

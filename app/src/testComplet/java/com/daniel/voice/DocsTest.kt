@@ -103,7 +103,7 @@ class DocsTest {
     @Test
     fun everyQuotedButtonExists() {
         val missing = guide.flatMap { page ->
-            Regex("\\*\\*([^*]+)\\*\\*").findAll(prose(page)).map { it.groupValues[1] }.filter { !it.startsWith("[") && !sources.contains(it.replace(Features.ANSWERS, "\${Features.ANSWERS}")) && !sources.contains(it) }.map { "$page : $it" }
+            Regex("\\*\\*([^*]+)\\*\\*").findAll(prose(page)).map { it.groupValues[1] }.filter { !it.startsWith("[") && !sources.contains(it.replace(Features.ANSWERS, "{0}")) && !sources.contains(it) }.map { "$page : $it" }
         }
         assertEquals(emptyList<String>(), missing)
     }

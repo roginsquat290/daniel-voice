@@ -97,10 +97,10 @@ class Pill(private val ctx: Context) {
             addView(line(question, 18f, Color.WHITE).apply { setTypeface(typeface, Typeface.BOLD) })
             if (detail.isNotBlank() && detail !in question) addView(line(detail, 15f, AppScreen.NIGHT_SOFT).apply { maxLines = 6 })
             addView(LinearLayout(look).apply {
-                addView(choice("Non", false), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                addView(choice("Oui", true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10) })
+                addView(choice(tr("Non"), false), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(choice(tr("Oui"), true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10) })
             })
-            addView(line("Sans réponse, je ne fais rien.", 14f, AppScreen.NIGHT_SOFT).apply { setPadding(0, dp(8), 0, 0) })
+            addView(line(tr("Sans réponse, je ne fais rien."), 14f, AppScreen.NIGHT_SOFT).apply { setPadding(0, dp(8), 0, 0) })
         }
         return LinearLayout(look).apply { setPadding(dp(12), 0, dp(12), 0); addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)) }
     }

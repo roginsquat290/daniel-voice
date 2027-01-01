@@ -147,7 +147,8 @@ class AutomationEngine(private val ctx: Context, private val fire: (Automations.
                 Automations.Kind.MESSAGE_FROM -> if (Automations.isMessageApp(pkg) && Automations.matchesSender(r.param, text)) main.post { fire(r, text) }
                 Automations.Kind.APP_NOTIFICATION -> {
                     val label = TextUtil.norm(appLabel ?: "")
-                    if (label.isNotEmpty() && (label.contains(r.param) || r.param.contains(label))) main.post { fire(r, text) }
+                    val want = TextUtil.norm(r.param)
+                    if (label.isNotEmpty() && (label.contains(want) || want.contains(label))) main.post { fire(r, text) }
                 }
                 else -> {}
             }

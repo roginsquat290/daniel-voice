@@ -62,13 +62,16 @@ object ReadyAnswers {
     /** Le numéro s'écrit sur la page ([UnknownNumber]). */
     const val NUMBER = "numero"
 
-    /** Composé avant un numéro, ce code cache le sien pour cet appel. */
-    const val HIDE_ME = "#31#"
+    /** Composé avant un numéro, ce code cache le sien pour cet appel. L'Amérique du Nord et le Royaume-Uni ont le leur. */
+    val HIDE_ME: String get() = when (Lang.country) { "US", "CA" -> "*67"; "GB" -> "141"; else -> "#31#" }
 
     /** La liste « Questions fréquentes », de la plus posée à la moins posée. */
     val LIST = listOf(NUMBER, CAPTURE, COMPUTER, INSTAGRAM, HIDDEN, BLOCKED, HOTSPOT, QR, FACEBOOK, MAIL, PDF)
 
-    fun question(key: String): String = when (key) {
+    fun question(key: String): String = tr(asked(key))
+
+    /** La question en français. */
+    private fun asked(key: String): String = when (key) {
         CAPTURE -> "Comment faire une capture d'écran ?"
         COMPUTER -> "Comment faire une capture d'écran sur un ordinateur ?"
         WHERE -> "Où sont mes captures d'écran ?"
@@ -87,9 +90,11 @@ object ReadyAnswers {
     // ------------------------------------------------------------------ reconnaître la question
 
     /** [need] : dans chacune de ces familles, au moins un mot est dit. [may] : ce qui peut s'y ajouter sans changer la réponse. [sign] : tournure exigée. */
-    private class Topic(val key: String, vararg need: String, may: String = "", val sign: Regex? = null) {
+    private class Topic(val key: String, vararg need: String, may: String = "", val sign: Regex? = null, also: String = "") {
         val need = need.map { it.split('|').toSet() }
         val known = this.need.flatten().toSet() + may.split('|')
+        /** Dans une autre langue, où [sign] ne se lit pas : au moins un de ces mots aussi. */
+        val also = also.split('|').filter { it.isNotEmpty() }.toSet()
     }
 
     /** Écrits de plusieurs façons, ces mots n'en font plus qu'un. Des mots entiers, dans l'ordre où ils se simplifient. */
@@ -139,7 +144,7 @@ object ReadyAnswers {
         Topic(COMPUTER, "capture|captures|capturer", COMPUTERS, may = "prendre|prends|realiser|effectuer|entiere|partie|toute|page|longue|touche|touches|raccourci|hp|asus|lenovo|dell|acer|msi|air"),
         Topic(
             WHERE, "capture|captures", may = "ou|retrouver|trouver|trouvent|trouve|vont|voir|dossier|album|affiche|afficher|ouvre|ouvrir|regarder|sont|est|passees|passe|passent|enregistrees|enregistree|enregistrent|rangees|stockees|quel|galerie|photos",
-            sign = Regex("\\b(?:ou|retrouver|trouver|trouvent|trouve|vont|voir|dossier|album)\\b|^ (?:(?:montre|affiche|ouvre)(?: moi)? )?mes captures? ")
+            sign = Regex("\\b(?:ou|retrouver|trouver|trouvent|trouve|vont|voir|dossier|album)\\b|^ (?:(?:montre|affiche|ouvre)(?: moi)? )?mes captures? "), also = "ou|trouver|dossier|voir"
         ),
         Topic(
             CAPTURE, "capture|captures|capturer", may = "prendre|prends|realiser|effectuer|longue|defilante|deroulante|entiere|complete|toute|page|site|message|messages|conversation|discussion|sms|whatsapp|facebook|messenger|bouton|boutons|main|doigt|doigts|trois|touche|touches|raccourci",
@@ -156,13 +161,13 @@ object ReadyAnswers {
         Topic(
             BLOCKED, "bloque|bloquee|bloques|bloquer", "whatsapp", may = "si|quelqu|contact|personne|ami|amie|copain|copine|numero|voir|verifier|reconnaitre|signes|signe|suis|ete|etre|est|ont|avoir|as|qui|nous|vous|elle",
             // « Bloquer quelqu'un » et « qui j'ai bloqué » sont d'autres questions
-            sign = Regex("\\b(?:(?:m|nous|vous) (?:a|as|ont|avait|aurait|ait)|(?:personne|contact|amie?|copain|copine|elle|il|quelqu un) a|(?:ai|a) ete|suis(?: je)?|etre|est) (?:ete )?bloque")
+            sign = Regex("\\b(?:(?:m|nous|vous) (?:a|as|ont|avait|aurait|ait)|(?:personne|contact|amie?|copain|copine|elle|il|quelqu un) a|(?:ai|a) ete|suis(?: je)?|etre|est) (?:ete )?bloque"), also = "savoir|si|voir"
         ),
-        Topic(INSTAGRAM, DELETE, "instagram", may = "$ACCOUNT|page", sign = AN_ACCOUNT),
-        Topic(FACEBOOK, DELETE, "facebook", may = ACCOUNT, sign = AN_ACCOUNT),
+        Topic(INSTAGRAM, DELETE, "instagram", may = "$ACCOUNT|page", sign = AN_ACCOUNT, also = "compte"),
+        Topic(FACEBOOK, DELETE, "facebook", may = ACCOUNT, sign = AN_ACCOUNT, also = "compte"),
         Topic(PDF, "modifier|modification|modifie|modifiable|editer|edition|changer|remplir|remplis|rempli|annoter|signer|signature|ecrire|surligner|corriger|completer", "pdf", may = "document|documents|fichier|fichiers|doc|texte|formulaire|ligne|word|drive|internet|application|appli|logiciel|payer|ordinateur|pc|ordi|windows|mac"),
         Topic(MAIL, "creer|cree|creation|avoir|nouvelle|nouveau|obtenir|faire", "adressemail", may = "gratuite|deuxieme|seconde|autre|personnelle|perso|premiere|internet|electronique"),
-        Topic(HOTSPOT, "partage", may = "activer|active|mettre|mets|place|utiliser|configurer|lancer|allumer|connexion|wifi|wi|fi|usb|bluetooth|cable|vers|ordinateur|pc|ordi|tele|tv|televiseur|console|autre|appareil|quelqu|internet|donnees|mobiles|4g|5g")
+        Topic(HOTSPOT, "partage|partager", "partage|connexion", may = "activer|active|mettre|mets|place|utiliser|configurer|lancer|allumer|connexion|wifi|wi|fi|usb|bluetooth|cable|vers|ordinateur|pc|ordi|tele|tv|televiseur|console|autre|appareil|quelqu|internet|donnees|mobiles|4g|5g")
     )
 
     /** Un numéro de téléphone, une date : la phrase parle d'autre chose. */
@@ -189,7 +194,30 @@ object ReadyAnswers {
         return of(topic.key, named)
     }
 
+    /**
+     * La même chose dans une autre langue. Une question de la liste est reconnue telle quelle ; sinon, chaque mot devient le mot français qui
+     * le dit ([Gloss]), et un mot inconnu n'est admis que s'il nomme un téléphone.
+     */
+    private fun elsewhere(raw: String): Pair<Topic, List<String>>? {
+        val asked = plain(raw)
+        TOPICS.firstOrNull { plain(question(it.key)) == asked }?.let { return it to emptyList() }
+        val gloss = Lang.now.book.gloss
+        val said = gloss.said(raw, emptyList())
+        if (said.bits.any { it.mark == "!" }) return null
+        // « Create a Gmail account » : tous ses mots sont connus, et Gmail n'y est pas une appli
+        val all = gloss.read(raw)
+        val names = if (all.any { it.unknown }) said.unknown.flatMap { it.words } else emptyList()
+        if (names.any { it !in PHONE && it !in APPLE && !MODEL.matches(it) }) return null
+        val words = if (all.any { it.unknown }) said.words.toList() + listOfNotNull(said.service?.key) else all.flatMap { it.to.orEmpty() }.distinct()
+        for (t in TOPICS) {
+            if (t.need.any { family -> words.none { it in family } } || t.also.isNotEmpty() && words.none { it in t.also }) continue
+            if (words.all { it in t.known || it in ASKING || it in PHONE || it in t.also }) return t to words + names
+        }
+        return null
+    }
+
     private fun read(raw: String): Pair<Topic, List<String>>? {
+        if (!Lang.french) return elsewhere(raw)
         var text = " ${plain(raw)} "
         val asked = text
         if (ON_THE_WEB.containsMatchIn(text.trim())) return null
@@ -223,14 +251,17 @@ object ReadyAnswers {
         else -> null
     }
 
-    private fun answer(key: String, said: String, parts: List<Part>, good: List<String>, vararg buttons: Button) = Answer(key, question(key), said, parts, good, buttons.toList())
+    /** Tout est écrit en français, et traduit ici. {0} : le code qui cache son numéro. */
+    private fun answer(key: String, said: String, parts: List<Part>, good: List<String>, vararg buttons: Button): Answer {
+        return Answer(key, question(key), tr(said, HIDE_ME), parts.map { p -> Part(tr(p.title), p.steps.map { tr(it, HIDE_ME) }) }, good.map { tr(it) }, buttons.map { Button(tr(it.label), it.go) })
+    }
 
     private fun capture(brand: Brand) = answer(
         CAPTURE,
-        "Appuie en même temps sur le bouton Marche et sur Volume moins." + when (brand) {
-            Brand.XIAOMI -> " Sur un Xiaomi, tu peux aussi glisser trois doigts vers le bas."
-            Brand.SAMSUNG -> " Sur un Samsung, tu peux aussi passer la tranche de la main sur l'écran."
-            Brand.OTHER -> ""
+        when (brand) {
+            Brand.XIAOMI -> "Appuie en même temps sur le bouton Marche et sur Volume moins. Sur un Xiaomi, tu peux aussi glisser trois doigts vers le bas."
+            Brand.SAMSUNG -> "Appuie en même temps sur le bouton Marche et sur Volume moins. Sur un Samsung, tu peux aussi passer la tranche de la main sur l'écran."
+            Brand.OTHER -> "Appuie en même temps sur le bouton Marche et sur Volume moins."
         },
         listOfNotNull(
             Part("Avec les boutons", listOf(
@@ -265,7 +296,7 @@ object ReadyAnswers {
         Button("Voir mes photos", Go.Photos), Button("Et sur un ordinateur ?", Go.Other(COMPUTER))
     )
 
-    private fun computer(mac: Boolean): Answer {
+    internal fun computer(mac: Boolean): Answer {
         val windows = listOf(
             Part("Windows : une partie de l'écran", listOf("Appuie en même temps sur les touches Windows, Maj et S.", "Entoure ce que tu veux garder avec la souris.", "Colle l'image où tu veux avec Ctrl et V.")),
             Part("Windows : tout l'écran", listOf("Appuie sur la touche Impr. écran.", "Colle l'image où tu veux avec Ctrl et V."))
@@ -292,29 +323,24 @@ object ReadyAnswers {
         QR, "Ouvre l'appareil photo, vise le code et touche le lien qui s'affiche.",
         listOf(Part("Avec l'appareil photo", listOf("Ouvre l'appareil photo de ton téléphone.", "Vise le code, sans prendre de photo.", "Touche le lien qui s'affiche."))),
         listOf(
-            "Lis l'adresse avant d'ouvrir le lien : un faux code collé sur une affiche ou un parcmètre peut mener à un site piégé.",
-            "Avec moi, le lien s'affiche en entier et ne s'ouvre que si tu le touches."
+            "Lis l'adresse avant d'ouvrir le lien : un faux code collé sur une affiche ou un parcmètre peut mener à un site piégé."
         )
     )
 
-    /** Écrit ainsi sur les Samsung. */
-    private const val SAMSUNG_ID = "Affichage de votre ID appelant"
-
     private fun hidden(brand: Brand) = answer(
-        HIDDEN, "Compose dièse, 31, dièse, puis le numéro. Le tien ne s'affiche pas, pour cet appel seulement.",
+        HIDDEN, if (Lang.french && HIDE_ME == "#31#") "Compose dièse, 31, dièse, puis le numéro. Le tien ne s'affiche pas, pour cet appel seulement." else "Compose {0}, puis le numéro. Le tien ne s'affiche pas, pour cet appel seulement.",
         listOf(
-            Part("Toi-même, dans l'appli Téléphone", listOf("Ouvre le clavier de l'appli Téléphone.", "Écris #31# puis le numéro, sans espace.", "Appelle.")),
+            Part("Toi-même, dans l'appli Téléphone", listOf("Ouvre le clavier de l'appli Téléphone.", "Écris {0} puis le numéro, sans espace.", "Appelle.")),
             Part("Pour tous tes appels", when (brand) {
-                Brand.SAMSUNG -> listOf("Dans l'appli Téléphone, touche les trois points, puis Paramètres.", "Touche Services supplémentaires, puis « $SAMSUNG_ID ».", "Choisis Jamais.")
+                Brand.SAMSUNG -> listOf("Dans l'appli Téléphone, touche les trois points, puis Paramètres.", "Touche Services supplémentaires, puis « Affichage de votre ID appelant ».", "Choisis Jamais.")
                 else -> listOf("Dans l'appli Téléphone, ouvre le menu, puis Paramètres.", "Touche Comptes d'appel, ta carte SIM, puis Autres paramètres.", "Touche Numéro de l'appelant, puis Masquer le numéro.")
             })
         ),
-        listOf(
+        if (Lang.country in UnknownNumber.FRANCE) listOf(
             "C'est gratuit, chez tous les opérateurs français.",
             "Le 15, le 17, le 18 et le 112 voient quand même ton numéro.",
-            "Ça ne marche pas pour les SMS, et certaines personnes refusent les appels masqués.",
-            "Tu peux aussi me dire « appelle Marie en masqué »."
-        )
+            "Ça ne marche pas pour les SMS, et certaines personnes refusent les appels masqués."
+        ) else listOf("Les secours voient quand même ton numéro.", "Ça ne marche pas pour les SMS, et certaines personnes refusent les appels masqués.")
     )
 
     private fun blocked() = answer(

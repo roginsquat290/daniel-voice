@@ -61,6 +61,14 @@ class RelativeUiTest : Screens() {
         w.touch("pas1:plus_tard"); assertEquals("la-mienne", prefs.apiKey); assertNull(prefs.lentKey); assertNotNull(w.tagged<View>("pas1:commencer"))
     }
 
+    /** Sans réponse, elle ne reste pas non plus. */
+    @Test
+    fun anUnansweredLentKeyIsErased() {
+        prefs.lentKey = "Claire" to key
+        prefs.forgetLentKey(System.currentTimeMillis() + 6 * 86_400_000L); assertNotNull(prefs.lentKey)
+        prefs.forgetLentKey(System.currentTimeMillis() + 8 * 86_400_000L); assertNull(prefs.lentKey)
+    }
+
     /** Le proche propose l'IA incluse : ce qu'elle reçoit est écrit, et la personne dit oui à part. Une version sans relais n'en parle pas. */
     @Test
     fun theLinkCanBringTheAi() {

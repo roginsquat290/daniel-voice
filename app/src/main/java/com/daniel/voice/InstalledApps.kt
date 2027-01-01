@@ -208,7 +208,7 @@ object AppNames {
 
     /** Le nom dit, tel quel puis sans « l'appli » ni article. Vide si c'est une phrase et non un nom. */
     private fun said(spoken: String): List<String> {
-        val w = Phrases.key(spoken)
+        val w = Phrases.plain(spoken)
         if (w.isEmpty() || w.count { it == ' ' } > 6) return emptyList()
         return listOf(w, AppCatalog.bare(w)).distinct()
     }
@@ -340,11 +340,15 @@ object AppNames {
     /** La demande porte sur l'appli elle-même (la désinstaller, la mettre à jour, ses notifications) : c'est ailleurs que ça se passe. */
     private val ABOUT_APP = Regex("\\b(?:desinstall\\w*|install\\w*|mettre a jour|mise a jour|notifications?|autorisations?|permissions?|cache|batterie|raccourcis?|icones?|verrouill\\w*|clon\\w*|dupliqu\\w*|temps d ecran|par defaut)\\b")
 
+    /** La même chose, pour les mots de [Gloss]. */
+    private val ABOUT = setOf("desinstaller", "installer", "jour", "notification", "autorisation", "cache", "batterie", "raccourci", "verrouiller", "defaut")
+
     /**
      * L'appli où se passe la demande (« envoyer une photo sur WhatsApp ») : elle peut s'ouvrir tout de suite, sans attendre l'IA.
      * Null si la phrase n'en nomme aucune, cite aussi un autre service (« une vidéo YouTube sur WhatsApp »), ou parle de l'appli elle-même.
      */
     fun place(request: String, apps: List<InstalledApp>): InstalledApp? {
+        if (!Lang.french) return Lang.now.book.gloss.said(request, apps).let { s -> s.app.takeIf { !s.elsewhere && s.words.none { it in ABOUT } } }
         val w = " " + AppCatalog.words(request) + " "
         if (ABOUT_APP.containsMatchIn(w)) return null
         val after = listOf(PLACE, KIND).flatMap { r -> r.findAll(w).map { w.substring(it.range.last + 1).trim().split(' ') } }
@@ -528,7 +532,7 @@ class InstalledApps private constructor(private val context: Context) {
     }
 
     private fun sorted(l: List<InstalledApp>): List<InstalledApp> {
-        val order = Collator.getInstance(Locale.FRENCH).apply { strength = Collator.PRIMARY }
+        val order = Collator.getInstance(Lang.locale).apply { strength = Collator.PRIMARY }
         return l.sortedWith { a, b -> order.compare(a.label, b.label) }
     }
 

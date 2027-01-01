@@ -83,7 +83,7 @@ class ControlService : AccessibilityService() {
         when (r.act) {
             Automations.Act.NOTIFY -> Say.tell(this, Automations.notifyText(r))
             Automations.Act.READ -> Say.tell(this, Automations.notifyText(r) + (text?.let { " $it" } ?: ""))
-            Automations.Act.COMMAND -> if (RuleActions.parse(this, r.command)?.let { RuleActions.run(this, it) } != true) Say.tell(this, "Je n'ai pas pu faire : ${r.command}.")
+            Automations.Act.COMMAND -> if (RuleActions.parse(this, r.command)?.let { RuleActions.run(this, it) } != true) Say.tell(this, tr("Je n'ai pas pu faire : {0}.", r.shown))
         }
     }
 

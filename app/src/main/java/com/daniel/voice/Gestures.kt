@@ -30,9 +30,9 @@ object Gestures {
         val acc = ControlService.instance ?: return false
         val rec = TaskRecorder(ctx.packageName, AppLauncher(ctx).homes())
         ControlService.recorder = rec
-        acc.pill.show("Je regarde. Touche ici quand c'est fini.") { finish(acc, rec) }
+        acc.pill.show(tr("Je regarde. Touche ici quand c'est fini.")) { finish(acc, rec) }
         acc.home()
-        Say.aloud(ctx, "Je regarde. Fais la tâche normalement, puis touche le bouton en haut de l'écran.")
+        Say.aloud(ctx, tr("Je regarde. Fais la tâche normalement, puis touche le bouton en haut de l'écran."))
         // Sécurité : l'observation s'arrête seule
         main.postDelayed({ finish(acc, rec) }, WATCH_MS)
         return true
@@ -43,7 +43,7 @@ object Gestures {
         ControlService.recorder = null
         acc.pill.hide()
         val steps = rec.steps()
-        if (steps.isEmpty()) { Say.tell(acc, "Je n'ai vu aucun geste. Recommence quand tu veux."); return }
+        if (steps.isEmpty()) { Say.tell(acc, tr("Je n'ai vu aucun geste. Recommence quand tu veux.")); return }
         seen = Seen(steps, rec.sawPassword)
         KnacksActivity.open(acc)
     }
@@ -62,7 +62,7 @@ object Gestures {
         val mine = ++turn
         worker.execute {
             busy = true
-            val said = try { run(ctx.applicationContext, k) { mine != turn } } catch (_: Exception) { "Je n'ai pas réussi à refaire « ${k.name} »." } finally {
+            val said = try { run(ctx.applicationContext, k) { mine != turn } } catch (_: Exception) { tr("Je n'ai pas réussi à refaire « {0} ».", k.name) } finally {
                 busy = false
                 ControlService.instance?.pill?.hide()
             }
@@ -71,13 +71,13 @@ object Gestures {
     }
 
     internal fun run(ctx: Context, k: Knacks.Knack, cancelled: () -> Boolean): String {
-        val acc = ControlService.instance ?: return "Il me faut le contrôle de l'écran pour refaire tes gestes."
+        val acc = ControlService.instance ?: return tr("Il me faut le contrôle de l'écran pour refaire tes gestes.")
         val launcher = AppLauncher(ctx)
         val n = k.actions.length()
         for (i in 0 until n) {
             if (cancelled()) return STOPPED
             val a = k.actions.optJSONObject(i) ?: continue
-            acc.pill.show("${k.name} : ${i + 1} sur $n. Toucher pour arrêter.") { stop() }
+            acc.pill.show(tr("{0} : {1} sur {2}. Toucher pour arrêter.", k.name, i + 1, n)) { stop() }
             val label = a.optString("label")
             val ok = when (a.optString("type")) {
                 "open_app" -> launcher.find(a.optString("name"))?.let { launcher.launch(it) } == true
@@ -92,20 +92,20 @@ object Gestures {
                     val long = a.optString("type") == "long_press"
                     val e = acc.waitFor(label)
                     val target = when (val r = if (e == null) Answer.Gone else agree(ctx, acc, a, e, cancelled)) {
-                        Answer.No -> return if (cancelled()) STOPPED else "D'accord, je m'arrête là, sans le faire."
+                        Answer.No -> return if (cancelled()) STOPPED else tr("D'accord, je m'arrête là, sans le faire.")
                         Answer.Gone -> null
                         is Answer.Go -> r.on
                     }
                     target != null && acc.clickElement(target, long)
                 }
             }
-            if (!ok) return "Je me suis arrêté : je ne trouve pas « ${label.ifBlank { a.optString("name") }.ifBlank { "le champ à remplir" }} ». L'appli a peut-être changé. Montre-moi la tâche à nouveau."
+            if (!ok) return tr("Je me suis arrêté : je ne trouve pas « {0} ». L'appli a peut-être changé. Montre-moi la tâche à nouveau.", label.ifBlank { a.optString("name") }.ifBlank { tr("le champ à remplir") })
             acc.waitIdle(200, 1200)
         }
-        return "C'est fait."
+        return tr("C'est fait.")
     }
 
-    private const val STOPPED = "Arrêté."
+    private val STOPPED: String get() = tr("Arrêté.")
 
     private sealed interface Answer {
         object No : Answer

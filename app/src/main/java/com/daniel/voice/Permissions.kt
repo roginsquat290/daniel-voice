@@ -45,8 +45,8 @@ object Permissions {
         else Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
 
     /** Le geste à faire sur l'écran ouvert par [batteryIntent]. */
-    val BATTERY_HOW = if (Edition.ASK_BATTERY) "Touche le bouton puis « Autoriser »."
-    else "Dans la liste, affiche toutes les applis (menu en haut), touche Guidoigt, puis choisis « Ne pas optimiser »."
+    val BATTERY_HOW: String get() = if (Edition.ASK_BATTERY) tr("Touche le bouton puis « {0} ».", sys("Autoriser"))
+    else tr("Dans la liste, affiche toutes les applis (menu en haut), touche Guidoigt, puis choisis « {0} ».", sys("Ne pas optimiser"))
 
     /**
      * Réglage qui empêche le fabricant d'arrêter Guidoigt en arrière-plan :
@@ -107,10 +107,18 @@ object Permissions {
         return false
     }
 
+    /** Certaines marques rangent Guidoigt dans une liste de plus, à l'intérieur de la page « Accessibilité ». */
+    fun accessibilityFolder(brand: String = Build.MANUFACTURER): String = brand.lowercase().let { b ->
+        when {
+            "samsung" in b -> sys("Applications installées")
+            "xiaomi" in b || "redmi" in b || "poco" in b -> sys("Applications téléchargées")
+            else -> ""
+        }
+    }
+
     /** Chemin à suivre à la main si aucun bouton ne marche. */
     fun accessibilityPath(): String =
-        if (isXiaomi()) "Paramètres > Paramètres supplémentaires > Accessibilité > Applications téléchargées > Guidoigt"
-        else "Paramètres > Accessibilité > Applications installées (ou Services) > Guidoigt"
+        listOf(sys("Paramètres"), if (isXiaomi()) sys("Paramètres supplémentaires") else "", sys("Accessibilité"), accessibilityFolder(), "Guidoigt").filter { it.isNotEmpty() }.joinToString(" > ")
 
     fun appInfoIntent(ctx: Context): Intent =
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))

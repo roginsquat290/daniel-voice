@@ -203,7 +203,7 @@ object SettingsGuide {
             listOf(Settings.ACTION_LOCALE_SETTINGS), needsSettingsWord = true
         ),
         Entry(
-            "date", "la date et l'heure", "date( et heure)?|heure|fuseau horaire",
+            "date", "la date et l'heure", "date( et( l)? heure)?|heure|fuseau horaire",
             listOf(Settings.ACTION_DATE_SETTINGS), needsSettingsWord = true
         ),
         Entry(
@@ -241,14 +241,14 @@ object SettingsGuide {
     )
 
     private const val LEAD =
-        "(?:(?:ouvre|ouvrir|active|desactive|allume|eteins|coupe|mets|va|aller|affiche|montre|montre moi|emmene moi|accede|acceder|amene moi|je veux voir|je voudrais voir|ou (?:est|sont|se trouve|se trouvent|trouver)|comment (?:acceder|aller|trouver|regler|changer|modifier|activer|desactiver|mettre|gerer|voir)|je veux (?:regler|changer|modifier|activer|desactiver|gerer)|je voudrais (?:regler|changer|modifier|activer|desactiver)|regle|regler|gere|gerer|change|changer|modifie|modifier)\\b(?: moi)?(?: dans| a| aux| au| sur| vers)?(?: les| le| la| l| mes| mon| ma| un| une)? ?)?"
+        "(?:(?:ouvre|ouvrir|active|desactive|allume|eteins|coupe|mets|va|aller|affiche|montre|montre moi|emmene moi|accede|acceder|amene moi|je veux voir|je voudrais voir|ou (?:est|sont|se trouve|se trouvent|trouver)|comment (?:acceder|aller|trouver|regler|changer|modifier|activer|desactiver|mettre|remettre|enlever|retirer|allumer|eteindre|couper|arreter|passer|gerer|voir|ouvrir|afficher|faire)|je veux (?:regler|changer|modifier|activer|desactiver|gerer)|je voudrais (?:regler|changer|modifier|activer|desactiver)|regle|regler|gere|gerer|change|changer|modifie|modifier)\\b(?: moi)?(?: dans| a| aux| au| sur| vers| en)?(?: les| le| la| l| mes| mon| ma| un| une)? ?)?"
     private const val SETTINGS = "(?:(?:les |le |la |l )?(?:parametres|reglages|options|configuration|reglage|parametre)(?: du| de la| des| de l| de| d| pour les| pour la| pour le| pour l)?(?: |$))"
 
     /** Retire « ouvre les réglages du », renvoie (reste, la phrase contenait-elle « réglages » ?). */
     fun strip(n: String): Pair<String, Boolean> {
         var s = n.trim()
         s = Regex("^comment (?:je fais pour |faire pour |on fait pour |je peux |puis je )(?=\\S+ )").replace(s, "comment ")
-        s = Regex("^comment (?=agrandir|reduire|grossir|changer|mettre|partager)").replace(s, "")
+        s = Regex("^comment (?=agrandir|reduire|grossir|changer|mettre|partager|diffuser|caster|projeter)").replace(s, "")
         s = Regex("^$LEAD").replace(s, "").trim()
         val withSettings = Regex("^$SETTINGS").containsMatchIn(s)
         if (withSettings) s = Regex("^$SETTINGS").replace(s, "").trim()
@@ -259,15 +259,36 @@ object SettingsGuide {
 
     /** « Comment activer le Wi-Fi ? » parle d'un réglage, sans le mot « réglages ». */
     private val TURN = Regex("^comment (?:activer|desactiver|regler|gerer) ")
+    /** Ce qui s'allume et s'éteint : « mettre le mode avion », « couper le Wi-Fi ». « Couper la batterie » ne veut rien dire. */
+    private val SWITCH = Regex("^comment (?:mettre|remettre|enlever|retirer|allumer|eteindre|couper|arreter|passer) (?:(?:en|le|la|les|l|mes|mon|ma) )?(.+)$")
+    private val SWITCHES = setOf("wifi", "bluetooth", "location", "network", "airplane", "dnd", "nfc", "notifs")
+
+    /** Le réglage que demande [goal], écrit dans la langue de Guidoigt : « envoyer une photo », « turn on dark mode ». */
+    fun asked(goal: String): Entry? = if (Lang.french) find("comment " + TextUtil.norm(goal).replace("'", " ")) else elsewhere(goal)
+
+    /** Ce que l'on peut dire autour du nom d'un réglage. */
+    private val AROUND = "ouvrir activer desactiver allumer regler changer modifier mettre gerer voir aller trouver ou reglage telephone mode faire utiliser".split(' ').toSet()
+    private val TURNS = setOf("reglage", "activer", "desactiver", "regler", "gerer")
+
+    /** Dans une autre langue : le nom du réglage, et rien autour qui demande autre chose ([Book.SETTINGS]). */
+    private fun elsewhere(goal: String): Entry? {
+        val bits = Lang.now.book.settings.read(goal)
+        val key = bits.mapNotNull { b -> b.to?.singleOrNull()?.takeIf { it.startsWith(Gloss.SETTING) } }.distinct().singleOrNull()?.removePrefix(Gloss.SETTING) ?: return null
+        val words = bits.flatMap { it.to.orEmpty() }.filter { !it.startsWith(Gloss.SETTING) }
+        if (bits.any { it.unknown || it.mark == "!" } || !AROUND.containsAll(words)) return null
+        return ENTRIES.firstOrNull { it.key == key && (!it.needsSettingsWord || words.any { w -> w in TURNS } || key in SWITCHES && "mettre" in words) }
+    }
+
+    private fun Entry.named(vararg said: String) = Regex("^(?:$words)$").let { r -> said.any { r.matches(it) } }
 
     /** Le réglage demandé, ou null si la phrase ne parle pas d'un réglage connu. */
     fun find(n: String): Entry? {
         val (rest, named) = strip(n)
         val withSettings = named || TURN.containsMatchIn(n)
         if (rest.isEmpty()) return null
-        return ENTRIES.firstOrNull { e ->
-            (withSettings || !e.needsSettingsWord) && Regex("^(?:${e.words})$").matches(rest)
-        }
+        // « le modèle de mon téléphone » : sa fin compte, cette fois
+        val whole = if (Regex("(?:du|de mon) telephone$").containsMatchIn(n)) "$rest du telephone" else rest
+        return ENTRIES.firstOrNull { e -> (withSettings || !e.needsSettingsWord) && e.named(rest, whole) } ?: SWITCH.find(n)?.let { m -> ENTRIES.firstOrNull { it.key in SWITCHES && it.named(m.groupValues[1]) } }
     }
 
 }

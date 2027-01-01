@@ -150,11 +150,11 @@ class HomeUiTest : Screens() {
     }
 
     /** Une appli ouverte en grand texte, sur un petit téléphone : aucun bouton n'est plus petit qu'un doigt, tout a un nom et rien n'est coupé. */
-    @Test @Config(qualifiers = "w320dp-h568dp-xhdpi", fontScale = 1.6f)
+    @Test @Config(qualifiers = "fr-rFR-w320dp-h568dp-xhdpi", fontScale = 1.6f)
     fun everythingCanBeTouchedAndNamed() = touchable()
 
     /** Les grandes lettres de Guidoigt, sans rien changer dans Android. */
-    @Test @Config(qualifiers = "w320dp-h568dp-xhdpi")
+    @Test @Config(qualifiers = "fr-rFR-w320dp-h568dp-xhdpi")
     fun everythingCanBeTouchedInLargeLetters() { prefs.bigLetters = true; touchable() }
 
     private fun touchable() {

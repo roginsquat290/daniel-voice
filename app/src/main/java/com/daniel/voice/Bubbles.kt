@@ -104,12 +104,12 @@ class Bubbles private constructor(private val activity: Activity, private val ru
         background = RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), null, GradientDrawable().apply { cornerRadius = 24 * d; setColor(Color.WHITE) })
         setOnClickListener { Say.read(activity, message.text.toString()) {} }
     }
-    private val message = TextView(activity).apply { textSize = 20f; setTextColor(Color.WHITE); setLineSpacing(0f, 1.15f); setPadding(0, 0, dp(8), dp(14)); tag = "bulles:texte" }
+    private val message = TextView(activity).apply { textSize = 20f; setTextColor(Color.WHITE); setLineSpacing(0f, 1.15f); setPaddingRelative(0, 0, dp(8), dp(14)); tag = "bulles:texte" }
     private val skip = choice(false, "bulles:passer") { close() }.apply { text = tr("Passer") }
     private val next = choice(true, "bulles:suivant") { if (run.next() == null) close() else step() }
     private val bubble = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(20), dp(10), dp(12), dp(16))
+        setPaddingRelative(dp(20), dp(10), dp(12), dp(16))
         background = GradientDrawable().apply { setColor(AppScreen.NIGHT); cornerRadius = 22 * d; setStroke(dp(2), AppScreen.CORAL) }
         elevation = 8 * d
         if (Build.VERSION.SDK_INT >= 28) accessibilityPaneTitle = tr("Aide")

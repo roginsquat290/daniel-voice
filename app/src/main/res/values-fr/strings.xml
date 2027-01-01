@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_description">Ce service d\'accessibilité permet à Guidoigt de voir les boutons à l\'écran pour entourer celui à toucher, de retenir les gestes que tu lui montres et de les refaire quand tu le demandes, de lire tes notifications pour suivre tes réflexes « quand… alors… » et, si tu l\'as choisi, d\'y reconnaître le message d\'un proche qui veut te montrer un geste. Rien n\'est envoyé sur internet, sauf si tu ajoutes l\'IA : elle reçoit alors ta demande et les noms affichés à l\'écran. Guidoigt n\'envoie pas ce qu\'il reconnaît comme une banque, une appli de santé ou un mot de passe, mais il peut se tromper.</string>
+</resources>

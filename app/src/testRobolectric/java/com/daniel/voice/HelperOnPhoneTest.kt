@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 
 /** Un proche écrit « Guidoigt : … » : la question posée, le « oui », et le geste montré par-dessus l'appli. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp-xhdpi")
+@Config(qualifiers = "fr-rFR-w411dp-h891dp-xhdpi")
 class HelperOnPhoneTest : FakePhone() {
 
     private val prefs get() = Prefs(app)

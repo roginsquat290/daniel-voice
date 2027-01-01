@@ -60,10 +60,10 @@ abstract class KeyScreen : AppScreen() {
         if (key == null) { if (sent) { sent = false; onNoKey() }; return }
         if (sent) { useKey(key); return }
         android.app.AlertDialog.Builder(this)
-            .setTitle("Utiliser la clé copiée ?")
-            .setMessage("Une clé Gemini (${GeminiKey.masked(key)}) est dans ton presse-papiers. La mettre dans Guidoigt ?")
-            .setPositiveButton("Utiliser") { _, _ -> useKey(key) }
-            .setNegativeButton("Non merci") { _, _ -> declined = key }
+            .setTitle(tr("Utiliser la clé copiée ?"))
+            .setMessage(tr("Une clé Gemini ({0}) est dans ton presse-papiers. La mettre dans Guidoigt ?", GeminiKey.masked(key)))
+            .setPositiveButton(tr("Utiliser")) { _, _ -> useKey(key) }
+            .setNegativeButton(tr("Non merci")) { _, _ -> declined = key }
             .show()
     }
 

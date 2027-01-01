@@ -18,7 +18,8 @@ class AiReportActivity : AppScreen() {
 
     companion object {
         private const val EXTRA_ANSWER = "reponse"
-        val REASONS = listOf("dangereuse" to "Dangereuse", "choquante" to "Choquante ou insultante", "fausse" to "Fausse", "autre" to "Autre chose")
+        /** La raison, telle qu'elle part, et ce que la personne lit. */
+        val REASONS get() = listOf("dangereuse" to tr("Dangereuse"), "choquante" to tr("Choquante ou insultante"), "fausse" to tr("Fausse"), "autre" to tr("Autre chose"))
 
         /** Proposé dans l'édition Google Play, dont les règles le demandent. */
         val available: Boolean get() = Edition.PLAY
@@ -40,23 +41,24 @@ class AiReportActivity : AppScreen() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setupScreen()
-        topBar("Signaler une réponse", "L'IA peut se tromper. Dis-nous quand elle dérape")
+        topBar(tr("Signaler une réponse"), tr("L'IA peut se tromper. Dis-nous quand elle dérape"))
         lateinit var text: EditText
-        section("Pourquoi ?", R.drawable.ic_warning) { radios(REASONS, reason) { reason = it }.let { g: RadioGroup -> g.tag = "signaler:raison" } }
-        section("Ce qui sera envoyé", R.drawable.ic_edit) {
-            para("Relis, et efface ce qui est privé. Seul ce texte part, avec la raison et la version de Guidoigt.")
-            text = field("La réponse de l'IA", intent.getStringExtra(EXTRA_ANSWER).orEmpty()).apply { isSingleLine = false; minLines = 3; maxLines = 10; tag = "signaler:texte" }
+        section(tr("Pourquoi ?"), R.drawable.ic_warning) { radios(REASONS, reason) { reason = it }.let { g: RadioGroup -> g.tag = "signaler:raison" } }
+        section(tr("Ce qui sera envoyé"), R.drawable.ic_edit) {
+            para(tr("Relis, et efface ce qui est privé. Seul ce texte part, avec la raison et la version de Guidoigt."))
+            text = field(tr("La réponse de l'IA"), intent.getStringExtra(EXTRA_ANSWER).orEmpty()).apply { isSingleLine = false; minLines = 3; maxLines = 10; tag = "signaler:texte" }
         }
-        button("Envoyer", primary = true) {
+        button(tr("Envoyer"), primary = true) {
             val t = text.text.toString().trim()
-            if (t.isEmpty()) toast("Écris ce que tu veux signaler.") else send(t)
+            if (t.isEmpty()) toast(tr("Écris ce que tu veux signaler.")) else send(t)
         }.icon(R.drawable.ic_send).apply { tag = "signaler:envoyer" }
     }
 
     private fun send(t: String) {
         val label = REASONS.first { it.first == reason }.second
-        val body = body(BuildConfig.REPORT_FIELD, label, t, Updater.currentVersion(this))
-        toast("Envoi…")
+        // La raison part toujours en français : c'est l'éditeur qui la lit
+        val body = body(BuildConfig.REPORT_FIELD, reason, t, Updater.currentVersion(this))
+        toast(tr("Envoi…"))
         Thread {
             val ok = try {
                 BuildConfig.REPORT_URL.startsWith("https://") && (URL(BuildConfig.REPORT_URL).openConnection() as HttpURLConnection).run {
@@ -71,12 +73,12 @@ class AiReportActivity : AppScreen() {
             }
             ui.post {
                 if (isFinishing || isDestroyed) return@post
-                if (ok) { toast("Merci, c'est envoyé.", true); finish() }
+                if (ok) { toast(tr("Merci, c'est envoyé."), true); finish() }
                 // Pas de réseau, ou formulaire non configuré : le même texte, par e-mail
                 else if (BuildConfig.CONTACT.isNotBlank()) open(
                     Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${BuildConfig.CONTACT}"))
-                        .putExtra(Intent.EXTRA_SUBJECT, "Guidoigt : réponse de l'IA à signaler").putExtra(Intent.EXTRA_TEXT, "Raison : $label\n\n$t")
-                ) else toast("L'envoi n'a pas marché. Vérifie ta connexion et réessaie.", true)
+                        .putExtra(Intent.EXTRA_SUBJECT, tr("Guidoigt : réponse de l'IA à signaler")).putExtra(Intent.EXTRA_TEXT, tr("Raison : {0}", label) + "\n\n$t")
+                ) else toast(tr("L'envoi n'a pas marché. Vérifie ta connexion et réessaie."), true)
             }
         }.start()
     }

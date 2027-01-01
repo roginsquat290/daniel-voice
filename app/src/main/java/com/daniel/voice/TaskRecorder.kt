@@ -95,10 +95,11 @@ class TaskRecorder(private val ownPackage: String, private val launchers: Set<St
             if (s.type != "type") return private && s.label.trim().let { it.length == 1 && it[0].isDigit() }
             if (private || AiRouter.bankNumber(s.text.uppercase())) return true
             val field = TextUtil.norm(s.label)
-            if (POSTAL.containsMatchIn(field)) return false
-            if (PASSWORD_FIELD.containsMatchIn(field)) return true
+            val words = AppCatalog.words(s.label)
+            if (POSTAL.containsMatchIn(field) || Guards.holds("code postal", words)) return false
+            if (PASSWORD_FIELD.containsMatchIn(field) || Guards.holds("mot de passe", words)) return true
             val digits = s.text.count { it.isDigit() }
-            if (CODE_FIELD.containsMatchIn(field)) return digits > 0
+            if (CODE_FIELD.containsMatchIn(field) || Guards.holds("code", words)) return digits > 0
             // Sans nom de champ : un nombre court, ou des chiffres mêlés de majuscules (« G-48291 »)
             return field.isBlank() && digits in 1..8 && s.text.length <= 12 && s.text.all { it.isDigit() || it == ' ' || it == '-' || digits >= 2 && it.isUpperCase() }
         }
@@ -137,11 +138,11 @@ class TaskRecorder(private val ownPackage: String, private val launchers: Set<St
         /** Résumé court lu à voix haute. */
         fun summary(steps: List<Step>): String = steps.take(6).joinToString(", ") { s ->
             when (s.type) {
-                "open_app" -> "ouvrir ${s.label}"
-                "type" -> "écrire « ${s.text.take(30)} »"
-                "long_press" -> "appui long sur ${s.label}"
-                else -> "toucher ${s.label}"
+                "open_app" -> tr("ouvrir {0}", s.label)
+                "type" -> tr("écrire « {0} »", s.text.take(30))
+                "long_press" -> tr("appui long sur {0}", s.label)
+                else -> tr("toucher {0}", s.label)
             }
-        } + if (steps.size > 6) ", et ${steps.size - 6} autres" else ""
+        } + if (steps.size > 6) tr(", et {0} autres", steps.size - 6) else ""
     }
 }

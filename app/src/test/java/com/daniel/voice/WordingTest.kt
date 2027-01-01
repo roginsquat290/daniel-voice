@@ -32,9 +32,9 @@ class WordingTest {
 
     /** Les défauts d'un texte (liste vide = texte correct). */
     private fun faults(text: String): List<String> {
-        if (pattern.containsMatchIn(text) || text in buttons) return emptyList()
+        if (pattern.containsMatchIn(text)) return emptyList()
         val out = mutableListOf<String>()
-        if (vouvoiement.containsMatchIn(text)) out.add("vouvoiement")
+        if (vouvoiement.containsMatchIn(buttons.fold(text) { t, b -> t.replace(b, "") })) out.add("vouvoiement")
         if (emoji.containsMatchIn(text)) out.add("émoji")
         // Sans espace, c'est une clé technique ou un nom de fichier, pas une phrase
         if (text.trim().contains(' ') && lowercaseName.containsMatchIn(text)) out.add("nom mal écrit")

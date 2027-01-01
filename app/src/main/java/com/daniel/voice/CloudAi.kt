@@ -92,10 +92,10 @@ object CloudAi {
     }
 
     internal fun geminiPiece(o: JSONObject): String? {
-        o.optJSONObject("error")?.let { throw CloudException("Gemini : ${it.optString("message").take(160)}") }
+        o.optJSONObject("error")?.let { throw CloudException(tr("Gemini : {0}", it.optString("message").take(160))) }
         val cand = o.optJSONArray("candidates")?.optJSONObject(0) ?: return null
         val parts = cand.optJSONObject("content")?.optJSONArray("parts")
-        if (parts == null) { if (cand.optString("finishReason") == "SAFETY") throw CloudException("Gemini a refusé cette demande"); return null }
+        if (parts == null) { if (cand.optString("finishReason") == "SAFETY") throw CloudException(tr("Gemini a refusé cette demande")); return null }
         return (0 until parts.length()).mapNotNull { parts.optJSONObject(it) }.filter { !it.optBoolean("thought") }.joinToString("") { it.optString("text") }
     }
 
@@ -103,7 +103,7 @@ object CloudAi {
     internal fun events(name: String, url: String, headers: Map<String, String>, body: JSONObject, call: Call, each: (JSONObject) -> Unit) {
         val conn = URL(url).openConnection() as HttpURLConnection
         call.conn = conn
-        if (call.cancelled) throw CloudException("demande abandonnée")
+        if (call.cancelled) throw CloudException(tr("demande abandonnée"))
         try {
             conn.connectTimeout = CONNECT_MS
             conn.readTimeout = 25_000
@@ -115,7 +115,7 @@ object CloudAi {
             conn.inputStream.bufferedReader().use { r -> pieces(r, { call.cancelled }, each) }
         } catch (e: java.io.IOException) {
             conn.disconnect()
-            throw CloudException(if (call.cancelled) "demande abandonnée" else "pas de connexion internet")
+            throw CloudException(if (call.cancelled) tr("demande abandonnée") else tr("pas de connexion internet"))
         } catch (e: RuntimeException) {
             conn.disconnect()
             throw e
@@ -163,12 +163,12 @@ object CloudAi {
         return CloudException(
             when {
                 name == "Gemini" && GeminiKey.refused(code, text) -> GeminiKey.REFUSED
-                code == 401 || code == 403 -> "clé $name refusée"
-                code == 402 -> "crédit $name épuisé"
-                code == 404 -> "modèle $name introuvable, change-le dans les réglages"
-                code == 429 -> "quota $name atteint pour le moment"
-                code in 500..599 -> "$name est surchargé"
-                else -> "$name : erreur $code ($msg)"
+                code == 401 || code == 403 -> tr("clé {0} refusée", name)
+                code == 402 -> tr("crédit {0} épuisé", name)
+                code == 404 -> tr("modèle {0} introuvable, change-le dans les réglages", name)
+                code == 429 -> tr("quota {0} atteint pour le moment", name)
+                code in 500..599 -> tr("{0} est surchargé", name)
+                else -> tr("{0} : erreur {1} ({2})", name, code, msg)
             }
         )
     }

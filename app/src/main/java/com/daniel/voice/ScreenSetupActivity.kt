@@ -79,7 +79,7 @@ class ScreenSetupActivity : AppScreen() {
             Phase.LEARN -> tell(tr("Pour entourer les boutons à toucher, je dois voir ton écran. Android te demande ton accord. Entraîne-toi d'abord sur ce dessin : touche ce qui est entouré."))
             Phase.AGAIN -> headed(tr("Ce n'est pas encore activé"), tr("Ce n'est pas grave. Refais le dessin, puis réessaie."))
             Phase.UNLOCK -> headed(tr("Android a refusé ? C'est normal"), tr("Guidoigt ne vient pas du Play Store : Android veut ton accord une fois de plus. Entraîne-toi sur ce dessin."))
-            Phase.UNLOCKED -> headed(tr("On y retourne"), tr("Maintenant, l'interrupteur devrait marcher. Touche « Guidoigt », puis l'interrupteur, puis « Autoriser »."))
+            Phase.UNLOCKED -> headed(tr("On y retourne"), tr("Maintenant, l'interrupteur devrait marcher. Touche « Guidoigt », puis l'interrupteur, puis « {0} ».", sys("Autoriser")))
             Phase.STOPPED -> headed(tr("Android a mis Guidoigt en pause"), tr("Cela arrive après une mise à jour. Dans la page qui s'ouvre, touche « Guidoigt », éteins l'interrupteur, puis rallume-le."))
             Phase.DONE -> {
                 container.addView(ImageView(this).apply { setImageResource(R.drawable.ic_check); imageTintList = ColorStateList.valueOf(GREEN); importantForAccessibility = ImageView.IMPORTANT_FOR_ACCESSIBILITY_NO },
@@ -91,7 +91,7 @@ class ScreenSetupActivity : AppScreen() {
             Phase.LEARN, Phase.AGAIN -> { rehearse(Rehearsal.access()); trained(openSettingButton(tr("Ouvrir le vrai réglage")), R.drawable.ic_accessibility); after() }
             Phase.UNLOCK -> {
                 rehearse(Rehearsal.unlock())
-                trained(button(tr("Ouvrir les infos de l'appli"), primary = true) { goneTo = INFOS; open(Permissions.appInfoIntent(this)); Say.tell(this, tr("Touche les trois points, en haut à droite, puis « Autoriser les paramètres restreints ».")) }
+                trained(button(tr("Ouvrir les infos de l'appli"), primary = true) { goneTo = INFOS; open(Permissions.appInfoIntent(this)); Say.tell(this, tr("Touche les trois points, en haut à droite, puis « {0} ».", sys(Rehearsal.RESTRICTED))) }
                     .apply { big(); tag = "reglage:infos" }, R.drawable.ic_smartphone)
                 para(tr("Android peut demander ton code ou ton empreinte. Ensuite, reviens ici. Si tu ne vois pas les trois points, essaie d'abord d'activer l'interrupteur, même grisé."), 16f)
                 button(tr("Réessayer le réglage")) { leave() }.icon(R.drawable.ic_refresh).tag = "reglage:ouvrir"

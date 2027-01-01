@@ -50,6 +50,8 @@ class WelcomeActivity : AppScreen() {
         prefs.welcomed = true
         step = Step.entries[savedInstanceState?.getInt(STEP) ?: intent.getIntExtra(STEP, 0).coerceIn(0, Step.entries.size - 1)]
         render()
+        // Le téléphone est dans une langue que Guidoigt n'a pas : choisir la sienne, avant d'avoir quoi que ce soit à lire
+        if (savedInstanceState == null && prefs.tongue.isEmpty() && Lang.unsure()) open(LanguageActivity.intent(this))
     }
 
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); outState.putInt(STEP, step.ordinal) }
@@ -162,6 +164,7 @@ class WelcomeActivity : AppScreen() {
         fun pick(big: Boolean) { val changed = prefs.bigLetters != big; prefs.bigLetters = big; step = Step.VOICE; if (changed) recreate() else render() }
         choice(tr("Lettres normales"), R.drawable.ic_text, "pas1:normales", false) { pick(false) }.setTextSize(TypedValue.COMPLEX_UNIT_PX, normal)
         choice(tr("Grandes lettres"), R.drawable.ic_text, "pas1:grandes", false) { pick(true) }.setTextSize(TypedValue.COMPLEX_UNIT_PX, normal * Letters.BIG)
+        button(tr("Langue : {0}", Lang.now.name)) { open(LanguageActivity.intent(this)) }.icon(R.drawable.ic_web).apply { textSize = 17f; tag = "pas1:langue"; (layoutParams as LinearLayout.LayoutParams).topMargin = dp(24) }
     }
 
     private fun voice() {

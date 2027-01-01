@@ -13,7 +13,7 @@ import java.util.UUID
 
 /**
  * Synthèse vocale : Guidoigt répond à voix haute, avec une voix masculine naturelle.
- *  - choisit tout seul la meilleure voix française masculine installée (ou celle choisie dans [VoicePicker]) ;
+ *  - choisit tout seul la meilleure voix installée dans la langue de Guidoigt, masculine en français (ou celle choisie dans [VoicePicker]) ;
  *  - parle un peu plus vite que la normale, avec un ton légèrement grave ;
  *  - découpe les longues réponses en phrases : la première commence à être dite tout de suite.
  */
@@ -80,7 +80,7 @@ class Speaker(context: Context, private val prefs: Prefs) {
         }
         if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
             try {
-                tts.setLanguage(Locale.FRENCH)
+                tts.setLanguage(Locale.forLanguageTag(loc.language))
             } catch (_: Exception) {
             }
         }
@@ -101,8 +101,8 @@ class Speaker(context: Context, private val prefs: Prefs) {
         // Voix masculine : ton à peine plus grave. Sinon (aucune voix d'homme installée), on grave davantage.
         tts.setPitch(
             when {
-                male -> 0.94f
-                v == null || prefs.voiceName.isNotEmpty() -> 1f   // voix choisie par l'utilisateur : telle quelle
+                male && deep -> 0.94f
+                v == null || prefs.voiceName.isNotEmpty() || !deep -> 1f   // voix choisie par l'utilisateur : telle quelle
                 else -> 0.82f
             }
         )
@@ -220,19 +220,22 @@ class Speaker(context: Context, private val prefs: Prefs) {
 
         fun notInstalled(v: Voice) = (v.features ?: emptySet()).contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
 
-        /** Voix françaises utilisables, de la meilleure à la moins bonne pour Guidoigt. */
-        fun frenchVoices(voices: Collection<Voice>, language: String): List<Voice> {
+        /** En français, Guidoigt cherche une voix d'homme. Ailleurs, les noms des voix ne disent pas qui parle : il prend la meilleure, telle quelle. */
+        internal val deep: Boolean get() = Lang.french
+
+        /** Voix utilisables dans la langue [language], de la meilleure à la moins bonne pour Guidoigt. */
+        fun voices(voices: Collection<Voice>, language: String): List<Voice> {
             val want = Locale.forLanguageTag(language)
-            return voices.filter { it.locale.language == "fr" && !notInstalled(it) }
+            return voices.filter { it.locale.language == want.language && !notInstalled(it) }
                 .sortedByDescending { score(it, want) }
         }
 
         private fun score(v: Voice, want: Locale): Int {
             var s = 0
-            s += when (genderOf(v.name, v.features ?: emptySet())) {
+            if (deep) s += when (genderOf(v.name, v.features ?: emptySet())) {
                 MALE -> 1000; FEMALE -> 0; else -> 400
             }
-            if (v.locale.country.equals(want.country, true)) s += 60 else if (v.locale.country.equals("FR", true)) s += 40
+            if (v.locale.country.equals(want.country, true)) s += 60 else if (v.locale.country.equals(Lang.home(want.language), true)) s += 40
             s += v.quality / 10                     // 500 (très haute) → +50
             s -= v.latency / 20                     // latence faible = réponse plus rapide
             if (v.isNetworkConnectionRequired) s -= 45 // une voix en ligne démarre moins vite
@@ -242,7 +245,7 @@ class Speaker(context: Context, private val prefs: Prefs) {
         /** [preferred] = nom choisi par l'utilisateur ("" = automatique). */
         fun chooseVoice(voices: Collection<Voice>, preferred: String, language: String, netOk: Boolean): Voice? {
             if (preferred.isNotEmpty()) voices.firstOrNull { it.name == preferred && !notInstalled(it) }?.let { return it }
-            val list = frenchVoices(voices, language).filter { netOk || !it.isNetworkConnectionRequired }
+            val list = voices(voices, language).filter { netOk || !it.isNetworkConnectionRequired }
             return list.firstOrNull()
         }
 

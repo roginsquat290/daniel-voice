@@ -152,7 +152,7 @@ data class GuideStep(
             }.map { it.trim().take(60) }.filter { it.isNotEmpty() }.distinct().take(5)
             val xy = (o.optJSONArray("xy")?.takeIf { it.length() == 2 }?.let { it.optInt(0, -1) to it.optInt(1, -1) })?.takeIf { it.first >= 0 && it.second >= 0 }
             val n = o.optInt("n", o.optInt("id", 0))
-            val at = GuideMatch.words(o.optString("at"))
+            val at = SIDES.fold(GuideMatch.words(o.optString("at"))) { w, (en, fr) -> w.replace(en, fr) }
             val (say, where) = GuideText.clean(o.optString("say").ifBlank { o.optString("summary") }).let { if (act.target) GuideText.placeless(it, names) else it to "" }
             val step = GuideStep(
                 act, names, if (sides(where) > sides(at)) where else at, o.optString("text").trim().take(400), o.optString("app").ifBlank { o.optString("name") }.trim().take(60),
@@ -162,6 +162,8 @@ data class GuideStep(
             return if (n == 0 && xy == null) step.named() else step
         }
 
+        /** En anglais, l'IA place les boutons en anglais. */
+        private val SIDES = listOf("bottom" to "bas", "top" to "haut", "left" to "gauche", "right" to "droite")
         private fun sides(at: String) = listOf("haut", "bas", "gauche", "droite").count { it in at }
     }
 }
@@ -249,38 +251,38 @@ object GuideMatch {
 
     /** Chaque ligne : des noms du même bouton d'une appli ou d'une langue à l'autre. */
     private val SAME = """
-envoyer, send, envoi, fleche verte, fleche d envoi, avion en papier
-rechercher, recherche, chercher, search, loupe, find, trouver
-plus d options, autres options, options supplementaires, more options, more, plus, menu, trois points, trois petits points, trois points verticaux
-menu, trois traits, trois barres, menu de navigation, ouvrir le menu de navigation, afficher le menu de navigation, navigation drawer, open navigation drawer
-parametres, reglages, settings, preferences, roue dentee, roue crantee, engrenage
+envoyer, send, envoi, fleche verte, fleche d envoi, avion en papier, green arrow, send arrow, paper plane, paper airplane
+rechercher, recherche, chercher, search, loupe, find, trouver, magnifying glass
+plus d options, autres options, options supplementaires, more options, more, plus, menu, trois points, trois petits points, trois points verticaux, three dots, three little dots, three small dots, three vertical dots, three dot menu, overflow menu
+menu, trois traits, trois barres, menu de navigation, ouvrir le menu de navigation, afficher le menu de navigation, navigation drawer, open navigation drawer, three lines, three bars, hamburger menu
+parametres, reglages, settings, preferences, roue dentee, roue crantee, engrenage, gear, gear wheel, cog
 retour, precedent, back, navigate up, revenir en haut de la page, revenir en arriere, remonter
-joindre, piece jointe, pieces jointes, ajouter une piece jointe, joindre un fichier, attach, attachment, attach file, trombone
+joindre, piece jointe, pieces jointes, ajouter une piece jointe, joindre un fichier, attach, attachment, attach file, trombone, paperclip, paper clip
 galerie, gallery, photos, album, albums, photos et videos, phototheque
 appareil photo, camera, prendre une photo, take photo, take a photo
 partager, share, partage
-supprimer, delete, effacer, corbeille, mettre a la corbeille, placer dans la corbeille, trash, remove
+supprimer, delete, effacer, corbeille, mettre a la corbeille, placer dans la corbeille, trash, remove, trash can, bin, recycle bin, move to trash, move to bin
 ajouter, add, nouveau, nouvelle, new, creer, create
-nouveau message, nouvelle discussion, nouvelle conversation, demarrer une discussion, new message, new chat, start chat, composer, compose, rediger, ecrire, crayon
+nouveau message, nouvelle discussion, nouvelle conversation, demarrer une discussion, new message, new chat, start chat, composer, compose, rediger, ecrire, crayon, pencil, write, start a chat, new conversation
 suivant, next, continuer, continue
 valider, confirmer, confirm, terminer, termine, done, ok
 enregistrer, save, sauvegarder
 annuler, cancel
 fermer, close, dismiss
-modifier, edit, editer, crayon
+modifier, edit, editer, crayon, pencil
 copier, copy
 coller, paste
 selectionner, select
 tout selectionner, select all
-appeler, call, appel vocal, voice call, audio call, passer un appel, combine, telephone vert
+appeler, call, appel vocal, voice call, audio call, passer un appel, combine, telephone vert, handset, green phone
 appel video, video call, appel visio
 contacts, contact, repertoire, people
 discussions, chats, conversations, messages
-accueil, home, page d accueil, maison
+accueil, home, page d accueil, maison, house, home page
 profil, profile, compte, account, mon compte, mon profil
 photo de profil, avatar, profile picture, profile photo
 confidentialite, privacy, confidentialite et securite
-notifications, notification, notifications et barre d etat, notifications et centre de controle, cloche
+notifications, notification, notifications et barre d etat, notifications et centre de controle, cloche, bell
 affichage, ecran, display, affichage et luminosite
 son, sons, sound, sons et vibrations, sons et vibration, son et vibration, sound and vibration
 batterie, battery, batterie et performances
@@ -288,9 +290,9 @@ bloquer, block, liste noire, ajouter a la liste noire, bloquer le contact, bloqu
 telecharger, download, telechargement
 installer, install
 mettre a jour, update, mise a jour
-micro, microphone, message vocal, voice message, enregistrer un message vocal, enregistrement vocal, note vocale, voice note, message audio, record voice message, record audio
+micro, microphone, mic, message vocal, voice message, enregistrer un message vocal, enregistrement vocal, note vocale, voice note, message audio, record voice message, record audio
 emoji, emojis, smiley, emoticone, emoticones
-j aime, like, coeur, aimer
+j aime, like, coeur, aimer, heart, thumbs up
 activer, allumer, turn on, enable
 desactiver, eteindre, turn off, disable
 se connecter, connexion, sign in, log in, login
@@ -313,15 +315,29 @@ lecture, lire, play
 document, documents, fichier, fichiers, file, files
 """.trim().lines().map { l -> l.split(',').map { it.trim() }.filter { it.isNotEmpty() } }
 
-    private val BY_NAME: Map<String, List<List<String>>> = HashMap<String, MutableList<List<String>>>().apply {
-        SAME.forEach { g -> g.forEach { getOrPut(it) { mutableListOf() }.add(g) } }
+    /** Les mêmes, avec les noms que portent ces boutons dans la langue du téléphone. */
+    private class Names(val phone: Lang.Tongue?) {
+        val groups: Map<String, List<List<String>>> = HashMap<String, MutableList<List<String>>>().apply {
+            val all = SAME.map { it.toMutableList() }.toMutableList()
+            for ((fr, names) in phone?.book?.part(Book.BUTTONS).orEmpty()) {
+                val n = names.map { words(it) }
+                all.filter { words(fr) in it }.ifEmpty { listOf(mutableListOf(words(fr)).also { all.add(it) }) }.forEach { it.addAll(n) }
+            }
+            all.forEach { g -> g.distinct().let { d -> d.forEach { getOrPut(it) { mutableListOf() }.add(d) } } }
+        }
     }
 
+    @Volatile private var names: Names? = null
+    private val BY_NAME: Map<String, List<List<String>>> get() = (names?.takeIf { it.phone === Lang.phone } ?: Names(Lang.phone).also { names = it }).groups
+
     /** « Bouton Envoyer », « l'icône trombone » : l'IA décrit parfois au lieu de nommer. */
-    private val LEAD = Regex("^(?:(?:le|la|les|l|un|une|the|a) )?(?:(?:bouton|icone|onglet|touche|champ|case|ligne|option|button|icon|tab|field) )(?:(?:de|du|des|d|en forme de|pour) )?(?:(?:le|la|les|l|un|une) )?")
+    private val LEAD = Regex(
+        "^(?:(?:le|la|les|l|un|une|the|a|an) )?(?:(?:bouton|icone|onglet|touche|champ|case|ligne|option|button|icon|tab|field) )" +
+            "(?:(?:de|du|des|d|en forme de|pour) )?(?:(?:le|la|les|l|un|une) )?"
+    )
     private val TAIL = Regex(" (?:button|icon|tab|bouton|icone|onglet)$")
 
-    private val SMALL = setOf("le", "la", "les", "l", "un", "une", "des", "de", "du", "d", "the", "a")
+    private val SMALL = setOf("le", "la", "les", "l", "un", "une", "des", "de", "du", "d", "the", "a", "an")
 
     /** Sans pluriel ni petits mots : « Photos de profil » et « Photo du profil » se valent. */
     private fun flat(s: String) = s.split(' ').filter { it !in SMALL }.joinToString(" ") { if (it.length > 3) it.trimEnd('s', 'x') else it }.ifEmpty { s }
@@ -459,7 +475,7 @@ document, documents, fichier, fichiers, file, files
     /** Le titre d'une ligne, sans ce qui est écrit dessous ni ce qui la suit : « Marie », pas le début de son message. */
     private fun brief(label: String): String {
         val title = label.substringBefore(" – ").replace(Regex("\\s+"), " ").trim()
-        return title.split(PART_END).first().trim().take(40).replace(MAIL, "(adresse)").replace(NUMBER, "(numéro)")
+        return title.split(PART_END).first().trim().take(40).replace(MAIL, ai("(adresse)", "(address)")).replace(NUMBER, ai("(numéro)", "(number)"))
     }
 
     /**
@@ -486,21 +502,23 @@ document, documents, fichier, fichiers, file, files
         val kept = mutableListOf<Spot>()
         val sb = StringBuilder()
         for (s in chosen) {
-            val kind = when { s.editable -> "champ"; s.checked != null -> "case"; s.long && bubble(s) -> "appui long"; s.clickable -> "bouton"; s.long -> "appui long"; else -> "texte" }
-            val name = if (s.editable && s.text.isNotBlank()) "(rempli)" else if (kind == "appui long" || bubble(s)) "" else brief(s.label)
-            val line = "${kept.size + 1} $kind ${if (name.isBlank()) "sans nom" else "« $name »"}${where(s.zone, screen)}${if (s.checked == null) "" else if (s.checked) " cochée" else " décochée"}\n"
+            val hold = ai("appui long", "long press")
+            val kind = when { s.editable -> ai("champ", "field"); s.checked != null -> ai("case", "checkbox"); s.long && bubble(s) -> hold; s.clickable -> ai("bouton", "button"); s.long -> hold; else -> ai("texte", "text") }
+            val name = if (s.editable && s.text.isNotBlank()) ai("(rempli)", "(filled)") else if (kind == hold || bubble(s)) "" else brief(s.label)
+            val box = when (s.checked) { null -> ""; true -> ai(" cochée", " checked"); false -> ai(" décochée", " unchecked") }
+            val line = "${kept.size + 1} $kind ${if (name.isBlank()) ai("sans nom", "no name") else "« $name »"}${where(s.zone, screen)}$box\n"
             if (sb.length + line.length > chars) break
             sb.append(line); kept.add(s)
         }
-        if (screen.spots.any { it.scrollable && it.zone.height > screen.height / 3 }) sb.append("La page défile.\n")
+        if (screen.spots.any { it.scrollable && it.zone.height > screen.height / 3 }) sb.append(ai("La page défile.\n", "The page scrolls.\n"))
         return Outline(sb.toString(), kept)
     }
 
     private const val FEW = 12
 
     private fun where(z: Zone, s: GuideScreen): String {
-        val v = when { z.cy < s.height * 0.15 -> "haut"; z.cy > s.height * 0.85 -> "bas"; else -> "" }
-        val h = if (z.width > s.width * 0.4) "" else when { z.cx < s.width * 0.33 -> "gauche"; z.cx > s.width * 0.67 -> "droite"; else -> "" }
+        val v = when { z.cy < s.height * 0.15 -> ai("haut", "top"); z.cy > s.height * 0.85 -> ai("bas", "bottom"); else -> "" }
+        val h = if (z.width > s.width * 0.4) "" else when { z.cx < s.width * 0.33 -> ai("gauche", "left"); z.cx > s.width * 0.67 -> ai("droite", "right"); else -> "" }
         return listOf(v, h).filter { it.isNotEmpty() }.joinToString(" ").let { if (it.isEmpty()) "" else " $it" }
     }
 }

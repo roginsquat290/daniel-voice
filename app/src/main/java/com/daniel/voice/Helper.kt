@@ -18,7 +18,7 @@ object Helper {
 
     // ------------------------------------------------------------------ lire le message (pur, HelperTest)
 
-    private val CALL = Regex("^\\W*guidoigt\\s*(?:[:,]\\s*|(?=(?:comment|montre)\\b))(.+)$", RegexOption.IGNORE_CASE)
+    private val CALL = Regex("^[^\\p{L}]*guidoigt\\s*(?:[:,]\\s*|(?=(?:comment|montre)\\b))(.+)$", RegexOption.IGNORE_CASE)
     private val LINK = Regex("https?://\\S+")
     /** « Paul (2 messages) ». */
     private val COUNT = Regex("\\s*\\([^)]*\\)\\s*$")
@@ -31,7 +31,7 @@ object Helper {
     }
 
     /** Le message à envoyer pour montrer [goal]. */
-    fun message(goal: String) = "Guidoigt : " + goal.trim().trimEnd('.', '?', '!', ' ')
+    fun message(goal: String) = (if (Lang.french) "Guidoigt : " else "Guidoigt: ") + goal.trim().trimEnd('.', '?', '!', ' ')
 
     fun sender(title: String) = title.replace(COUNT, "").trim().take(60)
 
@@ -42,7 +42,7 @@ object Helper {
             "codes? (?:recus?|secrets?|sms|pin|de (?:verification|confirmation|securite))|mots? de passe|(?:sources?|applis?|applications?) inconnues?|apk|play protect|antivirus)\\b"
     )
 
-    fun risky(goal: String): Boolean = RISKY.containsMatchIn(TextUtil.norm(goal).replace("'", " "))
+    fun risky(goal: String): Boolean = AppCatalog.words(goal).let { w -> RISKY.containsMatchIn(w) || Lang.ALL.any { it.book.guard.holds("arnaque", w) } }
 
     // ------------------------------------------------------------------ proposer
 
@@ -104,7 +104,7 @@ object Helper {
         when (val w = Hand.way(ctx, goal, goal)) {
             is Hand.Way.Setting -> Hand.open(ctx, w.entry)
             Hand.Way.Show -> Hand.show(ctx, goal)
-            else -> try { ctx.startActivity(AnswerActivity.intent(ctx, "comment $goal").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
+            else -> try { ctx.startActivity(AnswerActivity.how(ctx, goal).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
         }
     }
 

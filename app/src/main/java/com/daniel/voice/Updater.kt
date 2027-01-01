@@ -58,8 +58,8 @@ object Updater {
             conn.connectTimeout = 15_000
             conn.readTimeout = 15_000
             conn.useCaches = false
-            if (conn.responseCode == 404) throw RuntimeException("aucune version publiée pour l'instant")
-            if (conn.responseCode !in 200..299) throw RuntimeException("le serveur a répondu ${conn.responseCode}")
+            if (conn.responseCode == 404) throw RuntimeException(tr("aucune version publiée pour l'instant"))
+            if (conn.responseCode !in 200..299) throw RuntimeException(tr("le serveur a répondu {0}", conn.responseCode))
             val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
             val version = json.optString("version")
             val url = json.optString("apk")
@@ -82,8 +82,8 @@ object Updater {
         val dm = ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val id = dm.enqueue(
             DownloadManager.Request(Uri.parse(r.apkUrl))
-                .setTitle("Guidoigt ${r.version}")
-                .setDescription("Mise à jour de Guidoigt")
+                .setTitle(tr("Guidoigt {0}", r.version))
+                .setDescription(tr("Mise à jour de Guidoigt"))
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                 .setDestinationUri(Uri.fromFile(f))
         )
@@ -129,7 +129,7 @@ object Updater {
     fun install(ctx: Context, onResult: (String?) -> Unit): Boolean {
         if (!Edition.SELF_UPDATE) return false
         if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
-            Toast.makeText(ctx, "Autorise Guidoigt à installer ses mises à jour, puis reviens.", Toast.LENGTH_LONG).show()
+            Toast.makeText(ctx, tr("Autorise Guidoigt à installer ses mises à jour, puis reviens."), Toast.LENGTH_LONG).show()
             try {
                 ctx.startActivity(
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
@@ -196,15 +196,15 @@ object Updater {
         val msg = generateSequence(t) { it.cause }.mapNotNull { it.message }.joinToString(" ").lowercase()
         return when {
             t is java.io.FileNotFoundException ->
-                "Le fichier de la mise à jour est introuvable. Télécharge-la de nouveau."
+                tr("Le fichier de la mise à jour est introuvable. Télécharge-la de nouveau.")
             "enospc" in msg || "no space" in msg || "not enough space" in msg || "insufficient storage" in msg ->
-                "Pas assez de place pour installer la mise à jour. Libère de l'espace sur le téléphone, puis réessaie."
+                tr("Pas assez de place pour installer la mise à jour. Libère de l'espace sur le téléphone, puis réessaie.")
             t is SecurityException ->
-                "Android a refusé l'installation. Vérifie que Guidoigt a le droit d'installer des applis, puis réessaie."
+                tr("Android a refusé l'installation. Vérifie que Guidoigt a le droit d'installer des applis, puis réessaie.")
             t is java.io.IOException ->
-                "Impossible de préparer la mise à jour (erreur de lecture ou d'écriture). Réessaie, ou télécharge-la de nouveau."
+                tr("Impossible de préparer la mise à jour (erreur de lecture ou d'écriture). Réessaie, ou télécharge-la de nouveau.")
             else ->
-                "La mise à jour n'a pas pu être préparée. Réessaie plus tard."
+                tr("La mise à jour n'a pas pu être préparée. Réessaie plus tard.")
         }
     }
 }
@@ -227,7 +227,7 @@ class InstallReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_SUCCESS -> {}
             else -> {
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: ""
-                Toast.makeText(context, "Mise à jour non installée. $msg", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr("Mise à jour non installée. {0}", msg), Toast.LENGTH_LONG).show()
             }
         }
     }

@@ -46,7 +46,7 @@ internal class AiRelay<T>(
             val failure = try { talk(me, call) { leads(me) && take(me, it).let { true } }; null } catch (x: Throwable) { x.message ?: x.javaClass.simpleName }
             synchronized(lock) {
                 calls.remove(me)
-                if (leader === me) why = failure else if (leader == null && why == null) why = failure ?: "réponse illisible"
+                if (leader === me) why = failure else if (leader == null && why == null) why = failure ?: tr("réponse illisible")
                 lock.notifyAll()
             }
         }, "guidoigt-ia").start()

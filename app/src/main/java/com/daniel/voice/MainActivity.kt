@@ -17,7 +17,7 @@ class MainActivity : AppScreen() {
 
     companion object {
         /** Connus d'avance : ils marchent sans IA ni internet. */
-        val EXAMPLES = listOf("Envoyer une photo sur WhatsApp", "Faire une capture d'écran", "Partager ma connexion internet")
+        val EXAMPLES get() = listOf(tr("Envoyer une photo sur WhatsApp"), tr("Faire une capture d'écran"), tr("Partager ma connexion internet"))
         private const val LATER_MS = 3 * 3_600_000L
     }
 
@@ -33,6 +33,7 @@ class MainActivity : AppScreen() {
         row(R.drawable.ic_people, tr("Aider un proche à distance"), "accueil:aider", page) { open(HelpActivity.intent(this)) }.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(16) }
         buildUpdateCard()
         if (savedInstanceState == null) {
+            prefs.forgetLentKey()
             val fresh = prefs.lastVersionCode == 0
             FirstRun.tidy(this)
             if (fresh && !prefs.welcomed) open(WelcomeActivity.first(this))
@@ -46,12 +47,12 @@ class MainActivity : AppScreen() {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(4), 0, dp(4)) }
         row.addView(ImageView(this).apply { setImageResource(R.drawable.ic_emblem) }, LinearLayout.LayoutParams(dp(52), dp(52)))
         row.addView(LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(8), 0)
+            orientation = LinearLayout.VERTICAL; setPaddingRelative(dp(12), 0, dp(8), 0)
             addView(TextView(this@MainActivity).apply { text = getString(R.string.app_name); textSize = 26f; setTypeface(typeface, Typeface.BOLD); setTextColor(INK) })
-            addView(TextView(this@MainActivity).apply { text = getString(R.string.app_tagline); textSize = 14f; setTextColor(SOFT) })
+            addView(TextView(this@MainActivity).apply { text = tr("Ton téléphone, du bout du doigt"); textSize = 14f; setTextColor(SOFT) })
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         row.addView(helpButton { Tour.WHOLE }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(8) })
-        row.addView(iconButton(R.drawable.ic_settings, "Paramètres") { open(Intent(this, SettingsActivity::class.java)) }.apply { tag = "accueil:parametres" }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        row.addView(iconButton(R.drawable.ic_settings, tr("Paramètres")) { open(Intent(this, SettingsActivity::class.java)) }.apply { tag = "accueil:parametres" }, LinearLayout.LayoutParams(dp(48), dp(48)))
         page.addView(row)
         head = row
     }
@@ -70,7 +71,7 @@ class MainActivity : AppScreen() {
             val state = Permissions.accessibilityState(this)
             c.visibility = if (state == Permissions.AccState.RUNNING) View.GONE else View.VISIBLE
             val stuck = state == Permissions.AccState.ON_BUT_STOPPED
-            t.text = if (stuck) "Android a mis Guidoigt en pause" else "Un seul réglage pour commencer"
+            t.text = if (stuck) tr("Android a mis Guidoigt en pause") else tr("Un seul réglage pour commencer")
             why.text = if (stuck) tr("Cela arrive après une mise à jour. Touche le bouton : je te montre comment le relancer.")
                 else tr("Pour entourer le bouton à toucher, Guidoigt doit voir ton écran. Touche le bouton : je t'accompagne.")
             b.text = if (stuck) tr("Relancer Guidoigt") else tr("Faire ce réglage")
@@ -98,23 +99,23 @@ class MainActivity : AppScreen() {
         try { body() } finally { container = page }
     }
 
-    private fun steps() = feature(R.drawable.ill_pas_a_pas, 104, Features.STEPS, "Dis-moi ce que tu veux faire. J'entoure le bouton à toucher, geste après geste.", "accueil:pas", big = true) {
-        sendRow("Comment…", "Me montrer comment faire", "pas", mic = tr("Poser ma question à la voix")) { askHow(it); false }
+    private fun steps() = feature(R.drawable.ill_pas_a_pas, 104, Features.STEPS, tr("Dis-moi ce que tu veux faire. J'entoure le bouton à toucher, geste après geste."), "accueil:pas", big = true) {
+        sendRow(tr("Comment…"), tr("Me montrer comment faire"), "pas", mic = tr("Poser ma question à la voix")) { askHow(it); false }
         EXAMPLES.forEachIndexed { i, e -> row(R.drawable.ic_hand, e, "pas:exemple$i") { askHow(e) } }
-        button("${Features.ANSWERS} aux questions fréquentes") { open(AnswerActivity.intent(this)) }.icon(R.drawable.ic_help).tag = "accueil:reponses"
+        button(tr("{0} aux questions fréquentes", Features.ANSWERS)) { open(AnswerActivity.intent(this)) }.icon(R.drawable.ic_help).tag = "accueil:reponses"
     }
 
-    private fun knacks() = feature(R.drawable.ill_tours_de_main, 76, Features.KNACKS, "Montre-moi une tâche une fois. Je la refais quand tu veux.", "accueil:tours") {
-        button("Montrer une tâche") {
+    private fun knacks() = feature(R.drawable.ill_tours_de_main, 76, Features.KNACKS, tr("Montre-moi une tâche une fois. Je la refais quand tu veux."), "accueil:tours") {
+        button(tr("Montrer une tâche")) {
             // La première fois, la page explique d'abord comment faire
-            if (!prefs.seen(Tour.KNACKS.key)) open(KnacksActivity.intent(this)) else if (!Gestures.watch(this)) askForScreen("Pour retenir tes gestes")
+            if (!prefs.seen(Tour.KNACKS.key)) open(KnacksActivity.intent(this)) else if (!Gestures.watch(this)) askForScreen(tr("Pour retenir tes gestes"))
         }.icon(R.drawable.ic_eye).tag = "accueil:montrer"
-        list("accueil:mes_tours", "Mes tours de main", { Knacks(this).all().size }) { open(KnacksActivity.intent(this)) }
+        list("accueil:mes_tours", tr("Mes tours de main"), { Knacks(this).all().size }) { open(KnacksActivity.intent(this)) }
     }
 
-    private fun reflexes() = feature(R.drawable.ill_reflexes, 76, Features.REFLEXES, "Quand il se passe ceci, je fais cela, sans que tu y penses.", "accueil:reflexes") {
-        sendRow("Quand…, alors…", "Créer ce réflexe", "reflexe") { addReflex(it).also { ok -> if (ok) refreshAll() } }
-        list("accueil:mes_reflexes", "Mes réflexes", { Automations.all(this).size }) { open(AutomationsActivity.intent(this)) }
+    private fun reflexes() = feature(R.drawable.ill_reflexes, 76, Features.REFLEXES, tr("Quand il se passe ceci, je fais cela, sans que tu y penses."), "accueil:reflexes") {
+        sendRow(tr("Quand…, alors…"), tr("Créer ce réflexe"), "reflexe") { addReflex(it).also { ok -> if (ok) refreshAll() } }
+        list("accueil:mes_reflexes", tr("Mes réflexes"), { Automations.all(this).size }) { open(AutomationsActivity.intent(this)) }
     }
 
     private fun list(tag: String, name: String, count: () -> Int, onClick: () -> Unit) {
@@ -141,20 +142,20 @@ class MainActivity : AppScreen() {
         val t = TextView(this).apply { textSize = 14f; setTextColor(SOFT); setPadding(0, 0, 0, dp(4)) }
         if (!Edition.SELF_UPDATE) {
             // Édition play : les mises à jour viennent du Play Store
-            t.text = "Guidoigt ${Updater.currentVersion(this)}. Les mises à jour arrivent par le Play Store."
+            t.text = tr("Guidoigt {0}. Les mises à jour arrivent par le Play Store.", Updater.currentVersion(this))
             c.addView(t)
-            c.addView(newButton("Voir Guidoigt dans le Play Store").apply {
+            c.addView(newButton(tr("Voir Guidoigt dans le Play Store")).apply {
                 icon(R.drawable.ic_download)
                 tag = "accueil_play_store"
                 setOnClickListener {
-                    if (!Permissions.openFirst(this@MainActivity, Updater.storeIntents(this@MainActivity))) toast("Le Play Store ne s'ouvre pas sur ce téléphone.", true)
+                    if (!Permissions.openFirst(this@MainActivity, Updater.storeIntents(this@MainActivity))) toast(tr("Le Play Store ne s'ouvre pas sur ce téléphone."), true)
                 }
             }, lpFull(dp(6)))
             c.visibility = View.VISIBLE
             return
         }
         val b = newButton("")
-        val notes = newButton("Toutes les notes de version").apply {
+        val notes = newButton(tr("Toutes les notes de version")).apply {
             icon(R.drawable.ic_notes)
             visibility = View.GONE
             setOnClickListener { open(Intent(Intent.ACTION_VIEW, Uri.parse(Updater.CHANGELOG_URL))) }
@@ -184,14 +185,14 @@ class MainActivity : AppScreen() {
         placeUpdateCard(c, important = Updater.installing || (state != null && state >= 0) || r != null)
         when {
             Updater.installing -> {
-                t.text = "Préparation de la mise à jour… Cela peut prendre quelques secondes."
-                b.text = "Patiente…"; b.icon(0)
+                t.text = tr("Préparation de la mise à jour… Cela peut prendre quelques secondes.")
+                b.text = tr("Patiente…"); b.icon(0)
                 styleButton(b, false)
                 b.setOnClickListener(null)
             }
             state == 100 -> {
-                t.text = installError?.let { "Mise à jour téléchargée.\n$it" } ?: "Mise à jour téléchargée."
-                b.text = if (installError != null) "Réessayer l'installation" else "Installer la mise à jour"
+                t.text = installError?.let { tr("Mise à jour téléchargée.\n{0}", it) } ?: tr("Mise à jour téléchargée.")
+                b.text = if (installError != null) tr("Réessayer l'installation") else tr("Installer la mise à jour")
                 b.icon(R.drawable.ic_check)
                 styleButton(b, true)
                 b.setOnClickListener {
@@ -205,15 +206,15 @@ class MainActivity : AppScreen() {
                 }
             }
             state != null && state >= 0 -> {
-                t.text = "Téléchargement de la mise à jour… $state %"
-                b.text = "Patiente…"; b.icon(0)
+                t.text = tr("Téléchargement de la mise à jour… {0} %", state)
+                b.text = tr("Patiente…"); b.icon(0)
                 b.setOnClickListener(null)
             }
             r != null -> {
-                t.text = "Nouvelle version ${r.version} disponible" +
-                    (if (r.notes.isNotBlank()) " :\n${r.notes}" else ".")
+                // Les notes sont écrites en français : ailleurs, elles ne diraient rien
+                t.text = tr("Nouvelle version {0} disponible", r.version) + (if (r.notes.isNotBlank() && Lang.french) " :\n${r.notes}" else ".")
                 notesBtn?.visibility = View.VISIBLE
-                b.text = "Mettre à jour (${r.sizeMb} Mo)"; b.icon(R.drawable.ic_download)
+                b.text = tr("Mettre à jour ({0} Mo)", r.sizeMb); b.icon(R.drawable.ic_download)
                 styleButton(b, true)
                 b.setOnClickListener {
                     Updater.download(this, r)
@@ -222,8 +223,8 @@ class MainActivity : AppScreen() {
             }
             else -> {
                 // Toujours visible : la version et la recherche de mise à jour, au même endroit
-                t.text = "Guidoigt ${Updater.currentVersion(this)}" + if (checking) " · recherche d'une mise à jour…" else ""
-                b.text = "Rechercher une mise à jour"; b.icon(R.drawable.ic_refresh)
+                t.text = "Guidoigt ${Updater.currentVersion(this)}" + if (checking) " · " + tr("recherche d'une mise à jour…") else ""
+                b.text = tr("Rechercher une mise à jour"); b.icon(R.drawable.ic_refresh)
                 styleButton(b, false)
                 b.setOnClickListener { checkUpdate(manual = true) }
             }
@@ -256,10 +257,10 @@ class MainActivity : AppScreen() {
                 refreshUpdateCard()
                 result.onSuccess { r ->
                     pendingRelease = r
-                    if (manual && r == null) toast("Guidoigt est à jour.", true)
+                    if (manual && r == null) toast(tr("Guidoigt est à jour."), true)
                     refreshUpdateCard()
                 }.onFailure { e ->
-                    if (manual) toast("Impossible de vérifier : ${e.message}", true)
+                    if (manual) toast(tr("Impossible de vérifier : {0}", e.message), true)
                 }
             }
         }.start()

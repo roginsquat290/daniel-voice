@@ -170,7 +170,9 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
         PixelFormat.TRANSLUCENT
     ).apply {
-        gravity = Gravity.TOP or Gravity.START
+        // L'écran se mesure depuis la gauche, même si la langue se lit dans l'autre sens
+        @SuppressLint("RtlHardcoded")
+        gravity = Gravity.TOP or Gravity.LEFT
         title = "Guidoigt"
         if (Build.VERSION.SDK_INT >= 28) layoutInDisplayCutoutMode =
             if (Build.VERSION.SDK_INT >= 30) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -213,8 +215,8 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
             setAutoSizeTextTypeUniformWithConfiguration(8, 14, 1, TypedValue.COMPLEX_UNIT_SP)
         }
         action = button("", true, "guide:ouvrir", Button.ACTION).apply { visibility = View.GONE }
-        next = button("C'est fait", false, "guide:fait", Button.DONE)
-        val stop = button("Arrêter", false, "guide:arreter", Button.STOP)
+        next = button(tr("C'est fait"), false, "guide:fait", Button.DONE)
+        val stop = button(tr("Arrêter"), false, "guide:arreter", Button.STOP)
         // En grandes lettres, les deux boutons ont leur propre ligne : aucun mot n'est coupé
         val large = look.resources.configuration.fontScale > 1.25f
         fun side(first: Boolean) = LinearLayout.LayoutParams(if (large) 0 else ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (large) 1f else 0f).apply { if (!first) marginStart = dp(8) }
@@ -226,9 +228,9 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         }
         return LinearLayout(look).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(14), dp(14), dp(12))
+            setPaddingRelative(dp(18), dp(14), dp(14), dp(12))
             background = rect(AppScreen.NIGHT, 20, AppScreen.CORAL)
-            contentDescription = "Guidoigt te montre"
+            contentDescription = tr("Guidoigt te montre")
             addView(message)
             addView(action, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
             addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })

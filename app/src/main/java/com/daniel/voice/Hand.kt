@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
  */
 object Hand {
 
-    const val NO_SCREEN = "Il me faut le contrôle de l'écran pour te montrer. Active-le, puis redemande-moi."
+    val NO_SCREEN: String get() = tr("Il me faut le contrôle de l'écran pour te montrer. Active-le, puis redemande-moi.")
 
     /** Tests : tient le rôle de l'IA. */
     internal var brain: ((String) -> String)? = null
@@ -53,8 +53,8 @@ object Hand {
     }
 
     fun way(ctx: Context, asked: String, goal: String): Way {
-        SettingsGuide.find("comment " + TextUtil.norm(goal).replace("'", " "))?.let { return Way.Setting(it) }
-        val question = "comment $goal"
+        SettingsGuide.asked(goal)?.let { return Way.Setting(it) }
+        val question = Phrases.how(goal)
         if (UnknownNumber.asked(asked) != null || listOf(asked, question).any { ReadyAnswers.find(it, AnswerActivity.brand) != null }) return Way.Read
         val known = known(ctx, goal) != null
         return when {
@@ -69,10 +69,10 @@ object Hand {
     /** Ouvre la page de ce réglage : le premier écran que ce téléphone accepte. */
     fun open(ctx: Context, e: SettingsGuide.Entry): Boolean {
         val ok = (e.actions + Settings.ACTION_SETTINGS).any { a ->
-            val i = Intent(a).let { if (a == Intent.ACTION_SET_WALLPAPER) Intent.createChooser(it, "Fond d'écran") else it }
+            val i = Intent(a).let { if (a == Intent.ACTION_SET_WALLPAPER) Intent.createChooser(it, tr("Fond d'écran")) else it }
             try { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (_: Exception) { false }
         }
-        if (ok) Say.tell(ctx, "Voici ${e.label}. ${e.tip}".trim())
+        if (ok) Say.tell(ctx, (tr("Voici {0}.", tr(e.label)) + " " + tr(e.tip)).trim())
         return ok
     }
 
@@ -83,7 +83,7 @@ object Hand {
         busy = true
         worker.execute {
             if (mine != turn) return@execute
-            val said = try { guide(ctx.applicationContext, goal) { mine != turn } } catch (e: Exception) { "Je n'ai pas pu te montrer : ${e.message ?: "erreur inconnue"}." }
+            val said = try { guide(ctx.applicationContext, goal) { mine != turn } } catch (e: Exception) { tr("Je n'ai pas pu te montrer : {0}.", e.message ?: tr("erreur inconnue")) }
             if (mine == turn) { Say.tell(ctx, said); busy = false }
         }
     }
@@ -180,7 +180,7 @@ object Hand {
             return when {
                 phone.asleep -> ""   // écran éteint, personne ne regarde
                 ControlService.instance !== acc -> NO_SCREEN
-                r.end == GuideRunner.End.FAILED && r.text == route.error -> "Je n'ai pas pu chercher le chemin : ${r.text.trimEnd('.')}."
+                r.end == GuideRunner.End.FAILED && r.text == route.error -> tr("Je n'ai pas pu chercher le chemin : {0}.", r.text.trimEnd('.'))
                 else -> r.text
             }
         } finally {

@@ -270,7 +270,7 @@ class GuidePhone(
     override fun appName(pkg: String): String = index.byPackage(pkg)?.label ?: try {
         acc.packageManager.run { getApplicationLabel(getApplicationInfo(pkg, 0)).toString() }
     } catch (_: Exception) {
-        "l'application"
+        tr("l'application")
     }
 
     override fun open(pkg: String): Boolean = index.byPackage(pkg)?.let { launcher.launch(it) } == true

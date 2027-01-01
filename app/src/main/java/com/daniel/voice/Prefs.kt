@@ -38,7 +38,9 @@ class Prefs(context: Context) : Tour.Memory {
     /** Le prénom d'un proche et la clé Gemini qu'il prête, en attendant que la personne dise oui à l'IA ([WelcomeActivity]). */
     var lentKey: Pair<String, String>?
         get() = text("lent_key").takeIf { it.isNotEmpty() }?.let { text("lent_from") to it }
-        set(v) = sp.edit().putString("lent_from", v?.first).putString("lent_key", v?.second).apply()
+        set(v) = sp.edit().putString("lent_from", v?.first).putString("lent_key", v?.second).putLong("lent_at", System.currentTimeMillis()).apply()
+    /** Laissée sans réponse, une clé prêtée ne reste pas sur le téléphone : une semaine, puis elle est effacée. */
+    fun forgetLentKey(now: Long = System.currentTimeMillis()) { if (lentKey != null && now - sp.getLong("lent_at", now) > 7 * 86_400_000L) lentKey = null }
 
     /** L'écran d'où la personne est partie activer le contrôle de l'écran : [ControlService] l'y ramène. */
     fun comeBack(screen: String) = sp.edit().putString("back_to", screen).putLong("back_at", System.currentTimeMillis()).apply()
@@ -113,11 +115,18 @@ class Prefs(context: Context) : Tour.Memory {
         get() = sp.getLong("upd_dl", -1)
         set(v) = sp.edit().putLong("upd_dl", v).apply()
 
-    /** Voix (nom de voix du moteur de synthèse) ; "" = choix automatique d'une voix masculine. */
+    /** La langue choisie ([Lang.Tongue.code]) ; "" = celle du téléphone. */
+    var tongue: String
+        get() = text("langue")
+        set(v) = sp.edit().putString("langue", v).apply()
+
+    /** Voix (nom de voix du moteur de synthèse) ; "" = choix automatique. Chaque langue a la sienne. */
     var voiceName: String
-        get() = text("voice_name")
-        set(v) = sp.edit().putString("voice_name", v).apply()
-    val language: String get() = "fr-FR"
+        get() = text(voiceKey)
+        set(v) = sp.edit().putString(voiceKey, v).apply()
+    private val voiceKey get() = if (Lang.french) "voice_name" else "voice_name_" + Lang.now.code
+    /** Pour la voix et la dictée du téléphone. */
+    val language: String get() = Lang.locale.toLanguageTag()
 
     /** Vitesse de parole (1.0 = normale). */
     var speechRate: Float

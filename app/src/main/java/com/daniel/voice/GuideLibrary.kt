@@ -41,19 +41,67 @@ object GuideLibrary {
 
         /** Null : ce n'est pas cette demande. Sinon la personne nommée, ou "". */
         fun match(text: String): String? = pattern.matchEntire(text)?.let { m -> m.groupValues.drop(1).lastOrNull { it.isNotEmpty() }.orEmpty() }
+
+        /** Chaque façon de le demander, sans l'ordre des mots, et si elle peut nommer quelqu'un : pour les langues où cet ordre change ([Gloss]). */
+        private val bags: List<Pair<Set<String>, Boolean>> by lazy { expand(asks).map { s -> bag(s.split(' ').map { it.trimEnd('@', '&') }) to (s.last() in "@&") }.distinct() }
+
+        /** [words] : les mots français de la demande. [someone] : elle nomme une personne. */
+        fun asked(words: Set<String>, someone: Boolean): Boolean {
+            val said = bag(words)
+            return bags.any { (bag, who) -> said.containsAll(bag) && (said - bag).let { it.isEmpty() || who && it.all { w -> SOMEONE.matches(w) } } && (who || !someone) }
+        }
     }
+
+    /** Toutes les phrases que décrit une demande : « (a|b) c( d)? » donne « a c », « a c d », « b c » et « b c d ». */
+    internal fun expand(asks: String): List<String> {
+        fun closing(from: Int): Int { var open = 0; for (i in from until asks.length) { if (asks[i] == '(') open++; if (asks[i] == ')' && --open == 0) return i }; return asks.length }
+        var out = listOf("")
+        var i = 0
+        while (i < asks.length) when (asks[i]) {
+            '|' -> return out + expand(asks.substring(i + 1))
+            '(' -> {
+                val end = closing(i)
+                val optional = asks.getOrNull(end + 1) == '?'
+                val inner = expand(asks.substring(i + 1, end)).let { if (optional) it + "" else it }
+                out = out.flatMap { o -> inner.map { o + it } }
+                i = end + if (optional) 2 else 1
+            }
+            else -> { out = out.map { it + asks[i] }; i++ }
+        }
+        return out
+    }
+
+    /** Les mots qui comptent, réduits de la même façon des deux côtés. */
+    private fun bag(words: Collection<String>): Set<String> = words.map { short(it) }.filterTo(LinkedHashSet()) { it.isNotEmpty() && it !in LINKS }
+    private val LINKS = setOf("a", "de", "dan", "sur", "par", "en", "pour", "depui", "partir", "et", "qui", "s", "il", "whatsapp", "google", "play", "store", "youtube", "chaine")
 
     /** Le trajet de cette demande, ou null si elle n'est pas connue mot pour mot. [here] : l'appli que l'utilisateur a sous les yeux. */
     fun find(goal: String, apps: List<InstalledApp>, here: String = ""): Found? {
+        if (!Lang.french) return elsewhere(goal, apps, here)
         val said = said(goal, apps)
         for (way in ways) {
             val who = person(way.match(said.text) ?: continue, said) ?: continue
-            if (way.place == null) return Found(null, way.steps).takeIf { said.app == null }
-            val app = where(way.place, way.alone, said.app, apps, here) ?: continue
-            return Found(app, listOf(GuideStep(Act.OPEN, app = app.label)) + way.steps.map { it.about(who) })
+            if (way.place == null) return found(null, way, who).takeIf { said.app == null }
+            return found(where(way.place, way.alone, said.app, apps, here) ?: continue, way, who)
         }
         return null
     }
+
+    /** La même chose, dans une autre langue : la demande se compare sans l'ordre de ses mots. */
+    private fun elsewhere(goal: String, apps: List<InstalledApp>, here: String): Found? {
+        val gloss = Lang.now.book.gloss
+        val said = gloss.said(goal, apps)
+        val who = if (said.refused) null else gloss.who(said)
+        if (who == null) return null
+        for (way in ways) {
+            if (!way.asked(said.words, who.isNotEmpty())) continue
+            if (way.place == null) return found(null, way, who).takeIf { said.app == null }
+            return found(where(way.place, way.alone, said.app, apps, here) ?: continue, way, who)
+        }
+        return null
+    }
+
+    private fun found(app: InstalledApp?, way: Way, who: String) = Found(app, (if (app == null) emptyList() else listOf(GuideStep(Act.OPEN, app = app.label))) + way.steps.map { it.told(who) })
 
     /** L'appli nommée, celle que l'utilisateur regarde, ou la seule où cela se fait. */
     private fun where(place: Place, alone: Boolean, named: InstalledApp?, apps: List<InstalledApp>, here: String): InstalledApp? {
@@ -98,8 +146,10 @@ object GuideLibrary {
         fun cut(from: Int, count: Int) = repeat(count) { words.removeAt(from); raw.removeAt(from) }
         for (i in words.indices.reversed()) if (i + 4 <= words.size && words.subList(i, i + 4) in PLEASE) cut(i, 4)
         for (i in words.indices.reversed()) if (words[i] in POLITE) cut(i, 1)
-        val app = AppNames.place(goal, apps)
+        var app = AppNames.place(goal, apps)
         if (app != null) named(app, words)?.let { cut(it.first, it.count()) }
+        // « un WhatsApp » est un message
+        else words.indexOf("whatsapp").takeIf { it > 0 && words[it - 1] in SMALL }?.let { i -> app = apps.firstOrNull { it.pkg in Place.WHATSAPP.pkgs }; if (app != null) words[i] = "message" }
         while (words.isNotEmpty() && (words[0] in LEAD || words[0] in MANNER && words.getOrNull(1) in setOf("pour", "prendre"))) cut(0, 1)
         if (words.isNotEmpty()) words[0] = words[0].let { v -> VERBS[v] ?: if (v.length > 3 && v.endsWith("e") && !v.endsWith("re")) v + "r" else v }
         return Said(words.filter { it !in SMALL }.joinToString(" ") { short(it) }, app, words, raw)
@@ -132,18 +182,28 @@ object GuideLibrary {
         return said.raw.drop(from).joinToString(" ")
     }
 
-    private const val WHO = " {qui}"
+    /** La phrase où se dit la personne. */
+    private const val WHO = "Touche la discussion de ton choix."
     private val YOURS = mapOf("mon" to "ton", "ma" to "ta", "mes" to "tes")
 
-    /** « Touche la discussion avec Marie. » */
-    private fun GuideStep.about(who: String): GuideStep {
-        if (WHO !in say) return this
-        if (who.isEmpty()) return copy(say = say.replace(WHO, " de ton choix"))
-        val first = who.substringBefore(' ')
-        return copy(on = listOf(who), say = say.replace(WHO, " avec " + (YOURS[first.lowercase()]?.let { it + who.drop(first.length) } ?: who)))
+    /** Ce geste, dit à cette personne : « Touche la discussion avec Marie. », dans sa langue, avec les noms que les boutons portent dans celle du téléphone. */
+    private fun GuideStep.told(who: String): GuideStep {
+        if (say == WHO && who.isNotEmpty()) {
+            val first = who.substringBefore(' ')
+            return copy(on = listOf(who), say = tr("Touche la discussion avec {0}.", if (Lang.french) YOURS[first.lowercase()]?.let { it + who.drop(first.length) } ?: who else who))
+        }
+        val names = Lang.phone?.book?.let { b -> on.flatMap { b.button(it) } }.orEmpty()
+        val name = names.firstOrNull() ?: on.firstOrNull().orEmpty()
+        val text = when {
+            act == Act.SCROLL -> tr("Fais défiler jusqu'à « {0} ».", name)
+            // « Touche Galerie. Sur ton téléphone : « Gallery ». » : Guidoigt parle une langue, les applis une autre
+            Lang.apart && names.isNotEmpty() && on.any { it in say } -> tr("{0} Sur ton téléphone : « {1} ».", tr(say), name)
+            else -> tr(say)
+        }
+        return copy(on = (names + on).distinct(), say = text)
     }
 
-    // ------------------------------------------------------------------ les gestes
+    // ------------------------------------------------------------------ les gestes, écrits en français : [told] les dit dans la langue choisie
 
     private fun tap(say: String, vararg on: String, at: String = "") = GuideStep(Act.TAP, on.toList(), at, say = say)
     private fun type(say: String, vararg on: String) = GuideStep(Act.TYPE, on.toList(), say = say)
@@ -151,15 +211,15 @@ object GuideLibrary {
     private fun pick(say: String) = GuideStep(Act.PICK, say = say)
     private fun hold(say: String) = GuideStep(Act.LONG, say = say)
     /** Rien à faire si c'est déjà visible. */
-    private fun scroll(vararg on: String) = GuideStep(Act.SCROLL, on.toList(), say = "Fais défiler jusqu'à « ${on[0]} ».")
+    private fun scroll(vararg on: String) = GuideStep(Act.SCROLL, on.toList(), say = "Fais défiler.")
     private fun end(say: String) = GuideStep(Act.END, say = say)
     /** Un menu ou une confirmation que tous les téléphones n'affichent pas. */
     private fun maybe(s: GuideStep) = s.copy(skip = Skip.ABSENT)
     /** Inutile si l'utilisateur en est déjà là. */
     private fun unlessDone(s: GuideStep) = s.copy(skip = Skip.NEXT_HERE)
 
-    private val CHAT = GuideStep(Act.PICK, say = "Touche la discussion$WHO.", skip = Skip.IN_CHAT)
-    private val LIST = GuideStep(Act.BACK, say = GuideText.GO_BACK, skip = Skip.NO_CHAT)
+    private val CHAT = GuideStep(Act.PICK, say = WHO, skip = Skip.IN_CHAT)
+    private val LIST = GuideStep(Act.BACK, say = "Reviens en arrière jusqu'à la liste des discussions.", skip = Skip.NO_CHAT)
 
     // ------------------------------------------------------------------ les trajets
 
@@ -199,7 +259,8 @@ object GuideLibrary {
             tap("Touche cette ligne pour envoyer ta position.", "Envoyer votre localisation actuelle", "Envoyer votre position actuelle", "Send your current location"), end("Ta position est partie."))
         way(app, "$SEND (contact|numero|fiche contact)@",
             CHAT, clip, tap("Touche Contact.", "Contact"), pick("Choisis le contact, puis touche la flèche."), send("le contact"), end("Le contact est parti."))
-        way(app, "(envoyer|ecrire|faire) message( ecrit| texte)?@",
+        // Et « envoyer un WhatsApp à Marie »
+        way(app, "(envoyer|ecrire|faire) message( ecrit| texte)?@|(envoyer|ecrire)@",
             CHAT, type("Écris ton message ici.", "Message"), send("ton message"), end("Ton message est parti."))
 
         val confirm = maybe(tap("Confirme, l'appel part.", "Appeler", "Call"))
@@ -246,7 +307,7 @@ object GuideLibrary {
         way(app, "(desactiver|enlever|retirer|cacher|masquer|supprimer) (confirmation lecture|accuse lecture|coche bleue|deux coche bleue|double coche bleue|vu)",
             LIST, more, settings, tap("Touche Confidentialité.", "Confidentialité", "Privacy"), scroll("Confirmations de lecture", "Read receipts"),
             tap("Touche Confirmations de lecture.", "Confirmations de lecture", "Read receipts"), end("Personne ne voit plus quand tu as lu, et toi non plus."))
-        way(app, "(sauvegarder|enregistrer) $TALK|faire sauvegarde",
+        way(app, "(sauvegarder|enregistrer) $TALK|faire sauvegarde( $TALK)?|sauvegarder",
             LIST, more, settings, chats, scroll("Sauvegarde des discussions", "Chat backup"), tap("Touche Sauvegarde des discussions.", "Sauvegarde des discussions", "Chat backup"),
             tap("Touche Sauvegarder.", "Sauvegarder", "Back up"), end("La sauvegarde commence."))
         way(app, "(agrandir|grossir|changer|augmenter|modifier) (texte|ecriture|police|taille (texte|police|ecriture))",

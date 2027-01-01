@@ -78,7 +78,7 @@ class RouteBook(private val context: Context) {
         private val PLACES = setOf("sur", "dans", "avec", "via", "depuis")
 
         /** « Envoyer des photos sur WhatsApp » et « envoyer une photo avec l'appli WhatsApp » : la même demande. */
-        internal fun key(goal: String): String = Phrases.key(goal).split(' ').filter { it.isNotEmpty() && it !in ARTICLES }
+        internal fun key(goal: String): String = if (!Lang.french) Phrases.key(goal) else Phrases.key(goal).split(' ').filter { it.isNotEmpty() && it !in ARTICLES }
             .joinToString(" ") { if (it in PLACES) "sur" else if (it.length > 3) it.trimEnd('s', 'x') else it }
     }
 }

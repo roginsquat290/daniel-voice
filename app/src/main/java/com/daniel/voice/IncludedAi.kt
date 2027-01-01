@@ -37,9 +37,9 @@ internal object IncludedAi {
     /** Le « oui » de la personne. */
     fun accept(prefs: Prefs) { prefs.includedAi = true; prefs.aiEnabled = true }
 
-    const val LIMIT = "tu as posé beaucoup de questions aujourd'hui, l'IA incluse revient demain"
-    const val FULL = "l'IA incluse a reçu trop de demandes aujourd'hui, elle revient demain"
-    const val DOWN = "l'IA incluse ne répond pas pour le moment"
+    val LIMIT: String get() = tr("tu as posé beaucoup de questions aujourd'hui, l'IA incluse revient demain")
+    val FULL: String get() = tr("l'IA incluse a reçu trop de demandes aujourd'hui, elle revient demain")
+    val DOWN: String get() = tr("l'IA incluse ne répond pas pour le moment")
 
     /** Pourquoi le relais refuse, d'après sa réponse (relais/src/relais.js). */
     fun refused(code: Int, body: String): String {

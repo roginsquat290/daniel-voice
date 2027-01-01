@@ -219,7 +219,7 @@ class GuideRunner(
         repeat(8) { if (!stop && device.now() - device.marks.last < 300) device.pause(120) }
         val s = device.screen()
         if (!planner.canSee(s)) return null
-        route = replan(s, "tous les gestes prévus sont faits : donne la suite, ou seulement \"end\" si c'est fini") ?: return null
+        route = replan(s, ai("tous les gestes prévus sont faits : donne la suite, ou seulement \"end\" si c'est fini", "all the planned steps are done: give the next ones, or only \"end\" if it is finished")) ?: return null
         i = 0
         return arrive()
     }
@@ -228,7 +228,7 @@ class GuideRunner(
         if (stop) return stopped()
         val said = end?.say?.takeUnless { GuideText.releases(it) }.orEmpty()
         return when {
-            end == null && made.isEmpty() -> Result(End.FAILED, route.error ?: "Je n'ai pas trouvé comment faire.", lost = true)
+            end == null && made.isEmpty() -> Result(End.FAILED, route.error ?: tr("Je n'ai pas trouvé comment faire."), lost = true)
             made.isEmpty() && !byHand -> Result(End.ANSWER, said.ifEmpty { GuideText.OVER })
             byHand -> Result(End.DONE, GuideText.OVER)
             else -> Result(End.DONE, said.ifEmpty { GuideText.OVER }, if (private) emptyList() else made.map { it.step } + (end ?: GuideStep(Act.END)))
@@ -259,14 +259,14 @@ class GuideRunner(
         val k = made.count { it.step.gesture() && !it.skipped } + 1
         // Un geste qui n'aura peut-être pas lieu n'est compté qu'une fois affiché
         val total = k - 1 + route.steps().drop(i).withIndex().count { (n, it) -> it.gesture() && (n == 0 || it.skip != Skip.ABSENT && it.skip != Skip.NO_CHAT) }
-        return when { !route.complete -> "Étape $k"; total <= 1 || k > total -> ""; else -> "$k sur $total" }
+        return when { !route.complete -> tr("Étape {0}", k); total <= 1 || k > total -> ""; else -> tr("{0} sur {1}", k, total) }
     }
 
     // ------------------------------------------------------------------ ouvrir une appli
 
     private fun open(step: GuideStep): Next {
-        val pkg = device.packageOf(step.app) ?: return replan(device.screen(), "l'application « ${step.app} » n'est pas installée")?.let { Next.Replan(it) }
-            ?: Next.Over(Result(End.FAILED, "L'application ${step.app} n'est pas installée.", lost = true))
+        val pkg = device.packageOf(step.app) ?: return replan(device.screen(), ai("l'application « ${step.app} » n'est pas installée", "the app \"${step.app}\" is not installed"))?.let { Next.Replan(it) }
+            ?: Next.Over(Result(End.FAILED, tr("L'application {0} n'est pas installée.", step.app), lost = true))
         fun there() = device.screen().let { it.pkg == pkg && !it.shade }
         fun done(): Next {
             if (made.lastOrNull()?.let { it.step.act == Act.OPEN && it.pkg == pkg } != true) made.add(Made(step.copy(say = "", on = emptyList()), route, i, null, pkg, sure = true))
@@ -277,13 +277,13 @@ class GuideRunner(
         var since = device.now()
         // L'IA a choisi cette appli, et dans l'édition play c'est l'utilisateur qui l'ouvre
         var waiting = !acts && pkg !in free
-        if (waiting) { showing = true; card("Ouvre $name.", button = "Ouvrir $name"); device.say("Ouvre $name.") }
-        else if (device.open(pkg)) card("J'ouvre $name.")
-        else return Next.Over(Result(End.FAILED, "Je n'arrive pas à ouvrir $name."))
+        if (waiting) { showing = true; card(tr("Ouvre {0}.", name), button = tr("Ouvrir {0}", name)); device.say(tr("Ouvre {0}.", name)) }
+        else if (device.open(pkg)) card(tr("J'ouvre {0}.", name))
+        else return Next.Over(Result(End.FAILED, tr("Je n'arrive pas à ouvrir {0}.", name)))
         while (!stop) {
             if (next) return Next.Skipped
-            if (repeat) { repeat = false; device.say(shown?.text ?: "Ouvre $name.") }
-            if (pressed) { pressed = false; if (device.open(pkg)) { waiting = false; since = device.now(); card("J'ouvre $name.") } }
+            if (repeat) { repeat = false; device.say(shown?.text ?: tr("Ouvre {0}.", name)) }
+            if (pressed) { pressed = false; if (device.open(pkg)) { waiting = false; since = device.now(); card(tr("J'ouvre {0}.", name)) } }
             if (there()) return done()
             if (!waiting && device.now() - since > OPEN_MS) return done() // une appli lente, ou qui passe par une autre : la suite s'adapte
             if (waiting && device.now() - maxOf(since, device.marks.user) > IDLE_MS) return Next.Over(Result(End.IDLE, GuideText.IDLE))
@@ -371,7 +371,7 @@ class GuideRunner(
         // L'enregistrement tourne peut-être encore
         if (sends && last?.step?.talks == true) { w.told = true; w.warned = true }
         // La consigne tout de suite ; l'anneau dès que l'endroit est trouvé. Un geste peut-être inutile attend d'avoir vu l'écran.
-        if (step.skip == null) card(if (step.act == Act.TYPE && acts && step.text.isNotEmpty()) GuideCard(step.say.ifEmpty { "J'écris « ${step.text} »." }, at = step.at) else awaited(step))
+        if (step.skip == null) card(if (step.act == Act.TYPE && acts && step.text.isNotEmpty()) GuideCard(step.say.ifEmpty { tr("J'écris « {0} ».", step.text) }, at = step.at) else awaited(step))
         var looked = 0L
         var cost = 0L
         try {
@@ -720,7 +720,7 @@ class GuideRunner(
 
     private fun comeBack(w: Watch, last: Made?) {
         val name = last?.pkg?.let { device.appName(it) } ?: return
-        note(w, "Pour continuer, reviens dans $name.", button = "Ouvrir $name")
+        note(w, tr("Pour continuer, reviens dans {0}.", name), button = tr("Ouvrir {0}", name))
     }
 
     private fun missing(w: Watch, s: GuideScreen, now: Long, last: Made?): Next? {
@@ -734,8 +734,8 @@ class GuideRunner(
         val calm = now - marks.last
         if (age >= 500) skip(s)?.let { return Next.Jump(it) }
         if (w.step.on.isNotEmpty() && age >= 250) when (device.hidden(w.step.on)) {
-            1 -> { note(w, "Fais défiler vers le bas, jusqu'à « ${w.name} »."); return null }
-            -1 -> { note(w, "Fais défiler vers le haut, jusqu'à « ${w.name} »."); return null }
+            1 -> { note(w, tr("Fais défiler vers le bas, jusqu'à « {0} ».", w.name)); return null }
+            -1 -> { note(w, tr("Fais défiler vers le haut, jusqu'à « {0} ».", w.name)); return null }
         }
         if (age < QUIET_MS || calm < QUIET_MS && age < LOOK_MS || s.spots.size < 2 && age < EMPTY_MS) return null
         // L'appui vient d'être signalé, pendant la lecture de l'écran : pas besoin d'aide
@@ -762,12 +762,12 @@ class GuideRunner(
             return null
         }
         if (w.alone?.let { it.likeness(s) >= CHANGED } != true && stuck < MAX_STUCK && replans < MAX_REPLANS) {
-            w.replan = replan(s, if (w.name.isEmpty()) "" else "« ${w.name} » n'est pas sur cet écran")
+            w.replan = replan(s, if (w.name.isEmpty()) "" else ai("« ${w.name} » n'est pas sur cet écran", "\"${w.name}\" is not on this screen"))
             if (w.replan != null) { card(GuideCard(GuideText.LOOKING, at = w.step.at)); return null }
             w.alone = s
         }
         // Personne pour aider : l'utilisateur cherche, et Guidoigt reprend dès que l'endroit est visible
-        note(w, if (w.name.isEmpty()) GuideText.LOST else "Je ne vois pas « ${w.name} » ici. Cherche-le : je reprends dès qu'il est à l'écran.")
+        note(w, if (w.name.isEmpty()) GuideText.LOST else tr("Je ne vois pas « {0} » ici. Cherche-le : je reprends dès qu'il est à l'écran.", w.name))
         return null
     }
 

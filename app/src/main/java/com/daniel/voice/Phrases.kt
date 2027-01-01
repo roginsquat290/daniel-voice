@@ -23,7 +23,9 @@ object Phrases {
      * mot de remplissage, pas de pronom sans référence (« fais ça », « envoie-le »), pas de « refais ».
      */
     fun isClearGoal(goal: String): Boolean {
-        if (goal.contains('?')) return false
+        if ('?' in goal) return false
+        // En anglais, les petits mots, les politesses et « ça » sont marqués dans le fichier de la langue
+        if (!Lang.french) return Lang.now.book.gloss.read(goal).let { bits -> bits.none { it.mark == "!" } && bits.count { it.useful } >= 2 }
         val k = stripFiller(key(goal))
         val words = k.split(' ').filter { it.isNotBlank() }
         if (words.size < 2) return false
@@ -37,14 +39,18 @@ object Phrases {
     /** Texte de la demande nettoyé pour l'affichage (espaces, remplissage en tête, majuscule, sans ponctuation finale). */
     fun cleanPhrase(goal: String): String {
         var t = goal.trim().replace(Regex("\\s+"), " ")
+        if (!Lang.french) return Lang.cap(t.trim(*END, ',', ';'))
         val lead = Regex("(?i)^(guidoigt|euh+|heu+|bon|alors|ben)[ ,.!]+")
         while (lead.containsMatchIn(t)) t = t.replace(lead, "")
         t = t.trimEnd('.', '!', ',', ';', ' ')
         return t.replaceFirstChar { it.uppercase() }
     }
 
-    /** Forme comparable d'une phrase (sans accents, ponctuation ni « s'il te plaît »). */
-    fun key(s: String): String = TextUtil.norm(s)
+    /** Forme comparable d'une phrase (sans accents, ponctuation ni « s'il te plaît »). En anglais, sans les petits mots non plus. */
+    fun key(s: String): String = if (Lang.french) plain(s) else Lang.now.book.gloss.key(s)
+
+    /** La même chose, pour un nom : ses mots restent ceux qu'il a. */
+    fun plain(s: String): String = TextUtil.norm(s)
         .replace("'", " ")
         .replace(Regex("\\b(s il te plait|s il vous plait|stp|svp|merci|guidoigt)\\b"), " ")
         .replace(Regex("\\s+"), " ").trim()
@@ -57,8 +63,21 @@ object Phrases {
     private val SHOW_ME = Regex("^(?:(?:montre|explique|apprends)[- ]moi (?:comment|à|a)|comment (?:on fait pour|je fais pour|faire pour)|comment)(?:\\s+|$)", RegexOption.IGNORE_CASE)
 
     /** « Comment envoyer une photo ? » : « envoyer une photo ». Null si ce n'est pas une question en « comment ». */
-    fun howTo(question: String): String? = HOW_TO.find(question.trim().trimEnd(*END))?.groupValues?.get(1)?.trim()
+    fun howTo(question: String): String? = if (!Lang.french) goal(question)?.takeIf { asks(it) } else HOW_TO.find(question.trim().trimEnd(*END))?.groupValues?.get(1)?.trim()
 
     /** Ce que l'utilisateur veut apprendre, écrit à sa façon : « comment envoyer une photo ? » ou « envoyer une photo ». Null si vide. */
-    fun goal(input: String): String? = input.trim().replace(Regex("\\s+"), " ").replace(SHOW_ME, "").trim().trimEnd(*END).takeIf { it.isNotEmpty() }
+    fun goal(input: String): String? = input.trim().replace(Regex("\\s+"), " ").let { if (Lang.french) it.replace(SHOW_ME, "").trim().trimEnd(*END) else it.trim(*END) }.takeIf { it.isNotEmpty() }
+
+    /** En anglais, la demande reste telle qu'elle a été écrite : « how do I send a photo ». */
+    private fun asks(goal: String) = Lang.now.book.gloss.read(goal).any { it.mark == "?" }
+
+    /** Ce qui part à l'IA : « comment envoyer une photo ». */
+    fun how(goal: String): String = if (Lang.french) "comment $goal" else goal
+
+    /** Tel que cela s'écrit en haut d'une page : « Comment envoyer une photo ? », « How do I send a photo? », « Send a photo ». */
+    fun question(goal: String): String = when {
+        Lang.french -> "Comment $goal ?"
+        !asks(goal) -> Lang.cap(goal)
+        else -> Lang.cap(goal) + "?"
+    }
 }

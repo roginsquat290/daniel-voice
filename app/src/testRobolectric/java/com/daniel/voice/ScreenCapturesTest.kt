@@ -34,7 +34,7 @@ import java.io.FileOutputStream
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(qualifiers = "fr-rFR-w411dp-h891dp-xxhdpi")
 class ScreenCapturesTest : Screens() {
 
     private val outDir: File by lazy { File(System.getProperty("guidoigt.captures.dir") ?: "build/captures").apply { mkdirs() } }
@@ -94,7 +94,7 @@ class ScreenCapturesTest : Screens() {
         for (s in WelcomeActivity.Step.entries) { fresh(); shot("pas-${s.ordinal + 1}", WelcomeActivity::class.java, 891, WelcomeActivity.intent(app).putExtra("etape", s.ordinal)) }
     }
 
-    @Test @Config(qualifiers = "w360dp-h720dp-xxhdpi") fun premiersPasGrandesLettres() {
+    @Test @Config(qualifiers = "fr-rFR-w360dp-h720dp-xxhdpi") fun premiersPasGrandesLettres() {
         for (s in WelcomeActivity.Step.entries) { fresh(); prefs.bigLetters = true; shot("grand-pas-${s.ordinal + 1}", WelcomeActivity::class.java, 720, WelcomeActivity.intent(app).putExtra("etape", s.ordinal)) }
     }
 

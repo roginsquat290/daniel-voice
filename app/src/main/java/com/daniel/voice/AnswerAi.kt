@@ -16,8 +16,8 @@ import java.util.concurrent.CopyOnWriteArraySet
  */
 object AnswerAi {
 
-    const val THINKING = "Je réfléchis…"
-    const val FAILED = "L'IA n'a pas répondu."
+    val THINKING: String get() = tr("Je réfléchis…")
+    val FAILED: String get() = tr("L'IA n'a pas répondu.")
 
     /** Ce qui part : la question, et la consigne avec ce que Guidoigt sait de sûr. */
     data class Ask(val prompt: String, val system: String)
@@ -72,7 +72,7 @@ object AnswerAi {
 
     /** Un chemin que Guidoigt connaît. [read] : la réponse s'affiche en entier ; sinon elle est seulement dite. */
     fun about(goal: String, steps: List<GuideStep>, read: Boolean) =
-        ask("Comment ${goal.replaceFirstChar { it.lowercaseChar() }} ?", AnswerText.aboutPhone(Build.MANUFACTURER, AnswerText.facts(steps), read))
+        ask(Phrases.question(goal), AnswerText.aboutPhone(Build.MANUFACTURER, AnswerText.facts(steps), read))
 
     /** Une question libre. */
     fun about(question: String) = ask(question, AnswerText.free(Build.MANUFACTURER))
@@ -82,7 +82,7 @@ object AnswerAi {
 
     /** Un numéro. Null s'il n'y a rien à expliquer : un contact, les secours, un chiffre qui manque. */
     fun about(v: UnknownNumber.Info): Ask? = if (!v.kind.explained) null else
-        Ask(if (v.kind.named) "À qui est le ${v.number} ?" else ReadyAnswers.question(ReadyAnswers.NUMBER), AnswerText.aboutNumber(AnswerText.facts(v)))
+        Ask(if (v.kind.named) tr("À qui est le {0} ?", v.number) else ReadyAnswers.question(ReadyAnswers.NUMBER), AnswerText.aboutNumber(AnswerText.facts(v)))
 
     /** Une IA peut répondre à cette question. */
     fun ready(ctx: Context, ask: Ask): Boolean = brain != null || AiRouter.may(ctx, AiRouter.isSensitive(ctx, ask.prompt))
@@ -119,7 +119,7 @@ object AnswerAi {
         last?.takeIf { !it.over }?.let { end(it, State.STOPPED) }
         val t = Talk(ask).also { last = it }
         if (!ready(ctx, ask)) { end(t, State.NONE); return t }
-        val giveUp = Runnable { if (!t.over) end(t, State.FAILED, "elle met trop de temps") }
+        val giveUp = Runnable { if (!t.over) end(t, State.FAILED, tr("elle met trop de temps")) }
         val relay = AiRelay<String>(
             if (brain != null) listOf(AiRelay.Racer("", 0)) else AiRelay.racers(Prefs(ctx).aiModel),
             talk = { me, call, give -> talk(ctx, ask, me, call, give) },

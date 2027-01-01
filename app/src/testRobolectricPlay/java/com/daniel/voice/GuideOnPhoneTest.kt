@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
  * C'est la règle du Play Store sur l'accessibilité ; ce test est celui qui la garantit.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(qualifiers = "fr-rFR-w411dp-h891dp-xxhdpi")
 class GuideOnPhoneTest : FakePhone() {
 
     private fun nothingWasDone() {

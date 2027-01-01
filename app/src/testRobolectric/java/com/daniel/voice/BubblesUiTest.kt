@@ -21,7 +21,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 /** Les bulles d'aide, sur les vrais écrans : elles montrent chaque bouton, se lisent à voix haute, se ferment et ne reviennent pas. */
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w360dp-h720dp-xhdpi")
+@Config(qualifiers = "fr-rFR-w360dp-h720dp-xhdpi")
 class BubblesUiTest : Screens() {
 
     private val said = CopyOnWriteArrayList<String>()
@@ -131,7 +131,7 @@ class BubblesUiTest : Screens() {
     }
 
     /** En grandes lettres sur un petit téléphone, la bulle tient dans l'écran et ne cache jamais ce qu'elle montre. */
-    @Test @Config(qualifiers = "w320dp-h568dp-xhdpi", fontScale = 1.3f)
+    @Test @Config(qualifiers = "fr-rFR-w320dp-h568dp-xhdpi", fontScale = 1.3f)
     fun theBubbleNeverHidesItsButton() {
         prefs.bigLetters = true
         for ((cls, tour) in listOf(MainActivity::class.java to Tour.WHOLE, SettingsActivity::class.java to Tour.SETTINGS, AnswerActivity::class.java to Tour.ANSWERS, HelpActivity::class.java to Tour.HELP)) {

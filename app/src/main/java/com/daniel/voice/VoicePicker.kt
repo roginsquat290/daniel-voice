@@ -22,13 +22,13 @@ import android.widget.Toast
 import java.util.Locale
 
 /**
- * Choix de la voix de Guidoigt : liste des voix françaises installées (avec des noms lisibles),
+ * Choix de la voix de Guidoigt : liste des voix installées dans sa langue (avec des noms lisibles),
  * écoute d'un exemple, vitesse de parole, et accès à l'installation de nouvelles voix.
- * « Automatique » = la meilleure voix masculine disponible.
+ * « Automatique » = la meilleure voix disponible, masculine en français.
  */
 object VoicePicker {
 
-    private const val SAMPLE = "Bonjour, je suis Guidoigt. Je te montre où toucher, pas à pas."
+    private val SAMPLE: String get() = tr("Bonjour, je suis Guidoigt. Je te montre où toucher, pas à pas.")
 
     fun show(activity: Activity) {
         val prefs = Prefs(activity)
@@ -46,7 +46,7 @@ object VoicePicker {
         }
         val info = TextView(activity).apply {
             textSize = 14f
-            text = "Recherche des voix installées…"
+            text = tr("Recherche des voix installées…")
             setPadding(0, 0, 0, dp(8))
         }
         root.addView(info)
@@ -62,7 +62,7 @@ object VoicePicker {
             setPadding(0, dp(12), 0, 0)
         }
         fun showRate() {
-            rateLabel.text = String.format(Locale.FRANCE, "Vitesse de parole : %.2f x", rate)
+            rateLabel.text = tr("Vitesse de parole : {0}", String.format(Lang.locale, "%.2f", rate) + " ×")
         }
         showRate()
         root.addView(rateLabel)
@@ -86,7 +86,7 @@ object VoicePicker {
             gravity = Gravity.CENTER
             setPadding(0, dp(8), 0, 0)
         }
-        val install = Button(activity).apply { text = "Installer des voix"; isAllCaps = false }
+        val install = Button(activity).apply { text = tr("Installer des voix"); isAllCaps = false }
         buttons.addView(install, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         root.addView(buttons)
 
@@ -101,7 +101,7 @@ object VoicePicker {
                 if (v != null) t.voice = v
                 val male = v != null && Speaker.genderOf(v.name, v.features ?: emptySet()) == Speaker.MALE
                 t.setSpeechRate(rate)
-                t.setPitch(if (male) 0.94f else if (name.isEmpty()) 0.82f else 1f)
+                t.setPitch(if (!Speaker.deep) 1f else if (male) 0.94f else if (name.isEmpty()) 0.82f else 1f)
                 t.speak(SAMPLE, TextToSpeech.QUEUE_FLUSH, Bundle(), "preview")
             } catch (_: Exception) {
             }
@@ -126,7 +126,7 @@ object VoicePicker {
                 setImageResource(R.drawable.ic_play)
                 setColorFilter(AppScreen.GREEN) // visible sur fond clair comme sombre
                 setBackgroundColor(Color.TRANSPARENT)
-                contentDescription = "Écouter : $label"
+                contentDescription = tr("Écouter : {0}", label)
                 setPadding(dp(12), dp(12), dp(12), dp(12))
                 setOnClickListener { play(name) }
             }
@@ -145,45 +145,42 @@ object VoicePicker {
             } catch (_: Exception) {
                 emptySet<Voice>()
             }
-            voices = Speaker.frenchVoices(all, prefs.language)
+            voices = Speaker.voices(all, prefs.language)
             group.removeAllViews()
             radios.clear()
             val auto = Speaker.chooseVoice(all, "", prefs.language, netOk = true)
-            addRow("", "Automatique : meilleure voix masculine" + (auto?.let { " (${labelOf(it, voices)})" } ?: ""))
+            addRow("", (if (Speaker.deep) tr("Automatique : meilleure voix masculine") else tr("Automatique : la meilleure voix")) + (auto?.let { " (${labelOf(it, voices)})" } ?: ""))
             voices.forEach { v -> addRow(v.name, labelOf(v, voices)) }
             if (radios.none { it.isChecked } && radios.isNotEmpty()) select(radios[0])
             val hasMale = voices.any { Speaker.genderOf(it.name, it.features ?: emptySet()) == Speaker.MALE }
             info.text = when {
-                voices.isEmpty() -> "Aucune voix française n'est installée. Touche « Installer des voix », puis télécharge le français."
-                !hasMale -> "Aucune voix d'homme n'est installée : Guidoigt utilise une voix rendue plus grave. " +
-                    "Pour une vraie voix masculine, touche « Installer des voix » et télécharge « Français (France) ». " +
-                    "De retour ici, touche le bouton lecture à droite de chaque voix pour les comparer."
-                else -> "Touche le bouton lecture à droite d'une voix pour l'écouter, puis sélectionne celle que tu préfères. " +
-                    "Les voix hors ligne répondent le plus vite."
+                voices.isEmpty() -> tr("Aucune voix n'est installée pour cette langue : {0}. Touche « Installer des voix », puis télécharge-la.", Lang.now.name)
+                !hasMale && Speaker.deep -> tr("Aucune voix d'homme n'est installée : Guidoigt utilise une voix rendue plus grave. Pour une vraie voix masculine, touche « Installer des voix » et télécharge « {0} ». De retour ici, touche le bouton lecture à côté de chaque voix pour les comparer.", Lang.cap(Lang.locale.getDisplayName(Lang.locale)))
+                else -> tr("Touche le bouton lecture à côté d'une voix pour l'écouter, puis sélectionne celle que tu préfères. Les voix hors ligne répondent le plus vite.")
             }
-            info.setTextColor(if (!hasMale) AppScreen.RUST else info.currentTextColor)
+            info.setTextColor(if (voices.isEmpty() || !hasMale && Speaker.deep) AppScreen.RUST else info.currentTextColor)
         }
 
         preview = TextToSpeech(activity.applicationContext) { status ->
             activity.runOnUiThread {
                 val t = preview
                 if (status == TextToSpeech.SUCCESS && t != null) fill(t)
-                else info.text = "Le moteur de synthèse vocale ne répond pas. Touche « Installer des voix »."
+                else info.text = tr("Le moteur de synthèse vocale ne répond pas. Touche « Installer des voix ».")
             }
         }
 
         install.setOnClickListener { openVoiceInstall(activity) }
 
         AlertDialog.Builder(activity)
-            .setTitle("Voix de Guidoigt")
+            .setTitle(tr("Voix de Guidoigt"))
             .setView(root)
-            .setPositiveButton("Enregistrer") { _, _ ->
+            .setPositiveButton(tr("Enregistrer")) { _, _ ->
                 prefs.voiceName = selected
                 prefs.speechRate = rate
                 Speaker.refreshAll()
-                Toast.makeText(activity, "Voix enregistrée", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, tr("Voix enregistrée"), Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Annuler", null)
+            .setNegativeButton(tr("Annuler"), null)
             .setOnDismissListener {
                 try {
                     preview?.stop(); preview?.shutdown()
@@ -200,23 +197,21 @@ object VoicePicker {
         val same = list.filter { Speaker.genderOf(it.name, it.features ?: emptySet()) == g }
         val n = same.indexOfFirst { it.name == v.name }.let { if (it < 0) same.size + 1 else it + 1 }
         val kind = when (g) {
-            Speaker.MALE -> "Voix masculine"
-            Speaker.FEMALE -> "Voix féminine"
-            else -> "Voix"
+            Speaker.MALE -> tr("Voix masculine")
+            Speaker.FEMALE -> tr("Voix féminine")
+            else -> tr("Voix")
         }
         val details = mutableListOf<String>()
-        when (v.locale.country.uppercase(Locale.ROOT)) {
-            "CA" -> details.add("Canada")
-            "BE" -> details.add("Belgique")
-            "CH" -> details.add("Suisse")
-        }
-        details.add(if (v.isNetworkConnectionRequired) "en ligne" else "hors ligne")
+        // Le pays, quand ce n'est pas celui que l'on attend pour cette langue
+        val home = Locale.forLanguageTag(Lang.now.tag).country
+        v.locale.country.takeIf { it.isNotEmpty() && !it.equals(home, true) }?.let { details.add(v.locale.getDisplayCountry(Lang.locale)) }
+        details.add(if (v.isNetworkConnectionRequired) tr("en ligne") else tr("hors ligne"))
         details.add(
             when {
-                v.quality >= Voice.QUALITY_VERY_HIGH -> "très haute qualité"
-                v.quality >= Voice.QUALITY_HIGH -> "haute qualité"
-                v.quality >= Voice.QUALITY_NORMAL -> "qualité normale"
-                else -> "qualité basique"
+                v.quality >= Voice.QUALITY_VERY_HIGH -> tr("très haute qualité")
+                v.quality >= Voice.QUALITY_HIGH -> tr("haute qualité")
+                v.quality >= Voice.QUALITY_NORMAL -> tr("qualité normale")
+                else -> tr("qualité basique")
             }
         )
         return "$kind $n (${details.joinToString(", ")})"
@@ -239,6 +234,6 @@ object VoicePicker {
             } catch (_: SecurityException) {
             }
         }
-        Toast.makeText(activity, "Impossible d'ouvrir les réglages de voix", Toast.LENGTH_SHORT).show()
+        Toast.makeText(activity, tr("Impossible d'ouvrir les réglages de voix"), Toast.LENGTH_SHORT).show()
     }
 }

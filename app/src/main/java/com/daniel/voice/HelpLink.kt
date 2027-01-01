@@ -10,6 +10,8 @@ import java.net.URLEncoder
 data class HelpLink(
     /** Le prénom du proche. */
     val from: String = "",
+    /** La langue de Guidoigt ([Lang.Tongue.code]), ou vide : celle du téléphone. */
+    val tongue: String = "",
     val letters: Boolean = false,
     val voice: Boolean = false,
     /** Le proche pourra proposer un pas à pas par message ([Helper]). */
@@ -22,10 +24,10 @@ data class HelpLink(
     val ask: String = ""
 ) {
     /** Le lien change des réglages, et ne fait pas que proposer un pas à pas. */
-    val sets: Boolean get() = letters || voice || remote || ai || key.isNotEmpty()
+    val sets: Boolean get() = tongue.isNotEmpty() || letters || voice || remote || ai || key.isNotEmpty()
 
     fun query(): String = listOfNotNull(
-        "de" to from, "lettres" to if (letters) "1" else "", "voix" to if (voice) "1" else "", "aide" to if (remote) "1" else "", "ia" to if (ai) "1" else "", "cle" to key, "pas" to ask
+        "de" to from, "langue" to tongue, "lettres" to if (letters) "1" else "", "voix" to if (voice) "1" else "", "aide" to if (remote) "1" else "", "ia" to if (ai) "1" else "", "cle" to key, "pas" to ask
     ).filter { it.second.isNotEmpty() }.joinToString("&") { (k, v) -> k + "=" + URLEncoder.encode(v, "UTF-8").replace("+", "%20") }
 
     /** À envoyer : une page qui installe Guidoigt s'il le faut, puis l'ouvre avec ces réglages. */
@@ -48,7 +50,7 @@ data class HelpLink(
             }.toMap()
             fun text(k: String, max: Int) = parts[k].orEmpty().take(max).trim()
             val link = HelpLink(
-                text("de", 40), parts["lettres"] == "1", parts["voix"] == "1", parts["aide"] == "1", parts["ia"] == "1",
+                text("de", 40), parts["langue"]?.takeIf { Lang.byCode(it) != null }.orEmpty(), parts["lettres"] == "1", parts["voix"] == "1", parts["aide"] == "1", parts["ia"] == "1",
                 text("cle", 300).takeIf { KEY.matches(it) }.orEmpty(), Phrases.goal(text("pas", 160)).orEmpty()
             )
             return link.takeIf { it.sets || it.ask.isNotEmpty() }

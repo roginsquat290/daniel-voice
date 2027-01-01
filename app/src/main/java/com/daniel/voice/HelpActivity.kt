@@ -1,5 +1,6 @@
 package com.daniel.voice
 
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -40,6 +41,8 @@ class HelpActivity : AppScreen() {
     }
 
     private var name: EditText? = null
+    /** Sa langue, ou null : celle de son téléphone. */
+    private var tongue: Lang.Tongue? = null
     private var letters = true
     private var voice = true
     private var remote = true
@@ -47,9 +50,10 @@ class HelpActivity : AppScreen() {
     private var lend = false
 
     private fun phone() = section(tr("Préparer son téléphone"), R.drawable.ic_smartphone) {
-        container.tag = "aider:lien"
         para(tr("Envoie-lui un lien : il installe Guidoigt, puis fait les réglages pour lui. Il n'a plus qu'à dire oui."), 16f)
         name = field(tr("Ton prénom, pour qu'il te reconnaisse"), "").apply { tag = "aider:prenom"; contentDescription = tr("Ton prénom") }
+        val his = button("") { pickTongue() }.icon(R.drawable.ic_web).apply { tag = "aider:langue" }
+        refreshers.add { his.text = tongue?.let { tr("Sa langue : {0}", it.name) } ?: tr("Sa langue : celle de son téléphone") }
         switch(tr("De grandes lettres"), letters) { letters = it }.tag = "aider:lettres"
         switch(tr("Les consignes lues à voix haute"), voice) { voice = it }.tag = "aider:voix"
         switch(tr("Je pourrai lui montrer des gestes à distance"), remote) { remote = it }.tag = "aider:distance"
@@ -62,10 +66,17 @@ class HelpActivity : AppScreen() {
         button(tr("Envoyer le lien"), primary = true) { link() }.icon(R.drawable.ic_send).apply { big(); tag = "aider:envoyer_lien" }
     }
 
+    private fun pickTongue() {
+        val names = listOf(tr("Celle de son téléphone")) + Lang.ALL.map { it.name }
+        AlertDialog.Builder(this).setTitle(tr("Sa langue")).setSingleChoiceItems(names.toTypedArray(), Lang.ALL.indexOf(tongue) + 1) { d, i -> tongue = Lang.ALL.getOrNull(i - 1); refreshAll(); d.dismiss() }
+            .setNegativeButton(tr("Annuler"), null).show()
+    }
+
     private fun link() {
-        val l = HelpLink(name?.text?.toString()?.trim().orEmpty().take(40), letters, voice, remote, ai, if (lend) prefs.apiKey else "")
+        val l = HelpLink(name?.text?.toString()?.trim().orEmpty().take(40), tongue?.code.orEmpty(), letters, voice, remote, ai, if (lend) prefs.apiKey else "")
         if (!l.sets) { toast(tr("Choisis au moins un réglage.")); return }
-        share(tr("Voici Guidoigt, l'application qui montre où toucher sur le téléphone. Ouvre ce lien depuis ton téléphone et laisse-toi guider : {0}", l.url()))
+        // Écrit dans la langue de celui qui va le lire
+        share((tongue ?: Lang.now).say("Voici Guidoigt, l'application qui montre où toucher sur le téléphone. Ouvre ce lien depuis ton téléphone et laisse-toi guider : {0}", l.url()))
     }
 
     private fun share(text: String) {

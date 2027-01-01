@@ -83,6 +83,9 @@ abstract class AppScreen : Activity() {
         Letters.override(base)?.let { applyOverrideConfiguration(it) }
     }
 
+    /** La langue dans laquelle cet écran est écrit. */
+    private val written = Lang.now
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
@@ -91,6 +94,8 @@ abstract class AppScreen : Activity() {
 
     override fun onResume() {
         super.onResume()
+        // La personne revient d'un autre écran, où elle a changé de langue
+        if (Lang.now !== written) { recreate(); return }
         refreshAll()
         wanted?.let { (asked, settled) -> wanted = null; if (settled()) askHow(asked) }
         tour()?.let { Bubbles.first(this, it) }
@@ -169,20 +174,20 @@ abstract class AppScreen : Activity() {
     protected fun askHow(input: String) {
         val asked = input.trim()
         val goal = Phrases.goal(asked)
-        if (goal == null) { toast("Écris d'abord ce que tu veux faire."); return }
+        if (goal == null) { toast(tr("Écris d'abord ce que tu veux faire.")); return }
         when (val w = Hand.way(this, asked, goal)) {
-            is Hand.Way.Setting -> if (!Hand.open(this, w.entry)) toast("Impossible d'ouvrir cet écran sur ce téléphone", true)
+            is Hand.Way.Setting -> if (!Hand.open(this, w.entry)) toast(tr("Impossible d'ouvrir cet écran sur ce téléphone"), true)
             Hand.Way.Read -> open(AnswerActivity.intent(this, asked))
-            Hand.Way.Steps -> open(AnswerActivity.intent(this, "comment $goal"))
-            Hand.Way.NeedsScreen -> askForScreen("Pour te montrer où toucher", asked)
-            Hand.Way.NeedsAi -> askForAi("Ce chemin-là, je ne le connais pas par cœur. Gemini peut le trouver.", asked)
-            Hand.Way.Private -> say("Je ne peux pas t'aider ici", AiRouter.BLOCKED)
+            Hand.Way.Steps -> open(AnswerActivity.how(this, goal))
+            Hand.Way.NeedsScreen -> askForScreen(tr("Pour te montrer où toucher"), asked)
+            Hand.Way.NeedsAi -> askForAi(tr("Ce chemin-là, je ne le connais pas par cœur. Gemini peut le trouver."), asked)
+            Hand.Way.Private -> say(tr("Je ne peux pas t'aider ici"), AiRouter.BLOCKED)
             Hand.Way.Show -> Hand.show(this, goal)
         }
     }
 
     protected fun say(title: String, message: String) {
-        AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("D'accord", null).show()
+        AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton(tr("D'accord"), null).show()
     }
 
     /** Ce que la personne voulait, et ce qui manquait : à son retour, si c'est réglé, sa demande repart toute seule. */
@@ -191,47 +196,57 @@ abstract class AppScreen : Activity() {
     /** [why] : « Pour te montrer où toucher ». [asked] : la demande à reprendre ensuite. */
     protected fun askForScreen(why: String, asked: String? = null) {
         AlertDialog.Builder(this)
-            .setTitle("Il me faut le contrôle de l'écran")
-            .setMessage("$why, je dois lire l'écran. C'est un réglage d'Android, à activer une seule fois.")
-            .setPositiveButton("Ouvrir le réglage") { _, _ -> wanted = asked?.let { it to { ControlService.isRunning } }; openAccessibility() }
-            .setNegativeButton("Plus tard", null)
+            .setTitle(tr("Il me faut le contrôle de l'écran"))
+            .setMessage(tr("{0}, je dois lire l'écran. C'est un réglage d'Android, à activer une seule fois.", why))
+            .setPositiveButton(tr("Ouvrir le réglage")) { _, _ -> wanted = asked?.let { it to { ControlService.isRunning } }; openAccessibility() }
+            .setNegativeButton(tr("Plus tard"), null)
             .show()
     }
 
     /** L'IA n'est pas prête : dire ce qu'il faut et y mener, au lieu de laisser la personne chercher dans les paramètres. */
     private fun askForAi(why: String, asked: String) {
         AlertDialog.Builder(this)
-            .setTitle("Il me faut une IA pour ça")
+            .setTitle(tr("Il me faut une IA pour ça"))
             .setMessage(why + " " + IncludedAi.needs)
             .setPositiveButton(IncludedAi.add) { _, _ -> wanted = asked to { AiRouter.ready(this) }; open(AiSetupActivity.intent(this)) }
-            .setNegativeButton("Plus tard", null)
+            .setNegativeButton(tr("Plus tard"), null)
             .show()
     }
 
     // ---------------------------------------------------------------- réflexes
 
     /** Crée un réflexe à partir d'une phrase. Faux, et dit pourquoi, si elle n'est pas comprise : le texte reste en place. */
-    protected fun addReflex(text: String): Boolean {
+    protected fun addReflex(text: String, sure: Boolean = false): Boolean {
         val phrase = text.trim()
-        val rule = Automations.parse(TextUtil.norm(phrase))?.copy(phrase = phrase)
+        val rule = Automations.read(phrase)
         if (rule == null) {
-            say("Je n'ai pas compris", "Écris une condition, puis une action, comme :\n\n" + Automations.EXAMPLES.joinToString("\n") { "• $it" })
+            say(tr("Je n'ai pas compris"), tr("Écris une condition, puis une action, comme :") + "\n\n" + Automations.EXAMPLES.joinToString("\n") { "• $it" })
             return false
         }
         val action = if (rule.act == Automations.Act.COMMAND) RuleActions.parse(this, rule.command) else null
         if (rule.act == Automations.Act.COMMAND && action == null) {
-            say("Je ne sais pas faire cela tout seul", "J'ai compris la condition, pas l'action « ${rule.command} ».\n\nVoici ce que je sais faire :\n" + RuleActions.KNOWN.joinToString("\n") { "• $it" })
+            say(tr("Je ne sais pas faire cela tout seul"), tr("J'ai compris la condition, pas l'action « {0} ».", rule.shown) + "\n\n" + tr("Voici ce que je sais faire :") + "\n" + RuleActions.KNOWN.joinToString("\n") { "• $it" })
+            return false
+        }
+        // « Quand ma fille m'écrit » : ses messages arrivent sous le nom qu'elle a dans le téléphone, et c'est lui que le réflexe attend
+        if (!sure && Automations.unnamed(rule)) {
+            AlertDialog.Builder(this)
+                .setTitle(tr("Quel est son nom dans ton téléphone ?"))
+                .setMessage(tr("Ses messages arrivent avec le nom que tu lui as donné dans tes contacts. Est-ce bien « {0} » ?", Lang.cap(rule.param)))
+                .setPositiveButton(tr("Oui, c'est ce nom")) { _, _ -> if (addReflex(phrase, sure = true)) { page.findViewWithTag<EditText>("reflexe:champ")?.setText(""); refreshAll() } }
+                .setNegativeButton(tr("Non, je change le nom"), null)
+                .show()
             return false
         }
         Automations.add(this, rule)
         when {
             action != null && RuleActions.needsQuietAccess(this, action) -> AlertDialog.Builder(this)
-                .setTitle("Encore un réglage")
-                .setMessage("Pour changer la sonnerie ou « Ne pas déranger », Android demande ton accord. Active Guidoigt dans la liste qui s'ouvre.")
-                .setPositiveButton("Ouvrir la liste") { _, _ -> open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
-                .setNegativeButton("Plus tard", null).show()
-            !accessibilityEnabled() -> askForScreen("Ton réflexe est enregistré. Pour qu'il se déclenche")
-            else -> toast("C'est noté : " + Automations.describe(rule).replaceFirstChar { it.lowercaseChar() }, true)
+                .setTitle(tr("Encore un réglage"))
+                .setMessage(tr("Pour changer la sonnerie ou « {0} », Android demande ton accord. Active Guidoigt dans la liste qui s'ouvre.", sys("Ne pas déranger")))
+                .setPositiveButton(tr("Ouvrir la liste")) { _, _ -> open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+                .setNegativeButton(tr("Plus tard"), null).show()
+            !accessibilityEnabled() -> askForScreen(tr("Ton réflexe est enregistré. Pour qu'il se déclenche"))
+            else -> toast(if (Lang.french) "C'est noté : " + Automations.describe(rule).replaceFirstChar { it.lowercaseChar() } else tr("C'est noté.") + " " + Automations.describe(rule), true)
         }
         return true
     }
@@ -253,7 +268,7 @@ abstract class AppScreen : Activity() {
         }
         val send = {
             val phrase = f.text.toString().trim()
-            if (phrase.isEmpty()) toast("Écris d'abord quelques mots.")
+            if (phrase.isEmpty()) toast(tr("Écris d'abord quelques mots."))
             else {
                 getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(f.windowToken, 0)
                 if (submit(phrase)) f.setText("")
@@ -319,8 +334,8 @@ abstract class AppScreen : Activity() {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(4), 0, dp(8))
         }
-        row.addView(iconButton(R.drawable.ic_arrow_back, "Retour") { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), 0, 0, 0) }
+        row.addView(iconButton(R.drawable.ic_arrow_back, tr("Retour")) { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPaddingRelative(dp(8), 0, 0, 0) }
         col.addView(TextView(this).apply {
             text = t; textSize = 24f; setTypeface(typeface, Typeface.BOLD); setTextColor(INK)
         })
@@ -366,12 +381,12 @@ abstract class AppScreen : Activity() {
         val parent = container
         val head = TextView(this).apply {
             text = t; textSize = 17f; setTypeface(typeface, Typeface.BOLD); setTextColor(INK)
-            setPadding(dp(4), dp(22), 0, 0)
+            setPaddingRelative(dp(4), dp(22), 0, 0)
         }.icon(iconRes, RUST)
         val c = card()
         if (ill == 0) parent.addView(head)
         else {
-            head.setPadding(dp(4), dp(22), dp(8), dp(12))
+            head.setPaddingRelative(dp(4), dp(22), dp(8), dp(12))
             parent.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM
                 addView(head, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -486,7 +501,7 @@ abstract class AppScreen : Activity() {
         setOnClickListener { onClick() }
     }.also { container.addView(it, lpFull(dp(6))) }
 
-    /** Icône vectorielle à gauche du texte, teintée (par défaut de la couleur du texte). 0 = aucune icône. */
+    /** Icône vectorielle devant le texte, teintée (par défaut de la couleur du texte). 0 = aucune icône. */
     protected fun <T : TextView> T.icon(res: Int, tint: Int? = null): T {
         setCompoundDrawablesRelativeWithIntrinsicBounds(if (res != 0) this@AppScreen.getDrawable(res) else null, null, null, null)
         compoundDrawablePadding = dp(10)
@@ -542,7 +557,7 @@ abstract class AppScreen : Activity() {
         options.forEachIndexed { i, (id, label) ->
             g.addView(RadioButton(this).apply {
                 this.id = 1000 + i; text = label; styleSwitch(this); isSaveEnabled = false; minHeight = dp(48)
-                setPadding(dp(6), dp(8), 0, dp(8))
+                setPaddingRelative(dp(6), dp(8), 0, dp(8))
                 isChecked = id == selected
             }, lpFull())
         }
@@ -573,7 +588,7 @@ abstract class AppScreen : Activity() {
     protected fun openSetting(back: Class<*>?) {
         if (back != null) prefs.comeBack(back.name)
         if (!ConsentActivity.given(this)) { ConsentActivity.open(this); return }
-        if (Permissions.openFirst(this, Permissions.accessibilityIntents(this))) Say.tell(this, tr("Touche « Guidoigt », puis l'interrupteur, puis « Autoriser »."))
+        if (Permissions.openFirst(this, Permissions.accessibilityIntents(this))) Say.tell(this, tr("Touche « Guidoigt », puis l'interrupteur, puis « {0} ».", sys("Autoriser")))
         else toast(tr("Ouvre à la main : {0}", Permissions.accessibilityPath()), true)
     }
 
@@ -592,7 +607,7 @@ abstract class AppScreen : Activity() {
         try {
             startActivity(i)
         } catch (_: Exception) {
-            toast("Impossible d'ouvrir cet écran sur ce téléphone", true)
+            toast(tr("Impossible d'ouvrir cet écran sur ce téléphone"), true)
         }
     }
 

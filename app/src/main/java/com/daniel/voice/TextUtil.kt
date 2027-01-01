@@ -1,25 +1,31 @@
 package com.daniel.voice
 
 import java.text.Normalizer
+import java.util.Locale
 
 object TextUtil {
-    private val diacritics = "\\p{InCombiningDiacriticalMarks}+".toRegex()
+    private val diacritics = "\\p{Mn}+".toRegex()
+    private val notWord = "[^\\p{L}\\p{N}' ]".toRegex()
+    private val spaces = "\\s+".toRegex()
+    /** Des lettres qu'aucun accent n'explique : on les écrit souvent avec leur voisine. */
+    private val LETTERS = mapOf('œ' to "oe", 'æ' to "ae", 'ß' to "ss", 'ø' to "o", 'ł' to "l", 'đ' to "d", '’' to "'", 'ʼ' to "'")
 
-    /** minuscules, sans accents, ponctuation remplacée par des espaces. */
+    /** minuscules, sans accents, ponctuation remplacée par des espaces. Le nom d'une personne garde ses lettres, quelle que soit son écriture. */
     fun norm(s: CharSequence?): String {
         if (s == null) return ""
-        val n = Normalizer.normalize(s.toString().lowercase().replace("œ", "oe").replace("æ", "ae"), Normalizer.Form.NFD)
-            .replace(diacritics, "")
-            .replace("’", "'")
-            .replace("[^a-z0-9' ]".toRegex(), " ")
-            .replace("\\s+".toRegex(), " ")
-        return n.trim()
+        val t = buildString {
+            for (c in s.toString().lowercase(Locale.ROOT)) if (c < '\u0080') append(c) else append(LETTERS[c] ?: c.toString())
+        }
+        return Normalizer.normalize(t, Normalizer.Form.NFD).replace(diacritics, "").replace(notWord, " ").replace(spaces, " ").trim()
     }
 
     /** Des paragraphes à lire à voix haute : un titre ou une adresse sans point à la fin marque quand même une pause. */
     fun aloud(paragraphs: String): String =
         paragraphs.split(Regex("\n{2,}")).map { it.replace(Regex("\\s+"), " ").trim() }.filter { it.isNotEmpty() }
-            .joinToString(" ") { if (it.last() in ".!?:;,…") it else "$it." }
+            .joinToString(" ") { if (it.last() in ENDS) it else "$it." }
+
+    /** Ce qui finit une phrase ou marque une pause. */
+    const val ENDS = ".!?:;,…"
 
     fun levenshtein(a: String, b: String): Int {
         if (a == b) return 0

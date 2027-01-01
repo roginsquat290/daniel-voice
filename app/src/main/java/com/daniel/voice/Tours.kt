@@ -94,11 +94,13 @@ class Tour(val key: String, vararg steps: Step) {
         val SETTINGS get() = Tour(
             "parametres",
             s("param:ecran", tr("Ici, tu vois si je peux t'aider à l'écran. Si c'est en rouge, touche le bouton juste dessous.")),
+            s("param:langue", tr("Je parle français et anglais. Choisis ta langue ici.")),
             s("param:lettres", tr("Des lettres trop petites ? Choisis les grandes ici.")),
             s("param:voix", tr("Ici, tu choisis si je lis les consignes à voix haute.")),
             s("param:ajouter_ia", tr("Avec l'IA, je réponds à toutes tes questions. Je t'aide à l'ajouter.")),
             s("param:proche", tr("Un proche peut t'aider de loin. Active ceci, puis demande-lui de t'écrire."))
         )
+        val LANGUAGE get() = Tour("langue", s("langue", tr("Touche ta langue : tout Guidoigt change aussitôt. Tu peux revenir en choisir une autre quand tu veux.")))
         val ADD_AI get() = Tour(
             "gemini",
             s("ia:commencer", tr("Touche ici. J'ouvre la page de Google et j'entoure chaque bouton à toucher.")),
@@ -113,13 +115,13 @@ class Tour(val key: String, vararg steps: Step) {
         val HELP get() = Tour(
             "aider",
             s("aider:pas", tr("Dis ou écris ce que ton proche veut faire, puis envoie-lui le message.")),
-            s("aider:lien", tr("Il n'a pas encore Guidoigt ? Ce lien l'installe et fait les réglages avec lui."))
+            s("aider:envoyer_lien", tr("Il n'a pas encore Guidoigt ? Ce lien l'installe et fait les réglages avec lui."))
         )
 
         /** La première fois qu'un geste est montré, par-dessus l'appli ([Hand]). */
         val GUIDE get() = Tour("guidage", s(null, tr("J'entoure en orange ce qu'il faut toucher. Touche à l'intérieur de l'anneau, et je passe à la suite.")))
 
-        val ALL get() = listOf(HOME, MORE, ANSWERS, ANSWER, KNACKS, NAMING, REDO, REFLEXES, SETTINGS, INCLUDED_AI, ADD_AI, HELP, GUIDE)
+        val ALL get() = listOf(HOME, MORE, ANSWERS, ANSWER, KNACKS, NAMING, REDO, REFLEXES, SETTINGS, LANGUAGE, INCLUDED_AI, ADD_AI, HELP, GUIDE)
 
         /** Sous ce qu'elle montre si elle y tient, sinon au-dessus, sinon au milieu, sans pointe si elle le recouvre. */
         fun place(top: Float, bottom: Float, height: Int, from: Int, to: Int, gap: Int): Place {

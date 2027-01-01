@@ -4,30 +4,28 @@ package com.daniel.voice
 internal object GeminiKey {
     const val URL = "https://aistudio.google.com/apikey"
 
-    val STEPS = listOf(
-        "Touche « Ouvrir Google AI Studio » ci-dessous.",
-        "Connecte-toi avec ton compte Google (le même que pour Gmail ou YouTube). La première fois, accepte les conditions d'utilisation.",
-        "Touche « Create API key » (« Créer une clé API » si la page est en français). S'il te demande un projet, choisis celui " +
-            "qui est proposé (souvent « Default Gemini Project ») ou crées-en un, peu importe son nom. Pour un nouveau compte, " +
-            "une clé est parfois déjà créée : elle apparaît dans la liste.",
-        "Copie la clé entière avec l'icône de copie, à côté. C'est une longue suite de lettres et de chiffres.",
-        "Reviens ici. Guidoigt te propose la clé copiée ; sinon, touche « Coller ma clé ».",
-        "Guidoigt la vérifie et l'enregistre tout seul. Quand tu lis « Clé valide », c'est fini.",
+    val STEPS get() = listOf(
+        tr("Touche « Ouvrir Google AI Studio » ci-dessous."),
+        tr("Connecte-toi avec ton compte Google (le même que pour Gmail ou YouTube). La première fois, accepte les conditions d'utilisation."),
+        tr("Touche « Create API key » (« Créer une clé API » si la page est en français). S'il te demande un projet, choisis celui qui est proposé (souvent « Default Gemini Project ») ou crées-en un, peu importe son nom. Pour un nouveau compte, une clé est parfois déjà créée : elle apparaît dans la liste."),
+        tr("Copie la clé entière avec l'icône de copie, à côté. C'est une longue suite de lettres et de chiffres."),
+        tr("Reviens ici. Guidoigt te propose la clé copiée ; sinon, touche « Coller ma clé »."),
+        tr("Guidoigt la vérifie et l'enregistre tout seul. Quand tu lis « Clé valide », c'est fini."),
     )
 
     /** À lire avant les étapes : ce que deviennent la clé et les échanges. */
-    val PRIVACY get() = listOf("Ta clé reste sur ton téléphone. Ne la donne à personne.") + EXCHANGES
+    val PRIVACY get() = listOf(tr("Ta clé reste sur ton téléphone. Ne la donne à personne.")) + EXCHANGES
 
     /** Ce qui part avec une clé, celle de la personne ou celle qu'un proche lui prête. */
     val EXCHANGES get() = listOf(
         IncludedAi.SENT,
-        "Où ça va : directement chez Google, qui écrit la réponse et garde ces échanges 55 jours, pour repérer les abus. Il peut travailler hors d'Europe.",
-        "En France et dans l'Union européenne, Google ne s'en sert pas pour améliorer ses produits. Ailleurs, il le peut avec une clé gratuite, et des personnes peuvent alors les relire.",
+        tr("Où ça va : directement chez Google, qui écrit la réponse et garde ces échanges 55 jours, pour repérer les abus. Il peut travailler hors d'Europe."),
+        tr("En France et dans l'Union européenne, Google ne s'en sert pas pour améliorer ses produits. Ailleurs, il le peut avec une clé gratuite, et des personnes peuvent alors les relire."),
         IncludedAi.SPARED
     )
 
     /** Le geste suivant, une fois dans Google AI Studio. */
-    const val NEXT = "Touche « Create API key », copie la clé, puis reviens dans Guidoigt."
+    val NEXT: String get() = tr("Touche « Create API key », copie la clé, puis reviens dans Guidoigt.")
 
     /**
      * Depuis le 28 mai 2026, Google AI Studio crée des clés « AQ.… » ; les plus anciennes commencent par AIza.
@@ -54,8 +52,8 @@ internal object GeminiKey {
     /** Ce que la personne vient de coller : une clé reconnue, ou tout ce qui peut en être une. */
     fun fromPaste(text: String): String? = extract(text) ?: normalize(text).takeIf { looksValid(it) }
 
-    fun notAKey(text: String): String = otherProvider(normalize(text))?.let { "C'est une clé $it. Guidoigt utilise seulement Gemini, qui est gratuit." }
-        ?: "Ce que tu as copié n'est pas une clé. Dans Google AI Studio, touche l'icône de copie à côté de la clé."
+    fun notAKey(text: String): String = otherProvider(normalize(text))?.let { tr("C'est une clé {0}. Guidoigt utilise seulement Gemini, qui est gratuit.", it) }
+        ?: tr("Ce que tu as copié n'est pas une clé. Dans Google AI Studio, touche l'icône de copie à côté de la clé.")
 
     fun masked(key: String) = if (key.length > 10) key.take(4) + "…" + key.takeLast(4) else "…"
 
@@ -63,7 +61,7 @@ internal object GeminiKey {
     fun refused(code: Int, body: String) = code == 401 || code == 403 || body.uppercase().let { "API_KEY_INVALID" in it || "API KEY NOT VALID" in it }
 
     /** Ce que Guidoigt dit quand la clé ne marche plus pendant une demande. */
-    const val REFUSED = "Google refuse ta clé Gemini. Crées-en une nouvelle dans Paramètres, IA gratuite Gemini"
+    val REFUSED: String get() = tr("Google refuse ta clé Gemini. Crées-en une nouvelle dans Paramètres, IA gratuite Gemini")
 
     data class Result(val ok: Boolean, val message: String)
 
@@ -71,18 +69,18 @@ internal object GeminiKey {
     fun interpret(code: Int, body: String): Result {
         val b = body.uppercase()
         return when {
-            code in 200..299 -> Result(true, "Clé valide, et enregistrée sur ton téléphone. C'est fini.")
-            code == -1 -> Result(false, "Pas d'internet : vérifie le Wi-Fi ou les données mobiles, puis réessaie.")
+            code in 200..299 -> Result(true, tr("Clé valide, et enregistrée sur ton téléphone. C'est fini."))
+            code == -1 -> Result(false, tr("Pas d'internet : vérifie le Wi-Fi ou les données mobiles, puis réessaie."))
             code == 429 || "RESOURCE_EXHAUSTED" in b ->
-                Result(true, "La clé marche, mais la limite gratuite du moment est atteinte. Elle se remet à zéro, en général le lendemain.")
+                Result(true, tr("La clé marche, mais la limite gratuite du moment est atteinte. Elle se remet à zéro, en général le lendemain."))
             (code == 400 || code == 403) && ("LOCATION" in b || "REGION" in b || "COUNTRY" in b) ->
-                Result(false, "Gemini n'est pas disponible pour ce compte ou ce pays.")
+                Result(false, tr("Gemini n'est pas disponible pour ce compte ou ce pays."))
             code == 403 && ("SERVICE_DISABLED" in b || "HAS NOT BEEN USED" in b) ->
-                Result(false, "Cette clé n'ouvre pas Gemini. Crée-la dans Google AI Studio plutôt que dans Google Cloud.")
+                Result(false, tr("Cette clé n'ouvre pas Gemini. Crée-la dans Google AI Studio plutôt que dans Google Cloud."))
             refused(code, b) || code == 400 ->
-                Result(false, "Google refuse cette clé. Copie-la de nouveau en entier. Si elle date d'avant juin 2026, crées-en une nouvelle : Google a changé ses clés.")
-            code >= 500 -> Result(false, "Google ne répond pas correctement pour l'instant. Réessaie dans quelques minutes.")
-            else -> Result(false, "Google a répondu par une erreur ($code). Réessaie, ou crée une nouvelle clé.")
+                Result(false, tr("Google refuse cette clé. Copie-la de nouveau en entier. Si elle date d'avant juin 2026, crées-en une nouvelle : Google a changé ses clés."))
+            code >= 500 -> Result(false, tr("Google ne répond pas correctement pour l'instant. Réessaie dans quelques minutes."))
+            else -> Result(false, tr("Google a répondu par une erreur ({0}). Réessaie, ou crée une nouvelle clé.", code))
         }
     }
 
@@ -91,7 +89,7 @@ internal object GeminiKey {
 
     /** Appel réseau : à lancer hors du fil principal. */
     fun test(key: String): Result {
-        if (!looksValid(key)) return Result(false, "Cette clé est incomplète. Copie-la en entier avec l'icône de copie.")
+        if (!looksValid(key)) return Result(false, tr("Cette clé est incomplète. Copie-la en entier avec l'icône de copie."))
         val conn = java.net.URL("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1").openConnection() as java.net.HttpURLConnection
         return try {
             conn.requestMethod = "GET"

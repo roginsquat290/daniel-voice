@@ -33,27 +33,23 @@ class Rehearsal(ctx: Context, private val scenes: List<Scene>, private val onSay
     companion object {
         private const val NAME = "Guidoigt"
 
-        /** Activer le contrôle de l'écran. Certaines marques rangent Guidoigt dans une liste de plus. */
+        /** Activer le contrôle de l'écran. Les noms sont ceux qu'écrit Android, dans la langue du téléphone ([sys]). */
         fun access(brand: String = android.os.Build.MANUFACTURER): List<Scene> {
-            val b = brand.lowercase()
-            val folder = when {
-                b.contains("samsung") -> tr("Applications installées")
-                b.contains("xiaomi") || b.contains("redmi") || b.contains("poco") -> tr("Applications téléchargées")
-                else -> ""
-            }
+            val folder = Permissions.accessibilityFolder(brand)
             val out = mutableListOf<Scene>()
-            if (folder.isNotEmpty()) out += Scene(tr("Accessibilité"), tr("Touche « {0} ».", folder), listOf(Line(tr("Affichage")), Line(tr("Audition")), Line(folder, hit = true)))
-            out += Scene(folder.ifEmpty { tr("Accessibilité") }, tr("Touche « {0} ».", NAME), listOf(Line(NAME, hit = true), Line(tr("Une autre appli"))))
-            out += Scene(NAME, tr("Touche l'interrupteur."), listOf(Line(tr("Utiliser {0}", NAME), Kind.SWITCH, hit = true), Line(tr("Raccourci"))))
-            out += Scene(tr("Autoriser {0} à contrôler ton téléphone ?", NAME), tr("Touche « Autoriser »."), listOf(Line(tr("Autoriser"), Kind.BUTTON, hit = true), Line(tr("Refuser"), Kind.BUTTON)))
+            if (folder.isNotEmpty()) out += Scene(sys("Accessibilité"), tr("Touche « {0} ».", folder), listOf(Line(sys("Affichage")), Line(sys("Audition")), Line(folder, hit = true)))
+            out += Scene(folder.ifEmpty { sys("Accessibilité") }, tr("Touche « {0} ».", NAME), listOf(Line(NAME, hit = true), Line(sys("Une autre appli"))))
+            out += Scene(NAME, tr("Touche l'interrupteur."), listOf(Line(sys("Utiliser {0}", NAME), Kind.SWITCH, hit = true), Line(sys("Raccourci"))))
+            out += Scene(sys("Autoriser {0} à contrôler ton téléphone ?", NAME), tr("Touche « {0} ».", sys("Autoriser")), listOf(Line(sys("Autoriser"), Kind.BUTTON, hit = true), Line(sys("Refuser"), Kind.BUTTON)))
             return out
         }
 
         /** Android 13 et plus récent refuse d'abord ce réglage à une appli qui ne vient pas du Play Store : le lui permettre. */
         fun unlock(): List<Scene> = listOf(
-            Scene(tr("Infos sur l'appli"), tr("Touche les trois points, en haut à droite."), listOf(Line("", Kind.DOTS, hit = true), Line(NAME, Kind.TEXT), Line(tr("Notifications")), Line(tr("Autorisations")))),
-            Scene(tr("Infos sur l'appli"), tr("Touche « Autoriser les paramètres restreints »."), listOf(Line(tr("Autoriser les paramètres restreints"), hit = true), Line(tr("Notifications")), Line(tr("Autorisations"))))
+            Scene(sys("Infos sur l'appli"), tr("Touche les trois points, en haut à droite."), listOf(Line("", Kind.DOTS, hit = true), Line(NAME, Kind.TEXT), Line(sys("Notifications")), Line(sys("Autorisations")))),
+            Scene(sys("Infos sur l'appli"), tr("Touche « {0} ».", sys(RESTRICTED)), listOf(Line(sys(RESTRICTED), hit = true), Line(sys("Notifications")), Line(sys("Autorisations"))))
         )
+        const val RESTRICTED = "Autoriser les paramètres restreints"
     }
 
     private val d = resources.displayMetrics.density
@@ -69,9 +65,10 @@ class Rehearsal(ctx: Context, private val scenes: List<Scene>, private val onSay
     private val tip = object : View(ctx) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = AppScreen.CORAL }
         private val path = Path()
-        var right = false
+        /** Ce qu'il faut toucher est au bout de la ligne, à droite. */
+        var end = false
         override fun onDraw(canvas: Canvas) {
-            val x = if (right) width - 58 * d else width / 2f
+            val x = if (end) width - 58 * d else width / 2f
             path.rewind(); path.moveTo(x - 13 * d, 0f); path.lineTo(x + 13 * d, 0f); path.lineTo(x, height.toFloat()); path.close()
             canvas.drawPath(path, paint)
         }
@@ -103,7 +100,7 @@ class Rehearsal(ctx: Context, private val scenes: List<Scene>, private val onSay
         screen.removeAllViews()
         val s = scenes.getOrNull(at)
         tip.visibility = if (s == null) View.INVISIBLE else View.VISIBLE
-        tip.right = s?.lines?.any { it.kind == Kind.DOTS } == true
+        tip.end = s?.lines?.any { it.kind == Kind.DOTS } == true
         tip.invalidate()
         if (s == null) {
             bubble.text = tr("Bravo ! Tu as tout compris. Maintenant, fais la même chose pour de vrai.")

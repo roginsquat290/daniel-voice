@@ -31,7 +31,9 @@ import android.widget.TextView
 class AnswerActivity : AppScreen() {
 
     companion object {
-        const val TITLE = Features.ANSWERS
+        val TITLE: String get() = Features.ANSWERS
+        /** La question est un numéro à expliquer, tel quel. */
+        private const val NUMBER = "numero"
         private const val PICK_PDF = 7
         private const val DRIVE = "com.google.android.apps.docs"
         private const val DIRECTORY_URL = "https://www.surmafacture.fr/"
@@ -40,6 +42,9 @@ class AnswerActivity : AppScreen() {
 
         /** [question] : telle qu'elle a été posée. Null : la liste. */
         fun intent(ctx: Context, question: String? = null): Intent = Intent(ctx, AnswerActivity::class.java).putExtra(Intent.EXTRA_TEXT, question)
+        /** Comment faire [goal]. */
+        fun how(ctx: Context, goal: String): Intent = intent(ctx, Phrases.how(goal)).putExtra(GOAL, goal)
+        private const val GOAL = "but"
 
         val brand: ReadyAnswers.Brand get() = ReadyAnswers.Brand.of(Build.MANUFACTURER)
 
@@ -89,9 +94,9 @@ class AnswerActivity : AppScreen() {
         withAi = AiRouter.ready(this)
         setupScreen()
         val question = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
-        val number = UnknownNumber.asked(question)
+        val number = if (intent.getBooleanExtra(NUMBER, false)) UnknownNumber.Ask(question) else UnknownNumber.asked(question)
         val answer = ReadyAnswers.find(question, brand)
-        val goal = Phrases.howTo(question)
+        val goal = intent.getStringExtra(GOAL) ?: Phrases.howTo(question)
         val steps = if (number == null && answer == null) goal?.let { Hand.known(this, it) } else null
         answered = false
         listing = question.isEmpty()
@@ -107,10 +112,10 @@ class AnswerActivity : AppScreen() {
     // ------------------------------------------------------------------ la liste
 
     private fun list() {
-        topBar(TITLE, if (withAi) "Les questions que tout le monde se pose" else "Des réponses prêtes, même sans IA", help = true)
+        topBar(TITLE, if (withAi) tr("Les questions que tout le monde se pose") else tr("Des réponses prêtes, même sans IA"), help = true)
         val c = card().also { page.addView(it) }
         inside(c) {
-            sendRow("Ex. : comment bloquer un numéro ?", "Poser cette question", "question", mic = tr("Poser ma question à la voix")) { open(intent(this, it)); true }
+            sendRow(tr("Ex. : comment bloquer un numéro ?"), tr("Poser cette question"), "question", mic = tr("Poser ma question à la voix")) { open(intent(this, it)); true }
             offerAi()
         }
         section(tr("Les questions les plus posées"), R.drawable.ic_help) {
@@ -195,16 +200,16 @@ class AnswerActivity : AppScreen() {
     private fun whyNotAi() {
         val t = talk?.takeIf { it.state == AnswerAi.State.FAILED } ?: return
         val why = t.error?.trim()?.trimEnd('.').orEmpty()
-        para("L'IA n'a pas répondu${if (why.isEmpty()) "" else " : $why"}. C'est ma réponse de secours.", 14f)
+        para(if (why.isEmpty()) tr("L'IA n'a pas répondu. C'est ma réponse de secours.") else tr("L'IA n'a pas répondu : {0}. C'est ma réponse de secours.", why), 14f)
             .icon(R.drawable.ic_warning, RUST).tag = "question:echec"
     }
 
     private var askAgain = {}
     private fun retry() {
         val failed = talk?.takeIf { it.state == AnswerAi.State.FAILED } ?: return
-        if (failed.error == GeminiKey.REFUSED) aiSettings("Créer une nouvelle clé")
+        if (failed.error == GeminiKey.REFUSED) aiSettings(tr("Créer une nouvelle clé"))
         if (IncludedAi.limited(failed.error)) button(tr("Ajouter ma clé gratuite")) { open(AiSetupActivity.ownKey(this)) }.icon(R.drawable.ic_key).tag = "question:ma_cle"
-        button("Redemander à l'IA") { askAgain() }.icon(R.drawable.ic_refresh).tag = "question:redemander"
+        button(tr("Redemander à l'IA")) { askAgain() }.icon(R.drawable.ic_refresh).tag = "question:redemander"
     }
 
     /** Les lignes déjà affichées restent en place : seule la dernière s'allonge. */
@@ -224,8 +229,8 @@ class AnswerActivity : AppScreen() {
 
     /** Qui a répondu. Dans l'édition Google Play, la réponse se signale d'ici. */
     private fun signed(t: AnswerAi.Talk, private: Boolean) {
-        val by = "Réponse de Gemini, une IA : elle peut se tromper." + if (private) " Le numéro ne lui a pas été envoyé." else ""
-        if (AiReportActivity.available) container.addView(reportLink("$by La signaler", t.text.whole).apply { tag = "question:signaler" }, lpFull())
+        val by = tr("Réponse de Gemini, une IA : elle peut se tromper.") + if (private) " " + tr("Le numéro ne lui a pas été envoyé.") else ""
+        if (AiReportActivity.available) container.addView(reportLink(by + " " + tr("La signaler"), t.text.whole).apply { tag = "question:signaler" }, lpFull())
         else para(by, 13f).tag = "question:auteur"
     }
 
@@ -249,7 +254,7 @@ class AnswerActivity : AppScreen() {
                 retry()
             }
             for (p in a.parts) section(p.title) { p.steps.forEachIndexed { i, s -> para("${i + 1}. $s", 15f) } }
-            if (a.good.isNotEmpty()) section("Bon à savoir", R.drawable.ic_notes) { a.good.forEach { para(it, 15f) } }
+            if (a.good.isNotEmpty()) section(tr("Bon à savoir"), R.drawable.ic_notes) { a.good.forEach { para(it, 15f) } }
         }
         others()
     }
@@ -269,14 +274,14 @@ class AnswerActivity : AppScreen() {
     /** Tout lire à voix haute, et de quoi l'arrêter. */
     private fun listen(text: String) {
         lateinit var b: Button
-        fun set(on: Boolean) { reading = on; b.text = if (on) "Arrêter la lecture" else "Écouter la réponse"; b.icon(if (on) R.drawable.ic_stop else R.drawable.ic_volume) }
+        fun set(on: Boolean) { reading = on; b.text = if (on) tr("Arrêter la lecture") else tr("Écouter la réponse"); b.icon(if (on) R.drawable.ic_stop else R.drawable.ic_volume) }
         b = button("") { if (reading) Say.hush() else { set(true); Say.read(this, TextUtil.aloud(text)) { if (!isDestroyed) set(false) } } }
         b.tag = "question:ecouter"
         set(false)
     }
 
-    private fun others() = section("Autres questions", R.drawable.ic_help) {
-        button("Voir la liste") { open(intent(this)) }.tag = "question:liste"
+    private fun others() = section(tr("Autres questions"), R.drawable.ic_help) {
+        button(tr("Voir la liste")) { open(intent(this)) }.tag = "question:liste"
         offerAi()
     }
 
@@ -304,7 +309,7 @@ class AnswerActivity : AppScreen() {
                 @Suppress("DEPRECATION")
                 startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf"), PICK_PDF)
             } catch (_: Exception) {
-                toast("Je n'ai pas pu ouvrir tes fichiers sur ce téléphone.", true)
+                toast(tr("Je n'ai pas pu ouvrir tes fichiers sur ce téléphone."), true)
             }
             ReadyAnswers.Go.AddGoogle -> first(
                 Intent(Settings.ACTION_ADD_ACCOUNT).putExtra(Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google")),
@@ -316,7 +321,7 @@ class AnswerActivity : AppScreen() {
 
     /** Le premier qui s'ouvre sur ce téléphone. */
     private fun first(vararg intents: Intent) {
-        if (intents.none { try { startActivity(it); true } catch (_: Exception) { false } }) toast("Impossible d'ouvrir cet écran sur ce téléphone", true)
+        if (intents.none { try { startActivity(it); true } catch (_: Exception) { false } }) toast(tr("Impossible d'ouvrir cet écran sur ce téléphone"), true)
     }
 
     /** Le PDF choisi s'ouvre dans Google Drive, qui sait le remplir et l'annoter ; sans Drive, dans l'appli de son choix. */
@@ -327,24 +332,24 @@ class AnswerActivity : AppScreen() {
         val uri = data?.data ?: return
         if (requestCode != PICK_PDF || resultCode != RESULT_OK) return
         val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        first(Intent(view).setPackage(DRIVE), Intent.createChooser(view, "Ouvrir le PDF avec"))
+        first(Intent(view).setPackage(DRIVE), Intent.createChooser(view, tr("Ouvrir le PDF avec")))
     }
 
     // ------------------------------------------------------------------ appeler en masqué
 
     private fun hiddenCall() {
-        val f = phoneField("Numéro à appeler", "question:masque")
+        val f = phoneField(tr("Numéro à appeler"), "question:masque")
         fun call() {
             val n = UnknownNumber.first(f.text.toString())
             when {
-                n == null -> toast("Écris d'abord le numéro à appeler.")
+                n == null -> toast(tr("Écris d'abord le numéro à appeler."))
                 // Les secours voient toujours le numéro : rien ne doit retarder cet appel
-                else -> open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode((if (n in UnknownNumber.EMERGENCY) "" else ReadyAnswers.HIDE_ME) + n))))
+                else -> open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode((if (UnknownNumber.about(n).kind == UnknownNumber.Kind.EMERGENCY) "" else ReadyAnswers.HIDE_ME) + n))))
             }
         }
         f.setOnEditorActionListener { _, _, _ -> call(); true }
-        button("Préparer l'appel masqué", primary = true) { call() }.icon(R.drawable.ic_phone).tag = "question:appeler"
-        para("L'appli Téléphone s'ouvre, tout est écrit : il ne te reste qu'à appeler.", 13f)
+        button(tr("Préparer l'appel masqué"), primary = true) { call() }.icon(R.drawable.ic_phone).tag = "question:appeler"
+        para(tr("L'appli Téléphone s'ouvre, tout est écrit : il ne te reste qu'à appeler."), 13f)
     }
 
     private fun phoneField(hint: String, tag: String): EditText = field(hint, "").apply {
@@ -357,26 +362,26 @@ class AnswerActivity : AppScreen() {
     // ------------------------------------------------------------------ à qui est ce numéro
 
     private fun number(asked: String?) {
-        topBar(ReadyAnswers.question(ReadyAnswers.NUMBER), "Je lis ses premiers chiffres, sur ton téléphone")
+        topBar(ReadyAnswers.question(ReadyAnswers.NUMBER), tr("Je lis ses premiers chiffres, sur ton téléphone"))
         val result = card().apply { tag = "numero:resultat"; visibility = View.GONE }
         page.addView(result)
-        section("Le numéro qui t'a appelé", R.drawable.ic_phone) {
-            val f = phoneField("Écris-le ici", "numero:champ")
+        section(tr("Le numéro qui t'a appelé"), R.drawable.ic_phone) {
+            val f = phoneField(tr("Écris-le ici"), "numero:champ")
             fun look(text: String) {
                 val n = UnknownNumber.first(text)
-                if (n == null) toast("Écris le numéro tel qu'il s'affiche dans tes appels.", true)
+                if (n == null) toast(tr("Écris le numéro tel qu'il s'affiche dans tes appels."), true)
                 else { f.setText(UnknownNumber.shown(n)); show(result, n) }
             }
             f.setOnEditorActionListener { _, _, _ -> look(f.text.toString()); true }
-            button("Coller le numéro copié") {
+            button(tr("Coller le numéro copié")) {
                 val clip = (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
-                if (UnknownNumber.first(clip) == null) toast("Aucun numéro n'est copié. Dans tes appels, garde le doigt appuyé sur le numéro puis touche « Copier ».", true) else look(clip)
+                if (UnknownNumber.first(clip) == null) toast(tr("Aucun numéro n'est copié. Dans tes appels, garde le doigt appuyé sur le numéro puis touche « {0} ».", sys("Copier")), true) else look(clip)
             }.icon(R.drawable.ic_copy).tag = "numero:coller"
-            button("Savoir d'où il vient", primary = true) { look(f.text.toString()) }.icon(R.drawable.ic_search).tag = "numero:savoir"
+            button(tr("Savoir d'où il vient"), primary = true) { look(f.text.toString()) }.icon(R.drawable.ic_search).tag = "numero:savoir"
             if (asked != null) look(asked)
         }
-        section("Personne n'a la liste de tous les noms", R.drawable.ic_shield) {
-            para("Un numéro n'est dans un annuaire que si son propriétaire l'a demandé. Méfie-toi des sites payants qui promettent le nom de n'importe qui.", 15f)
+        section(tr("Personne n'a la liste de tous les noms"), R.drawable.ic_shield) {
+            para(tr("Un numéro n'est dans un annuaire que si son propriétaire l'a demandé. Méfie-toi des sites payants qui promettent le nom de n'importe qui."), 15f)
         }
         others()
     }
@@ -385,7 +390,7 @@ class AnswerActivity : AppScreen() {
     private fun show(result: LinearLayout, n: String) {
         val v = UnknownNumber.about(n, null)
         // Si l'écran tourne, ou revient après un réglage, c'est encore de ce numéro qu'il s'agit
-        intent.putExtra(Intent.EXTRA_TEXT, "à qui est le $n")
+        intent.putExtra(Intent.EXTRA_TEXT, n).putExtra(NUMBER, true)
         result.removeAllViews()
         result.visibility = View.VISIBLE
         val careful = v.kind == UnknownNumber.Kind.AUTOMATIC || v.kind == UnknownNumber.Kind.PAID || v.kind == UnknownNumber.Kind.FOREIGN
@@ -414,44 +419,45 @@ class AnswerActivity : AppScreen() {
 
     /** Quoi faire de ce numéro. */
     private fun act(v: UnknownNumber.Info, n: String) {
-        if (v.kind == UnknownNumber.Kind.CONTACT) button("Appeler", primary = true) { open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(n)))) }.icon(R.drawable.ic_phone).tag = "numero:appeler"
-        if (v.kind.service) button("Voir l'annuaire officiel", primary = true) { go(ReadyAnswers.Go.Page(DIRECTORY_URL)) }.icon(R.drawable.ic_web).tag = "numero:annuaire"
-        if (v.kind.blockable) button("Le bloquer") { block(n) }.icon(R.drawable.ic_close).tag = "numero:bloquer"
-        if (v.kind.someone || v.kind == UnknownNumber.Kind.PAID) button("Le signaler au 33700") {
+        if (v.kind == UnknownNumber.Kind.CONTACT) button(tr("Appeler"), primary = true) { open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(n)))) }.icon(R.drawable.ic_phone).tag = "numero:appeler"
+        // L'annuaire des numéros surtaxés et le 33700 sont des services français
+        if (v.kind.service && UnknownNumber.home) button(tr("Voir l'annuaire officiel"), primary = true) { go(ReadyAnswers.Go.Page(DIRECTORY_URL)) }.icon(R.drawable.ic_web).tag = "numero:annuaire"
+        if (v.kind.blockable) button(tr("Le bloquer")) { block(n) }.icon(R.drawable.ic_close).tag = "numero:bloquer"
+        if ((v.kind.someone || v.kind == UnknownNumber.Kind.PAID) && UnknownNumber.home) button(tr("Le signaler au 33700")) {
             // Ce que demande le service : « spam vocal », puis le numéro. L'envoi reste ton geste.
             open(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${UnknownNumber.REPORT_SMS}")).putExtra("sms_body", "spam vocal $n"))
         }.icon(R.drawable.ic_send).tag = "numero:signaler"
         if (v.kind.someone) {
-            button("Le chercher sur Internet") { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode("\"$n\" OR \"${v.number}\"")))) }.icon(R.drawable.ic_search).tag = "numero:chercher"
-            para("Le numéro part alors chez Google. D'autres personnes l'ont peut-être déjà signalé.", 13f)
+            button(tr("Le chercher sur Internet")) { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode("\"$n\" OR \"${UnknownNumber.shown(n)}\"")))) }.icon(R.drawable.ic_search).tag = "numero:chercher"
+            para(tr("Le numéro part alors chez Google. D'autres personnes l'ont peut-être déjà signalé."), 13f)
         }
     }
 
     /** Android tient la liste des numéros bloqués : le numéro est déjà copié, il ne reste qu'à l'y coller. */
     private fun block(n: String) {
-        (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Numéro", n))
+        (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(tr("Numéro"), n))
         try {
             startActivity((getSystemService(TELECOM_SERVICE) as TelecomManager).createManageBlockedNumbersIntent())
-            toast("Le numéro est copié. Touche « Ajouter un numéro » et colle-le.", true)
+            toast(tr("Le numéro est copié. Touche « {0} » et colle-le.", sys("Ajouter un numéro")), true)
         } catch (_: Exception) {
-            toast("Dans l'appli Téléphone, garde le doigt appuyé sur cet appel, puis touche « Bloquer ».", true)
+            toast(tr("Dans l'appli Téléphone, garde le doigt appuyé sur cet appel, puis touche « {0} ».", sys("Bloquer")), true)
         }
     }
 
     // ------------------------------------------------------------------ un trajet que Guidoigt connaît
 
     private fun route(goal: String, steps: List<GuideStep>) {
-        topBar("Comment ${goal.replaceFirstChar { it.lowercaseChar() }} ?")
+        topBar(Phrases.question(goal))
         val zone = column().also { page.addView(it, lpFull()) }
         val lines = GuideText.onPaper(steps)
         fun act() {
-            button("Me le montrer à l'écran", primary = true) {
-                if (accessibilityEnabled()) askHow("comment $goal") else openAccessibility()
+            button(tr("Me le montrer à l'écran"), primary = true) {
+                if (accessibilityEnabled()) askHow(Phrases.how(goal)) else openAccessibility()
             }.icon(R.drawable.ic_hand).tag = "question:montrer"
-            onlyIf({ !accessibilityEnabled() }) { para("Pour entourer chaque bouton sur ton écran, il me faut le contrôle de l'écran (accessibilité).", 13f) }
+            onlyIf({ !accessibilityEnabled() }) { para(tr("Pour entourer chaque bouton sur ton écran, il me faut le contrôle de l'écran (accessibilité)."), 13f) }
         }
         reply(zone, AnswerAi.about(goal, steps, read = true), act = ::act) {
-            short("Voici les étapes, une par une.") {
+            short(tr("Voici les étapes, une par une.")) {
                 lines.forEachIndexed { i, s -> para("${i + 1}. $s", 16f).tag = "question:etape$i" }
                 steps.lastOrNull()?.takeIf { it.act == Act.END && steps.size > 1 }?.let { para(it.say, 15f) }
                 whyNotAi()
@@ -469,13 +475,13 @@ class AnswerActivity : AppScreen() {
         topBar(question.replaceFirstChar { it.uppercaseChar() })
         val zone = column().also { page.addView(it, lpFull()) }
         fun act() {
-            if (goal != null) button("Me le montrer à l'écran", primary = true) { askHow("comment $goal") }.icon(R.drawable.ic_hand).tag = "question:montrer"
+            if (goal != null) button(tr("Me le montrer à l'écran"), primary = true) { askHow(Phrases.how(goal)) }.icon(R.drawable.ic_hand).tag = "question:montrer"
         }
         reply(zone, AnswerAi.about(question), act = ::act) {
             short(when {
                 AiRouter.isSensitive(this, question) -> AiRouter.BLOCKED
-                withAi -> "Je n'ai pas de réponse écrite pour cette question."
-                else -> "Je n'ai pas de réponse écrite pour cette question. Gemini, l'IA gratuite de Google, peut te répondre."
+                withAi -> tr("Je n'ai pas de réponse écrite pour cette question.")
+                else -> tr("Je n'ai pas de réponse écrite pour cette question. Gemini, l'IA gratuite de Google, peut te répondre.")
             }) { whyNotAi(); retry(); if (!withAi) aiSettings(IncludedAi.add) }
         }
         others()

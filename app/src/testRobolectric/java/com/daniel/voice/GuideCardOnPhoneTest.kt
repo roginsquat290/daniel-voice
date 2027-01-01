@@ -121,10 +121,10 @@ class GuideCardOnPhoneTest : FakePhone() {
     }
 
     @Test fun voiceMessageOnAXiaomi() = voiceMessage()
-    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun voiceMessageOnASmallPhone() = voiceMessage()
-    @Test @Config(qualifiers = "w448dp-h998dp-xxxhdpi") fun voiceMessageOnALargePhone() = voiceMessage()
+    @Test @Config(qualifiers = "fr-rFR-w360dp-h640dp-xhdpi") fun voiceMessageOnASmallPhone() = voiceMessage()
+    @Test @Config(qualifiers = "fr-rFR-w448dp-h998dp-xxxhdpi") fun voiceMessageOnALargePhone() = voiceMessage()
     @Test @Config(qualifiers = XIAOMI, fontScale = 1.6f) fun voiceMessageInLargeText() = voiceMessage()
-    @Test @Config(qualifiers = "w800dp-h1280dp-xhdpi") fun voiceMessageOnATablet() = voiceMessage()
+    @Test @Config(qualifiers = "fr-rFR-w800dp-h1280dp-xhdpi") fun voiceMessageOnATablet() = voiceMessage()
 
     /** Le clavier est ouvert : la barre du message est juste au-dessus. */
     @Test
@@ -191,7 +191,7 @@ class GuideCardOnPhoneTest : FakePhone() {
     }
 
     @Test fun aPhotoOnAXiaomi() = photo()
-    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun aPhotoOnASmallPhone() = photo()
+    @Test @Config(qualifiers = "fr-rFR-w360dp-h640dp-xhdpi") fun aPhotoOnASmallPhone() = photo()
     @Test @Config(qualifiers = XIAOMI, fontScale = 1.6f) fun aPhotoInLargeText() = photo()
 
     // ------------------------------------------------------------------ les demandes que Guidoigt connaît d'avance
@@ -221,7 +221,7 @@ class GuideCardOnPhoneTest : FakePhone() {
     }
 
     @Test fun voiceMessageByHeartOnAXiaomi() = voiceMessageByHeart()
-    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun voiceMessageByHeartOnASmallPhone() = voiceMessageByHeart()
+    @Test @Config(qualifiers = "fr-rFR-w360dp-h640dp-xhdpi") fun voiceMessageByHeartOnASmallPhone() = voiceMessageByHeart()
     @Test @Config(qualifiers = XIAOMI, fontScale = 1.6f) fun voiceMessageByHeartInLargeText() = voiceMessageByHeart()
 
     @Test
@@ -282,4 +282,4 @@ class GuideCardOnPhoneTest : FakePhone() {
 
 }
 
-private const val XIAOMI = "w393dp-h873dp-440dpi"
+private const val XIAOMI = "fr-rFR-w393dp-h873dp-440dpi"

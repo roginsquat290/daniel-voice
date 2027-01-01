@@ -11,7 +11,7 @@ object AiRouter {
     /** Gemini peut répondre à cette demande. */
     fun may(ctx: Context, sensitive: Boolean): Boolean = ready(ctx) && !sensitive
 
-    const val BLOCKED = "Ceci touche à quelque chose de sensible : je ne l'envoie pas à une IA. Cherche plutôt dans l'appli elle-même."
+    val BLOCKED: String get() = tr("Ceci touche à quelque chose de sensible : je ne l'envoie pas à une IA. Cherche plutôt dans l'appli elle-même.")
 
     // ------------------------------------------------------------------ détection du sensible
 
@@ -20,6 +20,11 @@ object AiRouter {
         "caisse", "lcl", "boursorama", "fortuneo", "societegenerale", "socgen", "labanquepostale", "cic", "creditmutuel",
         "revolut", "n26", "paypal", "lydia", "sumeria", "qonto", "shine", "wise", "wallet", "nickel",
         "binance", "coinbase", "crypto", "ledger", "trading", "bourse",
+        // Ailleurs qu'en France
+        "chase.sig", "wellsfargo", "com.citi", "barclays", "hsbc", "lloyds", "natwest", "halifax", "monzo", "santander", "bbva", "caixa", "sabadell", "unicaja", "unicredit", "intesa", "postepay", "fineco", "sparkasse", "comdirect",
+        "com.ing.", "ing.diba", "pl.ing.", "ingdirect", "abnamro", "bunq", "belfius", "kbc", "postfinance", "raiffeisen", "pkobp", "pekao", "bzwbk", "blik", "com.garanti", "ziraat", "yapikredi", "vakif", "enpara", "papara",
+        "itau", "bradesco", "picpay", "mercadopago", "bancodobrasil", "mbway", "alrajhi", "stcpay", "emiratesnbd", "attijari", "cashplus", "venmo", "cashapp", "zelle", "klarna", "moneygram", "westernunion",
+        "nhs", "medicare", "krankenkasse", "barmer", "enabiz", "edevlet", "digid", "posteid", "cieid",
         "ameli", "doctolib", "mutuelle", "health", "sante", "medical", "pharma", "mydoc", "mgen", "alan",
         "password", "keepass", "bitwarden", "lastpass", "onepassword", "1password", "dashlane", "keeper", "proton.pass",
         "authenticator", "authy", "2fa", "otp", "franceconnect", "impots", "dgfip", "identite", "laposte.idn"
@@ -49,7 +54,7 @@ object AiRouter {
         val extra = Prefs(ctx).sensitiveExtra.split(',', ';').map { it.trim().lowercase() }.filter { it.length >= 3 }
         if (privateApp(pkg) || pkg.isNotEmpty() && extra.any { pkg.lowercase().contains(it) }) return true
         val text = (goal + "\n" + screenText).lowercase()
-        if (SENSITIVE_WORDS.any { containsWord(text, it) } || extra.any { containsWord(text, it) }) return true
+        if (SENSITIVE_WORDS.any { containsWord(text, it) } || extra.any { containsWord(text, it) } || Guards.holds("prive", AppCatalog.words(text))) return true
         val raw = goal + "\n" + screenText
         return bankNumber(raw) || MEDICATION.containsMatchIn(text)
     }
