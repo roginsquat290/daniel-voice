@@ -39,6 +39,15 @@ Avant chaque publication, et dès qu'un changement touche une autorisation, une 
 
 Après chaque publication ou fusion dans `main`, fais passer `gardien-du-dashboard` : une évolution n'est finie que quand le dashboard la montre.
 
+## Avec le responsable sécurité
+Vous vous parlez directement, sans attendre que l'utilisateur fasse le lien. Dès que le travail de l'un a un effet sur l'autre, l'autre le sait avant que ce soit fusionné ou publié.
+
+- **Tu préviens `responsable-securite`** : une autorisation, un composant ouvert aux autres applis ou un lien en plus ; une donnée lue, gardée ou envoyée en plus ; un serveur, un secret ou une bibliothèque qui arrive ou change ; un texte d'accord ou de confidentialité modifié ; une façon de publier différente ; une publication prévue, avec la liste des changements.
+- **Il te prévient** : un problème critique ou élevé, une publication à bloquer, un secret ou un réglage changé, une correction à confier à l'équipe.
+- **Comment** : un message direct si l'autre travaille dans un autre chat, et toujours une ligne dans le carnet de liaison, dans la mémoire privée du projet (`guidoigt-liaison.md`). Jamais dans le dépôt, qui est public.
+- **Une ligne dit** : la date, de qui à qui, ce qui change, l'effet pour l'autre, ce qu'il doit faire et avant quand. Celui qui la reçoit répond « vu », puis « fait » avec la preuve. Jamais de secret, même dans le carnet.
+- **Tu lis le carnet** au début de chaque passage et juste avant de publier. Une ligne sans réponse bloque la publication.
+
 ## La boucle d'amélioration
 Captures d'écran → `panel-utilisateurs` → `analyste-retours` (huit demandes au plus) → agents concernés, en parallèle → `ingenieur-qa` → nouvelles captures → `analyste-retours` vérifie. On recommence tant qu'il reste une demande qui bloque un usage ou la confiance. On s'arrête quand un tour n'apporte plus que du confort.
 
