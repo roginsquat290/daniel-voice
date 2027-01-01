@@ -12,7 +12,7 @@ Guidoigt (`com.daniel.voice`, appelé Daniel jusqu'à la version 1.18) est une a
 - **Ce que Guidoigt retient reste sur ton téléphone.** Tu peux tout effacer.
 - Guidoigt ne demande ni micro, ni appareil photo, ni contacts, ni fichiers, ni position.
 
-« Nous », c'est le développeur de Guidoigt. Le code est public : <https://github.com/roginsquat290/daniel-voice>.
+« Nous », c'est le développeur de Guidoigt. Le code est public : <https://github.com/roginsquat290/guidoigt>.
 
 ## Ce qui peut quitter ton téléphone
 
@@ -94,7 +94,7 @@ Si cette politique change, la date en haut de la page change aussi. Toutes les v
 
 ## Nous écrire
 
-Ouvre une demande sur <https://github.com/roginsquat290/daniel-voice/issues>. **Ces messages sont publics** : n'y mets ni nom, ni numéro, ni capture d'un message privé. Pour nous écrire en privé, utilise l'adresse affichée sur la fiche Google Play, quand elle sera en ligne.
+Ouvre une demande sur <https://github.com/roginsquat290/guidoigt/issues>. **Ces messages sont publics** : n'y mets ni nom, ni numéro, ni capture d'un message privé. Pour nous écrire en privé, utilise l'adresse affichée sur la fiche Google Play, quand elle sera en ligne.
 
 ---
 
@@ -114,4 +114,4 @@ Guidoigt (`com.daniel.voice`, formerly Daniel) is an Android app, in French, tha
 - **Reporting an AI answer** (Google Play edition): we receive the text you have reviewed, the reason and the app version. Reports are deleted after one year at most.
 - **Storage and deletion**: settings, key, demonstrated tasks, rules and known routes stay in the app's private storage. Delete them in the app, by clearing its data, or by uninstalling. No cloud backup.
 - **We do not sell or rent any data.** Guidoigt is intended for adults (18+).
-- **Contact**: <https://github.com/roginsquat290/daniel-voice/issues> (public), or the e-mail address on the Google Play listing.
+- **Contact**: <https://github.com/roginsquat290/guidoigt/issues> (public), or the e-mail address on the Google Play listing.

@@ -6,7 +6,7 @@ labels: bug
 ---
 
 Ce message est public : n'y mets ni nom, ni numéro de téléphone, ni capture d'un message privé.
-As-tu regardé la page [Aide et dépannage](https://github.com/roginsquat290/daniel-voice/blob/main/docs/DEPANNAGE.md) ?
+As-tu regardé la page [Aide et dépannage](https://github.com/roginsquat290/guidoigt/blob/main/docs/DEPANNAGE.md) ?
 
 **Ce que tu as demandé ou touché**
 

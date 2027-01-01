@@ -60,7 +60,7 @@ class DocsTest {
             val text = prose(page)
             val targets = Regex("]\\(([^)\\s]+)\\)").findAll(text).map { it.groupValues[1] } + Regex("(?:href|src|srcset)=\"([^\"]+)\"").findAll(text).map { it.groupValues[1] }
             for (t in targets) {
-                val here = "https://github.com/roginsquat290/daniel-voice/blob/main/"
+                val here = "https://github.com/roginsquat290/guidoigt/blob/main/"
                 if (t.startsWith("http") && !t.startsWith(here)) continue
                 val path = t.removePrefix(here).substringBefore('#')
                 val file = when {
