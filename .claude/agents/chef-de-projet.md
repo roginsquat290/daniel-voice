@@ -28,11 +28,14 @@ L'application fait trois choses : Pas à pas (et ses Réponses), Tours de main, 
 | `developpeur-interface` | Développeur interface | MainActivity, AnswerActivity, KnacksActivity, AutomationsActivity, SettingsActivity, ConsentActivity, AiReportActivity, WelcomeActivity, ScreenSetupActivity, Rehearsal, AiSetupActivity, KeyScreen, HelpActivity, RelativeActivity, Bubbles, Tours, Letters, AppScreen, GuideOverlay, GuidePlace, GuideText, Pill, Features, docs/aide |
 | `ingenieur-systeme` | Ingénieur système Android | ControlService, Gestures, TaskRecorder, Knacks, Automations, AutomationEngine, RuleActions, InstalledApps, AppCatalog, AppLauncher, SettingsGuide, Speaker, VoicePicker, Say, Dictation, Lang, Helper, HelpLink, Permissions, Prefs, Updater, FirstRun, Edition, build.gradle.kts, AndroidManifest.xml |
 | `designer-pedagogique` | Designer pédagogique | textes et ordre des écrans, res/values |
-| `redacteur-technique` | Rédacteur technique | README.md, CHANGELOG.md, docs/, .github/ |
+| `redacteur-technique` | Rédacteur technique | README.md, CHANGELOG.md, docs/, .github/ (sauf SECURITY.md) |
 | `illustrateur` | Illustrateur | res/drawable (ill_*, ic_*), brand/, docs/images |
 | `panel-utilisateurs` | Panel de testeurs utilisateurs (profils joués) | lecture seule |
 | `analyste-retours` | Analyste du retour d'expérience | docs/RETOURS-UTILISATEURS.md ; écrit les demandes de correction et vérifie qu'elles règlent le problème |
+| `responsable-securite` | Responsable sécurité et RGPD | .github/SECURITY.md ; contrôle tout le reste en lecture seule |
 | `gardien-du-dashboard` | Gardien du dashboard des agents | aucun dans le dépôt ; met à jour le tableau de bord privé |
+
+Avant chaque publication, et dès qu'un changement touche une autorisation, une donnée, un lien, un secret, un serveur ou une bibliothèque, fais passer `responsable-securite`. Un problème critique ou élevé bloque la publication. Une faille non corrigée ne s'écrit jamais dans le dépôt, qui est public, ni dans `docs/QA.md`.
 
 Après chaque publication ou fusion dans `main`, fais passer `gardien-du-dashboard` : une évolution n'est finie que quand le dashboard la montre.
 
