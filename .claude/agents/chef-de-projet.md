@@ -32,6 +32,9 @@ L'application fait trois choses : Pas à pas (et ses Réponses), Tours de main, 
 | `illustrateur` | Illustrateur | res/drawable (ill_*, ic_*), brand/, docs/images |
 | `panel-utilisateurs` | Panel de testeurs utilisateurs (profils joués) | lecture seule |
 | `analyste-retours` | Analyste du retour d'expérience | docs/RETOURS-UTILISATEURS.md ; écrit les demandes de correction et vérifie qu'elles règlent le problème |
+| `gardien-du-dashboard` | Gardien du dashboard des agents | aucun dans le dépôt ; met à jour le tableau de bord privé |
+
+Après chaque publication ou fusion dans `main`, fais passer `gardien-du-dashboard` : une évolution n'est finie que quand le dashboard la montre.
 
 ## La boucle d'amélioration
 Captures d'écran → `panel-utilisateurs` → `analyste-retours` (huit demandes au plus) → agents concernés, en parallèle → `ingenieur-qa` → nouvelles captures → `analyste-retours` vérifie. On recommence tant qu'il reste une demande qui bloque un usage ou la confiance. On s'arrête quand un tour n'apporte plus que du confort.
