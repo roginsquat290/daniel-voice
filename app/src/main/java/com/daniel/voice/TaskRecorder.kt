@@ -16,7 +16,7 @@ class TaskRecorder(private val ownPackage: String, private val launchers: Set<St
 
     private val raw = ArrayList<Step>()
 
-    /** Un mot de passe, un code ou un numéro de carte a été écrit : il n'est pas dans [steps]. */
+    /** Un mot de passe, un code ou un numéro de carte a été écrit ou composé : il n'est pas dans [steps]. */
     @Volatile
     var sawPassword = false
         private set
@@ -57,13 +57,34 @@ class TaskRecorder(private val ownPackage: String, private val launchers: Set<St
     }
 
     fun steps(): List<Step> {
-        val all = compact(synchronized(raw) { raw.toList() })
-        return all.filterNot { secret(it) }.also { if (it.size < all.size) sawPassword = true }
+        val all = synchronized(raw) { raw.toList() }
+        val kept = withoutKeypad(all)
+        val clean = compact(kept)
+        return clean.filterNot { secret(it) }.also { if (kept.size < all.size || it.size < clean.size) sawPassword = true }
     }
 
     companion object {
-        private val CODE_FIELD = Regex("\\b(?:codes?|pin|cvv|cvc|cryptogramme|otp|2fa|verification|confirmation|securite|chiffres?|digits?|password|passcode|mot de passe)\\b")
+        private val CODE_FIELD = Regex("\\b(?:codes?|pin|cvv|cvc|cryptogramme|otp|2fa|verification|confirmation|securite|chiffres?|digits?)\\b")
+        private val PASSWORD_FIELD = Regex("\\b(?:password|passcode|passphrase|mots? de passe)\\b")
         private val POSTAL = Regex("\\b(?:postal|zip)\\b")
+
+        /** Là où composer des chiffres est l'usage normal : téléphone, calculatrice, horloge. */
+        private val KEYPADS = Regex("dialer|phone|telecom|incallui|contacts|calc|clock")
+        private const val CODE_TAPS = 3
+
+        /** Retire un code composé sur un clavier de chiffres affiché à l'écran : plusieurs chiffres touchés d'affilée. */
+        fun withoutKeypad(steps: List<Step>): List<Step> {
+            fun digit(s: Step) = s.type == "tap" && s.label.trim().let { it.length == 1 && it[0].isDigit() } && !KEYPADS.containsMatchIn(s.pkg.lowercase())
+            val out = ArrayList<Step>()
+            var i = 0
+            while (i < steps.size) {
+                var end = i
+                while (end < steps.size && digit(steps[end])) end++
+                if (end - i < CODE_TAPS) { end = maxOf(end, i + 1); out += steps.subList(i, end) }
+                i = end
+            }
+            return out
+        }
 
         /**
          * Ce qui ne se garde pas, même écrit dans un champ ordinaire : un numéro de carte ou d'IBAN, un code reçu, et tout ce qui est
@@ -75,8 +96,10 @@ class TaskRecorder(private val ownPackage: String, private val launchers: Set<St
             if (private || AiRouter.bankNumber(s.text.uppercase())) return true
             val field = TextUtil.norm(s.label)
             if (POSTAL.containsMatchIn(field)) return false
-            val code = s.text.filterNot { it == ' ' || it == '-' }.let { it.length in 1..10 && it.any(Char::isDigit) && it.all { c -> c.isLetterOrDigit() } }
-            return code && (CODE_FIELD.containsMatchIn(field) || field.isBlank() && s.text.none { it.isLetter() } && s.text.count { it.isDigit() } <= 8)
+            if (PASSWORD_FIELD.containsMatchIn(field)) return true
+            val digits = s.text.count { it.isDigit() }
+            if (CODE_FIELD.containsMatchIn(field)) return digits > 0
+            return field.isBlank() && digits in 1..8 && s.text.all { it.isDigit() || it == ' ' || it == '-' }
         }
 
         /**
