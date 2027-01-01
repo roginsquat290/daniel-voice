@@ -116,6 +116,11 @@ object Permissions {
         }
     }
 
+    /** Quoi toucher dans la page d'Android, d'une phrase. Xiaomi ajoute une liste au début, et une page « Danger » à la fin. */
+    fun turnOn(): String =
+        if (isXiaomi()) tr("Touche « {0} », « Guidoigt », puis l'interrupteur. Coche la petite case, attends, puis touche « {1} ».", accessibilityFolder(), "OK")
+        else tr("Touche « Guidoigt », puis l'interrupteur, puis « {0} ».", sys("Autoriser"))
+
     /** Chemin à suivre à la main si aucun bouton ne marche. */
     fun accessibilityPath(): String =
         listOf(sys("Paramètres"), if (isXiaomi()) sys("Paramètres supplémentaires") else "", sys("Accessibilité"), accessibilityFolder(), "Guidoigt").filter { it.isNotEmpty() }.joinToString(" > ")

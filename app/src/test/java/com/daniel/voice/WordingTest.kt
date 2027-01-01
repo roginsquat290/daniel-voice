@@ -17,7 +17,8 @@ class WordingTest {
     )
 
     /** Des boutons d'autres applis, écrits comme à l'écran : Guidoigt les reconnaît, ou les cite. */
-    private val buttons = setOf("Envoyer votre localisation actuelle", "Envoyer votre position actuelle", "Sélectionner votre propre plan", "Affichage de votre ID appelant")
+    private val buttons = setOf("Envoyer votre localisation actuelle", "Envoyer votre position actuelle", "Sélectionner votre propre plan", "Affichage de votre ID appelant",
+        "Pour votre sécurité, ce paramètre est actuellement indisponible.")
 
     private val vouvoiement = Regex(
         "(?<![\\p{L}-])(vous|votre|vos|veuillez|touchez|dites|ouvrez|appuyez|activez|désactivez|réactivez|installez|autorisez|" +

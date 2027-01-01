@@ -102,7 +102,11 @@ class ScreenCapturesTest : Screens() {
         shot("reglage-2", ScreenSetupActivity::class.java, 980) { it.touch("essai:toucher") }
         shot("reglage-3", ScreenSetupActivity::class.java, 980) { a -> repeat(2) { a.touch("essai:toucher") } }
         shot("reglage-4", ScreenSetupActivity::class.java, 980) { a -> repeat(3) { a.touch("essai:toucher") } }
-        if (!Edition.PLAY) shot("reglage-refuse", ScreenSetupActivity::class.java, 980) { it.touch("reglage:grise") }
+        if (!Edition.PLAY) shot("reglage-refuse", ScreenSetupActivity::class.java, 1240) { it.touch("reglage:grise") }
+        // Xiaomi remplace la question d'Android par une page entière
+        org.robolectric.shadows.ShadowBuild.setManufacturer("Xiaomi")
+        shot("reglage-danger", ScreenSetupActivity::class.java, 1500) { a -> repeat(3) { a.touch("essai:toucher") } }
+        shot("reglage-danger-2", ScreenSetupActivity::class.java, 1500) { a -> repeat(4) { a.touch("essai:toucher") } }
     }
 
     /** L'IA incluse, dans les versions qui la proposent. */

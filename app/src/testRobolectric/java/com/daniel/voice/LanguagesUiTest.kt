@@ -50,6 +50,11 @@ class LanguagesUiTest : Screens() {
         see("langue", LanguageActivity::class.java)
         for (n in 0..3) see("réglage, essai $n", ScreenSetupActivity::class.java) { a -> repeat(n) { a.touch("essai:toucher") } }
         if (!Edition.PLAY) see("réglage refusé", ScreenSetupActivity::class.java) { it.touch("reglage:grise") }
+        android.os.Build.MANUFACTURER.let { maker ->
+            org.robolectric.shadows.ShadowBuild.setManufacturer("Xiaomi")
+            for (n in 3..4) see("réglage, Xiaomi, essai $n", ScreenSetupActivity::class.java) { a -> repeat(n) { a.touch("essai:toucher") } }
+            org.robolectric.shadows.ShadowBuild.setManufacturer(maker)
+        }
         see("ma clé", AiSetupActivity::class.java, AiSetupActivity.ownKey(app)) { it.touch("ia:etapes"); it.touch("ia:deja") }
         see("accord", ConsentActivity::class.java)
 
@@ -91,7 +96,7 @@ class LanguagesUiTest : Screens() {
         Lang.ENGLISH.test = Book(sequenceOf("[textes]") + Sentences.all.asSequence().flatMap { sequenceOf(it.replace("\n", "\\n"), "= ⟦${it.replace("\n", "\\n")}⟧") }, "en")
         prefs.tongue = "en"; Lang.load(app)
         val inside = Regex("⟦[^⟦⟧]*⟧")
-        val free = Regex("Guidoigt|Gemini|Claire|Paul|WhatsApp|AnyDesk|[\\d.,]+|${Lang.ALL.joinToString("|") { it.name }}|ajouter un contact")
+        val free = Regex("\\bOK\\b|Guidoigt|Gemini|Claire|Paul|WhatsApp|AnyDesk|[\\d.,]+|${Lang.ALL.joinToString("|") { it.name }}|ajouter un contact")
         val left = LinkedHashSet<String>()
         everyScreen { name, a ->
             for (w in a.words()) {

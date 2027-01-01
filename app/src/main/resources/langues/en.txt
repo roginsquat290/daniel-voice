@@ -297,8 +297,10 @@ Guidoigt ne vient pas du Play Store : Android veut ton accord une fois de plus. 
 = Guidoigt doesn't come from the Play Store, so Android wants your permission one more time. Practice on this drawing.
 On y retourne
 = Let's go back there
-Maintenant, l'interrupteur devrait marcher. Touche « Guidoigt », puis l'interrupteur, puis « {0} ».
-= The switch should work now. Tap “Guidoigt”, then the switch, then “{0}”.
+Maintenant, l'interrupteur devrait marcher.
+= The switch should work now.
+Touche « {0} », « Guidoigt », puis l'interrupteur. Coche la petite case, attends, puis touche « {1} ».
+= Tap “{0}”, “Guidoigt”, then the switch. Tick the small box, wait, then tap “{1}”.
 Cela arrive après une mise à jour. Dans la page qui s'ouvre, touche « Guidoigt », éteins l'interrupteur, puis rallume-le.
 = This happens after an update. On the page that opens, tap “Guidoigt”, turn the switch off, then turn it on again.
 Bravo, c'est activé !
@@ -2535,6 +2537,30 @@ Touche Suivant.
 = Tap Next.
 Continue page par page : ta date de naissance, ton adresse, puis un mot de passe.
 = Go on page by page: your date of birth, your address, then a password.
+Danger
+= Danger
+« Accessibilité » est une permission très sensible.
+= “Accessibility” is a very sensitive permission.
+Je suis conscient des risques possibles et j'assume volontairement toutes les conséquences possibles.
+= I am aware of the possible risks and voluntarily assume all possible consequences.
+Pas de panique : ton téléphone le dit pour toutes les applis qui voient l'écran. Touche la petite case.
+= Don't worry: your phone says this for every app that can see the screen. Tap the small box.
+Attends la fin du compte à rebours, puis touche « {0} ».
+= Wait for the countdown to end, then tap “{0}”.
+Paramètre restreint
+= Restricted setting
+Ce message n'est pas grave : Android demande une étape de plus. Touche « {0} ».
+= This message is nothing serious: Android wants one more step. Tap “{0}”.
+Pour votre sécurité, ce paramètre est actuellement indisponible.
+= For your security, this setting is currently unavailable.
+Ces messages te font peur ?
+= Do these messages worry you?
+C'est normal. Ton téléphone prévient de la même façon pour toutes les applis qui voient l'écran.
+= That's normal. Your phone gives the same warning for every app that can see the screen.
+Guidoigt s'en sert pour te montrer où toucher, refaire les tâches que tu lui apprends et suivre tes réflexes. Tu peux couper cet accès quand tu veux, au même endroit.
+= Guidoigt uses it to show you where to tap, repeat the tasks you teach it and follow your reflexes. You can turn this access off whenever you like, in the same place.
+Une seule règle : ne dis jamais oui à une appli que quelqu'un te demande d'installer au téléphone ou par message.
+= Just one rule: never say yes to an app that someone asks you to install over the phone or by message.
 
 [boutons]
 Message vocal = Voice message | Record voice message

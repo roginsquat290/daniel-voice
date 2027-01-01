@@ -6,6 +6,7 @@ import android.content.Intent
 import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.view.View
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.TextView
 import org.junit.After
@@ -142,8 +143,9 @@ class WelcomeUiTest : Screens() {
     fun whenAndroidRefuses() {
         val a = launch(ScreenSetupActivity::class.java)
         if (Edition.PLAY) { assertNull("le Play Store n'a pas ce refus", a.tagged<View>("reglage:grise")); return }
-        a.touch("reglage:grise"); assertEquals("1 sur 2. Touche les trois points, en haut à droite.", a.bubble)
-        a.touch("essai:toucher"); assertEquals("2 sur 2. Touche « Autoriser les paramètres restreints ».", a.bubble)
+        a.touch("reglage:grise"); assertEquals("1 sur 3. Ce message n'est pas grave : Android demande une étape de plus. Touche « OK ».", a.bubble)
+        a.touch("essai:toucher"); assertEquals("2 sur 3. Touche les trois points, en haut à droite.", a.bubble)
+        a.touch("essai:toucher"); assertEquals("3 sur 3. Touche « Autoriser les paramètres restreints ».", a.bubble)
         a.touch("reglage:infos"); assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, started().first().action)
         a.back(); assertEquals("On y retourne", a.tagged<TextView>("reglage:titre")!!.text.toString())
         a.touch("reglage:ouvrir"); assertTrue(started().first().action!!.contains("ACCESSIBILITY"))
@@ -156,6 +158,22 @@ class WelcomeUiTest : Screens() {
         assertEquals("Touche « Applications installées ».", Rehearsal.access("samsung").first().say)
         assertEquals("Touche « Applications téléchargées ».", Rehearsal.access("Xiaomi").first().say)
         for (b in listOf("Google", "samsung", "Xiaomi")) for (s in Rehearsal.access(b) + Rehearsal.unlock()) assertEquals("une seule chose à toucher", 1, s.lines.count { it.hit })
+    }
+
+    /** Xiaomi affiche « Danger », une case et un compte à rebours : le dessin y prépare, et la page rassure. */
+    @Test
+    fun theDangerPageIsRehearsed() {
+        org.robolectric.shadows.ShadowBuild.setManufacturer("Xiaomi")
+        val a = launch(ScreenSetupActivity::class.java)
+        fun box() = views(a.window.decorView).filterIsInstance<CheckBox>().single()
+        repeat(3) { a.touch("essai:toucher") }
+        assertTrue(a.bubble, a.bubble.startsWith("4 sur 5. Pas de panique") && a.bubble.endsWith("Touche la petite case."))
+        assertTrue("Danger" in a.texts()); assertFalse(box().isChecked)
+        a.touch("essai:toucher"); assertEquals("5 sur 5. Attends la fin du compte à rebours, puis touche « OK ».", a.bubble); assertTrue(box().isChecked)
+        box().performClick(); idle(); assertTrue("la case reste cochée", box().isChecked); assertEquals(a.bubble, said.last())
+        a.touch("essai:toucher"); assertTrue(a.bubble.startsWith("Bravo"))
+        assertTrue(a.texts().any { it.startsWith("C'est normal. Ton téléphone prévient") }); assertTrue(a.texts().any { it.startsWith("Une seule règle") })
+        a.touch("reglage:ouvrir"); assertEquals("Touche « Applications téléchargées », « Guidoigt », puis l'interrupteur. Coche la petite case, attends, puis touche « OK ».", said.last())
     }
 
     // ------------------------------------------------------------------ à la voix

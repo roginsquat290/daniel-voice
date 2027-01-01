@@ -9,6 +9,8 @@ import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.CheckBox
+import android.widget.CompoundButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Switch
@@ -25,7 +27,8 @@ class Rehearsal(ctx: Context, private val scenes: List<Scene>, private val onSay
     /** Un écran dessiné. [say] : la bulle. */
     class Scene(val title: String, val say: String, val lines: List<Line>)
     class Line(val text: String, val kind: Kind = Kind.ROW, val hit: Boolean = false)
-    enum class Kind { ROW, SWITCH, BUTTON, DOTS, TEXT }
+    /** [CHECK] : une case ; celle qui n'est pas à toucher est déjà cochée. */
+    enum class Kind { ROW, SWITCH, BUTTON, DOTS, TEXT, CHECK }
 
     companion object {
         private const val NAME = "Guidoigt"
@@ -37,12 +40,21 @@ class Rehearsal(ctx: Context, private val scenes: List<Scene>, private val onSay
             if (folder.isNotEmpty()) out += Scene(sys("Accessibilité"), tr("Touche « {0} ».", folder), listOf(Line(sys("Affichage")), Line(sys("Audition")), Line(folder, hit = true)))
             out += Scene(folder.ifEmpty { sys("Accessibilité") }, tr("Touche « {0} ».", NAME), listOf(Line(NAME, hit = true), Line(sys("Une autre appli"))))
             out += Scene(NAME, tr("Touche l'interrupteur."), listOf(Line(sys("Utiliser {0}", NAME), Kind.SWITCH, hit = true), Line(sys("Raccourci"))))
-            out += Scene(sys("Autoriser {0} à contrôler ton téléphone ?", NAME), tr("Touche « {0} ».", sys("Autoriser")), listOf(Line(sys("Autoriser"), Kind.BUTTON, hit = true), Line(sys("Refuser"), Kind.BUTTON)))
+            if (ReadyAnswers.Brand.of(brand) == ReadyAnswers.Brand.XIAOMI) {
+                // À la place de la question d'Android, Xiaomi affiche une page entière
+                fun danger(say: String, box: Boolean) = Scene(sys("Danger"), say, listOf(
+                    Line(sys("« Accessibilité » est une permission très sensible."), Kind.TEXT), Line(sys("Je suis conscient des risques possibles et j'assume volontairement toutes les conséquences possibles."), Kind.CHECK, hit = box),
+                    Line(sys("Annuler"), Kind.BUTTON), Line("OK", Kind.BUTTON, hit = !box)
+                ))
+                out += danger(tr("Pas de panique : ton téléphone le dit pour toutes les applis qui voient l'écran. Touche la petite case."), box = true)
+                out += danger(tr("Attends la fin du compte à rebours, puis touche « {0} ».", "OK"), box = false)
+            } else out += Scene(sys("Autoriser {0} à contrôler ton téléphone ?", NAME), tr("Touche « {0} ».", sys("Autoriser")), listOf(Line(sys("Autoriser"), Kind.BUTTON, hit = true), Line(sys("Refuser"), Kind.BUTTON)))
             return out
         }
 
         /** Android 13 et plus récent refuse d'abord ce réglage à une appli qui ne vient pas du Play Store : le lui permettre. */
         fun unlock(): List<Scene> = listOf(
+            Scene(sys("Paramètre restreint"), tr("Ce message n'est pas grave : Android demande une étape de plus. Touche « {0} ».", "OK"), listOf(Line(sys("Pour votre sécurité, ce paramètre est actuellement indisponible."), Kind.TEXT), Line("OK", Kind.BUTTON, hit = true))),
             Scene(sys("Infos sur l'appli"), tr("Touche les trois points, en haut à droite."), listOf(Line("", Kind.DOTS, hit = true), Line(NAME, Kind.TEXT), Line(sys("Notifications")), Line(sys("Autorisations")))),
             Scene(sys("Infos sur l'appli"), tr("Touche « {0} ».", sys(RESTRICTED)), listOf(Line(sys(RESTRICTED), hit = true), Line(sys("Notifications")), Line(sys("Autorisations"))))
         )
@@ -96,19 +108,23 @@ class Rehearsal(ctx: Context, private val scenes: List<Scene>, private val onSay
     }
 
     private fun line(l: Line): View {
-        val v: TextView = if (l.kind == Kind.SWITCH) Switch(context) else TextView(context)
+        val v: TextView = when (l.kind) {
+            Kind.SWITCH -> Switch(context)
+            Kind.CHECK -> CheckBox(context).apply { isChecked = !l.hit; buttonTintList = ColorStateList.valueOf(AppScreen.GREEN) }
+            else -> TextView(context)
+        }
         v.text = if (l.kind == Kind.DOTS) "⋮" else l.text
         if (l.kind == Kind.DOTS) v.contentDescription = tr("Trois points")
-        v.textSize = if (l.kind == Kind.DOTS) 24f else 17f
+        v.textSize = when (l.kind) { Kind.DOTS -> 24f; Kind.CHECK -> 15f; else -> 17f }
         v.minHeight = dp(52); v.setPadding(dp(12), dp(10), dp(12), dp(10))
         v.gravity = if (l.kind == Kind.BUTTON || l.kind == Kind.DOTS) Gravity.CENTER else Gravity.CENTER_VERTICAL
         // Ce qui n'est pas à toucher s'efface un peu : l'œil va droit à l'anneau
         v.setTextColor(if (l.hit || l.kind == Kind.TEXT) AppScreen.INK else AppScreen.SOFT)
-        if (l.kind == Kind.BUTTON || l.hit) v.setTypeface(v.typeface, Typeface.BOLD)
+        if (l.kind == Kind.BUTTON || l.hit && l.kind != Kind.CHECK) v.setTypeface(v.typeface, Typeface.BOLD)
         v.background = if (l.hit) RippleDrawable(ColorStateList.valueOf(0x33FF7A45), box(AppScreen.PAPER, 16, 4, AppScreen.CORAL), null) else box(AppScreen.FIELD, 16)
         v.tag = if (l.hit) "essai:toucher" else null
         // Touché à côté : la consigne est redite. Un simple texte, lui, ne se touche pas
-        if (l.hit) v.setOnClickListener { if (v is Switch) v.isChecked = true; next() } else if (l.kind != Kind.TEXT) v.setOnClickListener { onSay(said) }
+        if (l.hit) v.setOnClickListener { if (v is CompoundButton) v.isChecked = true; next() } else if (l.kind != Kind.TEXT) v.setOnClickListener { if (v is CheckBox) v.isChecked = true; onSay(said) }
         return v
     }
 

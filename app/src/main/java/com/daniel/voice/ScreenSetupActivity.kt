@@ -79,7 +79,7 @@ class ScreenSetupActivity : AppScreen() {
             Phase.LEARN -> tell(tr("Pour entourer les boutons à toucher, je dois voir ton écran. Android te demande ton accord. Entraîne-toi d'abord sur ce dessin : touche ce qui est entouré."))
             Phase.AGAIN -> headed(tr("Ce n'est pas encore activé"), tr("Ce n'est pas grave. Refais le dessin, puis réessaie."))
             Phase.UNLOCK -> headed(tr("Android a refusé ? C'est normal"), tr("Guidoigt ne vient pas du Play Store : Android veut ton accord une fois de plus. Entraîne-toi sur ce dessin."))
-            Phase.UNLOCKED -> headed(tr("On y retourne"), tr("Maintenant, l'interrupteur devrait marcher. Touche « Guidoigt », puis l'interrupteur, puis « {0} ».", sys("Autoriser")))
+            Phase.UNLOCKED -> headed(tr("On y retourne"), tr("Maintenant, l'interrupteur devrait marcher.") + " " + Permissions.turnOn())
             Phase.STOPPED -> headed(tr("Android a mis Guidoigt en pause"), tr("Cela arrive après une mise à jour. Dans la page qui s'ouvre, touche « Guidoigt », éteins l'interrupteur, puis rallume-le."))
             Phase.DONE -> {
                 container.addView(ImageView(this).apply { setImageResource(R.drawable.ic_check); imageTintList = ColorStateList.valueOf(GREEN); importantForAccessibility = ImageView.IMPORTANT_FOR_ACCESSIBILITY_NO },
@@ -98,6 +98,12 @@ class ScreenSetupActivity : AppScreen() {
             }
             Phase.UNLOCKED, Phase.STOPPED -> openSettingButton(tr("Ouvrir le réglage"))
             Phase.DONE -> button(tr("Continuer"), primary = true) { finish() }.icon(R.drawable.ic_check).apply { big(); tag = "reglage:continuer" }
+        }
+        if (phase != Phase.DONE) section(tr("Ces messages te font peur ?"), R.drawable.ic_shield) {
+            container.tag = "reglage:rassurer"
+            para(tr("C'est normal. Ton téléphone prévient de la même façon pour toutes les applis qui voient l'écran."), 16f)
+            para(tr("Guidoigt s'en sert pour te montrer où toucher, refaire les tâches que tu lui apprends et suivre tes réflexes. Tu peux couper cet accès quand tu veux, au même endroit."), 16f)
+            para(tr("Une seule règle : ne dis jamais oui à une appli que quelqu'un te demande d'installer au téléphone ou par message."), 16f)
         }
         if (say) Say.aloud(this, said)
     }

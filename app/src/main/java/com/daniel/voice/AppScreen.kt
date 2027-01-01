@@ -597,7 +597,7 @@ abstract class AppScreen : Activity() {
     protected fun openSetting(back: Class<*>?) {
         if (back != null) prefs.comeBack(back.name)
         if (!ConsentActivity.given(this)) { ConsentActivity.open(this); return }
-        if (Permissions.openFirst(this, Permissions.accessibilityIntents(this))) Say.tell(this, tr("Touche « Guidoigt », puis l'interrupteur, puis « {0} ».", sys("Autoriser")))
+        if (Permissions.openFirst(this, Permissions.accessibilityIntents(this))) Say.tell(this, Permissions.turnOn())
         else toast(tr("Ouvre à la main : {0}", Permissions.accessibilityPath()), true)
     }
 
