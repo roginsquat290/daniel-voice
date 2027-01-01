@@ -1,6 +1,6 @@
-# Développer Guidoigt
+# Développer Guidâge
 
-Guidoigt est une application Android native, en Kotlin, sans bibliothèque tierce. Son seul serveur est facultatif : c'est [le relais](../relais/README.md) de l'IA incluse. Elle s'appelait Daniel jusqu'à la version 1.18 : l'identifiant `com.daniel.voice` est resté, pour que la mise à jour s'installe par-dessus.
+Guidâge est une application Android native, en Kotlin, sans bibliothèque tierce. Son seul serveur est facultatif : c'est [le relais](../relais/README.md) de l'IA incluse. Elle s'appelait Daniel jusqu'à la version 1.18 : l'identifiant `com.pasapasdev.guidage` est resté, pour que la mise à jour s'installe par-dessus.
 
 - [Compiler](#compiler)
 - [Les deux éditions](#les-deux-éditions)
@@ -49,7 +49,7 @@ flowchart TD
 
 ## Où se trouve quoi
 
-Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com/daniel/voice).
+Le code est dans [`app/src/main/java/com/pasapasdev/guidage`](../app/src/main/java/com/pasapasdev/guidage).
 
 **Pas à pas**
 
@@ -89,7 +89,7 @@ Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com
 
 - `HelpActivity` : ce qu'envoie le proche
 - `HelpLink`, `RelativeActivity` : le lien, et la page qui le montre avant de l'appliquer
-- `Helper` : les messages « Guidoigt : … », et ce qui est refusé
+- `Helper` : les messages « Guidâge : … », et ce qui est refusé
 - [`docs/aide`](aide) : la page web. Elle est servie par GitHub Pages (réglages du dépôt > Pages > `main`, `/docs`), sans aucun code tiers. Ses liens sont lus par `HelpLink` : change les deux ensemble
 
 **Le reste**
@@ -99,7 +99,7 @@ Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com
 - `IncludedAi` : l'IA sans clé, par [le relais](../relais/README.md). Elle n'existe que si l'adresse du relais est donnée à la compilation ([Publier une version](RELEASING.md#lia-incluse)). La clé de la personne, si elle en a une, passe toujours avant
 - `AppScreen` : base des écrans, couleurs, cartes, boutons
 - `MainActivity`, `SettingsActivity`, `ConsentActivity`, `AiReportActivity` : les autres écrans
-- `Say`, `Speaker`, `VoicePicker` : ce que dit Guidoigt, et avec quelle voix
+- `Say`, `Speaker`, `VoicePicker` : ce que dit Guidâge, et avec quelle voix
 - `tr`, dans `Lang.kt` : tout texte affiché passe par là, pour pouvoir être traduit
 - `InstalledApps`, `AppCatalog`, `AppLauncher` : les applis installées
 - `Prefs`, `Permissions`, `Updater`, `FirstRun` : réglages, accords d'Android, mises à jour, ménage après l'ancienne version
@@ -126,7 +126,7 @@ Pour en ajouter une, écris la demande et ses gestes dans `GuideLibrary`, avec l
 
 ## Les questions fréquentes
 
-L'IA répond la première. `AnswerAi` lui envoie la question avec ce que Guidoigt sait de sûr, pour qu'elle n'invente ni bouton ni prix. La voix et la page suivent la même réponse pendant qu'elle s'écrit : une question ne part qu'une fois. Sans IA, ou si Gemini ne répond pas, Guidoigt donne sa réponse de secours et dit pourquoi.
+L'IA répond la première. `AnswerAi` lui envoie la question avec ce que Guidâge sait de sûr, pour qu'elle n'invente ni bouton ni prix. La voix et la page suivent la même réponse pendant qu'elle s'écrit : une question ne part qu'une fois. Sans IA, ou si Gemini ne répond pas, Guidâge donne sa réponse de secours et dit pourquoi.
 
 `ReadyAnswers` contient ce savoir, pour les questions que l'on pose le plus à Google sur son téléphone. Comme pour les trajets, une question n'est reconnue que si chacun de ses mots est compris : « supprimer une photo sur Instagram » n'est pas « supprimer un compte Instagram ». `UnknownNumber` lit les premiers chiffres d'un numéro, et cache celui d'une personne avant qu'une question parte. Les deux sont de la logique pure, sans Android ni réseau.
 
@@ -154,7 +154,7 @@ Les tests d'écran tournent sur un téléphone simulé (Robolectric), sans émul
 ./gradlew -Probolectric=true -PtestForks=3 testCompletDebugUnitTest testPlayDebugUnitTest
 
 # Une seule classe
-./gradlew -Probolectric=true testCompletDebugUnitTest --tests 'com.daniel.voice.HandTest'
+./gradlew -Probolectric=true testCompletDebugUnitTest --tests 'com.pasapasdev.guidage.HandTest'
 
 # Analyse Android
 ./gradlew lintCompletDebug lintPlayDebug
@@ -171,7 +171,7 @@ Les écrans sont ceux de l'application, capturés sur le téléphone simulé ave
 
 ```bash
 ./gradlew -Probolectric=true -Pcaptures=true -PcapturesDir=/tmp/captures \
-  :app:testCompletDebugUnitTest --tests com.daniel.voice.ScreenCapturesTest
+  :app:testCompletDebugUnitTest --tests com.pasapasdev.guidage.ScreenCapturesTest
 
 node docs/images/source/generer.mjs --captures /tmp/captures
 node docs/images/source/generer.mjs --captures /tmp/captures --fiche /tmp/fiche
@@ -182,10 +182,10 @@ Il faut Node, Playwright avec Chromium et, pour alléger les images, `pngquant` 
 ## Règles d'écriture
 
 - Tutoiement, phrases courtes, mots de tous les jours. Aucun émoji.
-- « Guidoigt » prend toujours une majuscule.
+- « Guidâge » prend toujours une majuscule.
 - L'application fait trois choses. Une fonction qui n'aide pas à savoir « comment faire » n'y entre pas.
 - Rien qui engage la personne sans son accord.
-- Dans la documentation, le gras désigne un bouton de Guidoigt.
+- Dans la documentation, le gras désigne un bouton de Guidâge.
 
 ## Identité visuelle
 

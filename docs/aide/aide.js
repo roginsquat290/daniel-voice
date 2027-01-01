@@ -1,12 +1,12 @@
 "use strict";
 /*
- * La page d'aide de Guidoigt. Avec un lien préparé par un proche (#de=Claire&lettres=1…), elle installe l'application et lui passe les
+ * La page d'aide de Guidâge. Avec un lien préparé par un proche (#de=Claire&lettres=1…), elle installe l'application et lui passe les
  * réglages ; sans rien après l'adresse, elle prépare ce lien depuis n'importe quel téléphone ou ordinateur. Aucun serveur : tout est dans
  * le lien, lu par HelpLink.kt dans l'application. Ce qui vient du lien n'est jamais écrit que comme du texte.
  */
 (() => {
-  const APK = "https://raw.githubusercontent.com/roginsquat290/guidoigt/updates/Guidoigt.apk";
-  const APP = "com.daniel.voice";
+  const APK = "https://raw.githubusercontent.com/roginsquat290/guidage/updates/Guidage.apk";
+  const APP = "com.pasapasdev.guidage";
   const HERE = location.origin + location.pathname;
   /** La version à télécharger a l'IA incluse : le proche peut la proposer (IncludedAi.kt). */
   const AI = false;
@@ -39,8 +39,8 @@
   const query = (l) => [["de", l.de], ["lettres", l.lettres && "1"], ["voix", l.voix && "1"], ["aide", l.aide && "1"], ["ia", l.ia && "1"], ["cle", l.cle], ["pas", l.pas]]
     .filter(([, v]) => v).map(([k, v]) => k + "=" + encodeURIComponent(v).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase())).join("&");
   const link = (l) => HERE + "#" + query(l);
-  /** Ouvre Guidoigt avec ces réglages. S'il n'est pas installé, le navigateur revient ici. */
-  const open = (l) => "intent://aide?" + (query(l) || "ouvrir=1") + "#Intent;scheme=guidoigt;package=" + APP +
+  /** Ouvre Guidâge avec ces réglages. S'il n'est pas installé, le navigateur revient ici. */
+  const open = (l) => "intent://aide?" + (query(l) || "ouvrir=1") + "#Intent;scheme=guidage;package=" + APP +
     ";S.browser_fallback_url=" + encodeURIComponent(HERE + "#" + (useful(l) ? query(l) : "installer=1") + "&absent=1") + ";end";
 
   async function copy(text) {
@@ -71,12 +71,12 @@
   const no = (text, kind = "choix") => ({ text, kind });
   /** Ce qu'Android affiche, du téléchargement à l'ouverture. Les mots changent un peu d'un téléphone à l'autre. */
   const SCENES = [
-    { title: "Télécharger Guidoigt.apk ?", note: "Ce fichier peut être dangereux.", say: "Touche « Télécharger quand même ».", lines: [no("Annuler"), hit("Télécharger quand même")] },
-    { title: "Téléchargement terminé", note: "Guidoigt.apk", say: "Touche « Ouvrir ».", lines: [hit("Ouvrir")] },
+    { title: "Télécharger Guidage.apk ?", note: "Ce fichier peut être dangereux.", say: "Touche « Télécharger quand même ».", lines: [no("Annuler"), hit("Télécharger quand même")] },
+    { title: "Téléchargement terminé", note: "Guidage.apk", say: "Touche « Ouvrir ».", lines: [hit("Ouvrir")] },
     { title: "Pour ta sécurité", note: "Ton téléphone n'est pas autorisé à installer des applications de cette source.", say: "Touche « Paramètres ».", lines: [no("Annuler"), hit("Paramètres")] },
     { title: "Installer des applis inconnues", say: "Touche l'interrupteur, puis reviens en arrière.", lines: [hit("Autoriser cette source", "interrupteur")] },
-    { title: "Guidoigt", note: "Veux-tu installer cette application ?", say: "Touche « Installer ».", lines: [no("Annuler"), hit("Installer")] },
-    { title: "Guidoigt", note: "Application installée.", say: "Touche « Ouvrir ». C'est tout !", lines: [no("OK"), hit("Ouvrir")] }
+    { title: "Guidâge", note: "Veux-tu installer cette application ?", say: "Touche « Installer ».", lines: [no("Annuler"), hit("Installer")] },
+    { title: "Guidâge", note: "Application installée.", say: "Touche « Ouvrir ». C'est tout !", lines: [no("OK"), hit("Ouvrir")] }
   ];
 
   function rehearsal(onDone) {
@@ -112,7 +112,7 @@
   const go = (l, n) => { step = n; [install1, install2, install3][n - 1](l); };
   const notice = (text) => el("p", { className: "avis" }, text);
   const opener = (l, label, main) => el("a", { className: main ? "bouton principal" : "bouton", href: open(l), id: "ouvrir" }, label);
-  /** Sans cela, Guidoigt ne saurait pas qui l'a installé : au premier lancement, il retrouve le lien copié, puis l'efface. */
+  /** Sans cela, Guidâge ne saurait pas qui l'a installé : au premier lancement, il retrouve le lien copié, puis l'efface. */
   let kept = false;
   const keep = async (l) => { kept = false; kept = useful(l) && await copy(link(l)); };
 
@@ -121,33 +121,33 @@
   }
 
   function install1(l) {
-    const get = download(l, "Télécharger Guidoigt", false);
-    head(l.de ? `${l.de} t'aide à installer Guidoigt` : "Installe Guidoigt",
-      "Guidoigt te montre où toucher sur ton téléphone. C'est gratuit. Entraîne-toi d'abord sur ce dessin : touche ce qui est entouré.", [
-        l.absent ? notice("Guidoigt n'est pas encore sur ce téléphone. Installe-le d'abord.") : "",
+    const get = download(l, "Télécharger Guidâge", false);
+    head(l.de ? `${l.de} t'aide à installer Guidâge` : "Installe Guidâge",
+      "Guidâge te montre où toucher sur ton téléphone. C'est gratuit. Entraîne-toi d'abord sur ce dessin : touche ce qui est entouré.", [
+        l.absent ? notice("Guidâge n'est pas encore sur ce téléphone. Installe-le d'abord.") : "",
         INSIDE ? notice("Si le téléchargement ne démarre pas, touche les trois points en haut, puis « Ouvrir dans le navigateur ».") : "",
         rehearsal(() => get.classList.add("principal")), get,
-        el("p", { className: "petit" }, "Ton téléphone se méfie des fichiers : ces questions sont normales. N'y réponds oui que pour Guidoigt, et seulement depuis cette page."),
-        opener(l, "J'ai déjà Guidoigt", false)
+        el("p", { className: "petit" }, "Ton téléphone se méfie des fichiers : ces questions sont normales. N'y réponds oui que pour Guidâge, et seulement depuis cette page."),
+        opener(l, "J'ai déjà Guidâge", false)
       ]);
   }
 
   function install2(l) {
     head("Installe-le", "Le téléchargement a commencé. Voici ce que tu vas toucher, dans l'ordre :", [
       el("ol", { id: "ordre" }, ...["« Télécharger quand même », si ton téléphone le demande.", "« Ouvrir », quand c'est téléchargé.", "« Paramètres », puis l'interrupteur, puis la flèche de retour.", "« Installer ».", "« Ouvrir ». C'est tout !"].map((x) => el("li", {}, x))),
-      useful(l) ? el("p", { id: "copie" }, kept ? `J'ai copié les réglages de ${l.de || "ton proche"} sur ton téléphone. À sa première ouverture, Guidoigt les retrouve, puis efface la copie.`
-        : `Ensuite, touche « C'est installé » : Guidoigt recevra les réglages de ${l.de || "ton proche"}.`) : "",
+      useful(l) ? el("p", { id: "copie" }, kept ? `J'ai copié les réglages de ${l.de || "ton proche"} sur ton téléphone. À sa première ouverture, Guidâge les retrouve, puis efface la copie.`
+        : `Ensuite, touche « C'est installé » : Guidâge recevra les réglages de ${l.de || "ton proche"}.`) : "",
       el("button", { type: "button", className: "principal", id: "installe", onclick: () => go(l, 3) }, "C'est installé"),
       el("details", {}, el("summary", {}, "Je ne vois pas cela"),
-        el("p", {}, "« Ouvrir » a disparu ? Ouvre l'application « Fichiers » ou « Mes fichiers », puis « Téléchargements », et touche « Guidoigt »."),
+        el("p", {}, "« Ouvrir » a disparu ? Ouvre l'application « Fichiers » ou « Mes fichiers », puis « Téléchargements », et touche « Guidâge »."),
         el("p", {}, "Play Protect affiche un avertissement ? Touche « Plus de détails », puis « Installer quand même »."),
         download(l, "Télécharger de nouveau", false))
     ]);
   }
 
   function install3(l) {
-    head("Ouvre Guidoigt", useful(l) ? "Touche ce bouton. Guidoigt te montre les réglages préparés pour toi : il ne te reste qu'à dire oui." : "Touche ce bouton : Guidoigt s'ouvre et t'accompagne.", [
-      opener(l, "Ouvrir Guidoigt", true),
+    head("Ouvre Guidâge", useful(l) ? "Touche ce bouton. Guidâge te montre les réglages préparés pour toi : il ne te reste qu'à dire oui." : "Touche ce bouton : Guidâge s'ouvre et t'accompagne.", [
+      opener(l, "Ouvrir Guidâge", true),
       el("button", { type: "button", onclick: () => go(l, 2) }, "Revenir en arrière")
     ]);
   }
@@ -170,36 +170,36 @@
     page.replaceChildren(
       el("h1", {}, "Aide un proche, même de loin"),
       el("p", { className: "slogan" }, "Installe-le une fois. Il leur montre mille fois."),
-      el("p", {}, "Tes grands-parents te demandent souvent comment faire ? Guidoigt leur montre où toucher, à ta place. D'ici, prépare le téléphone Android d'un proche, ou montre-lui un geste."),
-      el("section", { className: "carte" }, el("h2", {}, "Préparer son téléphone"), el("p", {}, "Il reçoit un lien. La page l'aide à installer Guidoigt, et les réglages sont déjà faits : il n'a plus qu'à dire oui."),
+      el("p", {}, "Tes grands-parents te demandent souvent comment faire ? Guidâge leur montre où toucher, à ta place. D'ici, prépare le téléphone Android d'un proche, ou montre-lui un geste."),
+      el("section", { className: "carte" }, el("h2", {}, "Préparer son téléphone"), el("p", {}, "Il reçoit un lien. La page l'aide à installer Guidâge, et les réglages sont déjà faits : il n'a plus qu'à dire oui."),
         ...text("de", "Ton prénom, pour qu'il te reconnaisse", "", 40), box("lettres", "De grandes lettres"), box("voix", "Les consignes lues à voix haute"), box("aide", "Je pourrai lui montrer des gestes à distance"), AI ? box("ia", "L'IA, pour répondre à toutes ses questions") : "",
         ...text("pas", "Un geste à lui montrer dès le début, si tu veux", "envoyer une photo sur WhatsApp"),
         el("details", { hidden: AI }, el("summary", {}, "Lui prêter une clé Gemini, l'IA de Google"),
-          el("p", {}, "Guidoigt répondra alors à toutes ses questions. La clé sera écrite dans le lien : envoie-le seulement à cette personne. Elle sera aussi copiée sur son téléphone, le temps d'installer Guidoigt. Ses questions compteront dans ta limite gratuite, et tu pourras les voir."),
+          el("p", {}, "Guidâge répondra alors à toutes ses questions. La clé sera écrite dans le lien : envoie-le seulement à cette personne. Elle sera aussi copiée sur son téléphone, le temps d'installer Guidâge. Ses questions compteront dans ta limite gratuite, et tu pourras les voir."),
           el("label", { htmlFor: "cle" }, "Ta clé Gemini"), el("input", { type: "password", id: "cle", maxLength: 300, autocomplete: "off" })),
         el("button", { type: "button", className: "principal", id: "envoyer", onclick: () => {
           const key = of("cle").value.replace(/\s/g, "");
           const l = { de: clean(of("de").value, 40), lettres: of("lettres").checked, voix: of("voix").checked, aide: of("aide").checked, ia: AI && of("ia").checked, cle: key, pas: clean(of("pas").value, 160) };
           if (key && !KEY.test(key)) { sent.replaceChildren(notice("Cette clé n'est pas entière. Copie-la de nouveau, ou vide le champ.")); return; }
           if (!useful(l)) { sent.replaceChildren(notice("Choisis au moins un réglage.")); return; }
-          sender(`Voici Guidoigt, l'application qui montre où toucher sur le téléphone. Ouvre ce lien depuis ton téléphone et laisse-toi guider : ${link(l)}`, sent);
+          sender(`Voici Guidâge, l'application qui montre où toucher sur le téléphone. Ouvre ce lien depuis ton téléphone et laisse-toi guider : ${link(l)}`, sent);
         } }, "Envoyer le lien"), sent),
       el("section", { className: "carte" }, el("h2", {}, "Lui montrer un geste"),
-        el("p", {}, "Il a déjà Guidoigt ? Écris ce qu'il veut faire. Envoie-lui le message par SMS, WhatsApp ou une autre messagerie : son Guidoigt lui montre où toucher."),
+        el("p", {}, "Il a déjà Guidâge ? Écris ce qu'il veut faire. Envoie-lui le message par SMS, WhatsApp ou une autre messagerie : son Guidâge lui montre où toucher."),
         ...text("geste", "Que veut-il faire ?", "envoyer une photo sur WhatsApp"),
         el("button", { type: "button", id: "preparer", onclick: () => {
           const goal = clean(of("geste").value, 160).replace(/[.?!\s]+$/, "");
           if (!goal) { told.replaceChildren(notice("Écris d'abord ce qu'il veut faire.")); return; }
-          sender("Guidoigt : " + goal, told);
+          sender("Guidâge : " + goal, told);
         } }, "Préparer le message"), told,
         el("p", { className: "petit" }, "Il faut que « Un proche peut me montrer un geste » soit activé dans ses paramètres. Le lien ci-dessus le fait.")),
-      ANDROID ? el("section", { className: "carte" }, el("h2", {}, "Pour toi aussi ?"), el("a", { className: "bouton", href: "#installer=1", id: "pour_moi" }, "Installer Guidoigt ici")) : ""
+      ANDROID ? el("section", { className: "carte" }, el("h2", {}, "Pour toi aussi ?"), el("a", { className: "bouton", href: "#installer=1", id: "pour_moi" }, "Installer Guidâge ici")) : ""
     );
   }
 
   /** Un lien d'installation ouvert sur un iPhone ou un ordinateur. */
   function elsewhere() {
-    page.replaceChildren(el("h1", {}, "Ouvre ce lien sur un téléphone Android"), el("p", {}, "Guidoigt marche sur les téléphones Android, pas sur celui-ci. Si tu prépares le téléphone d'un proche, envoie-lui ce lien."),
+    page.replaceChildren(el("h1", {}, "Ouvre ce lien sur un téléphone Android"), el("p", {}, "Guidâge marche sur les téléphones Android, pas sur celui-ci. Si tu prépares le téléphone d'un proche, envoie-lui ce lien."),
       el("a", { className: "bouton", href: "#" }, "Préparer un autre lien"));
   }
 
@@ -212,8 +212,8 @@
   }
 
   document.getElementById("pied").append(
-    el("p", {}, "Guidoigt est gratuit et sans publicité. Cette page ne garde rien et n'envoie rien : tout est écrit dans le lien."),
-    el("p", {}, el("a", { href: "https://github.com/roginsquat290/guidoigt" }, "Le code est public"), " · ", el("a", { href: "https://github.com/roginsquat290/guidoigt/blob/main/docs/CONFIDENTIALITE.md" }, "Vie privée")));
+    el("p", {}, "Guidâge est gratuit et sans publicité. Cette page ne garde rien et n'envoie rien : tout est écrit dans le lien."),
+    el("p", {}, el("a", { href: "https://github.com/roginsquat290/guidage" }, "Le code est public"), " · ", el("a", { href: "https://github.com/roginsquat290/guidage/blob/main/docs/CONFIDENTIALITE.md" }, "Vie privée")));
   addEventListener("hashchange", render);
   render();
 })();

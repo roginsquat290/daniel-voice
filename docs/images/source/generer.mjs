@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Refait les images de la documentation de Guidoigt et, avec --fiche, celles de la fiche Google Play.
+ * Refait les images de la documentation de Guidâge et, avec --fiche, celles de la fiche Google Play.
  *
  *   node docs/images/source/generer.mjs --captures DOSSIER [--sortie DOSSIER] [--fiche DOSSIER]
  *
@@ -77,11 +77,11 @@ const SLOGAN = "Installe-le une fois.<br>Il leur montre mille fois.";
 
 /** nom : [largeur, hauteur, contenu] */
 const DOCS = {
-  "guidoigt": [1600, 860, scene(1600, 860, C.papier, rond(1265, 470, 390, C.menthe) + dessin("embleme", 100, 70, 160) +
-    texte("Guidoigt", 96, 262, 160) + texte(SLOGAN, 100, 472, 74, 600, "#B23F14") + texte("L’appli qui montre à tes grands-parents<br>comment se servir de leur téléphone.", 102, 672, 42, 400) + telephone(970, 80, 540, 1300, ecran("accueil")))],
-  "telecharger": [660, 168, scene(660, 168, C.sapin, `<div style="left:44px;top:42px;width:84px;color:#fff">${icone("ic_download")}</div>` + texte("Télécharger", 160, 24, 62, 600, "#fff") + texte("Guidoigt, gratuit", 162, 98, 38, 400, "#D5E5DC"), 40)],
+  "guidage": [1600, 860, scene(1600, 860, C.papier, rond(1265, 470, 390, C.menthe) + dessin("embleme", 100, 70, 160) +
+    texte("Guidâge", 96, 262, 160) + texte(SLOGAN, 100, 472, 74, 600, "#B23F14") + texte("L’appli qui montre à tes grands-parents<br>comment se servir de leur téléphone.", 102, 672, 42, 400) + telephone(970, 80, 540, 1300, ecran("accueil")))],
+  "telecharger": [660, 168, scene(660, 168, C.sapin, `<div style="left:44px;top:42px;width:84px;color:#fff">${icone("ic_download")}</div>` + texte("Télécharger", 160, 24, 62, 600, "#fff") + texte("Guidâge, gratuit", 162, 98, 38, 400, "#D5E5DC"), 40)],
   "pas-a-pas": [1600, 900, scene(1600, 900, C.menthe, dessin("pas-a-pas", 110, 60, 250) + `<div class="dit" style="left:96px;top:380px;font-size:66px">Comment envoyer<br>une photo ?</div>` +
-    texte("Guidoigt entoure,<br>tu touches.", 100, 660, 62, 500) + telephone(930, 58, 560, 900, guidage()))],
+    texte("Guidâge entoure,<br>tu touches.", 100, 660, 62, 500) + telephone(930, 58, 560, 900, guidage()))],
   "tours-de-main": [1600, 820, scene(1600, 820, C.peche, dessin("tours-de-main", 100, 90, 330) + texte("Montre une fois.", 100, 430, 92) + texte("Il refait quand tu veux.", 102, 560, 62, 500) +
     telephone(930, 70, 560, 1300, ecran("tours")))],
   "reflexes": [1600, 820, scene(1600, 820, C.menthe, dessin("reflexes", 90, 110, 390) + texte("Quand… alors…", 100, 430, 92) + texte("Et tu n’y penses plus.", 102, 560, 62, 500) +
@@ -89,14 +89,14 @@ const DOCS = {
   "aider": [1600, 820, scene(1600, 820, C.peche, `<div style="left:100px;top:96px;width:190px;color:${C.sapin}">${icone("ic_people")}</div>` + texte("Aide tes grands-parents,<br>même de loin.", 100, 330, 68) + texte("Un lien l’installe et le règle.<br>Ils n’ont plus qu’à dire oui.", 102, 530, 54, 500) +
     telephone(930, 70, 560, 1300, ecran("lien")))],
   // L'aperçu du lien dans une messagerie : c'est le grand-parent qui le voit
-  "../aide/apercu": [1200, 630, scene(1200, 630, C.papier, rond(960, 330, 300, C.menthe) + dessin("embleme", 80, 84, 120) + texte("Guidoigt", 76, 232, 128) + texte("Ton téléphone,<br>du bout du doigt.", 80, 410, 58, 500, "#B23F14") + dessin("pas-a-pas", 740, 110, 400), 0)],
+  "../aide/apercu": [1200, 630, scene(1200, 630, C.papier, rond(960, 330, 300, C.menthe) + dessin("embleme", 80, 84, 120) + texte("Guidâge", 76, 232, 128) + texte("Ton téléphone,<br>du bout du doigt.", 80, 410, 58, 500, "#B23F14") + dessin("pas-a-pas", 740, 110, 400), 0)],
   ...Object.fromEntries(["accueil", "reglage", "questions", "tours", "aider", "parametres"].map((n) => [`ecrans/${n}`, [520, 0, `<div style="width:520px;border:2px solid #E2D8C4;border-radius:36px;overflow:hidden">${ecran(n, "width:100%")}</div>`]])),
 };
 
 const affiche = (titre, fond, contenu, taille = 104) => scene(1080, 1920, fond, `<h1 style="left:40px;right:40px;top:110px;text-align:center;font-size:${taille}px;line-height:1.06;font-weight:600;letter-spacing:-.015em">${titre}</h1>` + telephone(126, 440, 800, 2000, contenu), 0);
 const FICHE = {
   "icone-512": [512, 512, scene(512, 512, C.encre, `<div class="dessin" style="left:0;top:0;width:512px">${marque("icone")}</div>`, 0)],
-  "banniere-1024x500": [1024, 500, scene(1024, 500, C.papier, rond(900, 250, 290, C.menthe) + dessin("embleme", 64, 62, 104) + texte("Guidoigt", 190, 56, 96) + texte(SLOGAN, 64, 212, 52, 600, "#B23F14") + texte("L’appli qui montre à tes grands-parents<br>comment se servir de leur téléphone.", 65, 356, 30, 400) + dessin("pas-a-pas", 690, 50, 370), 0)],
+  "banniere-1024x500": [1024, 500, scene(1024, 500, C.papier, rond(900, 250, 290, C.menthe) + dessin("embleme", 64, 62, 104) + texte("Guidâge", 190, 56, 96) + texte(SLOGAN, 64, 212, 52, 600, "#B23F14") + texte("L’appli qui montre à tes grands-parents<br>comment se servir de leur téléphone.", 65, 356, 30, 400) + dessin("pas-a-pas", 690, 50, 370), 0)],
   "1-pas-a-pas": [1080, 1920, affiche("Il te montre<br>où toucher", C.menthe, guidage(115))],
   "2-reponses": [1080, 1920, affiche("Les réponses<br>toutes simples", C.papier, ecran("reponse"))],
   "3-tours-de-main": [1080, 1920, affiche("Montre une fois,<br>il refait", C.peche, ecran("tours"))],

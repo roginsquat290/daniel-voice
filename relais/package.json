@@ -1,6 +1,6 @@
 {
-  "name": "guidoigt-relais",
-  "description": "Le relais de l'IA incluse dans Guidoigt : il garde la clé Gemini et limite les demandes.",
+  "name": "guidage-relais",
+  "description": "Le relais de l'IA incluse dans Guidâge : il garde la clé Gemini et limite les demandes.",
   "private": true,
   "type": "module",
   "scripts": {

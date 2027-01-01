@@ -21,7 +21,7 @@ const text = (v) => typeof v === "string" ? v : "";
 export function clean(body) {
   const system = (body?.systemInstruction?.parts ?? []).map((p) => text(p?.text)).join("\n");
   const turns = body?.contents;
-  if (!system.includes("Guidoigt") || !Array.isArray(turns) || turns.length !== 1 || !Array.isArray(turns[0]?.parts)) return null;
+  if (!system.includes("Guidâge") || !Array.isArray(turns) || turns.length !== 1 || !Array.isArray(turns[0]?.parts)) return null;
   const parts = [];
   for (const p of turns[0].parts) {
     const image = p?.inline_data;
@@ -78,7 +78,7 @@ export async function answer(request, env, counter, send = fetch) {
   if (!model) return fail(404, "demande", "Rien ici.");
   if (request.method !== "POST") return fail(405, "demande", "POST seulement.");
   if (!MODELS.includes(model)) return fail(404, "demande", "Modèle inconnu.");
-  const person = request.headers.get("x-guidoigt") ?? "";
+  const person = request.headers.get("x-guidage") ?? "";
   if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(person)) return fail(400, "demande", "Il manque le numéro du téléphone.");
   if (!env.GEMINI_KEY) return fail(503, "relais", "Le relais n'a pas de clé.");
   const raw = Number(request.headers.get("content-length")) > MOST_BYTES ? null : await read(request);
@@ -116,7 +116,7 @@ export async function probe(env, send = fetch) {
 async function state(env, counter) {
   const key = !env.GEMINI_KEY ? "Il manque la clé Gemini : ajoute GEMINI_KEY dans les réglages du relais."
     : await counter.key() ? "Tout est prêt : la clé Gemini marche." : "Google refuse la clé Gemini, ou ne répond pas.";
-  const page = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Relais de Guidoigt</title>` +
-    `<body style="font:20px/1.5 system-ui;max-width:32rem;margin:2rem auto;padding:0 1rem;background:#FBF6EC;color:#12332B"><h1>Relais de Guidoigt</h1><p>${key}</p><p>Demandes aujourd'hui : ${await counter.used()} sur ${limits(env).day}.</p></body></html>`;
+  const page = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Relais de Guidâge</title>` +
+    `<body style="font:20px/1.5 system-ui;max-width:32rem;margin:2rem auto;padding:0 1rem;background:#FBF6EC;color:#12332B"><h1>Relais de Guidâge</h1><p>${key}</p><p>Demandes aujourd'hui : ${await counter.used()} sur ${limits(env).day}.</p></body></html>`;
   return new Response(page, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'" } });
 }

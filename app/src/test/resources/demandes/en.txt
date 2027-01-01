@@ -1,4 +1,4 @@
-# Des demandes en anglais, et la même en français : Guidoigt doit en comprendre la même chose (LanguagesTest).
+# Des demandes en anglais, et la même en français : Guidâge doit en comprendre la même chose (LanguagesTest).
 [applis]
 MESSAGES = Messages
 CONTACTS = Contacts
@@ -132,7 +132,7 @@ Comment supprimer un compte Facebook ? = How do I delete a Facebook account? | c
 Comment modifier un PDF ? = How do I edit a PDF? | fill in a PDF | sign a PDF document
 Comment créer une adresse mail ? = How do I create an email address? | create an email account | create a Gmail account
 
-# Ce que Guidoigt ne sait pas faire de lui-même doit partir à l'IA, pas à côté
+# Ce que Guidâge ne sait pas faire de lui-même doit partir à l'IA, pas à côté
 = send a voice message tomorrow | schedule a message on WhatsApp | delete a photo on Instagram | translate a message on WhatsApp | send a photo on Telegram | create a poll on WhatsApp | order a pizza | send money to Marie
 
 [reflexes]

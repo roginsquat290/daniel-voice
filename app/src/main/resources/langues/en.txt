@@ -13,8 +13,8 @@ Réflexes
 = Step {0} of {1}
 Bonjour !
 = Hello!
-Je suis Guidoigt. Je te montre où toucher sur ton téléphone, un geste après l'autre. Pour commencer, quelles lettres lis-tu le mieux ?
-= I'm Guidoigt. I show you where to tap on your phone, one step at a time. To begin, which letters are easiest for you to read?
+Je suis Guidâge. Je te montre où toucher sur ton téléphone, un geste après l'autre. Pour commencer, quelles lettres lis-tu le mieux ?
+= I'm Guidâge. I show you where to tap on your phone, one step at a time. To begin, which letters are easiest for you to read?
 Lettres normales
 = Normal letters
 Veux-tu que je lise à voix haute ?
@@ -71,16 +71,16 @@ Ton téléphone, du bout du doigt
 = Your phone, at your fingertips
 Paramètres
 = Settings
-Android a mis Guidoigt en pause
-= Android has paused Guidoigt
+Android a mis Guidâge en pause
+= Android has paused Guidâge
 Un seul réglage pour commencer
 = Just one setting to begin
 Cela arrive après une mise à jour. Touche le bouton : je te montre comment le relancer.
 = This happens after an update. Tap the button and I'll show you how to start it again.
-Pour entourer le bouton à toucher, Guidoigt doit voir ton écran. Touche le bouton : je t'accompagne.
-= To circle the button to tap, Guidoigt needs to see your screen. Tap the button and I'll go through it with you.
-Relancer Guidoigt
-= Restart Guidoigt
+Pour entourer le bouton à toucher, Guidâge doit voir ton écran. Touche le bouton : je t'accompagne.
+= To circle the button to tap, Guidâge needs to see your screen. Tap the button and I'll go through it with you.
+Relancer Guidâge
+= Restart Guidâge
 Faire ce réglage
 = Do this setting
 Dis-moi ce que tu veux faire. J'entoure le bouton à toucher, geste après geste.
@@ -101,10 +101,10 @@ Quand il se passe ceci, je fais cela, sans que tu y penses.
 = When this happens, I do that, without you having to think about it.
 Mes réflexes
 = My reflexes
-Guidoigt {0}. Les mises à jour arrivent par le Play Store.
-= Guidoigt {0}. Updates come through the Play Store.
-Voir Guidoigt dans le Play Store
-= See Guidoigt in the Play Store
+Guidâge {0}. Les mises à jour arrivent par le Play Store.
+= Guidâge {0}. Updates come through the Play Store.
+Voir Guidâge dans le Play Store
+= See Guidâge in the Play Store
 Le Play Store ne s'ouvre pas sur ce téléphone.
 = The Play Store doesn't open on this phone.
 Toutes les notes de version
@@ -131,8 +131,8 @@ recherche d'une mise à jour…
 = looking for an update…
 Rechercher une mise à jour
 = Look for an update
-Guidoigt est à jour.
-= Guidoigt is up to date.
+Guidâge est à jour.
+= Guidâge is up to date.
 Impossible de vérifier : {0}
 = Couldn't check: {0}
 Revoir les explications de cet écran
@@ -179,8 +179,8 @@ Non, je change le nom
 = No, let me change the name
 Encore un réglage
 = One more setting
-Pour changer la sonnerie ou « {0} », Android demande ton accord. Active Guidoigt dans la liste qui s'ouvre.
-= To change the ringer or “{0}”, Android asks for your permission. Turn on Guidoigt in the list that opens.
+Pour changer la sonnerie ou « {0} », Android demande ton accord. Active Guidâge dans la liste qui s'ouvre.
+= To change the ringer or “{0}”, Android asks for your permission. Turn on Guidâge in the list that opens.
 Ne pas déranger
 = Do Not Disturb
 Ouvrir la liste
@@ -195,8 +195,8 @@ Le dire à voix haute
 = Say it out loud
 Retour
 = Back
-Touche « Guidoigt », puis l'interrupteur, puis « {0} ».
-= Tap “Guidoigt”, then the switch, then “{0}”.
+Touche « Guidâge », puis l'interrupteur, puis « {0} ».
+= Tap “Guidâge”, then the switch, then “{0}”.
 Autoriser
 = Allow
 Ouvre à la main : {0}
@@ -253,8 +253,8 @@ Avec l'IA, je réponds à toutes tes questions. Je t'aide à l'ajouter.
 = With the AI, I answer all your questions. I'll help you add it.
 Un proche peut t'aider de loin. Active ceci, puis demande-lui de t'écrire.
 = A loved one can help you from far away. Turn this on, then ask them to write to you.
-Touche ta langue : tout Guidoigt change aussitôt. Tu peux revenir en choisir une autre quand tu veux.
-= Tap your language: everything in Guidoigt changes right away. You can come back and choose another one whenever you like.
+Touche ta langue : tout Guidâge change aussitôt. Tu peux revenir en choisir une autre quand tu veux.
+= Tap your language: everything in Guidâge changes right away. You can come back and choose another one whenever you like.
 Touche ici. J'ouvre la page de Google et j'entoure chaque bouton à toucher.
 = Tap here. I open Google's page and circle each button to tap.
 Tu as déjà une clé, ou un proche t'en a donné une ? Touche ici pour la coller.
@@ -265,8 +265,8 @@ Tu as un compte Google et tu préfères ta propre clé, gratuite ? C'est par ici
 = Do you have a Google account and prefer your own free key? Go this way.
 Dis ou écris ce que ton proche veut faire, puis envoie-lui le message.
 = Say or type what your loved one wants to do, then send them the message.
-Il n'a pas encore Guidoigt ? Ce lien l'installe et fait les réglages avec lui.
-= They don't have Guidoigt yet? This link installs it and does the settings with them.
+Il n'a pas encore Guidâge ? Ce lien l'installe et fait les réglages avec lui.
+= They don't have Guidâge yet? This link installs it and does the settings with them.
 J'entoure en orange ce qu'il faut toucher. Touche à l'intérieur de l'anneau, et je passe à la suite.
 = I circle in orange what to tap. Tap inside the ring, and I move on to the next step.
 Écouter
@@ -293,16 +293,16 @@ Ce n'est pas grave. Refais le dessin, puis réessaie.
 = That's all right. Do the drawing again, then try once more.
 Android a refusé ? C'est normal
 = Did Android refuse? That's normal
-Guidoigt ne vient pas du Play Store : Android veut ton accord une fois de plus. Entraîne-toi sur ce dessin.
-= Guidoigt doesn't come from the Play Store, so Android wants your permission one more time. Practice on this drawing.
+Guidâge ne vient pas du Play Store : Android veut ton accord une fois de plus. Entraîne-toi sur ce dessin.
+= Guidâge doesn't come from the Play Store, so Android wants your permission one more time. Practice on this drawing.
 On y retourne
 = Let's go back there
 Maintenant, l'interrupteur devrait marcher.
 = The switch should work now.
-Touche « {0} », « Guidoigt », puis l'interrupteur. Coche la petite case, attends, puis touche « {1} ».
-= Tap “{0}”, “Guidoigt”, then the switch. Tick the small box, wait, then tap “{1}”.
-Cela arrive après une mise à jour. Dans la page qui s'ouvre, touche « Guidoigt », éteins l'interrupteur, puis rallume-le.
-= This happens after an update. On the page that opens, tap “Guidoigt”, turn the switch off, then turn it on again.
+Touche « {0} », « Guidâge », puis l'interrupteur. Coche la petite case, attends, puis touche « {1} ».
+= Tap “{0}”, “Guidâge”, then the switch. Tick the small box, wait, then tap “{1}”.
+Cela arrive après une mise à jour. Dans la page qui s'ouvre, touche « Guidâge », éteins l'interrupteur, puis rallume-le.
+= This happens after an update. On the page that opens, tap “Guidâge”, turn the switch off, then turn it on again.
 Bravo, c'est activé !
 = Well done, it's on!
 Je peux maintenant te montrer où toucher, dans toutes tes applis.
@@ -357,8 +357,8 @@ Trois points
 = Three dots
 Touche le bouton puis « {0} ».
 = Tap the button, then “{0}”.
-Dans la liste, affiche toutes les applis (menu en haut), touche Guidoigt, puis choisis « {0} ».
-= In the list, show all apps (menu at the top), tap Guidoigt, then choose “{0}”.
+Dans la liste, affiche toutes les applis (menu en haut), touche Guidâge, puis choisis « {0} ».
+= In the list, show all apps (menu at the top), tap Guidâge, then choose “{0}”.
 Ne pas optimiser
 = Don't optimize
 Applications installées
@@ -371,26 +371,26 @@ Accessibilité
 = Accessibility
 Avant d'activer
 = Before you turn it on
-Ce que Guidoigt fait du contrôle de l'écran
-= What Guidoigt does with screen control
+Ce que Guidâge fait du contrôle de l'écran
+= What Guidâge does with screen control
 À quoi ça sert
 = What it is for
-Guidoigt utilise le service d'accessibilité d'Android pour :
-= Guidoigt uses Android's accessibility service for:
+Guidâge utilise le service d'accessibilité d'Android pour :
+= Guidâge uses Android's accessibility service for:
 - {0} : voir les boutons à l'écran et entourer celui à toucher ;
 = - {0}: seeing the buttons on the screen and circling the one to tap;
 - {0} : retenir les gestes que tu lui montres, et les refaire quand tu le demandes ;
 = - {0}: remembering the steps you show it, and doing them again when you ask;
 - {0} : lire tes notifications pour suivre tes règles, comme « quand Paul m'écrit, lis-moi son message » ;
 = - {0}: reading your notifications to follow your rules, such as “when Paul texts me, read me the message”;
-- l'aide d'un proche, seulement si tu l'actives : reconnaître, parmi tes notifications, son message qui commence par « Guidoigt ».
-= - help from a loved one, only if you turn it on: recognizing, among your notifications, their message that starts with “Guidoigt”.
+- l'aide d'un proche, seulement si tu l'actives : reconnaître, parmi tes notifications, son message qui commence par « Guidâge ».
+= - help from a loved one, only if you turn it on: recognizing, among your notifications, their message that starts with “Guidâge”.
 Ce qu'il lit, et où ça va
 = What it reads, and where it goes
-Guidoigt lit le texte affiché à l'écran et les notifications. Tout est traité sur ton téléphone.
-= Guidoigt reads the text shown on the screen and the notifications. Everything is handled on your phone.
-Une exception, si tu as ajouté l'IA. Quand tu demandes un pas à pas que Guidoigt ne connaît pas, Gemini, l'IA de Google, reçoit ta demande et le nom des boutons, des titres et des personnes à l'écran, sans le texte de tes messages. Si les boutons n'ont pas de nom, il reçoit une image de l'écran. Rien ne part quand Guidoigt reconnaît une banque, une appli de santé ou un mot de passe, mais il peut se tromper.
-= One exception, if you have added the AI. When you ask for a step by step that Guidoigt doesn't know, Gemini, Google's AI, receives your request and the names of the buttons, titles and people on the screen, without the text of your messages. If the buttons have no name, it receives a picture of the screen. Nothing is sent when Guidoigt recognizes a bank, a health app or a password, but it can be wrong.
+Guidâge lit le texte affiché à l'écran et les notifications. Tout est traité sur ton téléphone.
+= Guidâge reads the text shown on the screen and the notifications. Everything is handled on your phone.
+Une exception, si tu as ajouté l'IA. Quand tu demandes un pas à pas que Guidâge ne connaît pas, Gemini, l'IA de Google, reçoit ta demande et le nom des boutons, des titres et des personnes à l'écran, sans le texte de tes messages. S'il manque le nom d'un bouton, il reçoit aussi une image de l'écran. Rien ne part quand Guidâge reconnaît une banque, une appli de santé ou un mot de passe, mais il peut se tromper.
+= One exception, if you have added the AI. When you ask for a step by step that Guidâge doesn't know, Gemini, Google's AI, receives your request and the names of the buttons, titles and people on the screen, without the text of your messages. If the name of a button is missing, it also receives a picture of the screen. Nothing is sent when Guidâge recognizes a bank, a health app or a password, but it can be wrong.
 L'IA ne touche jamais l'écran à ta place. Rien n'est vendu.
 = The AI never touches the screen for you. Nothing is sold.
 J'accepte, ouvrir le réglage
@@ -399,14 +399,14 @@ Non, continuer sans
 = No, continue without it
 Tu peux changer d'avis à tout moment dans Paramètres, Vie privée.
 = You can change your mind at any time in Settings, Privacy.
-Ce que j'envoie : ta question et la marque de ton téléphone. Pour chercher un chemin, j'ajoute ta version d'Android, le nom de tes applis, et celui des boutons, des titres et des personnes affichés à l'écran, sans le texte de tes messages. Si les boutons n'ont pas de nom, j'envoie une image de l'écran.
-= What I send: your question and the make of your phone. To find a way, I add your Android version, the names of your apps, and the names of the buttons, titles and people shown on the screen, without the text of your messages. If the buttons have no name, I send a picture of the screen.
+Ce que j'envoie : ta question et la marque de ton téléphone. Pour chercher un chemin, j'ajoute ta version d'Android, le nom de tes applis, et celui des boutons, des titres et des personnes affichés à l'écran, sans le texte de tes messages. S'il manque le nom d'un bouton, j'envoie aussi une image de l'écran.
+= What I send: your question and the make of your phone. To find a way, I add your Android version, the names of your apps, and the names of the buttons, titles and people shown on the screen, without the text of your messages. If the name of a button is missing, I also send a picture of the screen.
 Ce que je n'envoie pas : ce que je reconnais comme une banque, une appli de santé ou un mot de passe. Je peux me tromper.
 = What I don't send: what I recognize as a bank, a health app or a password. I can be wrong.
-Où ça va : au serveur de Guidoigt, puis chez Google, qui écrit la réponse. Ils peuvent travailler hors d'Europe.
-= Where it goes: to the Guidoigt server, then to Google, which writes the answer. They may work outside Europe.
-Ce qui est gardé : Google garde ces échanges 55 jours, pour repérer les abus. Le serveur de Guidoigt ne garde pas tes demandes. Il les compte, avec un numéro tiré au hasard et une trace codée de ta connexion, effacés chaque nuit.
-= What is kept: Google keeps these exchanges for 55 days, to spot abuse. The Guidoigt server doesn't keep your requests. It counts them, with a randomly drawn number and a coded trace of your connection, erased every night.
+Où ça va : au serveur de Guidâge, puis chez Google, qui écrit la réponse. Ils peuvent travailler hors d'Europe.
+= Where it goes: to the Guidâge server, then to Google, which writes the answer. They may work outside Europe.
+Ce qui est gardé : Google garde ces échanges 55 jours, pour repérer les abus. Le serveur de Guidâge ne garde pas tes demandes. Il les compte, avec un numéro tiré au hasard et une trace codée de ta connexion, effacés chaque nuit.
+= What is kept: Google keeps these exchanges for 55 days, to spot abuse. The Guidâge server doesn't keep your requests. It counts them, with a randomly drawn number and a coded trace of your connection, erased every night.
 C'est gratuit, sans compte à créer. Il faut avoir 18 ans ou plus.
 = It's free, with no account to create. You must be 18 or over.
 C'est gratuit : il faut un compte Google et avoir 18 ans ou plus.
@@ -481,20 +481,20 @@ Touche « Create API key » (« Créer une clé API » si la page est en frança
 = Tap “Create API key”. If it asks for a project, choose the one it suggests (often “Default Gemini Project”) or create one, whatever its name. For a new account, a key may already exist: it appears in the list.
 Copie la clé entière avec l'icône de copie, à côté. C'est une longue suite de lettres et de chiffres.
 = Copy the whole key with the copy icon next to it. It's a long string of letters and numbers.
-Reviens ici. Guidoigt te propose la clé copiée ; sinon, touche « Coller ma clé ».
-= Come back here. Guidoigt offers you the copied key; otherwise, tap “Paste my key”.
-Guidoigt la vérifie et l'enregistre tout seul. Quand tu lis « Clé valide », c'est fini.
-= Guidoigt checks it and saves it by itself. When you read “Valid key”, you're done.
+Reviens ici. Guidâge te propose la clé copiée ; sinon, touche « Coller ma clé ».
+= Come back here. Guidâge offers you the copied key; otherwise, tap “Paste my key”.
+Guidâge la vérifie et l'enregistre tout seul. Quand tu lis « Clé valide », c'est fini.
+= Guidâge checks it and saves it by itself. When you read “Valid key”, you're done.
 Ta clé reste sur ton téléphone. Ne la donne à personne.
 = Your key stays on your phone. Don't give it to anyone.
 Où ça va : directement chez Google, qui écrit la réponse et garde ces échanges 55 jours, pour repérer les abus. Il peut travailler hors d'Europe.
 = Where it goes: straight to Google, which writes the answer and keeps these exchanges for 55 days, to spot abuse. It may work outside Europe.
 En France et dans l'Union européenne, Google ne s'en sert pas pour améliorer ses produits. Ailleurs, il le peut avec une clé gratuite, et des personnes peuvent alors les relire.
 = In the European Union, Switzerland and the United Kingdom, Google doesn't use them to improve its products. Elsewhere, it may with a free key, and people may then read them.
-Touche « Create API key », copie la clé, puis reviens dans Guidoigt.
-= Tap “Create API key”, copy the key, then come back to Guidoigt.
-C'est une clé {0}. Guidoigt utilise seulement Gemini, qui est gratuit.
-= This is a {0} key. Guidoigt only uses Gemini, which is free.
+Touche « Create API key », copie la clé, puis reviens dans Guidâge.
+= Tap “Create API key”, copy the key, then come back to Guidâge.
+C'est une clé {0}. Guidâge utilise seulement Gemini, qui est gratuit.
+= This is a {0} key. Guidâge only uses Gemini, which is free.
 Ce que tu as copié n'est pas une clé. Dans Google AI Studio, touche l'icône de copie à côté de la clé.
 = What you copied isn't a key. In Google AI Studio, tap the copy icon next to the key.
 Google refuse ta clé Gemini. Crées-en une nouvelle dans Paramètres, IA gratuite Gemini
@@ -519,16 +519,16 @@ Cette clé est incomplète. Copie-la en entier avec l'icône de copie.
 = This key is incomplete. Copy all of it with the copy icon.
 Utiliser la clé copiée ?
 = Use the copied key?
-Une clé Gemini ({0}) est dans ton presse-papiers. La mettre dans Guidoigt ?
-= There is a Gemini key ({0}) in your clipboard. Put it in Guidoigt?
+Une clé Gemini ({0}) est dans ton presse-papiers. La mettre dans Guidâge ?
+= There is a Gemini key ({0}) in your clipboard. Put it in Guidâge?
 Utiliser
 = Use it
 Non merci
 = No thanks
-C'est copié. Reviens maintenant dans Guidoigt.
-= It's copied. Now come back to Guidoigt.
-Revenir dans Guidoigt
-= Back to Guidoigt
+C'est copié. Reviens maintenant dans Guidâge.
+= It's copied. Now come back to Guidâge.
+Revenir dans Guidâge
+= Back to Guidâge
 Connecte-toi avec ton compte Google, le même que pour tes mails. Je ne garde ni ton adresse, ni ton mot de passe.
 = Sign in with your Google account, the same one as for your email. I keep neither your address nor your password.
 Quand tu as fini ici, reviens sur la page de Google.
@@ -549,8 +549,8 @@ Ce lien est incomplet
 = This link is incomplete
 Il en manque un morceau. Demande à ton proche de te le renvoyer, puis touche-le en entier.
 = A piece of it is missing. Ask your loved one to send it again, then tap all of it.
-Ouvrir Guidoigt
-= Open Guidoigt
+Ouvrir Guidâge
+= Open Guidâge
 Attention
 = Be careful
 Ce lien demande quelque chose de risqué : de l'argent, un code, ou la main sur ton téléphone. Je ne le montre pas. Appelle la personne qui te l'a envoyé, pour vérifier que c'est bien elle.
@@ -561,10 +561,10 @@ Un proche veut t'aider
 = {0} wants to help you
 Ce que ce lien va régler
 = What this link will set up
-Guidoigt en français
-= Guidoigt in English
-De grandes lettres dans Guidoigt
-= Large letters in Guidoigt
+Guidâge en français
+= Guidâge in English
+De grandes lettres dans Guidâge
+= Large letters in Guidâge
 Ton proche pourra t'écrire pour te montrer un geste. Je te demanderai à chaque fois.
 = Your loved one will be able to write to you to show you how to do something. I'll ask you every time.
 Ton proche te propose aussi l'IA, pour répondre à toutes tes questions. Je te demanderai ton accord juste après.
@@ -593,8 +593,8 @@ Installe-le une fois. Il leur montre mille fois.
 = Install it once. It shows them a thousand times.
 Lui montrer un geste
 = Show them how to do something
-Que veut-il faire ? Je prépare le message. Il le reçoit, et son Guidoigt lui montre où toucher.
-= What do they want to do? I prepare the message. They receive it, and their Guidoigt shows them where to tap.
+Que veut-il faire ? Je prépare le message. Il le reçoit, et son Guidâge lui montre où toucher.
+= What do they want to do? I prepare the message. They receive it, and their Guidâge shows them where to tap.
 Ex. : envoyer une photo sur WhatsApp
 = E.g. send a photo on WhatsApp
 Préparer le message
@@ -603,14 +603,14 @@ Préparer le message
 = Type what your loved one wants to do.
 Je ne peux pas l'envoyer
 = I can't send it
-Guidoigt ne montre pas à distance ce qui touche à l'argent, aux codes ou à la main sur le téléphone. C'est ce que demandent les escrocs.
-= From afar, Guidoigt doesn't show anything to do with money, codes or control of the phone. That is what scammers ask for.
-Il faut que Guidoigt soit sur son téléphone, avec « Un proche peut me montrer un geste » activé dans les paramètres. Le lien ci-dessous le fait pour lui.
-= Guidoigt must be on their phone, with “A loved one can show me how” turned on in the settings. The link below does it for them.
+Guidâge ne montre pas à distance ce qui touche à l'argent, aux codes ou à la main sur le téléphone. C'est ce que demandent les escrocs.
+= From afar, Guidâge doesn't show anything to do with money, codes or control of the phone. That is what scammers ask for.
+Il faut que Guidâge soit sur son téléphone, avec « Un proche peut me montrer un geste » activé dans les paramètres. Le lien ci-dessous le fait pour lui.
+= Guidâge must be on their phone, with “A loved one can show me how” turned on in the settings. The link below does it for them.
 Préparer son téléphone
 = Set up their phone
-Envoie-lui un lien : il installe Guidoigt, puis fait les réglages pour lui. Il n'a plus qu'à dire oui.
-= Send them a link: it installs Guidoigt, then does the settings for them. All they have to do is say yes.
+Envoie-lui un lien : il installe Guidâge, puis fait les réglages pour lui. Il n'a plus qu'à dire oui.
+= Send them a link: it installs Guidâge, then does the settings for them. All they have to do is say yes.
 Ton prénom, pour qu'il te reconnaisse
 = Your first name, so they recognize you
 Ton prénom
@@ -639,8 +639,8 @@ Sa langue
 = Their language
 Choisis au moins un réglage.
 = Choose at least one setting.
-Voici Guidoigt, l'application qui montre où toucher sur le téléphone. Ouvre ce lien depuis ton téléphone et laisse-toi guider : {0}
-= This is Guidoigt, the app that shows where to tap on the phone. Open this link on your phone and let it guide you: {0}
+Voici Guidâge, l'application qui montre où toucher sur le téléphone. Ouvre ce lien depuis ton téléphone et laisse-toi guider : {0}
+= This is Guidâge, the app that shows where to tap on the phone. Open this link on your phone and let it guide you: {0}
 Envoyer à ton proche
 = Send to your loved one
 Un message de {0} demande quelque chose de risqué. Je ne le montre pas. Appelle cette personne pour vérifier que c'est bien elle.
@@ -653,12 +653,12 @@ Contrôle de l'écran
 = Screen control
 Activé
 = On
-Mis en pause par Android : désactive Guidoigt, puis réactive-le
-= Paused by Android: turn Guidoigt off, then on again
+Mis en pause par Android : désactive Guidâge, puis réactive-le
+= Paused by Android: turn Guidâge off, then on again
 Désactivé : rien ne peut être montré à l'écran
 = Off: nothing can be shown on the screen
-Guidoigt s'arrête tout seul ?
-= Does Guidoigt stop on its own?
+Guidâge s'arrête tout seul ?
+= Does Guidâge stop on its own?
 Certains téléphones arrêtent les applis pour économiser la batterie. Tes réflexes ne se déclenchent alors plus.
 = Some phones stop apps to save battery. Your reflexes then no longer work.
 Ne pas mettre en veille
@@ -675,8 +675,8 @@ Prête, avec ta clé
 = Ready, with your key
 Prête
 = Ready
-Elle trouve les chemins que Guidoigt ne connaît pas par cœur, et répond à tes questions.
-= It finds the ways Guidoigt doesn't know by heart, and answers your questions.
+Elle trouve les chemins que Guidâge ne connaît pas par cœur, et répond à tes questions.
+= It finds the ways Guidâge doesn't know by heart, and answers your questions.
 Changer ou vérifier ma clé
 = Change or check my key
 Changer d'IA, ou l'arrêter
@@ -699,8 +699,8 @@ Un proche m'aide à distance
 = A loved one helps me from afar
 Un proche peut me montrer un geste
 = A loved one can show me how
-Il t'envoie un SMS ou un message WhatsApp qui commence par « Guidoigt : ». Par exemple : « {0} ». Je te demande si tu es d'accord, puis je te montre où toucher.
-= They send you a text or a WhatsApp message that starts with “Guidoigt:”. For example: “{0}”. I ask you if you agree, then I show you where to tap.
+Il t'envoie un SMS ou un message WhatsApp qui commence par « Guidâge : ». Par exemple : « {0} ». Je te demande si tu es d'accord, puis je te montre où toucher.
+= They send you a text or a WhatsApp message that starts with “Guidâge:”. For example: “{0}”. I ask you if you agree, then I show you where to tap.
 envoyer une photo sur WhatsApp
 = send a photo on WhatsApp
 Tu as dit connaître ces personnes :
@@ -709,10 +709,10 @@ Retirer {0}
 = Remove {0}
 Vie privée
 = Privacy
-Aucun compte, aucune publicité, aucune statistique. Quand Guidoigt reconnaît une banque, une appli de santé ou un mot de passe, il n'envoie rien à Gemini. Il peut se tromper : ajoute ci-dessous ce qui doit rester chez toi.
-= No account, no ads, no statistics. When Guidoigt recognizes a bank, a health app or a password, it sends nothing to Gemini. It can be wrong: add below what must stay with you.
-Gemini peut recevoir une image de l'écran, quand les boutons n'ont pas de nom
-= Gemini may receive a picture of the screen when the buttons have no name
+Aucun compte, aucune publicité, aucune statistique. Quand Guidâge reconnaît une banque, une appli de santé ou un mot de passe, il n'envoie rien à Gemini. Il peut se tromper : ajoute ci-dessous ce qui doit rester chez toi.
+= No account, no ads, no statistics. When Guidâge recognizes a bank, a health app or a password, it sends nothing to Gemini. It can be wrong: add below what must stay with you.
+Gemini peut recevoir une image de l'écran, quand il manque le nom d'un bouton
+= Gemini may receive a picture of the screen when the name of a button is missing
 D'autres applis ou sujets à ne jamais envoyer, séparés par des virgules :
 = Other apps or topics never to send, separated by commas:
 Ex. : ma mutuelle, journal
@@ -733,8 +733,8 @@ Revoir toutes les bulles d'aide
 = See all the help bubbles again
 Les nouveautés
 = What's new
-Bonjour, je suis Guidoigt. Je te montre où toucher, pas à pas.
-= Hello, I'm Guidoigt. I show you where to tap, step by step.
+Bonjour, je suis Guidâge. Je te montre où toucher, pas à pas.
+= Hello, I'm Guidâge. I show you where to tap, step by step.
 Recherche des voix installées…
 = Looking for installed voices…
 Vitesse de parole : {0}
@@ -749,14 +749,14 @@ Automatique : la meilleure voix
 = Automatic: the best voice
 Aucune voix n'est installée pour cette langue : {0}. Touche « Installer des voix », puis télécharge-la.
 = No voice is installed for this language: {0}. Tap “Install voices”, then download it.
-Aucune voix d'homme n'est installée : Guidoigt utilise une voix rendue plus grave. Pour une vraie voix masculine, touche « Installer des voix » et télécharge « {0} ». De retour ici, touche le bouton lecture à côté de chaque voix pour les comparer.
-= No male voice is installed: Guidoigt uses a voice made deeper. For a real male voice, tap “Install voices” and download “{0}”. Back here, tap the play button next to each voice to compare them.
+Aucune voix d'homme n'est installée : Guidâge utilise une voix rendue plus grave. Pour une vraie voix masculine, touche « Installer des voix » et télécharge « {0} ». De retour ici, touche le bouton lecture à côté de chaque voix pour les comparer.
+= No male voice is installed: Guidâge uses a voice made deeper. For a real male voice, tap “Install voices” and download “{0}”. Back here, tap the play button next to each voice to compare them.
 Touche le bouton lecture à côté d'une voix pour l'écouter, puis sélectionne celle que tu préfères. Les voix hors ligne répondent le plus vite.
 = Tap the play button next to a voice to hear it, then select the one you prefer. Offline voices answer the fastest.
 Le moteur de synthèse vocale ne répond pas. Touche « Installer des voix ».
 = The speech engine isn't answering. Tap “Install voices”.
-Voix de Guidoigt
-= Guidoigt's voice
+Voix de Guidâge
+= Guidâge's voice
 Enregistrer
 = Save
 Voix enregistrée
@@ -907,8 +907,8 @@ Pourquoi ?
 = Why?
 Ce qui sera envoyé
 = What will be sent
-Relis, et efface ce qui est privé. Seul ce texte part, avec la raison et la version de Guidoigt.
-= Read it again, and erase what is private. Only this text is sent, with the reason and the version of Guidoigt.
+Relis, et efface ce qui est privé. Seul ce texte part, avec la raison et la version de Guidâge.
+= Read it again, and erase what is private. Only this text is sent, with the reason and the version of Guidâge.
 La réponse de l'IA
 = The AI's answer
 Envoyer
@@ -919,8 +919,8 @@ Envoi…
 = Sending…
 Merci, c'est envoyé.
 = Thank you, it's sent.
-Guidoigt : réponse de l'IA à signaler
-= Guidoigt: AI answer to report
+Guidâge : réponse de l'IA à signaler
+= Guidâge: AI answer to report
 Raison : {0}
 = Reason: {0}
 L'envoi n'a pas marché. Vérifie ta connexion et réessaie.
@@ -1471,8 +1471,8 @@ C'est fait
 = It's done
 Arrêter
 = Stop
-Guidoigt te montre
-= Guidoigt shows you
+Guidâge te montre
+= Guidâge shows you
 l'application
 = the app
 Touche le trombone.
@@ -1493,18 +1493,18 @@ aucune version publiée pour l'instant
 = no version published yet
 le serveur a répondu {0}
 = the server answered {0}
-Guidoigt {0}
-= Guidoigt {0}
-Mise à jour de Guidoigt
-= Guidoigt update
-Autorise Guidoigt à installer ses mises à jour, puis reviens.
-= Allow Guidoigt to install its updates, then come back.
+Guidâge {0}
+= Guidâge {0}
+Mise à jour de Guidâge
+= Guidâge update
+Autorise Guidâge à installer ses mises à jour, puis reviens.
+= Allow Guidâge to install its updates, then come back.
 Le fichier de la mise à jour est introuvable. Télécharge-la de nouveau.
 = The update file can't be found. Download it again.
 Pas assez de place pour installer la mise à jour. Libère de l'espace sur le téléphone, puis réessaie.
 = Not enough space to install the update. Free up some space on the phone, then try again.
-Android a refusé l'installation. Vérifie que Guidoigt a le droit d'installer des applis, puis réessaie.
-= Android refused the installation. Check that Guidoigt is allowed to install apps, then try again.
+Android a refusé l'installation. Vérifie que Guidâge a le droit d'installer des applis, puis réessaie.
+= Android refused the installation. Check that Guidâge is allowed to install apps, then try again.
 Impossible de préparer la mise à jour (erreur de lecture ou d'écriture). Réessaie, ou télécharge-la de nouveau.
 = Couldn't prepare the update (read or write error). Try again, or download it again.
 La mise à jour n'a pas pu être préparée. Réessaie plus tard.
@@ -2557,10 +2557,20 @@ Ces messages te font peur ?
 = Do these messages worry you?
 C'est normal. Ton téléphone prévient de la même façon pour toutes les applis qui voient l'écran.
 = That's normal. Your phone gives the same warning for every app that can see the screen.
-Guidoigt s'en sert pour te montrer où toucher, refaire les tâches que tu lui apprends et suivre tes réflexes. Tu peux couper cet accès quand tu veux, au même endroit.
-= Guidoigt uses it to show you where to tap, repeat the tasks you teach it and follow your reflexes. You can turn this access off whenever you like, in the same place.
+Guidâge s'en sert pour te montrer où toucher, refaire les tâches que tu lui apprends et suivre tes réflexes. Tu peux couper cet accès quand tu veux, au même endroit.
+= Guidâge uses it to show you where to tap, repeat the tasks you teach it and follow your reflexes. You can turn this access off whenever you like, in the same place.
 Une seule règle : ne dis jamais oui à une appli que quelqu'un te demande d'installer au téléphone ou par message.
 = Just one rule: never say yes to an app that someone asks you to install over the phone or by message.
+Enlève l'ancienne application
+= Remove the old app
+Guidâge remplace « {0} », qui est encore sur ton téléphone. Enlève-la : elle garde son accès à ton écran, et ne sera plus mise à jour.
+= Guidâge replaces “{0}”, which is still on your phone. Remove it: it can still see your screen, and it will no longer be updated.
+Enlever « {0} »
+= Remove “{0}”
+Touche « {0} », puis « {1} ».
+= Tap “{0}”, then “{1}”.
+Désinstaller
+= Uninstall
 
 [boutons]
 Message vocal = Voice message | Record voice message
@@ -2670,7 +2680,7 @@ Distribué = Delivered
 Lu = Read
 
 [mots]
-- = a | an | the | my | your | his | her | its | their | our | some | this | that | these | those | one | of | please | thanks | thank you | now | quickly | easily | just | again | also | so | me | i | i m | i am | you | it | them | us | its | is | are | was | were | be | been | has | have | had | do | does | did | can | could | will | would | should | and | at | new | then | there | want | want to | i want to | i would like to | i d like to | like to | need to | help | help me | try to | trying to | new | free | hi | hello | guidoigt | show me | phone s | s | t | re | ll | ve | d
+- = a | an | the | my | your | his | her | its | their | our | some | this | that | these | those | one | of | please | thanks | thank you | now | quickly | easily | just | again | also | so | me | i | i m | i am | you | it | them | us | its | is | are | was | were | be | been | has | have | had | do | does | did | can | could | will | would | should | and | at | new | then | there | want | want to | i want to | i would like to | i d like to | like to | need to | help | help me | try to | trying to | new | free | hi | hello | guidage | show me | phone s | s | t | re | ll | ve | d
 > = to | for | me to
 >@ = with | from
 @ = on | in | using | via | through | by | inside | into | over

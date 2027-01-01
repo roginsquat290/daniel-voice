@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Ce que les Paramètres d'Android affichent, dans la langue du téléphone. Tout le reste est dans le code ([Lang]). -->
 <resources>
-    <string name="app_name" translatable="false">Guidoigt</string>
-    <string name="accessibility_description">This accessibility service lets Guidoigt see the buttons on the screen so it can circle the one to tap, remember the steps you show it and repeat them when you ask, read your notifications to follow your “when… then…” reflexes and, if you chose to, spot a message from a loved one who wants to show you how to do something. Nothing is sent over the internet unless you add the AI: it then receives your request and the names shown on the screen. Guidoigt does not send what it recognizes as a bank, a health app or a password, but it can be wrong.</string>
+    <string name="app_name" translatable="false">Guidâge</string>
+    <string name="accessibility_description">This accessibility service lets Guidâge see the buttons on the screen so it can circle the one to tap, remember the steps you show it and repeat them when you ask, read your notifications to follow your “when… then…” reflexes and, if you chose to, spot a message from a loved one who wants to show you how to do something. Nothing is sent over the internet unless you add the AI: it then receives your request and the names shown on the screen. Guidâge does not send what it recognizes as a bank, a health app or a password, but it can be wrong.</string>
 </resources>

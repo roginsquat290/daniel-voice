@@ -2,15 +2,15 @@
 
 ## Rien n'est entouré
 
-Le contrôle de l'écran est coupé. Android le désactive parfois après une mise à jour. Ouvre Guidoigt : la carte de l'accueil te ramène au bon réglage, avec un dessin pour t'entraîner. Si elle dit qu'Android a mis Guidoigt en pause, touche **Relancer Guidoigt**.
+Le contrôle de l'écran est coupé. Android le désactive parfois après une mise à jour. Ouvre Guidâge : la carte de l'accueil te ramène au bon réglage, avec un dessin pour t'entraîner. Si elle dit qu'Android a mis Guidâge en pause, touche **Relancer Guidâge**.
 
 ## L'interrupteur est grisé
 
 C'est une protection d'Android 13 et plus : voici [comment la lever](INSTALLATION.md#linterrupteur-est-grisé).
 
-## Guidoigt entoure le mauvais bouton, ou ne trouve pas
+## Guidâge entoure le mauvais bouton, ou ne trouve pas
 
-L'appli a peut-être changé, ou ta marque nomme le bouton autrement. Touche **Arrêter** et redemande avec le nom de l'appli. Si cela recommence, [écris-nous](https://github.com/roginsquat290/guidoigt/issues/new/choose) avec le nom exact du bouton.
+L'appli a peut-être changé, ou ta marque nomme le bouton autrement. Touche **Arrêter** et redemande avec le nom de l'appli. Si cela recommence, [écris-nous](https://github.com/roginsquat290/guidage/issues/new/choose) avec le nom exact du bouton.
 
 ## « Ce chemin-là, je ne le connais pas par cœur »
 
@@ -18,7 +18,7 @@ Ajoute [Gemini, l'IA gratuite](UTILISATION.md#ajouter-gemini-lia-gratuite), ou p
 
 ## Ma clé Gemini est refusée
 
-Dans **Paramètres**, touche **Changer ou vérifier ma clé**, ouvre **J'ai déjà une clé**, puis touche **Vérifier ma clé** : Guidoigt te dit pourquoi.
+Dans **Paramètres**, touche **Changer ou vérifier ma clé**, ouvre **J'ai déjà une clé**, puis touche **Vérifier ma clé** : Guidâge te dit pourquoi.
 
 - Elle n'est pas entière : recopie-la avec l'icône de copie de [Google AI Studio](https://aistudio.google.com/apikey).
 - Elle date d'avant juin 2026 : Google a changé ses clés, crées-en une nouvelle.
@@ -31,7 +31,7 @@ Ton téléphone n'a pas de dictée, ou elle est désactivée. C'est souvent l'ap
 ## Mon proche a envoyé un message, et rien ne se passe
 
 - Dans tes paramètres, **Un proche peut me montrer un geste** doit être activé, et le contrôle de l'écran aussi.
-- Le message commence par « Guidoigt : ». Il arrive par SMS ou dans une messagerie, pas dans un groupe.
+- Le message commence par « Guidâge : ». Il arrive par SMS ou dans une messagerie, pas dans un groupe.
 - Les notifications de cette messagerie sont activées. Si la conversation est déjà ouverte à l'écran, aucune notification n'arrive : ferme-la.
 
 ## Le lien d'un proche ne s'ouvre pas
@@ -40,16 +40,16 @@ Ouvre-le dans ton navigateur, par exemple Chrome. Une page ouverte à l'intérie
 
 ## Un réflexe ne se déclenche pas
 
-Ouvre **Mes réflexes** : ce qui manque est écrit sous chaque réflexe. Vérifie aussi [les réglages de batterie](INSTALLATION.md#guidoigt-sarrête-tout-seul).
+Ouvre **Mes réflexes** : ce qui manque est écrit sous chaque réflexe. Vérifie aussi [les réglages de batterie](INSTALLATION.md#guidage-sarrête-tout-seul).
 
 ## Un tour de main s'arrête
 
-Un bouton a changé de nom ou de place : Guidoigt préfère s'arrêter plutôt que de toucher au hasard. Touche **Oublier**, puis montre la tâche à nouveau.
+Un bouton a changé de nom ou de place : Guidâge préfère s'arrêter plutôt que de toucher au hasard. Touche **Oublier**, puis montre la tâche à nouveau.
 
 ## « Application non installée »
 
-La version présente sur ton téléphone ne vient pas de cette page. Désinstalle-la, puis [installe Guidoigt](INSTALLATION.md#télécharger).
+La version présente sur ton téléphone ne vient pas de cette page. Désinstalle-la, puis [installe Guidâge](INSTALLATION.md#télécharger).
 
 ## Autre problème
 
-[Écris-nous ici](https://github.com/roginsquat290/guidoigt/issues/new/choose), avec le modèle du téléphone, la version d'Android, celle de Guidoigt (en bas de ses **Paramètres**), ce que tu as demandé et ce qui s'est passé. Les messages sont publics : n'y mets rien de privé.
+[Écris-nous ici](https://github.com/roginsquat290/guidage/issues/new/choose), avec le modèle du téléphone, la version d'Android, celle de Guidâge (en bas de ses **Paramètres**), ce que tu as demandé et ce qui s'est passé. Les messages sont publics : n'y mets rien de privé.

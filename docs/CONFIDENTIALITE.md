@@ -1,19 +1,19 @@
-# Politique de confidentialité de Guidoigt
+# Politique de confidentialité de Guidâge
 
-Dernière mise à jour : 1er janvier 2027 · [Short version in English](#privacy-policy-of-guidoigt-short-version)
+Dernière mise à jour : 1er janvier 2027 · [Short version in English](#privacy-policy-of-guidage-short-version)
 
-Guidoigt (`com.daniel.voice`, appelé Daniel jusqu'à la version 1.18) est une application Android qui montre comment se servir de son téléphone. Cette page dit ce qu'elle lit, ce qu'elle garde et ce qu'elle envoie. Elle vaut pour l'**édition Google Play** et pour l'**édition GitHub**. Quand une phrase ne concerne qu'une seule édition, c'est écrit.
+Guidâge (`com.pasapasdev.guidage`, appelé Daniel jusqu'à la version 1.18) est une application Android qui montre comment se servir de son téléphone. Cette page dit ce qu'elle lit, ce qu'elle garde et ce qu'elle envoie. Elle vaut pour l'**édition Google Play** et pour l'**édition GitHub**. Quand une phrase ne concerne qu'une seule édition, c'est écrit.
 
 ## En bref
 
 - **Nous ne gardons rien qui vienne de ton téléphone**, sauf ce que tu choisis de nous écrire ou de nous signaler et, avec l'IA incluse, le compte des demandes du jour. Ni compte à créer, ni publicité, ni outil de suivi.
 - **Ton écran et tes notifications sont lus sur ton téléphone.**
-- **Gemini, l'IA de Google, ne sert que si tu l'ajoutes.** Elle reçoit alors ta question ou ta demande et, pour un pas à pas que Guidoigt ne connaît pas, le nom des boutons affichés.
+- **Gemini, l'IA de Google, ne sert que si tu l'ajoutes.** Elle reçoit alors ta question ou ta demande et, pour un pas à pas que Guidâge ne connaît pas, le nom des boutons affichés.
 - **Tu choisis comment l'ajouter** : avec ta propre clé, qui parle directement à Google, ou avec l'IA incluse, dans les versions qui la proposent. Elle passe par notre serveur, qui transmet tes demandes sans les garder.
-- **Ce que Guidoigt retient reste sur ton téléphone.** Tu peux tout effacer.
-- Guidoigt ne demande ni micro, ni appareil photo, ni contacts, ni fichiers, ni position. Quand tu parles, c'est la dictée de ton téléphone qui t'écoute.
+- **Ce que Guidâge retient reste sur ton téléphone.** Tu peux tout effacer.
+- Guidâge ne demande ni micro, ni appareil photo, ni contacts, ni fichiers, ni position. Quand tu parles, c'est la dictée de ton téléphone qui t'écoute.
 
-« Nous », c'est Florian Ferlicoq, qui développe Guidoigt et répond de l'usage de tes données (le « responsable du traitement »). Pour le joindre : <pasapasdev@outlook.fr>. Le code est public : <https://github.com/roginsquat290/guidoigt>.
+« Nous », c'est Florian Ferlicoq, qui développe Guidâge et répond de l'usage de tes données (le « responsable du traitement »). Pour le joindre : <pasapasdev@outlook.fr>. Le code est public : <https://github.com/roginsquat290/guidage>.
 
 ## Ce qui peut quitter ton téléphone
 
@@ -30,10 +30,10 @@ Les mêmes choses partent dans les deux cas :
 |---|---|
 | poses une question | ta question et la marque du téléphone. Le numéro de téléphone d'une personne est caché |
 | demandes à qui est un numéro | ce que disent ses premiers chiffres : portable, démarchage, pays… Le numéro lui-même ne part que si c'est celui d'un service, par exemple un numéro surtaxé |
-| demandes un pas à pas que Guidoigt ne connaît pas | ta demande, le nom des boutons, des titres et des personnes à l'écran, sans le texte de tes messages, les noms de tes applis, la marque du téléphone et sa version d'Android. Si les boutons n'ont pas de nom, une image de l'écran : tu peux la couper dans Paramètres > Vie privée |
+| demandes un pas à pas que Guidâge ne connaît pas | ta demande, le nom des boutons, des titres et des personnes à l'écran, sans le texte de tes messages, les noms de tes applis, la marque du téléphone et sa version d'Android. S'il manque le nom d'un bouton, même d'un seul, une image de l'écran aussi : tu peux la couper dans Paramètres > Vie privée |
 | vérifies ta clé | ta clé seule |
 
-Rien ne part pour les demandes courantes que Guidoigt connaît par cœur, ni pour un chemin déjà montré, sauf si l'appli a changé. Les tours de main et les réflexes n'utilisent jamais l'IA.
+Rien ne part pour les demandes courantes que Guidâge connaît par cœur, ni pour un chemin déjà montré, sauf si l'appli a changé. Les tours de main et les réflexes n'utilisent jamais l'IA.
 
 Google garde ces échanges 55 jours, pour repérer les abus, et seuls certains de ses employés peuvent alors les relire ([ses règles](https://ai.google.dev/gemini-api/docs/usage-policies)). Avec l'IA incluse, il ne s'en sert pas pour améliorer ses produits. Avec une clé gratuite, c'est pareil dans l'Espace économique européen, en Suisse et au Royaume-Uni ; ailleurs, Google peut s'en servir pour améliorer ses produits et les faire relire par des personnes ([ses conditions](https://ai.google.dev/gemini-api/terms)).
 
@@ -41,47 +41,47 @@ Pour tout arrêter : Paramètres, puis coupe « Utiliser l'IA » (« Utiliser Ge
 
 #### Le relais de l'IA incluse
 
-- **Ce qu'il fait** : il lit ta demande pour la vérifier, la transmet à Google, et te rend la réponse. Il ne garde ni l'une, ni l'autre, et n'écrit aucun journal. Son [code est public](https://github.com/roginsquat290/guidoigt/tree/main/relais).
+- **Ce qu'il fait** : il lit ta demande pour la vérifier, la transmet à Google, et te rend la réponse. Il ne garde ni l'une, ni l'autre, et n'écrit aucun journal. Son [code est public](https://github.com/roginsquat290/guidage/tree/main/relais).
 - **Ce qu'il compte** : le nombre de demandes du jour, pour que personne ne vide notre crédit. Ton téléphone envoie un numéro tiré au hasard, qui change chaque jour. Le relais en garde une empreinte, et une autre de ton adresse internet, faites avec un secret du jour. Tout est effacé chaque nuit, à minuit (heure universelle). Cloudflare garde encore de quoi restaurer ce compte [pendant 30 jours](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/) au plus : nous ne nous en servons pas.
 - **Pourquoi nous en avons le droit** : parce que tu as dit oui. Tu peux changer d'avis à tout moment.
 - **Qui travaille pour nous** : [Cloudflare](https://www.cloudflare.com/cloudflare-customer-dpa/) héberge le relais, et voit ton adresse internet comme tout hébergeur. Google écrit la réponse. Tous deux s'engagent à protéger tes données selon les règles européennes, même quand elles sont traitées hors d'Europe, par exemple aux États-Unis.
 
 ### 2. Les données sensibles : une protection qui a des limites
 
-Guidoigt essaie de ne rien envoyer à Gemini de ce qui touche à la banque, à la santé, aux mots de passe et aux codes. Il se fie au nom de l'appli ouverte, à une liste de mots, aux numéros de carte et d'IBAN, et aux champs de mot de passe. **Cette protection peut se tromper.** Tu peux ajouter tes propres mots dans Paramètres > Vie privée.
+Guidâge essaie de ne rien envoyer à Gemini de ce qui touche à la banque, à la santé, aux mots de passe et aux codes. Il se fie au nom de l'appli ouverte, à une liste de mots, aux numéros de carte et d'IBAN, et aux champs de mot de passe. **Cette protection peut se tromper.** Tu peux ajouter tes propres mots dans Paramètres > Vie privée.
 
-### 3. La voix de Guidoigt
+### 3. La voix de Guidâge
 
-Pour lire une consigne, une réponse ou un message, Guidoigt donne la phrase au moteur de voix de ton téléphone, souvent celui de Google. Si la voix choisie est une voix « en ligne », la phrase lui est envoyée. Choisis une voix « hors ligne », ou coupe « Lire les consignes à voix haute ». Un réflexe qui lit un message le lit toujours à voix haute : mets-le en pause si tu ne le veux plus.
+Pour lire une consigne, une réponse ou un message, Guidâge donne la phrase au moteur de voix de ton téléphone, souvent celui de Google. Si la voix choisie est une voix « en ligne », la phrase lui est envoyée. Choisis une voix « hors ligne », ou coupe « Lire les consignes à voix haute ». Un réflexe qui lit un message le lit toujours à voix haute : mets-le en pause si tu ne le veux plus.
 
 ### 4. Quand tu parles
 
-Le bouton avec un micro ouvre la dictée de ton téléphone, souvent celle de Google. C'est elle qui t'écoute, avec ses propres règles. Guidoigt reçoit seulement le texte, et s'en sert comme si tu l'avais écrit.
+Le bouton avec un micro ouvre la dictée de ton téléphone, souvent celle de Google. C'est elle qui t'écoute, avec ses propres règles. Guidâge reçoit seulement le texte, et s'en sert comme si tu l'avais écrit.
 
 ### 5. Quand un proche t'aide
 
 Rien de cela n'est activé au départ.
 
-- **Son lien.** Tout ce qu'il règle est écrit dans le lien lui-même, après le signe « # » : cette partie n'est pas envoyée au site. Guidoigt te montre la liste et attend ton « oui ». Si le lien propose l'IA, Guidoigt te demande un autre « oui », à part. La page web est hébergée par GitHub. Elle ne garde rien et n'a aucun outil de suivi. Pendant que tu télécharges Guidoigt, elle copie le lien. Au tout premier lancement, et seulement là, Guidoigt regarde le presse-papiers pour le retrouver, puis l'en efface.
-- **Sa clé Gemini**, s'il te la prête. Elle est écrite dans le lien. Tes questions passent alors par son compte Google, et il peut les voir. La page qui te demande ton accord le dit. Si tu réponds non, Guidoigt efface cette clé.
-- **Ses messages.** Si tu actives « Un proche peut me montrer un geste », Guidoigt cherche, parmi les notifications de tes messageries, celles qui commencent par « Guidoigt ». Il te demande ton accord à chaque fois. Les autres messages ne sont ni gardés, ni envoyés. Le message de ton proche suit ensuite les mêmes règles que tes propres demandes.
+- **Son lien.** Tout ce qu'il règle est écrit dans le lien lui-même, après le signe « # » : cette partie n'est pas envoyée au site. Guidâge te montre la liste et attend ton « oui ». Si le lien propose l'IA, Guidâge te demande un autre « oui », à part. La page web est hébergée par GitHub. Elle ne garde rien et n'a aucun outil de suivi. Pendant que tu télécharges Guidâge, elle copie le lien. Au tout premier lancement, et seulement là, Guidâge regarde le presse-papiers pour le retrouver, puis l'en efface.
+- **Sa clé Gemini**, s'il te la prête. Elle est écrite dans le lien. Tes questions passent alors par son compte Google, et il peut les voir. La page qui te demande ton accord le dit. Si tu réponds non, Guidâge efface cette clé.
+- **Ses messages.** Si tu actives « Un proche peut me montrer un geste », Guidâge cherche, parmi les notifications de tes messageries, celles qui commencent par « Guidâge ». Il te demande ton accord à chaque fois. Les autres messages ne sont ni gardés, ni envoyés. Le message de ton proche suit ensuite les mêmes règles que tes propres demandes.
 
-Si c'est toi qui aides, Guidoigt prépare le message ou le lien, et rien ne part : tu choisis toi-même l'appli et la personne.
+Si c'est toi qui aides, Guidâge prépare le message ou le lien, et rien ne part : tu choisis toi-même l'appli et la personne.
 
 ### 6. Internet et tes autres applis
 
 - **À qui est ce numéro ?** : le numéro est lu sur ton téléphone. Il ne part vers Google que si tu touches « Le chercher sur Internet », et vers le 33700, le service français de signalement, que si tu envoies le SMS préparé.
 - **Réponses** : une page officielle ne s'ouvre que si tu touches son bouton.
-- **Créer ta clé Gemini** : la page de Google s'ouvre dans ton navigateur. Pour t'y montrer où toucher, Guidoigt lit le nom des boutons sur ton téléphone. Il ne garde et n'envoie rien de cette page, ni de ta connexion à Google.
+- **Créer ta clé Gemini** : la page de Google s'ouvre dans ton navigateur. Pour t'y montrer où toucher, Guidâge lit le nom des boutons sur ton téléphone. Il ne garde et n'envoie rien de cette page, ni de ta connexion à Google.
 - **Mises à jour** : l'édition Google Play passe par le Play Store. L'édition GitHub regarde sur GitHub s'il y a une nouvelle version quand tu ouvres l'accueil, deux fois par jour au plus.
 
 Comme pour toute visite sur internet, ces services voient ton adresse IP et, souvent, le modèle de ton téléphone.
 
 ### 7. Signaler une réponse de l'IA (édition Google Play)
 
-Sous une réponse de l'IA, un lien permet de nous la signaler. Tu relis le texte et tu effaces ce que tu veux avant l'envoi. Nous recevons ce texte, la raison choisie et la version de Guidoigt, par un formulaire en ligne ou par e-mail. Ces signalements sont effacés au bout d'un an au plus.
+Sous une réponse de l'IA, un lien permet de nous la signaler. Tu relis le texte et tu effaces ce que tu veux avant l'envoi. Nous recevons ce texte, la raison choisie et la version de Guidâge, par un formulaire en ligne ou par e-mail. Ces signalements sont effacés au bout d'un an au plus.
 
-## Ce que Guidoigt lit sur ton téléphone
+## Ce que Guidâge lit sur ton téléphone
 
 | Ce qu'il lit | Pourquoi | Ce que ça devient |
 |---|---|---|
@@ -91,31 +91,31 @@ Sous une réponse de l'IA, un lien permet de nous la signaler. Tu relis le texte
 | **La batterie, le chargeur, le Wi-Fi, le casque** | Déclencher tes réflexes | Reste sur le téléphone |
 | **Le presse-papiers** | Coller ta clé ou un numéro quand tu touches le bouton, et reprendre la clé que tu viens de copier. Au tout premier lancement, retrouver le lien d'un proche | Ni gardé, ni envoyé |
 
-Dans l'édition Google Play, Guidoigt ne lit pas l'écran tant que tu ne l'as pas accepté dans l'appli. Pour changer d'avis : Paramètres > Vie privée > « Retirer mon accord ». Dans les deux éditions, tu peux couper le service à tout moment dans les réglages d'Android. Nous ne vendons et ne louons aucune donnée.
+Dans l'édition Google Play, Guidâge ne lit pas l'écran tant que tu ne l'as pas accepté dans l'appli. Pour changer d'avis : Paramètres > Vie privée > « Retirer mon accord ». Dans les deux éditions, tu peux couper le service à tout moment dans les réglages d'Android. Nous ne vendons et ne louons aucune donnée.
 
-## Ce que Guidoigt garde, et comment l'effacer
+## Ce que Guidâge garde, et comment l'effacer
 
-Tout est rangé dans l'espace privé de Guidoigt, que les autres applis ne peuvent pas ouvrir.
+Tout est rangé dans l'espace privé de Guidâge, que les autres applis ne peuvent pas ouvrir.
 
 | Ce qui est gardé | Comment l'effacer |
 |---|---|
 | Tes réglages et ta clé Gemini | Paramètres |
 | Le nom des proches que tu as dit connaître, tel que ton téléphone l'affiche | Paramètres > « Retirer » |
-| Tes tours de main, avec les textes que tu as écrits en les montrant. Guidoigt écarte les mots de passe et, à partir de la version 2.2, les codes et les numéros de carte qu'il reconnaît | Tours de main > « Oublier » |
+| Tes tours de main, avec les textes que tu as écrits en les montrant. Guidâge écarte les mots de passe et, à partir de la version 2.2, les codes et les numéros de carte qu'il reconnaît | Tours de main > « Oublier » |
 | Tes réflexes | Réflexes > « Supprimer » |
 | Les chemins déjà montrés : ta demande et le nom des boutons. Rien si cela touche à un sujet sensible | Paramètres > « Oublier les chemins retenus » |
 
-**Tout effacer d'un coup** : réglages d'Android > Applications > Guidoigt > Stockage > Effacer les données, ou désinstalle Guidoigt. Guidoigt n'est pas sauvegardé dans ton compte Google.
+**Tout effacer d'un coup** : réglages d'Android > Applications > Guidâge > Stockage > Effacer les données, ou désinstalle Guidâge. Guidâge n'est pas sauvegardé dans ton compte Google.
 
 Si tu utilisais Daniel, l'ancienne version, la mise à jour efface ce qui ne sert plus (IA du téléphone, journal, mémoire des missions). Le dossier « Corbeille de Daniel » et tes PDF restent où ils sont : ce sont tes fichiers.
 
 ## Tes droits
 
-Ce que Guidoigt retient est sur ton téléphone : c'est toi qui le consultes, le corriges et l'effaces, dans l'appli. Pour ce que tu as envoyé à Gemini avec ta clé, adresse-toi à Google. Avec l'IA incluse, tu peux nous écrire : rien ne nous permet de retrouver tes demandes ni ton compte du jour, mais nous te répondrons. Pour un signalement ou un message, nous l'effaçons si tu le demandes. En Europe, le RGPD te donne un droit d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité. En France, tu peux aussi écrire à la [CNIL](https://www.cnil.fr/fr/adresser-une-plainte).
+Ce que Guidâge retient est sur ton téléphone : c'est toi qui le consultes, le corriges et l'effaces, dans l'appli. Pour ce que tu as envoyé à Gemini avec ta clé, adresse-toi à Google. Avec l'IA incluse, tu peux nous écrire : rien ne nous permet de retrouver tes demandes ni ton compte du jour, mais nous te répondrons. Pour un signalement ou un message, nous l'effaçons si tu le demandes. En Europe, le RGPD te donne un droit d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité. En France, tu peux aussi écrire à la [CNIL](https://www.cnil.fr/fr/adresser-une-plainte).
 
 ## Enfants
 
-Guidoigt est fait pour les adultes. Google demande d'ailleurs d'avoir 18 ans pour utiliser Gemini.
+Guidâge est fait pour les adultes. Google demande d'ailleurs d'avoir 18 ans pour utiliser Gemini.
 
 ## Changements
 
@@ -125,20 +125,20 @@ Si cette politique change, la date en haut de la page change aussi. Toutes les v
 
 Pour une question sur tes données, pour exercer tes droits ou pour signaler un problème de sécurité, écris à Florian Ferlicoq : <pasapasdev@outlook.fr>. Nous te répondons en un mois au plus. Ton adresse et ton message ne servent qu'à te répondre.
 
-Pour une idée ou un défaut de l'application, tu peux aussi ouvrir une demande sur <https://github.com/roginsquat290/guidoigt/issues>. **Ces messages sont publics** : n'y mets ni nom, ni numéro, ni capture d'un message privé.
+Pour une idée ou un défaut de l'application, tu peux aussi ouvrir une demande sur <https://github.com/roginsquat290/guidage/issues>. **Ces messages sont publics** : n'y mets ni nom, ni numéro, ni capture d'un message privé.
 
 ---
 
-## Privacy policy of Guidoigt (short version)
+## Privacy policy of Guidâge (short version)
 
 Last updated: 1 January 2027. The French text above is the full version.
 
-Guidoigt (`com.daniel.voice`, formerly Daniel) is an Android app, in French, that shows people how to use their phone. This policy covers the Google Play edition and the GitHub edition.
+Guidâge (`com.pasapasdev.guidage`, formerly Daniel) is an Android app, in French, that shows people how to use their phone. This policy covers the Google Play edition and the GitHub edition.
 
 - **We keep nothing from your phone**, except what you write to us or report and, with the included AI, the daily request count. No account, no ads, no tracking.
 - **No access** to the microphone, camera, contacts, files or location. When you speak, your phone's own dictation service listens, and the app only receives the text.
-- **Screen and notifications** (accessibility service) are read on your phone to circle the spot to tap, to record and replay a task you have shown, to follow the rules you created and, only if you turn that option on, to recognise a message from a relative that starts with "Guidoigt". In the Google Play edition nothing is read until you have agreed in the app; you can withdraw that consent in Paramètres > Vie privée.
-- **Google Gemini is optional.** You add it either with your own key (your phone then talks directly to Google) or, in versions that offer it, with the included AI, which goes through our own server. Nothing is sent before you agree, even if a relative offers it to you. It receives your question (any private person's phone number is hidden) and your phone's brand. For a step-by-step request the app does not already know, it receives the request, the names of the buttons, titles and people on screen (not the text of messages), the names of your installed apps, your phone's brand and Android version, and a screenshot only if the buttons have no name (can be turned off). Everything travels over HTTPS, under Google's terms; Google keeps these exchanges for 55 days to detect abuse. Demonstrated tasks and rules never use the AI.
+- **Screen and notifications** (accessibility service) are read on your phone to circle the spot to tap, to record and replay a task you have shown, to follow the rules you created and, only if you turn that option on, to recognise a message from a relative that starts with "Guidâge". In the Google Play edition nothing is read until you have agreed in the app; you can withdraw that consent in Paramètres > Vie privée.
+- **Google Gemini is optional.** You add it either with your own key (your phone then talks directly to Google) or, in versions that offer it, with the included AI, which goes through our own server. Nothing is sent before you agree, even if a relative offers it to you. It receives your question (any private person's phone number is hidden) and your phone's brand. For a step-by-step request the app does not already know, it receives the request, the names of the buttons, titles and people on screen (not the text of messages), the names of your installed apps, your phone's brand and Android version, and a screenshot as well if the name of a button, even a single one, is missing (can be turned off). Everything travels over HTTPS, under Google's terms; Google keeps these exchanges for 55 days to detect abuse. Demonstrated tasks and rules never use the AI.
 - **Our server for the included AI** (hosted by Cloudflare) checks the request, adds our key, passes it on to Google and returns the answer. It keeps neither the request nor the answer and writes no logs. To limit the number of requests, it stores a fingerprint of a random number that changes every day and one of your IP address; both are erased every night at midnight UTC. Cloudflare can still restore this count for 30 days at most; we do not use that. The legal basis is your consent, which you can withdraw in Paramètres. Google and Cloudflare act on our behalf, under EU data protection commitments, and may process data outside Europe.
 - **Sensitive data**: the app tries not to send banking, health, password and code-related content. This detection can fail.
 - **Help from a relative** (off by default): the settings a relative prepares are written in the link itself, after the "#", and are not sent to the web page's host (GitHub). The app shows them and waits for your "yes". If the link offers the AI, the app asks for a separate "yes". On its very first launch only, the app looks in the clipboard for that link. If a relative lends you their Gemini key, your questions go through their Google account and they can see them; if you say no, the app erases that key. Every step-by-step proposed by message needs your "yes".
@@ -146,5 +146,5 @@ Guidoigt (`com.daniel.voice`, formerly Daniel) is an Android app, in French, tha
 - **Other connections**: official pages, a web search or a report to 33700 only when you tap the button. GitHub edition only: update check on GitHub.
 - **Reporting an AI answer** (Google Play edition): we receive the text you have reviewed, the reason and the app version. Reports are deleted after one year at most.
 - **Storage and deletion**: settings, key, demonstrated tasks, rules and known routes stay in the app's private storage. Delete them in the app, by clearing its data, or by uninstalling. No cloud backup.
-- **We do not sell or rent any data.** Guidoigt is intended for adults (18+).
-- **Data controller and contact**: Florian Ferlicoq, <pasapasdev@outlook.fr>. Use this address for any question about your data, to exercise your rights or to report a security problem; we answer within one month. <https://github.com/roginsquat290/guidoigt/issues> is public: do not post personal details there.
+- **We do not sell or rent any data.** Guidâge is intended for adults (18+).
+- **Data controller and contact**: Florian Ferlicoq, <pasapasdev@outlook.fr>. Use this address for any question about your data, to exercise your rights or to report a security problem; we answer within one month. <https://github.com/roginsquat290/guidage/issues> is public: do not post personal details there.

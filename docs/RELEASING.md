@@ -1,11 +1,11 @@
 # Publier une version
 
-Guidoigt se met à jour tout seul, sans magasin d'applications. La branche `updates` de ce dépôt contient deux fichiers, et rien d'autre :
+Guidâge se met à jour tout seul, sans magasin d'applications. La branche `updates` de ce dépôt contient deux fichiers, et rien d'autre :
 
 | Fichier | Rôle |
 |---|---|
-| `Guidoigt.apk` | La dernière version signée. C'est elle que [ce lien](https://raw.githubusercontent.com/roginsquat290/guidoigt/updates/Guidoigt.apk) télécharge. |
-| `latest.json` | Son numéro, son résumé et l'adresse de l'APK. L'application le lit pour savoir si une mise à jour existe. |
+| `Guidage.apk` | La dernière version signée. C'est elle que [ce lien](https://raw.githubusercontent.com/roginsquat290/guidage/updates/Guidage.apk) télécharge. |
+| `guidage.json` | Son numéro, son résumé et l'adresse de l'APK. L'application le lit pour savoir si une mise à jour existe. |
 
 - [1. Préparer](#1-préparer)
 - [2. Tester](#2-tester)
@@ -20,7 +20,7 @@ Guidoigt se met à jour tout seul, sans magasin d'applications. La branche `upda
 3. Change la ligne « Version » du [`README.md`](../README.md).
 4. Si une fonction change, mets à jour [les exemples](EXEMPLES.md) et [le guide](UTILISATION.md).
 5. Si un écran change, [refais les images](DEVELOPPEMENT.md#les-images).
-6. Si Guidoigt lit, garde ou envoie quelque chose de plus, mets à jour la [politique de confidentialité](CONFIDENTIALITE.md) et [les déclarations pour Google Play](play/DECLARATIONS.md).
+6. Si Guidâge lit, garde ou envoie quelque chose de plus, mets à jour la [politique de confidentialité](CONFIDENTIALITE.md) et [les déclarations pour Google Play](play/DECLARATIONS.md).
 
 ## 2. Tester
 
@@ -40,23 +40,23 @@ Rien ne se publie avec un test en échec. `DocsTest` et `DocsPhrasesTest` relise
 apksigner verify --print-certs app/build/outputs/apk/complet/release/app-complet-release.apk
 ```
 
-L'APK doit être signé avec la clé de publication, `keystore/daniel.jks`, conservée hors du dépôt. Signé avec une autre clé, il ne s'installe pas par-dessus la version précédente.
+L'APK doit être signé avec la clé de publication, `keystore/guidage/guidage.jks`, conservée hors du dépôt. Signé avec une autre clé, il ne s'installe pas par-dessus la version précédente.
 
 Gradle lit les mots de passe dans `local.properties`, que git ignore :
 
 ```properties
-daniel.storePassword=…
-daniel.keyPassword=…
+guidage.storePassword=…
+guidage.keyPassword=…
 ```
 
-À défaut, il lit les variables d'environnement `DANIEL_STORE_PASSWORD` et `DANIEL_KEY_PASSWORD`. **Ne commite jamais ni la clé, ni ces mots de passe.**
+À défaut, il lit les variables d'environnement `GUIDAGE_STORE_PASSWORD` et `GUIDAGE_KEY_PASSWORD`. **Ne commite jamais ni la clé, ni ces mots de passe.**
 
 ### L'IA incluse
 
 Elle a besoin [du relais](../relais/README.md). Une fois installé, ajoute son adresse dans `local.properties`, sans rien après `workers.dev` :
 
 ```properties
-daniel.relayUrl=https://guidoigt-relais.….workers.dev
+guidage.relayUrl=https://guidage-relais.….workers.dev
 ```
 
 - Sans cette ligne, l'application ne propose que la clé Gemini de la personne.
@@ -75,12 +75,12 @@ La page publique du dépôt est la branche `main`. Ouvre une pull request vers `
 Chaque version ajoute un commit à la branche `updates`. Elle est protégée sur GitHub, comme `main` : on ne peut ni la supprimer, ni réécrire son historique.
 
 ```bash
-git clone --branch updates --single-branch https://github.com/roginsquat290/guidoigt.git ../guidoigt-updates
-cp app/build/outputs/apk/complet/release/app-complet-release.apk ../guidoigt-updates/Guidoigt.apk
-cd ../guidoigt-updates
-# modifie latest.json
-git add Guidoigt.apk latest.json
-git commit -m "Guidoigt 2.1"
+git clone --branch updates --single-branch https://github.com/roginsquat290/guidage.git ../guidage-updates
+cp app/build/outputs/apk/complet/release/app-complet-release.apk ../guidage-updates/Guidage.apk
+cd ../guidage-updates
+# modifie guidage.json
+git add Guidage.apk guidage.json
+git commit -m "Guidâge 2.1"
 git push origin updates
 ```
 
@@ -88,7 +88,7 @@ git push origin updates
 {
   "version": "2.1",
   "versionCode": 32,
-  "apk": "https://raw.githubusercontent.com/roginsquat290/guidoigt/updates/Guidoigt.apk",
+  "apk": "https://raw.githubusercontent.com/roginsquat290/guidage/updates/Guidage.apk",
   "sizeMb": 1,
   "notes": "Ce qui change, en moins de 300 caractères."
 }

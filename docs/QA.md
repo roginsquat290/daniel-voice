@@ -25,16 +25,16 @@ Les tests tournent sur un téléphone simulé. Ils vérifient entre autres que :
 
 ## À essayer sur un vrai téléphone
 
-**Guidoigt n'a encore été essayé sur aucun vrai téléphone.** À regarder en premier :
+**Guidâge n'a encore été essayé sur aucun vrai téléphone.** À regarder en premier :
 
 - Installer depuis la page web : les mots affichés par Android et par Play Protect sont-ils ceux du dessin ?
-- Le lien d'un proche, envoyé par SMS puis par WhatsApp : Guidoigt retrouve-t-il les réglages à son premier lancement ?
-- Le contrôle de l'écran : Guidoigt ramène-t-il bien la personne chez lui ?
+- Le lien d'un proche, envoyé par SMS puis par WhatsApp : Guidâge retrouve-t-il les réglages à son premier lancement ?
+- Le contrôle de l'écran : Guidâge ramène-t-il bien la personne chez lui ?
 - La dictée : s'ouvre-t-elle, et le texte arrive-t-il ?
 - La page de Google où se crée la clé : l'anneau entoure-t-il les bons boutons ? Elle change souvent.
-- Un message « Guidoigt : … » reçu par SMS et par WhatsApp, téléphone verrouillé puis déverrouillé.
+- Un message « Guidâge : … » reçu par SMS et par WhatsApp, téléphone verrouillé puis déverrouillé.
 - Une personne âgée, seule avec le téléphone : où s'arrête-t-elle ?
-- La mise à jour depuis Daniel 1.18 et depuis Guidoigt 2.0 : la clé, les tâches et les règles sont-elles là ?
+- La mise à jour depuis Daniel 1.18 et depuis Guidâge 2.0 : la clé, les tâches et les règles sont-elles là ?
 - Le nom des boutons sur un Xiaomi ou un Samsung : il change parfois d'une marque à l'autre.
 - Le temps de réponse de Gemini : il n'a pas été mesuré.
 - Un réflexe à heure fixe, écran éteint depuis plusieurs heures.

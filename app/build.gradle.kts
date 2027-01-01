@@ -8,42 +8,42 @@ plugins {
 val robolectric = (findProperty("robolectric") as String?)?.toBoolean() == true
 
 // Mots de passe de la clé de publication : jamais dans le dépôt.
-// Lus dans local.properties (daniel.storePassword, daniel.keyPassword, daniel.keyAlias),
-// sinon dans les variables d'environnement DANIEL_STORE_PASSWORD et DANIEL_KEY_PASSWORD.
+// Lus dans local.properties (guidage.storePassword, guidage.keyPassword, guidage.keyAlias),
+// sinon dans les variables d'environnement GUIDAGE_STORE_PASSWORD et GUIDAGE_KEY_PASSWORD.
 val localProps = Properties().apply {
     val f = rootProject.file("local.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
 fun signingValue(key: String, env: String? = null): String? =
     localProps.getProperty(key)?.takeIf { it.isNotBlank() } ?: env?.let { System.getenv(it) }?.takeIf { it.isNotBlank() }
-val releaseStoreFile = rootProject.file("keystore/daniel.jks")
-val releaseStorePassword = signingValue("daniel.storePassword", "DANIEL_STORE_PASSWORD")
-val releaseKeyPassword = signingValue("daniel.keyPassword", "DANIEL_KEY_PASSWORD")
-val releaseKeyAlias = signingValue("daniel.keyAlias") ?: "daniel"
+val releaseStoreFile = rootProject.file("keystore/guidage/guidage.jks")
+val releaseStorePassword = signingValue("guidage.storePassword", "GUIDAGE_STORE_PASSWORD")
+val releaseKeyPassword = signingValue("guidage.keyPassword", "GUIDAGE_KEY_PASSWORD")
+val releaseKeyAlias = signingValue("guidage.keyAlias") ?: "guidage"
 val canSignRelease = releaseStoreFile.exists() && releaseStorePassword != null && releaseKeyPassword != null
 
 android {
-    namespace = "com.daniel.voice"
+    namespace = "com.pasapasdev.guidage"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.daniel.voice"
+        applicationId = "com.pasapasdev.guidage"
         minSdk = 26
         targetSdk = 36
-        versionCode = 32
-        versionName = "2.1"
+        versionCode = 33
+        versionName = "2.2"
         // Adresse de contact et formulaire de signalement de l'éditeur : dans local.properties, jamais dans le dépôt public
-        // (daniel.contact, daniel.reportUrl, daniel.reportField ; voir docs/play/PAS-A-PAS.md)
+        // (guidage.contact, guidage.reportUrl, guidage.reportField ; voir docs/play/PAS-A-PAS.md)
         fun own(key: String) = "\"" + (localProps.getProperty(key) ?: "").replace("\\", "").replace("\"", "") + "\""
-        buildConfigField("String", "CONTACT", own("daniel.contact"))
-        buildConfigField("String", "REPORT_URL", own("daniel.reportUrl"))
-        buildConfigField("String", "REPORT_FIELD", own("daniel.reportField"))
-        // Le relais de l'IA incluse (dossier relais/) : sans son adresse (daniel.relayUrl), seule la clé Gemini de la personne est proposée
-        own("daniel.relayUrl").let { require(it == "\"\"" || it.startsWith("\"https://")) { "daniel.relayUrl doit commencer par https://" }; buildConfigField("String", "RELAY_URL", it) }
+        buildConfigField("String", "CONTACT", own("guidage.contact"))
+        buildConfigField("String", "REPORT_URL", own("guidage.reportUrl"))
+        buildConfigField("String", "REPORT_FIELD", own("guidage.reportField"))
+        // Le relais de l'IA incluse (dossier relais/) : sans son adresse (guidage.relayUrl), seule la clé Gemini de la personne est proposée
+        own("guidage.relayUrl").let { require(it == "\"\"" || it.startsWith("\"https://")) { "guidage.relayUrl doit commencer par https://" }; buildConfigField("String", "RELAY_URL", it) }
     }
     buildFeatures { buildConfig = true }
 
-    // Deux éditions du même code, avec la même identité (com.daniel.voice) :
+    // Deux éditions du même code, avec la même identité (com.pasapasdev.guidage) :
     //  - complet : distribuée par GitHub, qui installe elle-même ses mises à jour ;
     //  - play : pour Google Play : l'accord est demandé avant le contrôle de l'écran, et un pas à pas ne fait aucun geste à la place de l'utilisateur.
     // Ce qui les sépare est écrit dans l'objet Edition (src/complet/java, src/play/java) et dans src/complet/AndroidManifest.xml.
@@ -100,8 +100,8 @@ android {
             // Plusieurs classes de tests à la fois : -PtestForks=3 (2 Go chacune)
             it.maxParallelForks = (findProperty("testForks") as String?)?.toIntOrNull() ?: 1
             // Captures d'écran Robolectric (ScreenCapturesTest) : -Pcaptures=true, dossier facultatif -PcapturesDir=...
-            findProperty("captures")?.let { v -> it.systemProperty("guidoigt.captures", v.toString()) }
-            findProperty("capturesDir")?.let { v -> it.systemProperty("guidoigt.captures.dir", v.toString()) }
+            findProperty("captures")?.let { v -> it.systemProperty("guidage.captures", v.toString()) }
+            findProperty("capturesDir")?.let { v -> it.systemProperty("guidage.captures.dir", v.toString()) }
         }
     }
 
@@ -125,7 +125,7 @@ androidComponents {
         tasks.withType<Test>().configureEach {
             if (name.equals("test${v.flavorName}DebugUnitTest", ignoreCase = true)) {
                 inputs.file(manifest).withPropertyName("manifesteLivre")
-                jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Dguidoigt.manifest=" + manifest.get().asFile.path) })
+                jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Dguidage.manifest=" + manifest.get().asFile.path) })
             }
         }
     }

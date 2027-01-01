@@ -6,21 +6,21 @@
 
 - **À la voix.** Un grand bouton avec un micro, sur l'accueil et dans les réponses. Écrire marche toujours.
 - **De grandes lettres et des consignes lues**, si tu le choisis, dès le premier lancement.
-- **Des premiers pas**, une seule chose par écran. Pour le réglage d'Android, tu t'entraînes d'abord sur un dessin. Une fois le vrai réglage fait, Guidoigt te ramène chez lui.
+- **Des premiers pas**, une seule chose par écran. Pour le réglage d'Android, tu t'entraînes d'abord sur un dessin. Une fois le vrai réglage fait, Guidâge te ramène chez lui.
 - **Des bulles d'aide** : la première fois, chaque page montre ses boutons l'un après l'autre. Le point d'interrogation, en haut, les fait revenir.
-- **Ajouter Gemini sans se perdre** : Guidoigt entoure les boutons sur la page de Google, puis prend et vérifie la clé copiée.
-- **Aider un proche** : un lien installe Guidoigt sur son téléphone et fait les réglages avec lui. Un message « Guidoigt : envoyer une photo sur WhatsApp » lui montre un geste. C'est une option, et il dit oui à chaque fois.
-- Une nouvelle [page d'installation](https://roginsquat290.github.io/guidoigt/aide/#installer=1) montre chaque bouton à toucher.
+- **Ajouter Gemini sans se perdre** : Guidâge entoure les boutons sur la page de Google, puis prend et vérifie la clé copiée.
+- **Aider un proche** : un lien installe Guidâge sur son téléphone et fait les réglages avec lui. Un message « Guidâge : envoyer une photo sur WhatsApp » lui montre un geste. C'est une option, et il dit oui à chaque fois.
+- Une nouvelle [page d'installation](https://roginsquat290.github.io/guidage/aide/#installer=1) montre chaque bouton à toucher.
 
 ## 2.0 (1er janvier 2027)
 
-**Daniel devient Guidoigt.** L'application ne fait plus qu'une chose : te montrer comment faire. Nouveau nom, nouvelle icône, nouvelles illustrations, nouvelles couleurs.
+**Daniel devient Guidâge.** L'application ne fait plus qu'une chose : te montrer comment faire. Nouveau nom, nouvelle icône, nouvelles illustrations, nouvelles couleurs.
 
 Ce qui reste, sous un nouveau nom :
 
-- **Pas à pas** (avant : « Montre-moi comment ») : écris ce que tu veux faire, Guidoigt entoure le bouton à toucher.
+- **Pas à pas** (avant : « Montre-moi comment ») : écris ce que tu veux faire, Guidâge entoure le bouton à toucher.
 - **Réponses** (avant : « Questions fréquentes »).
-- **Tours de main** (avant : « Regarde-moi faire ») : montre une tâche, Guidoigt la refait.
+- **Tours de main** (avant : « Regarde-moi faire ») : montre une tâche, Guidâge la refait.
 - **Réflexes** (avant : « Automatiser : quand… alors… »).
 
 Ce qui a changé :
@@ -29,7 +29,7 @@ Ce qui a changé :
 - L'application pèse moins de 2 Mo, contre près de 80.
 - Elle ne demande plus ni micro, ni appareil photo, ni contacts, ni fichiers, ni position.
 - Une seule IA, facultative et gratuite : Gemini.
-- Un réflexe que Guidoigt ne sait pas faire est refusé tout de suite, avec des exemples.
+- Un réflexe que Guidâge ne sait pas faire est refusé tout de suite, avec des exemples.
 
 Ce qui a disparu : la commande à la voix et le mot « Daniel », la bulle, l'appareil photo (courrier, traduction, scan, QR codes), les appels et les SMS, la vérification des messages, le bilan et l'entretien du téléphone, les fichiers, les missions de l'IA, l'IA installée sur le téléphone et les IA payantes.
 
