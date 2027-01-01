@@ -6,7 +6,8 @@ import org.json.JSONObject
 
 /**
  * « Regarde-moi faire » : Guidoigt observe les gestes de l'utilisateur (via le contrôle de l'écran)
- * et en fait une tâche apprise, rejouable sans IA. Les mots de passe ne sont jamais enregistrés.
+ * et en fait une tâche apprise, rejouable sans IA. Les mots de passe, les codes et les numéros de carte
+ * ne sont jamais enregistrés ([secret]).
  * La mise en forme des étapes ([compact]) est pure et testée.
  */
 class TaskRecorder(private val ownPackage: String, private val launchers: Set<String>) {
@@ -15,6 +16,7 @@ class TaskRecorder(private val ownPackage: String, private val launchers: Set<St
 
     private val raw = ArrayList<Step>()
 
+    /** Un mot de passe, un code ou un numéro de carte a été écrit : il n'est pas dans [steps]. */
     @Volatile
     var sawPassword = false
         private set
@@ -54,9 +56,29 @@ class TaskRecorder(private val ownPackage: String, private val launchers: Set<St
         }
     }
 
-    fun steps(): List<Step> = compact(synchronized(raw) { raw.toList() })
+    fun steps(): List<Step> {
+        val all = compact(synchronized(raw) { raw.toList() })
+        return all.filterNot { secret(it) }.also { if (it.size < all.size) sawPassword = true }
+    }
 
     companion object {
+        private val CODE_FIELD = Regex("\\b(?:codes?|pin|cvv|cvc|cryptogramme|otp|2fa|verification|confirmation|securite|chiffres?|digits?|password|passcode|mot de passe)\\b")
+        private val POSTAL = Regex("\\b(?:postal|zip)\\b")
+
+        /**
+         * Ce qui ne se garde pas, même écrit dans un champ ordinaire : un numéro de carte ou d'IBAN, un code reçu, et tout ce qui est
+         * écrit ou composé chiffre à chiffre dans une appli de banque ou de santé. Un nombre court dans un champ sans nom est pris pour un code.
+         */
+        fun secret(s: Step): Boolean {
+            val private = AiRouter.privateApp(s.pkg)
+            if (s.type != "type") return private && s.label.trim().let { it.length == 1 && it[0].isDigit() }
+            if (private || AiRouter.bankNumber(s.text.uppercase())) return true
+            val field = TextUtil.norm(s.label)
+            if (POSTAL.containsMatchIn(field)) return false
+            val code = s.text.filterNot { it == ' ' || it == '-' }.let { it.length in 1..10 && it.any(Char::isDigit) && it.all { c -> c.isLetterOrDigit() } }
+            return code && (CODE_FIELD.containsMatchIn(field) || field.isBlank() && s.text.none { it.isLetter() } && s.text.count { it.isDigit() } <= 8)
+        }
+
         /**
          * Nettoie l'enregistrement : la saisie d'un champ ne garde que le texte final, un double appui
          * devient un seul, une saisie vide est retirée, et les libellés trop longs (un message entier) aussi.

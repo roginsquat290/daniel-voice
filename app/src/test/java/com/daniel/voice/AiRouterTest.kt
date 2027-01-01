@@ -50,6 +50,7 @@ class AiRouterTest {
     @Test
     fun ibanAndCardNumbersAreSensitive() {
         assertTrue(sens(screen = "Bénéficiaire FR76 3000 6000 0112 3456 7890 189"))
+        assertTrue(sens(screen = "Bénéficiaire FR7630006000011234567890189"))
         assertTrue(sens(screen = "Carte 4970 1012 3456 7893"))
         assertTrue(sens(screen = "4970101234567893"))
         // Somme de Luhn fausse : pas une carte.
