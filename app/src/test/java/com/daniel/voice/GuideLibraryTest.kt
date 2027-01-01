@@ -145,7 +145,7 @@ class GuideLibraryTest {
         }
     }
 
-    /** Chrome abrège ce nom dans son menu : vu sur un vrai téléphone, où rien n'était entouré. « Nouvel onglet », juste au-dessus, n'est pas le bon. */
+    /** Chrome abrège ce nom dans son menu (textes publiés de Chromium) : sur un vrai téléphone, le guidage s'arrêtait là. « Nouvel onglet », juste au-dessus, n'est pas le bon. */
     @Test
     fun chromeShortensItsIncognitoButton() {
         val step = find("ouvrir la navigation privée dans Chrome")!!.steps.last { it.act == Act.TAP }
