@@ -1,0 +1,127 @@
+package com.daniel.voice
+
+/**
+ * Ce que Guidoigt reconnaît de lui-même sur un écran qui n'était pas prévu : une fenêtre à fermer, des profils entre lesquels choisir, un
+ * album déjà ouvert, un champ de recherche, la touche du clavier qui valide. Sans IA, et sans rien envoyer. Logique pure (GuideSightTest).
+ */
+object GuideSight {
+
+    private fun words(s: String) = GuideMatch.words(s)
+    private fun Spot.touch() = (clickable || checked != null) && !editable
+    /** Ce qui est écrit dessus, sans ce qui suit : « Fermer – bouton ». */
+    private val Spot.head: String get() = words(label.substringBefore(" – "))
+
+    // ------------------------------------------------------------------ une fenêtre s'est ouverte par-dessus
+
+    /** Ce qui ferme une fenêtre venue d'elle-même. [name] : ce qui est écrit dessus, vide pour une croix. */
+    class Closer(val zone: Zone, val name: String)
+
+    /** Ces mots ne se lisent que sur une fenêtre que personne n'a demandée : une publicité, une nouveauté, les cookies. */
+    private val LATER = setOf(
+        "plus tard", "peut etre plus tard", "me le rappeler plus tard", "rappeler plus tard", "me rappeler plus tard", "non merci", "pas maintenant", "pas cette fois", "ignorer", "passer",
+        "continuer sans accepter", "tout refuser", "refuser tout", "refuser tous les cookies", "ne plus afficher", "passer l annonce", "ignorer l annonce", "fermer l annonce", "fermer la publicite",
+        "not now", "no thanks", "no thank you", "later", "maybe later", "remind me later", "skip", "skip ad", "dismiss", "reject all", "reject all cookies", "decline all", "continue without accepting", "close ad"
+    )
+    private val CROSS = Regex(
+        "(?:(?:bouton|icone|image|btn|button|iv|ic|icon|img|action|dialog|popup|pop up|modal|banner|toolbar|view) )*(?:fermer|croix|close|cross|dismiss)" +
+            "(?: (?:la fenetre|la page|la banniere|la boite de dialogue|le message|ce message|le panneau|window|page|banner|dialog|message|popup|btn|button|icon|iv|view|image))*"
+    )
+
+    /**
+     * Le bouton qui ferme cette fenêtre, ou null si rien ne dit que c'en est une. [alone] : elle s'est ouverte sans que l'utilisateur la
+     * demande. Sinon, une croix seule ne suffit pas : ce serait quitter la page où il travaille.
+     */
+    fun closer(s: GuideScreen, alone: Boolean): Closer? {
+        if (s.shade) return null
+        val touched = s.spots.filter { it.touch() && it.zone.area in 1 until s.width.toLong() * s.height / 4 }
+        if (alone && s.spots.none { it.editable }) {
+            // La croix d'une fenêtre est en haut ; plus bas, elle appartient à un bandeau ou à une ligne
+            touched.filter { CROSS.matches(it.head) && it.zone.cy < s.height * 0.6 }.minByOrNull { it.zone.top }
+                ?.let { return Closer(it.zone, if (round(it.zone, s)) "" else it.label.substringBefore(" – ").trim()) }
+        }
+        return touched.firstOrNull { it.head in LATER }?.let { Closer(it.zone, it.label.substringBefore(" – ").trim()) }
+    }
+
+    /** Petit et à peu près carré : une icône, pas un mot. */
+    private fun round(z: Zone, s: GuideScreen) = z.width <= s.width * 0.18 && z.height <= z.width * 1.7 && z.width <= z.height * 1.7
+
+    // ------------------------------------------------------------------ des profils, des comptes
+
+    /** La page demande qui est là. [zone] : tous les profils ensemble, null s'ils ne se distinguent pas. [account] : ce sont des comptes. */
+    class Who(val zone: Zone?, val names: List<String>, val account: Boolean)
+
+    private val WHO = Regex(
+        "(?:^|.* )(?:qui est ce|c est qui|qui regarde|qui va regarder|qui es tu|qui etes vous|who s watching|who is watching|who are you)(?: .*)?|" +
+            "(?:choisi(?:r|s|ssez)|selectionne[rz]?|changer de|changez de|quel|avec quel|avec quel autre) (?:un |une |le |ton |votre |d )?(?:profil|compte|utilisateur)(?: .*)?|" +
+            "(?:choose|select|pick|switch|which)(?: an?| your| the)? (?:profile|account|user)s?(?: .*)?"
+    )
+    private val OTHER = Regex("(?:ajouter|ajoute|creer|nouveau|modifier|gerer|supprimer|utiliser un autre|autre|add|create|new|edit|manage|remove|use another|another|kids|en savoir|learn).*")
+
+    /** Plusieurs profils ou plusieurs comptes sont proposés : c'est à l'utilisateur de dire lequel est le sien. */
+    fun who(s: GuideScreen): Who? {
+        if (s.shade) return null
+        val title = s.spots.firstOrNull { !it.touch() && !it.editable && it.label.length <= 70 && it.zone.cy < s.height * 0.6 && WHO.matches(words(it.label)) } ?: return null
+        val all = s.spots.filter { it.touch() && it.head.isNotEmpty() && !OTHER.matches(it.head) && it.zone.top >= title.zone.top && it.zone.area < s.width.toLong() * s.height / 4 }
+        // Les profils se ressemblent : la même largeur, à peu de chose près
+        val group = all.groupBy { it.zone.width / (s.width / 12).coerceAtLeast(1) }.values.maxByOrNull { it.size }.orEmpty().takeIf { it.size >= 2 }.orEmpty()
+        val zone = if (group.isEmpty()) null else Zone(group.minOf { it.zone.left }, group.minOf { it.zone.top }, group.maxOf { it.zone.right }, group.maxOf { it.zone.bottom })
+        return Who(zone, (group.ifEmpty { all }).map { it.head }, Regex("compte|account").containsMatchIn(words(title.label)))
+    }
+
+    // ------------------------------------------------------------------ un album de photos
+
+    private val PICTURE = Regex("(?:^| )(?:photos?|images?|videos?|pictures?|gif|selfies?|captures?|screenshots?)(?: |$)")
+
+    /** Des photos sont déjà à l'écran, en colonnes : inutile d'aller chercher la galerie, il reste à en choisir une. */
+    fun album(s: GuideScreen): Boolean {
+        val small = s.spots.filter { (it.touch() || it.long) && it.zone.width in s.width / 8..s.width / 2 && it.zone.height > it.zone.width / 2 && (it.label.isBlank() || PICTURE.containsMatchIn(words(it.label))) }
+        val same = small.groupBy { it.zone.width / (s.width / 24).coerceAtLeast(1) }.values.maxByOrNull { it.size } ?: return false
+        return same.size >= 6 && same.map { it.zone.left / (s.width / 24).coerceAtLeast(1) }.distinct().size >= 2
+    }
+
+    // ------------------------------------------------------------------ chercher
+
+    private val SEARCH = Regex("(?:^| )(?:recherch\\w*|cherch\\w*|search\\w*|find|loupe|url|omnibox|adresse web|web address|poser une question|posez une question|ask google|ask anything|ou allez vous|ou va t on|where to)(?: |$)")
+
+    /** Ce champ, ou ce geste, sert à chercher quelque chose : il faut encore lancer la recherche. */
+    fun searches(said: String): Boolean = SEARCH.containsMatchIn(words(said))
+
+    /** Ce geste écrit ce que l'on cherche. */
+    fun searches(step: GuideStep): Boolean = step.act == Act.TYPE && (searches(step.say) || step.on.any { searches(it) } || step.spot?.let { searches(it.label) } == true)
+
+    /** Ce que l'appli propose pendant que l'on écrit : les lignes qui reprennent ce qui est déjà tapé. */
+    fun proposals(s: GuideScreen, typed: String): List<Spot> {
+        val w = words(typed.substringAfterLast(','))
+        if (w.length < 2) return emptyList()
+        val bottom = if (s.keyboardTop > 0) s.keyboardTop else s.height
+        return s.spots.filter { it.touch() && it.zone.width > s.width / 2 && it.zone.cy < bottom && " $w" in " ${words(it.label)}" }
+    }
+
+    // ------------------------------------------------------------------ la touche du clavier qui valide
+
+    /** Ce que dessine cette touche, et ce qu'elle fait. */
+    enum class Key { SEARCH, GO, SEND, NEXT, DONE, LINE }
+
+    private val KEYS = listOf(
+        Key.SEARCH to Regex("(?:^| )(?:rechercher|recherche|chercher|search|loupe)(?: |$)"),
+        Key.SEND to Regex("(?:^| )(?:envoyer|envoi|send)(?: |$)"),
+        Key.NEXT to Regex("(?:^| )(?:suivant|next)(?: |$)"),
+        Key.DONE to Regex("(?:^| )(?:termine|terminer|ok|done|valider|fini)(?: |$)"),
+        Key.GO to Regex("(?:^| )(?:aller|go|acceder|ouvrir)(?: |$)"),
+        Key.LINE to Regex("(?:^| )(?:entree|enter|retour|return|nouvelle ligne|new line|a la ligne)(?: |$)")
+    )
+
+    /** La touche que le clavier appelle [name] (« Rechercher », « Touche Entrée »), ou null si ce n'est pas celle qui valide. */
+    fun key(name: String): Key? = words(name).let { w -> if (w.length > 40) null else KEYS.firstOrNull { it.second.containsMatchIn(w) }?.first }
+
+    /**
+     * Où elle est, quand le clavier ne le dit pas : tout en bas à droite, sur chaque clavier courant. [keyboard] : sa place à l'écran, sans
+     * la barre d'Android. Il a cinq rangées, avec celle des mots proposés.
+     */
+    fun keyPlace(keyboard: Zone): Zone {
+        val row = keyboard.height / 5
+        val right = keyboard.right - keyboard.width / 90
+        val bottom = keyboard.bottom - row / 5
+        return Zone(right - keyboard.width * 14 / 100, bottom - row * 4 / 5, right, bottom)
+    }
+}

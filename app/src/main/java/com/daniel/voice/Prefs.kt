@@ -43,6 +43,11 @@ class Prefs(context: Context) : Tour.Memory {
     fun forgetLentKey(now: Long = System.currentTimeMillis()) { if (lentKey != null && now - sp.getLong("lent_at", now) > 7 * 86_400_000L) lentKey = null }
 
     /** L'écran d'où la personne est partie activer le contrôle de l'écran : [ControlService] l'y ramène. */
+    /** L'appli choisie la dernière fois pour ce genre de demande (« mails »). */
+    fun usualApp(family: String): String = text("usual_$family")
+    fun usualApp(family: String, pkg: String) = sp.edit().putString("usual_$family", pkg).apply()
+    fun forgetUsualApps() = sp.edit().apply { sp.all.keys.filter { it.startsWith("usual_") }.forEach { remove(it) } }.apply()
+
     fun comeBack(screen: String) = sp.edit().putString("back_to", screen).putLong("back_at", System.currentTimeMillis()).apply()
     fun takeComeBack(): String? {
         val to = text("back_to").takeIf { it.isNotEmpty() && System.currentTimeMillis() - sp.getLong("back_at", 0) in 0..BACK_MS }

@@ -2,6 +2,7 @@ package com.daniel.voice
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import java.util.concurrent.CountDownLatch
@@ -103,6 +104,7 @@ object Hand {
                     GuideOverlay.Button.DONE -> buttons.done = true
                     GuideOverlay.Button.STOP -> buttons.stop = true
                     GuideOverlay.Button.ACTION -> buttons.action = true
+                    GuideOverlay.Button.BACK -> {}
                 }
                 wakePhone?.invoke()
             }, onLost = { buttons.stop = true })
@@ -127,23 +129,34 @@ object Hand {
     @Volatile private var wakePhone: (() -> Unit)? = null
 
     /** Montre le trajet jusqu'au bout. Renvoie la phrase de fin, vide s'il n'y a rien à dire. */
-    internal fun guide(ctx: Context, goal: String, cancelled: () -> Boolean = { false }): String {
+    internal fun guide(ctx: Context, asked: String, cancelled: () -> Boolean = { false }): String {
         val acc = ControlService.instance ?: return NO_SCREEN
         val prefs = Prefs(ctx)
         val index = InstalledApps.of(ctx)
         // La toute première fois, une bulle explique l'anneau avant que l'appli s'ouvre
         val read = CountDownLatch(if (prefs.seen(Tour.GUIDE.key)) 0 else 1)
         var quit = false
+        val answer = Answer()
         val phone = GuidePhone(acc, AppLauncher(ctx), speak = { Say.aloud(ctx, it) }, onButton = { b ->
             when (b) {
                 GuideOverlay.Button.DONE -> runner?.next()
                 GuideOverlay.Button.STOP -> { quit = true; runner?.stop() }
                 GuideOverlay.Button.ACTION -> runner?.press()
+                GuideOverlay.Button.BACK -> runner?.back()
             }
             read.countDown()
-        }, onLost = { quit = true; read.countDown(); runner?.stop() })
+        }, onChoice = { answer.given = it }, onLost = { quit = true; read.countDown(); runner?.stop() })
         val ai = GuideAi(ctx, prefs, brain)
         val book = RouteBook(ctx)
+        fun left() = quit || cancelled()
+        /** Une question, et ses réponses en grands boutons. Null : l'utilisateur a arrêté, ou n'est plus là. */
+        fun ask(question: String, choices: List<String>): String? {
+            answer.given = null
+            phone.show(GuideCard(question, choices = choices)); phone.say(question + choices.joinToString("") { " " + it.trimEnd('.') + "." })
+            var waited = 0
+            while (answer.given == null && !left() && waited++ < READ_MS * 2 / 200) phone.await(200)
+            return answer.given.takeUnless { left() }
+        }
         phone.start()
         try {
             if (read.count > 0) {
@@ -151,42 +164,73 @@ object Hand {
                 phone.show(GuideCard(t, button = tr("J'ai compris"))); phone.say(t)
                 var waited = 0
                 while (!read.await(200, TimeUnit.MILLISECONDS) && !cancelled() && waited++ < READ_MS / 200) {}
-                if (quit || cancelled()) return GuideText.STOPPED
+                if (left()) return GuideText.STOPPED
                 prefs.setSeen(Tour.GUIDE.key, true)
             }
-            val here = phone.screen()
-            val byHeart = GuideLibrary.find(goal, index.all(), here.pkg)?.steps
-            val known = book.find(goal)?.takeIf { !it.old || byHeart == null }
-            val rest = known?.from(here, phone::packageOf)
-            val ready = rest ?: byHeart
-            val named = AppNames.place(goal, index.all())
-            val place = named.takeIf { ready == null }
+            var goal = asked
             ai.onStep = phone::wake
             ai.picture = phone::picture
-            val route = ready?.let { Route(it, closed = true) } ?: ai.ask(ai.first(goal, here, place))
-                ?: return if (AiRouter.isSensitive(ctx, goal)) AiRouter.BLOCKED else GuideText.NEEDS_AI
-            val g = GuideRunner(goal, phone, ai, Edition.GUIDE_ACTS, setOfNotNull(named?.pkg))
-            runner = g
-            if (cancelled()) g.stop()
-            if (route[0] == null) Say.aloud(ctx, GuideText.START)
-            val r = g.run(route, place?.label.orEmpty())
-            when {
-                // Connu d'avance, et l'IA n'a rien eu à corriger : il n'y a rien à retenir
-                ready != null && rest == null && ai.asked == 0 -> {}
-                r.steps.isNotEmpty() -> book.keep(goal, (if (rest == null) emptyList() else known.steps.dropLast(rest.size)) + r.steps)
-                // Ce trajet ne mène plus au bout : la prochaine fois, l'IA en cherchera un autre
-                rest != null && r.lost -> book.forget(goal)
+            // Une demande qui peut vouloir dire plusieurs choses est précisée, puis reprise
+            repeat(MAX_QUESTIONS + 1) { round ->
+                val here = phone.screen()
+                // « Envoyer un mail », avec deux applis de mail : celle d'Android, celle de la dernière fois, ou une question
+                val rivals = if (book.find(goal) != null) emptyList() else GuideLibrary.which(goal, index.all(), here.pkg)
+                val mine = if (rivals.isEmpty()) null else usual(ctx, prefs, rivals) ?: ask(tr("Avec quelle application ?"), rivals.take(MAX_CHOICES).map { it.label })?.let { said -> rivals.firstOrNull { it.label == said } }
+                    ?.also { prefs.usualApp(MAILS, it.pkg) } ?: return GuideText.STOPPED
+                val byHeart = GuideLibrary.find(goal, index.all(), mine?.pkg ?: here.pkg)?.steps
+                val known = book.find(goal)?.takeIf { !it.old || byHeart == null }
+                val rest = known?.from(here, phone::packageOf)
+                val ready = rest ?: byHeart
+                val named = mine ?: AppNames.place(goal, index.all())
+                val place = named.takeIf { ready == null }
+                val route = ready?.let { Route(it, closed = true) } ?: ai.ask(ai.first(goal, here, place))
+                    ?: return if (AiRouter.isSensitive(ctx, goal)) AiRouter.BLOCKED else GuideText.NEEDS_AI
+                val before = ai.asked
+                val g = GuideRunner(goal, phone, ai, Edition.GUIDE_ACTS, setOfNotNull(named?.pkg))
+                runner = g
+                if (left()) g.stop()
+                if (route[0] == null) Say.aloud(ctx, GuideText.START)
+                val r = g.run(route, place?.label.orEmpty())
+                if (r.end == GuideRunner.End.ASK && round < MAX_QUESTIONS && r.choices.size > 1) {
+                    runner = null
+                    val said = ask(r.text, r.choices.take(MAX_CHOICES)) ?: return GuideText.STOPPED
+                    goal = Phrases.precise(goal, said)
+                    return@repeat
+                }
+                when {
+                    // Connu d'avance, et l'IA n'a rien eu à corriger : il n'y a rien à retenir
+                    ready != null && rest == null && ai.asked == before -> {}
+                    r.steps.isNotEmpty() -> book.keep(goal, (if (rest == null) emptyList() else known.steps.dropLast(rest.size)) + r.steps)
+                    // Ce trajet ne mène plus au bout : la prochaine fois, l'IA en cherchera un autre
+                    rest != null && r.lost -> book.forget(goal)
+                }
+                return when {
+                    phone.asleep -> ""   // écran éteint, personne ne regarde
+                    r.end == GuideRunner.End.ASK && r.choices.size > 1 -> GuideText.UNCLEAR
+                    ControlService.instance !== acc -> NO_SCREEN
+                    r.end == GuideRunner.End.FAILED && r.text == route.error -> tr("Je n'ai pas pu chercher le chemin : {0}.", r.text.trimEnd('.'))
+                    else -> r.text
+                }
             }
-            return when {
-                phone.asleep -> ""   // écran éteint, personne ne regarde
-                ControlService.instance !== acc -> NO_SCREEN
-                r.end == GuideRunner.End.FAILED && r.text == route.error -> tr("Je n'ai pas pu chercher le chemin : {0}.", r.text.trimEnd('.'))
-                else -> r.text
-            }
+            return GuideText.UNCLEAR
         } finally {
             runner = null
             ai.cancelAll()
             phone.close()
         }
     }
+
+    /** La réponse touchée sur la carte. */
+    private class Answer { @Volatile var given: String? = null }
+
+    /** L'appli de mail qu'Android ouvre d'habitude, ou celle que l'utilisateur a choisie ici la dernière fois. */
+    private fun usual(ctx: Context, prefs: Prefs, rivals: List<InstalledApp>): InstalledApp? {
+        val android = try { ctx.packageManager.resolveActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName } catch (_: Exception) { null }
+        return rivals.firstOrNull { it.pkg == android } ?: prefs.usualApp(MAILS).let { pkg -> rivals.firstOrNull { it.pkg == pkg } }
+    }
+
+    private const val MAILS = "mails"
+    private const val MAX_CHOICES = 4
+    /** Deux questions au plus : au-delà, c'est un interrogatoire. */
+    private const val MAX_QUESTIONS = 2
 }

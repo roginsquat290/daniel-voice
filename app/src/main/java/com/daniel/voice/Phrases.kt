@@ -71,6 +71,9 @@ object Phrases {
     /** En anglais, la demande reste telle qu'elle a été écrite : « how do I send a photo ». */
     private fun asks(goal: String) = Lang.now.book.gloss.read(goal).any { it.mark == "?" }
 
+    /** La demande floue, complétée par la réponse : « amélioration image » et « Rendre une photo plus nette ». Une réponse courte garde la demande devant elle. */
+    fun precise(goal: String, answer: String): String = answer.trim().trimEnd(*END).let { a -> if (a.count { it == ' ' } >= 2) a.replaceFirstChar { it.lowercaseChar() } else "${goal.trim()} : ${a.replaceFirstChar { it.lowercaseChar() }}" }
+
     /** Ce qui part à l'IA : « comment envoyer une photo ». */
     fun how(goal: String): String = if (Lang.french) "comment $goal" else goal
 

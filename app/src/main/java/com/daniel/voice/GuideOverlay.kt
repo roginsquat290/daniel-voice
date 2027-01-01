@@ -38,9 +38,10 @@ import kotlin.math.sin
  * ([GuidePlace]). L'anneau laisse passer les touchers. La carte apprend chaque doigt posé ailleurs qu'elle, même dans les applis qui n'en
  * disent rien à l'accessibilité. On peut aussi la déplacer d'un doigt.
  */
-class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit, private val onButton: (Button) -> Unit) {
+class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit, private val onButton: (Button) -> Unit, private val onChoice: (String) -> Unit = {}) {
 
-    enum class Button { DONE, STOP, ACTION }
+    /** [BACK] : revoir la consigne d'avant. */
+    enum class Button { DONE, STOP, ACTION, BACK }
 
     private val main = Handler(Looper.getMainLooper())
     /** La fenêtre appartient au service ; ce qu'elle contient suit le choix des grandes lettres. */
@@ -53,6 +54,9 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
     private lateinit var counter: TextView
     private lateinit var action: TextView
     private lateinit var next: TextView
+    private lateinit var back: View
+    private lateinit var emblem: View
+    private lateinit var choices: LinearLayout
     private var shown: GuideCard? = null
     private var keyboardTop = 0
     private var closed = false
@@ -78,7 +82,10 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         counter.text = c.counter
         action.text = c.button
         action.visibility = if (c.button.isEmpty()) View.GONE else View.VISIBLE
-        next.visibility = if (c.button.isEmpty()) View.VISIBLE else View.GONE
+        next.visibility = if (c.button.isEmpty() && c.choices.isEmpty()) View.VISIBLE else View.GONE
+        back.visibility = if (c.back) View.VISIBLE else View.GONE
+        emblem.visibility = if (c.back) View.GONE else View.VISIBLE
+        if (c.choices != before?.choices.orEmpty()) offer(c.choices)
         main.removeCallbacks(settle); main.removeCallbacks(clear)
         // Entre deux gestes, la carte reste où elle est : elle ne bouge qu'une fois, quand l'endroit suivant est trouvé
         settling = c.zone == null && before?.zone != null
@@ -92,6 +99,16 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         things = now
         main.removeCallbacks(clear)
         main.postDelayed(clear, CLEAR_MS)
+    }
+
+    /** Les réponses possibles, l'une sous l'autre : un grand bouton chacune. */
+    private fun offer(list: List<String>) {
+        choices.removeAllViews()
+        choices.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
+        list.forEachIndexed { k, c ->
+            choices.addView(button(c, true, "guide:choix$k") { onChoice(c) }.apply { maxLines = 3; gravity = Gravity.CENTER_VERTICAL or Gravity.START; setPadding(dp(18), dp(10), dp(18), dp(10)) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (k == 0) 10 else 8) })
+        }
     }
 
     /** L'endroit en couleur, et rien de coupé avant « » » ou « ! ». */
@@ -191,21 +208,23 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         }
     }
 
+    private fun rect(color: Int, radius: Int, stroke: Int? = null) = GradientDrawable().apply { cornerRadius = dp(radius).toFloat(); setColor(color); if (stroke != null) setStroke(dp(1), stroke) }
+
+    private fun button(label: String, primary: Boolean, tag: String, onTap: () -> Unit) = android.widget.Button(look).apply {
+        text = label; isAllCaps = false; textSize = 16f; setTextColor(Color.WHITE); stateListAnimator = null; maxLines = 1
+        this.tag = tag
+        minHeight = dp(48); minimumHeight = dp(48); minWidth = 0; minimumWidth = 0
+        setPadding(dp(16), 0, dp(16), 0)
+        background = RippleDrawable(
+            ColorStateList.valueOf(0x40FFFFFF),
+            if (primary) rect(AppScreen.GREEN, 24, AppScreen.CORAL)
+            else rect(AppScreen.NIGHT_FIELD, 24, AppScreen.NIGHT_STROKE), null
+        )
+        setOnClickListener { onTap() }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     internal fun build(): View {
-        fun rect(color: Int, radius: Int, stroke: Int? = null) = GradientDrawable().apply { cornerRadius = dp(radius).toFloat(); setColor(color); if (stroke != null) setStroke(dp(1), stroke) }
-        fun button(label: String, primary: Boolean, tag: String, what: Button) = android.widget.Button(look).apply {
-            text = label; isAllCaps = false; textSize = 16f; setTextColor(Color.WHITE); stateListAnimator = null; maxLines = 1
-            this.tag = tag
-            minHeight = dp(48); minimumHeight = dp(48); minWidth = 0; minimumWidth = 0
-            setPadding(dp(16), 0, dp(16), 0)
-            background = RippleDrawable(
-                ColorStateList.valueOf(0x40FFFFFF),
-                if (primary) rect(AppScreen.GREEN, 24, AppScreen.CORAL)
-                else rect(AppScreen.NIGHT_FIELD, 24, AppScreen.NIGHT_STROKE), null
-            )
-            setOnClickListener { onButton(what) }
-        }
         message = TextView(look).apply {
             setTextColor(Color.WHITE); textSize = 18f; setTypeface(typeface, Typeface.BOLD); setLineSpacing(0f, 1.1f); maxLines = if (look === ctx) 6 else 9; ellipsize = TextUtils.TruncateAt.END; tag = "guide:consigne"
         }
@@ -214,15 +233,26 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
             // Avec une grande écriture, il rétrécit plutôt que d'être coupé
             setAutoSizeTextTypeUniformWithConfiguration(8, 14, 1, TypedValue.COMPLEX_UNIT_SP)
         }
-        action = button("", true, "guide:ouvrir", Button.ACTION).apply { visibility = View.GONE }
-        next = button(tr("C'est fait"), false, "guide:fait", Button.DONE)
-        val stop = button(tr("Arrêter"), false, "guide:arreter", Button.STOP)
+        action = button("", true, "guide:ouvrir") { onButton(Button.ACTION) }.apply { visibility = View.GONE }
+        next = button(tr("C'est fait"), false, "guide:fait") { onButton(Button.DONE) }
+        val stop = button(tr("Arrêter"), false, "guide:arreter") { onButton(Button.STOP) }
+        // Un vrai bouton, large comme un doigt : il prend la place de l'emblème dès la deuxième consigne
+        back = android.widget.ImageButton(look).apply {
+            tag = "guide:precedent"; contentDescription = tr("Revoir la consigne d'avant")
+            setImageResource(R.drawable.ic_arrow_back); imageTintList = ColorStateList.valueOf(Color.WHITE); stateListAnimator = null
+            background = RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), rect(AppScreen.NIGHT_FIELD, 24, AppScreen.NIGHT_STROKE), null)
+            visibility = View.GONE
+            setOnClickListener { onButton(Button.BACK) }
+        }
+        emblem = ImageView(look).apply { setImageResource(R.drawable.ic_emblem) }
+        choices = LinearLayout(look).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         // En grandes lettres, les deux boutons ont leur propre ligne : aucun mot n'est coupé
         val large = look.resources.configuration.fontScale > 1.25f
         fun side(first: Boolean) = LinearLayout.LayoutParams(if (large) 0 else ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (large) 1f else 0f).apply { if (!first) marginStart = dp(8) }
         val row = LinearLayout(look).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(ImageView(look).apply { setImageResource(R.drawable.ic_emblem) }, LinearLayout.LayoutParams(dp(24), dp(24)))
+            addView(emblem, LinearLayout.LayoutParams(dp(24), dp(24)))
+            addView(back, LinearLayout.LayoutParams(dp(48), dp(48)))
             addView(counter, LinearLayout.LayoutParams(0, if (large) dp(28) else ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(8); marginEnd = dp(8) })
             if (!large) { addView(stop, side(true)); addView(next, side(false)) }
         }
@@ -232,6 +262,7 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
             background = rect(AppScreen.NIGHT, 20, AppScreen.CORAL)
             contentDescription = tr("Guidoigt te montre")
             addView(message)
+            addView(choices)
             addView(action, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
             addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
             if (large) addView(LinearLayout(look).apply { addView(stop, side(true)); addView(next, side(false)) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })

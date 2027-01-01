@@ -87,6 +87,8 @@ enum class Act(vararg val names: String, val target: Boolean = false) {
     RECENTS("recents"),
     NOTIFICATIONS("notifications"),
     QUICK("quick", "quick_settings"),
+    /** La demande peut vouloir dire plusieurs choses : une question, et les réponses possibles dans [GuideStep.on]. */
+    ASK("ask", "question", "clarify"),
     /** Toujours le dernier : ce qui a été obtenu, ou la réponse quand il n'y a rien à montrer. */
     END("end", "done", "finish", "answer");
 
@@ -159,8 +161,12 @@ data class GuideStep(
                 GuideMatch.words(o.optString("dir").ifBlank { o.optString("direction") }), n, xy, say,
                 skip = Skip.of(o.optString("skip"))
             )
-            return if (n == 0 && xy == null) step.named() else step
+            // « Touche la loupe de ton clavier » : ce bouton n'est pas dans l'appli
+            if (act == Act.TAP && KEYBOARD.containsMatchIn(say) && names.all { GuideSight.key(it) != null }) return step.copy(act = Act.ENTER, on = emptyList(), at = "", n = 0, xy = null)
+            return if (n == 0 && xy == null && act != Act.ASK) step.named() else step
         }
+
+        private val KEYBOARD = Regex("(?<!\\p{L})(?:(?:du|de ton|sur le|sur ton) clavier|(?:the|your) keyboard)(?!\\p{L})", RegexOption.IGNORE_CASE)
 
         /** En anglais, l'IA place les boutons en anglais. */
         private val SIDES = listOf("bottom" to "bas", "top" to "haut", "left" to "gauche", "right" to "droite")
@@ -217,7 +223,11 @@ class Route(steps: List<GuideStep> = emptyList(), closed: Boolean = false) {
         private set
 
     @Synchronized
-    fun add(s: GuideStep) { if (!closed && list.none { it.act == Act.END } && list.size < MAX_STEPS) list.put(s) }
+    fun add(s: GuideStep) { if (!closed && list.none { it.act == Act.END || it.act == Act.ASK } && list.size < MAX_STEPS) list.put(s) }
+
+    /** Un geste que l'IA a oublié, avant celui de la place [i]. */
+    @Synchronized
+    fun insert(i: Int, s: GuideStep) { list.add(i.coerceIn(0, list.size), s) }
 
     /** « Relâche pour envoyer » termine l'appui qui précède : ce n'est pas un geste de plus. */
     private fun ArrayList<GuideStep>.put(s: GuideStep) { if (s.act == Act.END || !GuideText.releases(s.say) || lastOrNull()?.act !in setOf(Act.LONG, Act.SWIPE)) add(s) }
@@ -232,7 +242,7 @@ class Route(steps: List<GuideStep> = emptyList(), closed: Boolean = false) {
     fun steps(): List<GuideStep> = ArrayList(list)
 
     /** Tout le trajet est connu, jusqu'au bout : on peut dire « 2 sur 4 ». */
-    val complete: Boolean get() = closed || steps().lastOrNull()?.act == Act.END
+    val complete: Boolean get() = closed || steps().lastOrNull()?.act.let { it == Act.END || it == Act.ASK }
 
     private companion object { const val MAX_STEPS = 24 }
 }
@@ -342,12 +352,13 @@ document, documents, fichier, fichiers, file, files
     /** Sans pluriel ni petits mots : « Photos de profil » et « Photo du profil » se valent. */
     private fun flat(s: String) = s.split(' ').filter { it !in SMALL }.joinToString(" ") { if (it.length > 3) it.trimEnd('s', 'x') else it }.ifEmpty { s }
 
-    private fun direct(n: String, l: String): Int {
+    /** [other] : [n] est un autre nom du bouton cherché. « Photos » désigne alors la galerie, et « Photo » une seule image : ce n'est pas pareil. */
+    private fun direct(n: String, l: String, other: Boolean = false): Int {
         if (n.isEmpty() || l.isEmpty()) return 0
         if (n == l) return 100
         val extra = 4 * (l.count { it == ' ' } - n.count { it == ' ' })
         if (l.startsWith("$n ")) return 90 - extra
-        if (flat(n) == flat(l)) return 92
+        if (flat(n) == flat(l)) return if (other && ' ' !in n && ' ' !in l) 0 else 92
         if (" $l ".contains(" $n ")) return 82 - extra
         if (l.length >= 3 && " $n ".contains(" $l ")) return 72 + extra // le nom attendu est plus long que ce qui est écrit
         if (n.length >= 5 && l.length >= 5) {
@@ -374,7 +385,7 @@ document, documents, fichier, fichiers, file, files
             val less = if (i == 0) 0 else 3
             var s = direct(n, l)
             if (core != n) s = maxOf(s, direct(core, l) - 2)
-            if (s < SURE) for (group in BY_NAME[core].orEmpty()) for (w in group) if (w != core) s = maxOf(s, minOf(SURE, direct(w, l) - 6))
+            if (s < SURE) for (group in BY_NAME[core].orEmpty()) for (w in group) if (w != core) s = maxOf(s, minOf(SURE, direct(w, l, other = true) - 6))
             best = maxOf(best, s - less)
         }
         return best.coerceAtLeast(0)
@@ -400,29 +411,59 @@ document, documents, fichier, fichiers, file, files
         return s
     }
 
-    /** L'endroit à toucher pour ce geste, ou null s'il n'est pas sur cet écran. */
-    fun find(step: GuideStep, screen: GuideScreen): Found? {
-        same(step.spot, screen)?.let { return it }
+    /** [raw] : ce que vaut le nom seul, sans compter l'endroit annoncé. */
+    private class Candidate(val found: Found, val raw: Int)
+
+    private fun candidates(step: GuideStep, screen: GuideScreen): List<Candidate> {
         val writes = step.act == Act.TYPE
         val whole = screen.width.toLong() * screen.height
         val mic = step.talks
-        var best: Found? = null
+        val out = ArrayList<Candidate>()
         for (s in screen.spots) {
             // Une ligne qui résume un message vocal reçu n'est pas un micro
             if (s.zone.area > whole / 2 || mic && s.zone.width > screen.width * 0.45) continue
-            var score = name(step.on, s.label)
-            if (score < ENOUGH - 13) continue // aucun bonus ne la rattraperait
+            val raw = name(step.on, s.label)
+            if (raw < ENOUGH - 13) continue // aucun bonus ne la rattraperait
+            // « À », « De » : le nom d'une ligne à remplir, ou un filtre de recherche. Seul un champ se remplit
+            if (writes && !s.editable && words(s.label).length < 3) continue
             val row = row(s, screen, step.act == Act.LONG)
             if (mic && row != null && row.zone.width > screen.width * 0.45) continue
-            if (row == null) score -= 20
-            if (writes) score += if (s.editable) 10 else -8
-            score += place(step.at, (row ?: s).zone, screen)
             val zone = (row ?: s).zone
-            if (score >= ENOUGH && (best == null || score > best.score || score == best.score && zone.area < best.zone.area)) best = Found(s, zone, score)
+            out += Candidate(Found(s, zone, raw - (if (row == null) 20 else 0) + (if (!writes) 0 else if (s.editable) 10 else -8) + place(step.at, zone, screen)), raw)
         }
-        if (best != null) return best
-        if (writes) fields(screen).let { f -> (f.firstOrNull { it.focused } ?: f.singleOrNull())?.let { return Found(it, it.zone, ENOUGH) } }
+        return out
+    }
+
+    /**
+     * Le même nom sur plusieurs éléments de la même largeur : les photos d'un album, les « Marie » d'une liste. Aucun n'est « le » bouton, et
+     * en entourer un au hasard tromperait. Un nom exact répété sur une seule colonne reste un bouton : les trois points de chaque ligne.
+     */
+    private fun crowd(best: Candidate, all: List<Candidate>, screen: GuideScreen): List<Candidate> {
+        val step = (screen.width / 24).coerceAtLeast(1)
+        val same = all.filter { it.raw >= best.raw - 4 && kotlin.math.abs(it.found.zone.width - best.found.zone.width) <= step }.distinctBy { it.found.zone }
+        val columns = same.map { it.found.zone.left / step }.distinct().size
+        return if (same.size >= (if (best.raw < 95) 3 else 4) && (best.raw < 95 || columns >= 2)) same else emptyList()
+    }
+
+    /** L'endroit à toucher pour ce geste, ou null s'il n'est pas sur cet écran. */
+    fun find(step: GuideStep, screen: GuideScreen): Found? {
+        same(step.spot, screen)?.let { return it }
+        val all = candidates(step, screen)
+        val best = all.filter { it.found.score >= ENOUGH }.maxWithOrNull(compareBy({ it.found.score }, { -it.found.zone.area }))
+        if (best != null) return if (crowd(best, all, screen).isEmpty()) best.found else null
+        if (step.act == Act.TYPE) fields(screen).let { f ->
+            // Le champ où l'on écrit, ou le seul de la page. Jamais une recherche à la place d'un nom ou d'un message
+            (f.firstOrNull { it.focused } ?: f.singleOrNull())?.takeIf { !GuideSight.searches(it.label) || step.on.isEmpty() && it.focused || GuideSight.searches(step) }?.let { return Found(it, it.zone, ENOUGH) }
+        }
         return null
+    }
+
+    /** Ce que cherche ce geste porte le même nom à plusieurs endroits : ils sont là, et c'est à l'utilisateur de choisir. */
+    fun several(step: GuideStep, screen: GuideScreen): Boolean {
+        if (!step.located || step.act == Act.TYPE) return false
+        val all = candidates(step, screen)
+        val best = all.filter { it.found.score >= ENOUGH }.maxWithOrNull(compareBy({ it.found.score }, { -it.found.zone.area })) ?: return false
+        return crowd(best, all, screen).isNotEmpty()
     }
 
     /** L'élément que l'IA a montré du doigt dans l'écran reçu : le même nom au même endroit, ou le même nom ailleurs. */

@@ -26,6 +26,37 @@ object GuideText {
     /** Le micro a été verrouillé : il enregistre sans le doigt. */
     val LOCKED: String get() = tr("Touche Envoyer quand tu as fini de parler.")
 
+    /** La demande reste floue après les questions. */
+    val UNCLEAR: String get() = tr("Je n'ai pas bien compris. Redemande-moi avec d'autres mots, par exemple : envoyer une photo à Marie.")
+    /** Plusieurs éléments portent le nom cherché : « Marie » deux fois dans la liste. */
+    val SEVERAL: String get() = tr("Plusieurs lignes portent ce nom. Touche la bonne.")
+    /** La page demande qui est là. */
+    fun who(w: GuideSight.Who): String = if (w.account) tr("Touche le compte que tu veux utiliser.") else tr("Touche ton profil : celui qui porte ton nom ou ta photo.")
+    /** Une fenêtre s'est ouverte d'elle-même. */
+    fun close(c: GuideSight.Closer): String = if (c.name.isEmpty()) tr("Une fenêtre s'est ouverte. Ferme-la avec la croix.") else tr("Une fenêtre s'est ouverte. Pour continuer, touche « {0} ».", c.name)
+    /** La flèche « précédent » : rien à refaire si c'est déjà fait. */
+    val RESUME: String get() = tr("Continuer")
+    /** Le clavier s'est fermé avant que la recherche soit lancée. */
+    val REOPEN: String get() = tr("Touche ce champ : le clavier revient.")
+
+    /** La touche du clavier qui valide, comme on la voit. [search] : elle lance une recherche. */
+    fun enter(key: GuideSight.Key?, search: Boolean): String = when (key) {
+        GuideSight.Key.SEARCH -> tr("Touche la loupe du clavier.")
+        GuideSight.Key.SEND -> tr("Touche la flèche du clavier pour envoyer.")
+        GuideSight.Key.NEXT -> tr("Touche la flèche du clavier pour passer à la suite.")
+        GuideSight.Key.DONE -> tr("Touche la coche du clavier.")
+        null -> if (search) tr("Touche la loupe ou la flèche du clavier.") else tr("Touche la flèche ou la coche du clavier.")
+        else -> tr("Touche la flèche du clavier.")
+    }
+
+    /** Le champ n'est pas prêt : il faut d'abord y poser le doigt, et le clavier s'ouvre. */
+    fun tapFirst(text: String): String = if (WRITES.containsMatchIn(text)) tr("Touche ici, puis {0}", text.replaceFirstChar { it.lowercaseChar() }) else text
+    private val WRITES = Regex("^(?:écris|saisis|entre|tape|indique|type|write|enter|say)(?!\\p{L})", RegexOption.IGNORE_CASE)
+
+    /** « Quand tu as fini d'écrire, touche Envoyer. » : une pause n'est pas la fin du message. */
+    fun afterTyping(text: String): String =
+        if ((if (Lang.french) ORDER else ORDER_EN).containsMatchIn(text)) tr("Quand tu as fini d'écrire, {0}", text.replaceFirstChar { it.lowercaseChar() }) else text
+
     /** Une phrase d'IA, prête à être dite et écrite : une ligne, sans pictogramme, courte. */
     fun clean(s: String, max: Int = 160): String {
         val t = s.filter { c -> !c.isSurrogate() && Character.getType(c).toByte() != Character.OTHER_SYMBOL && c != '\uFE0F' && c != '\u200D' }
@@ -40,9 +71,13 @@ object GuideText {
         return when {
             step.say.isEmpty() || password -> own
             step.act == Act.TYPE && step.text.isNotEmpty() && !written(step.text, step.say) -> step.say.trimEnd('.', ' ') + ". " + own
+            // « Écris dans le champ À. » : la personne ne sait toujours pas quoi écrire
+            step.act == Act.TYPE && step.text.isEmpty() -> what(listOf(label) + step.on)?.takeIf { !GuideField.tells(step.say, it) }?.let { tr(it.text) } ?: step.say
             else -> step.say
         }
     }
+
+    private fun what(names: List<String>): GuideField? = names.firstNotNullOfOrNull { GuideField.of(it) }
 
     /** Un trajet connu, écrit : une ligne par geste. Ce qui ne sert que si l'on est déjà dans l'appli n'y est pas. */
     fun onPaper(steps: List<GuideStep>): List<String> = steps.filter { it.act != Act.END && it.skip != Skip.NO_CHAT }.map { s ->
@@ -56,9 +91,14 @@ object GuideText {
             Act.OPEN -> if (step.app.isBlank()) tr("Ouvre l'application.") else tr("Ouvre {0}.", step.app)
             Act.TAP -> when { name.isNotEmpty() -> tr("Touche « {0} ».", name); step.located -> tr("Touche l'endroit entouré."); else -> tr("Touche ce que tu veux.") }
             Act.LONG -> when { name.isNotEmpty() -> tr("Garde le doigt appuyé sur « {0} ».", name); step.located -> tr("Garde le doigt appuyé sur l'endroit entouré."); else -> tr("Garde le doigt appuyé sur ce que tu veux.") }
-            Act.PICK -> tr("Choisis dans la liste.")
-            Act.TYPE -> if (password) tr("Écris ton mot de passe.") else if (step.text.isEmpty()) tr("Écris ton texte.") else tr("Écris « {0} ».", step.text)
-            Act.ENTER -> tr("Valide avec la touche Entrée ou Envoyer de ton clavier.")
+            Act.PICK -> tr("Touche celui que tu veux.")
+            Act.TYPE -> when {
+                password -> tr("Écris ton mot de passe.")
+                step.text.isNotEmpty() -> tr("Écris « {0} ».", step.text)
+                else -> what(listOf(label) + step.on)?.let { tr(it.text) } ?: if (name.isEmpty()) tr("Écris ton texte ici.") else tr("Écris ici ce qui est demandé : « {0} ».", name)
+            }
+            Act.ENTER -> enter(null, false)
+            Act.ASK -> tr("Que veux-tu faire exactement ?")
             Act.SCROLL -> when (step.dir) {
                 "up", "haut" -> if (step.on.isEmpty()) tr("Fais défiler vers le haut.") else tr("Fais défiler vers le haut jusqu'à « {0} ».", name)
                 "left", "gauche" -> if (step.on.isEmpty()) tr("Fais défiler vers la gauche.") else tr("Fais défiler vers la gauche jusqu'à « {0} ».", name)

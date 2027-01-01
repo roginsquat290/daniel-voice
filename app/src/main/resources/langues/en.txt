@@ -1241,6 +1241,56 @@ Voilà, tu connais le chemin.
 = There you go, now you know the way.
 Je regarde où c'est.
 = I'm looking for where it is.
+Revoir la consigne d'avant
+= See the previous step again
+J'ai ouvert {0}, mais je n'ai pas pu chercher la suite : {1}.
+= I opened {0}, but I couldn't look for the rest: {1}.
+J'ai ouvert {0}, mais je n'ai pas trouvé la suite. Redemande-moi avec d'autres mots.
+= I opened {0}, but I couldn't find the rest. Ask me again with other words.
+Je n'ai pas bien compris. Redemande-moi avec d'autres mots, par exemple : envoyer une photo à Marie.
+= I didn't quite understand. Ask me again with other words, for example: send a photo to Mary.
+Que veux-tu faire exactement ?
+= What exactly do you want to do?
+Avec quelle application ?
+= With which app?
+Plusieurs lignes portent ce nom. Touche la bonne.
+= Several lines have this name. Tap the right one.
+Touche le compte que tu veux utiliser.
+= Tap the account you want to use.
+Touche ton profil : celui qui porte ton nom ou ta photo.
+= Tap your profile: the one with your name or your picture.
+Une fenêtre s'est ouverte. Ferme-la avec la croix.
+= A window has opened. Close it with the cross.
+Une fenêtre s'est ouverte. Pour continuer, touche « {0} ».
+= A window has opened. To carry on, tap “{0}”.
+{0} S'il n'y est pas, touche la loupe du clavier.
+= {0} If you can't see it, tap the magnifying glass on the keyboard.
+Touche ce champ : le clavier revient.
+= Tap this box: the keyboard comes back.
+Touche la loupe du clavier.
+= Tap the magnifying glass on the keyboard.
+Touche la flèche du clavier pour envoyer.
+= Tap the arrow on the keyboard to send.
+Touche la flèche du clavier pour passer à la suite.
+= Tap the arrow on the keyboard to go to the next box.
+Touche la coche du clavier.
+= Tap the tick on the keyboard.
+Touche la loupe ou la flèche du clavier.
+= Tap the magnifying glass or the arrow on the keyboard.
+Touche la flèche ou la coche du clavier.
+= Tap the arrow or the tick on the keyboard.
+Touche la flèche du clavier.
+= Tap the arrow on the keyboard.
+Quand tu as fini d'écrire, {0}
+= When you have finished typing, {0}
+Touche ici, puis {0}
+= Tap here, then {0}
+Touche celui que tu veux.
+= Tap the one you want.
+Écris ton texte ici.
+= Type your text here.
+Écris ici ce qui est demandé : « {0} ».
+= Type here what is asked for: “{0}”.
 Écran privé : je ne l'envoie pas. Continue, je reprends juste après.
 = Private screen: I'm not sending it. Carry on, I continue right after.
 À toi de choisir.
@@ -1271,16 +1321,58 @@ Garde le doigt appuyé sur l'endroit entouré.
 = Press and hold the circled place.
 Garde le doigt appuyé sur ce que tu veux.
 = Press and hold whatever you want.
-Choisis dans la liste.
-= Choose from the list.
 Écris ton mot de passe.
 = Type your password.
-Écris ton texte.
-= Type your text.
+Écris le nom ou l'adresse e-mail de la personne.
+= Type the person's name or email address.
+C'est pour envoyer le même mail à quelqu'un d'autre. Tu peux laisser vide.
+= This sends the same email to someone else. You can leave it empty.
+Écris en deux ou trois mots de quoi parle ton mail. Par exemple : Des nouvelles.
+= Say in two or three words what your email is about. For example: Some news.
+Écris ton message, comme une lettre.
+= Type your message, like a letter.
+Écris ton message. Par exemple : Bonjour, comment vas-tu ?
+= Type your message. For example: Hello, how are you?
+Écris un petit mot pour accompagner la photo. Tu peux laisser vide.
+= Type a few words to go with the photo. You can leave it empty.
+Écris le prénom.
+= Type the first name.
+Écris le nom de famille.
+= Type the last name.
+Écris le prénom et le nom.
+= Type the first and last name.
+Écris le numéro de téléphone.
+= Type the phone number.
+Écris l'adresse e-mail. Par exemple : marie@exemple.fr.
+= Type the email address. For example: mary@example.com.
+Écris ton identifiant. C'est souvent ton adresse e-mail.
+= Type your username. It is often your email address.
+Écris le code que tu viens de recevoir. Ne le donne à personne.
+= Type the code you have just received. Don't give it to anyone.
+Écris le code postal de la ville.
+= Type the postcode of the town.
+Écris le nom de la ville.
+= Type the name of the town.
+Écris l'adresse : le numéro, puis le nom de la rue.
+= Type the address: the number, then the name of the street.
+Écris la date de naissance : le jour, le mois, puis l'année.
+= Type the date of birth: day, month and year.
+Écris d'où tu pars : une ville, une gare ou une adresse.
+= Type where you are leaving from: a town, a station or an address.
+Écris où tu vas : une ville, une gare ou une adresse.
+= Type where you are going: a town, a station or an address.
+Écris le nom du groupe. Par exemple : Famille.
+= Type the name of the group. For example: Family.
+Écris un titre court, pour t'y retrouver.
+= Type a short title, so you can find it again.
+Écris ce que tu veux dire.
+= Type what you want to say.
+Écris ce que tu cherches, avec tes mots.
+= Type what you're looking for, in your own words.
+Écris un ou deux mots de ce que tu cherches.
+= Type one or two words of what you're looking for.
 Écris « {0} ».
 = Type “{0}”.
-Valide avec la touche Entrée ou Envoyer de ton clavier.
-= Confirm with the Enter or Send key on your keyboard.
 Fais défiler vers le haut.
 = Scroll up.
 Fais défiler vers le haut jusqu'à « {0} ».
@@ -1545,8 +1637,8 @@ Touche Envoyer, le contact part.
 = Tap Send and the contact is sent.
 Le contact est parti.
 = The contact is sent.
-Écris ton message ici.
-= Type your message here.
+Touche ici, puis écris ton message.
+= Tap here, then type your message.
 Touche Envoyer, ton message part.
 = Tap Send and your message is sent.
 Ton message est parti.
@@ -1611,8 +1703,8 @@ Choisis une première personne.
 = Choose a first person.
 Choisis les autres, puis touche la flèche.
 = Choose the others, then tap the arrow.
-Écris le nom du groupe.
-= Type the name of the group.
+Touche cette ligne, puis écris le nom du groupe, par exemple Famille.
+= Tap this line, then type the name of the group, for example Family.
 Touche la coche, le groupe est créé.
 = Tap the check mark and the group is created.
 Ton groupe est créé.
@@ -1639,10 +1731,10 @@ Cette personne ne peut plus t'écrire ni t'appeler.
 = This person can no longer write to you or call you.
 Touche Nouveau contact.
 = Tap New contact.
-Écris son prénom et son nom.
-= Type their first and last name.
-Écris son numéro.
-= Type their number.
+Touche cette ligne, puis écris son prénom et son nom.
+= Tap this line, then type their first and last name.
+Touche cette ligne, puis écris son numéro de téléphone.
+= Tap this line, then type their phone number.
 Ton contact est enregistré.
 = Your contact is saved.
 Touche Paramètres.
@@ -1679,10 +1771,10 @@ Sur l'ordinateur, ouvre web.whatsapp.com, puis vise le carré affiché.
 = On the computer, open web.whatsapp.com, then point at the square shown.
 Touche Démarrer une discussion.
 = Tap Start chat.
-Écris le nom ou le numéro.
-= Type the name or the number.
-Touche la bonne personne.
-= Tap the right person.
+Écris le nom ou le numéro de la personne.
+= Type the person's name or number.
+Touche la bonne personne dans la liste.
+= Tap the right person in the list.
 Touche l'icône de l'image.
 = Tap the picture icon.
 Garde le doigt appuyé sur la conversation.
@@ -1739,32 +1831,30 @@ La corbeille est vide.
 = The trash is empty.
 Touche Nouveau message.
 = Tap Compose.
-Écris l'adresse de la personne.
-= Type the person's address.
-Écris le sujet du mail.
-= Type the subject of the email.
-Écris ton message.
-= Type your message.
+Écris sur la ligne « À » le nom ou l'adresse e-mail de la personne.
+= On the “To” line, type the person's name or email address.
+Touche cette ligne, puis écris en deux ou trois mots de quoi parle ton mail.
+= Tap this line, then say in two or three words what your email is about.
 Touche Envoyer, le mail part.
 = Tap Send and the email is sent.
 Ton mail est parti.
 = Your email is sent.
-Choisis Photos ou Fichiers.
-= Choose Photos or Files.
-Choisis ta pièce jointe, puis touche Envoyer.
-= Choose your attachment, then tap Send.
+Touche Photos pour une photo, ou Fichiers pour un document.
+= Tap Photos for a photo, or Files for a document.
+Choisis ce que tu veux joindre, puis touche Envoyer.
+= Choose what you want to attach, then tap Send.
 Garde le doigt appuyé sur le mail.
 = Press and hold the email.
 Le mail est dans la corbeille.
 = The email is in the trash.
 Touche les trois traits.
 = Tap the three lines.
-Touche ton adresse.
-= Tap your address.
+Touche ton adresse e-mail.
+= Tap your email address.
 Touche Signature mobile.
 = Tap Mobile Signature.
-Écris ta signature.
-= Type your signature.
+Écris ce qui doit finir chaque mail : ton nom, par exemple.
+= Type what every email should end with: your name, for example.
 Touche OK.
 = Tap OK.
 Ta signature s'ajoutera à tes mails.
@@ -1797,10 +1887,10 @@ Touche Résilier ou Annuler l'abonnement.
 = Tap Cancel subscription.
 Réponds aux questions, puis confirme. Il s'arrête à la fin de la période payée.
 = Answer the questions, then confirm. It stops at the end of the period you paid for.
-Écris où tu veux aller.
-= Type where you want to go.
-Touche la bonne adresse.
-= Tap the right address.
+Touche ici, puis écris où tu vas : une ville ou une adresse.
+= Tap here, then type where you are going: a town or an address.
+Touche la bonne adresse dans la liste.
+= Tap the right address in the list.
 Touche Itinéraire.
 = Tap Directions.
 Touche Démarrer.
@@ -1817,10 +1907,8 @@ Cette carte marchera sans internet.
 = This map will work without internet.
 Touche la loupe.
 = Tap the magnifying glass.
-Écris ce que tu cherches.
-= Type what you're looking for.
-Touche la loupe de ton clavier.
-= Tap the magnifying glass on your keyboard.
+Écris ce que tu cherches : un titre ou un chanteur, par exemple.
+= Type what you're looking for: a title or a singer, for example.
 Touche la vidéo de ton choix.
 = Tap the video of your choice.
 Ouvre une vidéo de la chaîne.

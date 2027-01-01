@@ -26,6 +26,7 @@ internal object Sentences {
         val out = LinkedHashSet<String>()
         GuideLibrary.ways.flatMap { it.steps }.filter { it.act != Act.SCROLL }.mapTo(out) { it.say }
         out += GuideText.PLACES
+        GuideField.entries.mapTo(out) { it.text }
         SettingsGuide.ENTRIES.forEach { out += it.label; out += it.tip }
         out += UnknownNumber.EMERGENCY.values; out += UnknownNumber.REGIONS.values; out += Rehearsal.RESTRICTED
         // Les réponses changent avec la marque et le pays : les dire toutes, dans une langue qui note ce qu'on lui demande

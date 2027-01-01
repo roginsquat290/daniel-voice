@@ -10,6 +10,8 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
+import android.view.WindowInsets
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
@@ -24,6 +26,8 @@ class GuidePhone(
     private val speak: (String) -> Unit,
     /** Un bouton de la carte. */
     private val onButton: (GuideOverlay.Button) -> Unit,
+    /** Une des réponses proposées. */
+    private val onChoice: (String) -> Unit = {},
     /** Le contrôle de l'écran vient d'être coupé, ou l'écran éteint ([asleep]). */
     private val onLost: () -> Unit
 ) : GuideDevice {
@@ -31,7 +35,7 @@ class GuidePhone(
     override val marks = Marks()
     override val homes: Set<String> by lazy { launcher.homes() }
     private val index get() = launcher.index
-    private val overlay = GuideOverlay(acc, onTouch = { at -> marks.touch = at; wake() }, onButton = onButton)
+    private val overlay = GuideOverlay(acc, onTouch = { at -> marks.touch = at; wake() }, onButton = onButton, onChoice = onChoice)
 
     /** Le clavier écrit, clignote et propose des mots : ce n'est pas l'appli qui bouge. */
     private val typing = try {
@@ -139,8 +143,29 @@ class GuidePhone(
         return s
     }
 
+    /**
+     * L'écran sans la barre de navigation à trois boutons. Les applis dessinent encore dessous, mais ce qui s'y trouve ne se voit pas et ne se
+     * touche pas. Avec les gestes, il n'y a pas de barre : tout se touche.
+     */
+    private fun touchable(size: Rect): Rect {
+        val wm = acc.getSystemService(WindowManager::class.java)
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                val i = wm.currentWindowMetrics.windowInsets
+                if (!i.isVisible(WindowInsets.Type.navigationBars())) return size
+                val bars = i.getInsetsIgnoringVisibility(WindowInsets.Type.tappableElement())
+                return Rect(size.left + bars.left, size.top, size.right - bars.right, size.bottom - bars.bottom)
+            }
+            val p = android.graphics.Point().also { @Suppress("DEPRECATION") wm.defaultDisplay.getSize(it) }
+            if (p.x in size.width() * 3 / 4..size.width() && p.y in size.height() * 3 / 4..size.height()) return Rect(size.left, size.top, size.left + p.x, size.top + p.y)
+        } catch (_: Exception) {
+        }
+        return size
+    }
+
     private fun read(): GuideScreen {
         val size = acc.screenBounds()
+        val page = touchable(size)
         val b = Rect()
         var keyboard = 0
         var system: AccessibilityWindowInfo? = null
@@ -155,7 +180,7 @@ class GuidePhone(
         }
         // Le volet des notifications ouvert par-dessus l'appli. Fermé, il n'a rien de visible.
         system?.root?.let { root ->
-            val seen = Reader(size, now()).apply { walk(root, 0) }.sorted()
+            val seen = Reader(page, now()).apply { walk(root, 0) }.sorted()
             if (seen.count { it.label.isNotBlank() } >= 2) { roots = listOf(root); return GuideScreen(SYSTEM_UI, seen, size.width(), size.height(), shade = true, keyboardTop = keyboard) }
         }
         val front = apps.firstOrNull { it.isFocused } ?: apps.firstOrNull { it.isActive } ?: apps.firstOrNull()
@@ -163,7 +188,7 @@ class GuidePhone(
         val all = rootOf.values.toList().ifEmpty { listOfNotNull(acc.rootInActiveWindow) }
         val pkg = (front?.let { rootOf[it] } ?: all.firstOrNull())?.packageName?.toString() ?: acc.currentPackage
         if (pkg == acc.packageName) return GuideScreen(pkg, emptyList(), size.width(), size.height(), keyboardTop = keyboard)
-        val out = Reader(size, now())
+        val out = Reader(page, now())
         val above = ArrayList<Rect>()
         for (root in all) {
             if (root.packageName?.toString() == acc.packageName) continue
@@ -189,8 +214,11 @@ class GuidePhone(
             if (depth > 60 || spots.size >= 400 || ++met > 1500 || met % 50 == 0 && now() - from > 900 || !n.isVisibleToUser) return
             val b = Rect()
             n.getBoundsInScreen(b)
+            val whole = b.height()
             if (!b.intersect(size) || b.width() <= 1 || b.height() <= 1) return
             val zone = Zone(b.left, b.top, b.right, b.bottom)
+            // Coupé par le bord de l'écran : ce n'est pas ce que l'on montre à quelqu'un
+            val cut = b.height() < whole / 3
             val pkg = n.packageName?.toString().orEmpty()
             val id = n.viewIdResourceName?.substringAfter('/').orEmpty()
             // Le contenu d'une notification ne regarde que l'utilisateur : ni son texte ni son expéditeur ne sont lus
@@ -201,7 +229,7 @@ class GuidePhone(
                 field -> listOfNotNull(n.hintText, n.contentDescription, if (n.isShowingHintText) n.text else null).firstOrNull { it.isNotBlank() }?.toString() ?: id.replace('_', ' ')
                 else -> own(n).ifEmpty { if (!touch) "" else inside(n).ifEmpty { id.replace('_', ' ') } }
             }.replace('\n', ' ').trim().take(MAX_LABEL)
-            if (label.isNotEmpty() || touch || field || n.isScrollable) spots.add(Spot(
+            if (!cut && (label.isNotEmpty() || touch || field) || n.isScrollable) spots.add(Spot(
                 label, zone, clickable = n.isClickable && n.isEnabled, long = n.isLongClickable, editable = field, focused = n.isFocused, scrollable = n.isScrollable,
                 checked = if (n.isCheckable) n.isChecked else null, password = n.isPassword, pkg = pkg,
                 text = if (!field || n.isPassword || n.isShowingHintText) "" else n.text?.toString().orEmpty(), ref = n
@@ -228,6 +256,47 @@ class GuidePhone(
         }
         look(n, 0)
         return parts.distinct().joinToString(PART)
+    }
+
+    // ------------------------------------------------------------------ le clavier
+
+    /** La touche qui valide, lue sur le clavier. S'il ne dit rien de ses touches, elle est en bas à droite, comme sur tous les claviers courants. */
+    override fun enterKey(): EnterKey? = try {
+        val size = acc.screenBounds()
+        val b = Rect()
+        val w = acc.windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD && it.run { getBoundsInScreen(b); b.height() > size.height() / 8 } }
+        if (w == null) null else {
+            val page = touchable(size)
+            val board = Zone(b.left, b.top, b.right, minOf(b.bottom, page.bottom))
+            val keys = w.root?.let { keys(it, board) }.orEmpty()
+            val key = keys.firstOrNull { it.third } ?: keys.filter { GuideSight.key(it.first) != null && it.second.cx > board.cx && it.second.cy > board.top + board.height / 2 }.maxByOrNull { it.second.cy * 4 + it.second.cx }
+            when {
+                key != null -> EnterKey(key.first, key.second)
+                // Avec les gestes, certains claviers ajoutent une rangée sous la dernière : sa place ne serait pas sûre
+                page.bottom < size.bottom -> EnterKey("", GuideSight.keyPlace(board))
+                else -> EnterKey("", null)
+            }
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    /** Les touches que le clavier décrit : ce qu'il en dit, leur place, et s'il dit lui-même que c'est celle qui valide. Ce qui est écrit n'est pas lu. */
+    private fun keys(root: AccessibilityNodeInfo, board: Zone): List<Triple<String, Zone, Boolean>> {
+        val out = ArrayList<Triple<String, Zone, Boolean>>()
+        val b = Rect()
+        var met = 0
+        fun walk(n: AccessibilityNodeInfo, depth: Int) {
+            if (depth > 20 || ++met > 400 || !n.isVisibleToUser) return
+            n.getBoundsInScreen(b)
+            val z = Zone(b.left, b.top, b.right, b.bottom)
+            val id = n.viewIdResourceName?.substringAfter('/').orEmpty()
+            val name = (n.contentDescription ?: n.text)?.toString().orEmpty().take(40)
+            if (z.width in 2..board.width / 3 && z.height in 2..board.height / 2 && board.holds(z) && (name.isNotBlank() || ACTION in id)) out.add(Triple(name, z, ACTION in id))
+            for (i in 0 until n.childCount) walk(n.getChild(i) ?: continue, depth + 1)
+        }
+        walk(root, 0)
+        return out
     }
 
     override fun hidden(names: List<String>): Int {
@@ -304,5 +373,7 @@ class GuidePhone(
         const val SYSTEM_UI = "com.android.systemui"
         const val PART = " – "
         const val MAX_LABEL = 120
+        /** Le nom que Gboard donne à la touche qui valide. */
+        const val ACTION = "ime_action"
     }
 }

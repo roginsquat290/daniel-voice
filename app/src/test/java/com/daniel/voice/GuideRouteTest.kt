@@ -198,7 +198,7 @@ class GuideRouteTest {
         assertEquals("Fais défiler vers le bas jusqu'à « Confidentialité ».", GuideText.of(GuideStep(Act.SCROLL, listOf("Confidentialité"))))
         Act.entries.forEach { a ->
             val t = GuideText.of(GuideStep(a, app = "WhatsApp"))
-            assertTrue("$a : $t", t.endsWith(".") && !Regex("\\b(vous|votre|vos)\\b").containsMatchIn(t))
+            assertTrue("$a : $t", t.last() in ".?" && !Regex("\\b(vous|votre|vos)\\b").containsMatchIn(t))
         }
     }
 

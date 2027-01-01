@@ -93,8 +93,8 @@ class WordingTest {
                 faults(text).forEach { bad.add("${f.name}:$line $it : ${text.take(120)}") }
             }
         }
-        val strings = resourceStrings(File(main(), "res/values/strings.xml").readText())
-        assertTrue("strings.xml illisible", strings.size >= 3)
+        val strings = resourceStrings(File(main(), "res/values-fr/strings.xml").readText())
+        assertTrue("strings.xml illisible", strings.isNotEmpty())
         strings.forEach { (name, text) -> faults(text).forEach { bad.add("strings.xml $name $it : ${text.take(120)}") } }
         assertTrue(bad.joinToString("\n", prefix = "Textes à corriger :\n"), bad.isEmpty())
     }

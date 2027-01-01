@@ -75,30 +75,45 @@ object GuideLibrary {
     private fun bag(words: Collection<String>): Set<String> = words.map { short(it) }.filterTo(LinkedHashSet()) { it.isNotEmpty() && it !in LINKS }
     private val LINKS = setOf("a", "de", "dan", "sur", "par", "en", "pour", "depui", "partir", "et", "qui", "s", "il", "whatsapp", "google", "play", "store", "youtube", "chaine")
 
+    /** Ce que donne une demande reconnue : un trajet, ou les applis entre lesquelles il faut choisir. */
+    private class Hit(val found: Found? = null, val which: List<InstalledApp> = emptyList())
+
     /** Le trajet de cette demande, ou null si elle n'est pas connue mot pour mot. [here] : l'appli que l'utilisateur a sous les yeux. */
-    fun find(goal: String, apps: List<InstalledApp>, here: String = ""): Found? {
+    fun find(goal: String, apps: List<InstalledApp>, here: String = ""): Found? = hit(goal, apps, here)?.found
+
+    /** La demande est claire, mais deux applis ou plus la font : « envoyer un mail » avec Gmail et Outlook. Vide s'il n'y a rien à demander. */
+    fun which(goal: String, apps: List<InstalledApp>, here: String = ""): List<InstalledApp> = hit(goal, apps, here)?.which.orEmpty()
+
+    private fun hit(goal: String, apps: List<InstalledApp>, here: String): Hit? {
         if (!Lang.french) return elsewhere(goal, apps, here)
         val said = said(goal, apps)
         for (way in ways) {
             val who = person(way.match(said.text) ?: continue, said) ?: continue
-            if (way.place == null) return found(null, way, who).takeIf { said.app == null }
-            return found(where(way.place, way.alone, said.app, apps, here) ?: continue, way, who)
+            if (way.place == null) return Hit(found(null, way, who)).takeIf { said.app == null }
+            return hit(way, who, said.app, apps, here) ?: continue
         }
         return null
     }
 
     /** La même chose, dans une autre langue : la demande se compare sans l'ordre de ses mots. */
-    private fun elsewhere(goal: String, apps: List<InstalledApp>, here: String): Found? {
+    private fun elsewhere(goal: String, apps: List<InstalledApp>, here: String): Hit? {
         val gloss = Lang.now.book.gloss
         val said = gloss.said(goal, apps)
         val who = if (said.refused) null else gloss.who(said)
         if (who == null) return null
         for (way in ways) {
             if (!way.asked(said.words, who.isNotEmpty())) continue
-            if (way.place == null) return found(null, way, who).takeIf { said.app == null }
-            return found(where(way.place, way.alone, said.app, apps, here) ?: continue, way, who)
+            if (way.place == null) return Hit(found(null, way, who)).takeIf { said.app == null }
+            return hit(way, who, said.app, apps, here) ?: continue
         }
         return null
+    }
+
+    private fun hit(way: Way, who: String, named: InstalledApp?, apps: List<InstalledApp>, here: String): Hit? {
+        val place = way.place ?: return null
+        where(place, way.alone, named, apps, here)?.let { return Hit(found(it, way, who)) }
+        val rivals = if (way.alone && named == null && place != Place.WHATSAPP) AppFamily.byKey(place.rivals)?.toOpen(apps).orEmpty() else emptyList()
+        return if (rivals.size > 1) Hit(which = rivals) else null
     }
 
     private fun found(app: InstalledApp?, way: Way, who: String) = Found(app, (if (app == null) emptyList() else listOf(GuideStep(Act.OPEN, app = app.label))) + way.steps.map { it.told(who) })
@@ -125,7 +140,10 @@ object GuideLibrary {
     private val WORD = Regex("[\\p{L}\\p{N}]+")
     private val SMALL = setOf("un", "une", "des", "du", "de", "d", "la", "le", "les", "l", "mon", "ma", "mes", "ton", "ta", "tes", "ce", "cet", "cette", "ces")
     /** « Comment je peux », « comment s'y prendre pour » : ce qui vient avant l'action. */
-    private val LEAD = setOf("on", "je", "j", "tu", "il", "faut", "peut", "peux", "pourrait", "pourrais", "pour", "s", "m", "se", "me", "y", "bien")
+    private val LEAD = setOf(
+        "on", "je", "j", "tu", "il", "faut", "peut", "peux", "pourrait", "pourrais", "pour", "s", "m", "se", "me", "y", "bien", "veux", "veut", "voudrais", "voudrait", "voulais", "aimerais", "aimerait",
+        "dois", "doit", "devrais", "souhaite", "souhaiterais", "ai", "besoin", "envie", "vais", "essaie", "essaye", "aide", "aider", "moi", "est", "ce", "que", "qu", "comment", "savoir", "a", "d", "de"
+    )
     private val MANNER = setOf("faire", "fait", "fais", "prendre", "prend", "prends")
     private val POLITE = setOf("daniel", "merci", "stp", "svp", "maintenant", "facilement", "rapidement", "vite")
     private val PLEASE = listOf(listOf("s", "il", "te", "plait"), listOf("s", "il", "vous", "plait"))
@@ -150,6 +168,8 @@ object GuideLibrary {
         if (app != null) named(app, words)?.let { cut(it.first, it.count()) }
         // « un WhatsApp » est un message
         else words.indexOf("whatsapp").takeIf { it > 0 && words[it - 1] in SMALL }?.let { i -> app = apps.firstOrNull { it.pkg in Place.WHATSAPP.pkgs }; if (app != null) words[i] = "message" }
+        // « Sauvegarder WhatsApp » : l'appli est ce que l'on sauvegarde, et l'endroit où cela se fait
+        if (app == null && words.size >= 2 && words.last() == "whatsapp" && words[words.size - 2] in setOf("sauvegarder", "sauvegarde")) { app = apps.firstOrNull { it.pkg in Place.WHATSAPP.pkgs }; if (app != null) cut(words.lastIndex, 1) }
         while (words.isNotEmpty() && (words[0] in LEAD || words[0] in MANNER && words.getOrNull(1) in setOf("pour", "prendre"))) cut(0, 1)
         if (words.isNotEmpty()) words[0] = words[0].let { v -> VERBS[v] ?: if (v.length > 3 && v.endsWith("e") && !v.endsWith("re")) v + "r" else v }
         return Said(words.filter { it !in SMALL }.joinToString(" ") { short(it) }, app, words, raw)
@@ -185,6 +205,10 @@ object GuideLibrary {
     /** La phrase où se dit la personne. */
     private const val WHO = "Touche la discussion de ton choix."
     private val YOURS = mapOf("mon" to "ton", "ma" to "ta", "mes" to "tes")
+    /** À qui écrire : si la demande nomme quelqu'un, c'est ce nom qu'il faut écrire. */
+    private const val TO_MAIL = "Écris sur la ligne « À » le nom ou l'adresse e-mail de la personne."
+    private const val TO_SMS = "Écris le nom ou le numéro de la personne."
+    private const val CHOSEN = "Touche la bonne personne dans la liste."
 
     /** Ce geste, dit à cette personne : « Touche la discussion avec Marie. », dans sa langue, avec les noms que les boutons portent dans celle du téléphone. */
     private fun GuideStep.told(who: String): GuideStep {
@@ -192,6 +216,7 @@ object GuideLibrary {
             val first = who.substringBefore(' ')
             return copy(on = listOf(who), say = tr("Touche la discussion avec {0}.", if (Lang.french) YOURS[first.lowercase()]?.let { it + who.drop(first.length) } ?: who else who))
         }
+        if ((say == TO_MAIL || say == TO_SMS) && who.isNotEmpty() && !(Lang.french && who.substringBefore(' ').lowercase() in YOURS)) return copy(say = tr("Écris « {0} ».", who))
         val names = Lang.phone?.book?.let { b -> on.flatMap { b.button(it) } }.orEmpty()
         val name = names.firstOrNull() ?: on.firstOrNull().orEmpty()
         val text = when {
@@ -218,6 +243,8 @@ object GuideLibrary {
     /** Inutile si l'utilisateur en est déjà là. */
     private fun unlessDone(s: GuideStep) = s.copy(skip = Skip.NEXT_HERE)
 
+    /** Sans cette touche, rien ne se cherche. */
+    private const val LOOK = "Touche la loupe du clavier."
     private val CHAT = GuideStep(Act.PICK, say = WHO, skip = Skip.IN_CHAT)
     private val LIST = GuideStep(Act.BACK, say = "Reviens en arrière jusqu'à la liste des discussions.", skip = Skip.NO_CHAT)
 
@@ -261,7 +288,7 @@ object GuideLibrary {
             CHAT, clip, tap("Touche Contact.", "Contact"), pick("Choisis le contact, puis touche la flèche."), send("le contact"), end("Le contact est parti."))
         // Et « envoyer un WhatsApp à Marie »
         way(app, "(envoyer|ecrire|faire) message( ecrit| texte)?@|(envoyer|ecrire)@",
-            CHAT, type("Écris ton message ici.", "Message"), send("ton message"), end("Ton message est parti."))
+            CHAT, type("Touche ici, puis écris ton message.", "Message"), send("ton message"), end("Ton message est parti."))
 
         val confirm = maybe(tap("Confirme, l'appel part.", "Appeler", "Call"))
         way(app, "(faire|passer|lancer|demarrer) (appel video|appel en video|video|visio|appel visio)@|appeler( quelqu| personne| contact)? en (video|visio)",
@@ -289,7 +316,7 @@ object GuideLibrary {
 
         way(app, "(creer|faire|ouvrir) (groupe|nouveau groupe|groupe discussion)",
             LIST, plus, tap("Touche Nouveau groupe.", "Nouveau groupe", "New group"), pick("Choisis une première personne."),
-            tap("Choisis les autres, puis touche la flèche.", "Suivant", "Next", at = "bas droite"), type("Écris le nom du groupe.", "Nom du groupe", "Group name"),
+            tap("Choisis les autres, puis touche la flèche.", "Suivant", "Next", at = "bas droite"), type("Touche cette ligne, puis écris le nom du groupe, par exemple Famille.", "Nom du groupe", "Group name"),
             tap("Touche la coche, le groupe est créé.", "Créer", "Create", "Terminé", at = "bas droite"), end("Ton groupe est créé."))
         way(app, "(ajouter|inviter|mettre) (quelqu|personne|membre|contact) (a|dans) groupe",
             CHAT, title, scroll("Ajouter des membres", "Add members"), tap("Touche Ajouter des membres.", "Ajouter des membres", "Add members"), pick("Choisis une première personne."),
@@ -299,7 +326,7 @@ object GuideLibrary {
         way(app, "bloquer (contact|personne|quelqu|numero|inconnu)",
             CHAT, more, maybe(tap("Touche Plus.", "Plus", "More")), tap("Touche Bloquer.", "Bloquer", "Block"), maybe(tap("Confirme pour bloquer.", "Bloquer", "Block")), end("Cette personne ne peut plus t'écrire ni t'appeler."))
         way(app, "(ajouter|creer|enregistrer) (contact|nouveau contact|numero)",
-            LIST, plus, tap("Touche Nouveau contact.", "Nouveau contact", "New contact"), type("Écris son prénom et son nom.", "Prénom", "First name"), type("Écris son numéro.", "Téléphone", "Numéro de téléphone", "Phone"),
+            LIST, plus, tap("Touche Nouveau contact.", "Nouveau contact", "New contact"), type("Touche cette ligne, puis écris son prénom et son nom.", "Prénom", "First name"), type("Touche cette ligne, puis écris son numéro de téléphone.", "Téléphone", "Numéro de téléphone", "Phone"),
             tap("Touche Enregistrer.", "Enregistrer", "Save"), end("Ton contact est enregistré."))
 
         way(app, "(changer|mettre|modifier|ajouter) (photo profil|photo|avatar|image profil)",
@@ -321,8 +348,8 @@ object GuideLibrary {
         val app = Place.MESSAGES
         val send = tap("Touche Envoyer, ton message part.", "Envoyer", "Envoyer le SMS", "Send", at = "bas droite")
         only(app, "(envoyer|ecrire|faire) (sms|texto|message texte)@",
-            LIST, tap("Touche Démarrer une discussion.", "Démarrer une discussion", "Start chat", at = "bas droite"), type("Écris le nom ou le numéro."), pick("Touche la bonne personne."),
-            type("Écris ton message ici.", "Message texte", "SMS", "Message"), send, end("Ton message est parti."))
+            LIST, tap("Touche Démarrer une discussion.", "Démarrer une discussion", "Start chat", at = "bas droite"), type(TO_SMS), pick(CHOSEN),
+            type("Touche ici, puis écris ton message.", "Message texte", "SMS", "Message"), send, end("Ton message est parti."))
         only(app, "$SEND $PHOTO (par|en) (sms|mms|texto)@",
             CHAT, tap("Touche l'icône de l'image.", "Image", "Galerie", "Joindre", at = "bas"), pick("Choisis ta photo."), tap("Touche Envoyer, la photo part.", "Envoyer", "Envoyer le MMS", "Send", at = "bas droite"), end("Ta photo est partie."))
         val confirm = maybe(tap("Confirme pour supprimer.", "Supprimer", "Delete"))
@@ -337,8 +364,8 @@ object GuideLibrary {
     private fun MutableList<Way>.people() {
         val save = tap("Touche Enregistrer.", "Enregistrer", "Save", at = "haut droite")
         only(Place.CONTACTS, "(ajouter|creer|enregistrer) (contact|nouveau contact|numero|numero telephone)",
-            tap("Touche le bouton plus.", "Créer un contact", "Ajouter un contact", "Ajouter", "Create contact", at = "bas droite"), type("Écris son prénom et son nom.", "Prénom", "First name"),
-            type("Écris son numéro.", "Téléphone", "Phone"), save, end("Ton contact est enregistré."))
+            tap("Touche le bouton plus.", "Créer un contact", "Ajouter un contact", "Ajouter", "Create contact", at = "bas droite"), type("Touche cette ligne, puis écris son prénom et son nom.", "Prénom", "First name"),
+            type("Touche cette ligne, puis écris son numéro de téléphone.", "Téléphone", "Phone"), save, end("Ton contact est enregistré."))
         only(Place.CONTACTS, "(modifier|changer|corriger) (contact|numero contact|nom contact)",
             pick("Touche le contact."), tap("Touche le crayon.", "Modifier le contact", "Modifier", "Edit contact", at = "haut droite"), save.copy(say = "Change ce que tu veux, puis touche Enregistrer."), end("Le contact est à jour."))
         only(Place.CONTACTS, "(supprimer|effacer) contact",
@@ -369,19 +396,23 @@ object GuideLibrary {
         val new = tap("Touche Nouveau message.", "Nouveau message", "Compose", at = "bas droite")
         val send = tap("Touche Envoyer, le mail part.", "Envoyer", "Send", at = "haut droite")
         val menu = tap("Touche les trois traits.", "Ouvrir le panneau de navigation", "Menu", "Open navigation drawer", at = "haut gauche")
-        only(app, "(envoyer|ecrire|faire|rediger) $mails@",
-            new, type("Écris l'adresse de la personne."), type("Écris le sujet du mail.", "Objet", "Subject"), type("Écris ton message.", "Rédigez un e-mail", "Compose email"), send, end("Ton mail est parti."))
+        val to = type(TO_MAIL)
+        // Une adresse écrite en entier n'affiche aucune liste : la suite est alors déjà visible
+        val chosen = unlessDone(pick(CHOSEN))
+        val subject = type("Touche cette ligne, puis écris en deux ou trois mots de quoi parle ton mail.", "Objet", "Subject")
+        only(app, "(envoyer|ecrire|faire|rediger|preparer) (nouveau |nouvel )?$mails@",
+            new, to, chosen, subject, type("Touche ici, puis écris ton message.", "Rédigez un e-mail", "Rédiger un e-mail", "Compose email"), send, end("Ton mail est parti."))
         only(app, "$SEND ($PHOTO|piece jointe|fichier|document|pdf) (par|en|a|dans) $mails@",
-            new, type("Écris l'adresse de la personne."), tap("Touche le trombone.", "Joindre un fichier", "Joindre", "Attach file", at = "haut droite"), pick("Choisis Photos ou Fichiers."),
-            send.copy(say = "Choisis ta pièce jointe, puis touche Envoyer."), end("Ton mail est parti."))
+            new, to, chosen, subject, tap("Touche le trombone.", "Joindre un fichier", "Joindre", "Attach file", at = "haut droite"), pick("Touche Photos pour une photo, ou Fichiers pour un document."),
+            send.copy(say = "Choisis ce que tu veux joindre, puis touche Envoyer."), end("Ton mail est parti."))
         way(app, "(supprimer|effacer|jeter) ($mails|message)",
             hold("Garde le doigt appuyé sur le mail."), tap("Touche la corbeille pour supprimer.", "Supprimer", "Delete", at = "haut"), end("Le mail est dans la corbeille."))
         way(app, "vider corbeille",
             menu, scroll("Corbeille", "Trash"), tap("Touche Corbeille.", "Corbeille", "Trash"), tap("Touche Vider la corbeille.", "Vider la corbeille maintenant", "Vider la corbeille", "Empty trash now", at = "haut"),
             maybe(tap("Confirme pour tout supprimer.", "Vider", "OK", "Empty")), end("La corbeille est vide."))
         only(app, "(mettre|creer|ajouter|changer|modifier) signature( (de|a|dans|en|sous) $mails| $mails)?",
-            menu, scroll("Paramètres", "Settings"), tap("Touche Paramètres.", "Paramètres", "Settings"), pick("Touche ton adresse."), scroll("Signature mobile", "Mobile Signature"), tap("Touche Signature mobile.", "Signature mobile", "Mobile Signature"),
-            type("Écris ta signature."), tap("Touche OK.", "OK"), end("Ta signature s'ajoutera à tes mails."))
+            menu, scroll("Paramètres", "Settings"), tap("Touche Paramètres.", "Paramètres", "Settings"), pick("Touche ton adresse e-mail."), scroll("Signature mobile", "Mobile Signature"), tap("Touche Signature mobile.", "Signature mobile", "Mobile Signature"),
+            type("Écris ce qui doit finir chaque mail : ton nom, par exemple."), tap("Touche OK.", "OK"), end("Ta signature s'ajoutera à tes mails."))
     }
 
     private fun MutableList<Way>.store() {
@@ -392,7 +423,7 @@ object GuideLibrary {
             profile, tap("Touche Gérer les applis et l'appareil.", "Gérer les applis et l'appareil", "Gérer les applications et l'appareil", "Manage apps & device"),
             tap("Touche Tout mettre à jour. Sans ce bouton, tout est à jour.", "Tout mettre à jour", "Update all"), end("Tes applications se mettent à jour."))
         only(app, "(installer|telecharger|ajouter) (application|appli|app|nouvelle application|nouvelle appli|jeu)",
-            tap("Touche Rechercher.", "Rechercher", "Search", at = "bas"), type("Écris le nom de l'application.", "Rechercher des applis et des jeux", "Search apps & games"), pick("Touche la bonne application."),
+            tap("Touche Rechercher.", "Rechercher", "Search", at = "bas"), type("Écris le nom de l'application.", "Rechercher des applis et des jeux", "Search apps & games"), GuideStep(Act.ENTER, say = LOOK), pick("Touche la bonne application."),
             tap("Touche Installer.", "Installer", "Install"), end("Elle s'installe."))
         only(app, "(annuler|resilier|arreter|supprimer) (abonnement|abonnement ($apps|google play|play store))",
             profile, tap("Touche Paiements et abonnements.", "Paiements et abonnements", "Payments & subscriptions"), tap("Touche Abonnements.", "Abonnements", "Subscriptions"), pick("Touche l'abonnement à arrêter."),
@@ -401,13 +432,13 @@ object GuideLibrary {
 
     private fun MutableList<Way>.others() {
         only(Place.MAPS, "(faire|calculer|chercher|lancer|trouver) (itineraire|trajet)@",
-            type("Écris où tu veux aller.", "Rechercher ici", "Search here"), pick("Touche la bonne adresse."), tap("Touche Itinéraire.", "Itinéraire", "Directions"), tap("Touche Démarrer.", "Démarrer", "Start"), end("Laisse-toi guider."))
+            type("Touche ici, puis écris où tu vas : une ville ou une adresse.", "Rechercher ici", "Search here"), pick("Touche la bonne adresse dans la liste."), tap("Touche Itinéraire.", "Itinéraire", "Directions"), tap("Touche Démarrer.", "Démarrer", "Start"), end("Laisse-toi guider."))
         only(Place.MAPS, "(telecharger|enregistrer|garder|utiliser) (carte|plan)( (hors connexion|hors ligne|san internet))?",
             tap("Touche ton image de profil.", "Compte et paramètres", "Connecté en tant que", "Signed in as", at = "haut droite"), tap("Touche Plans hors connexion.", "Plans hors connexion", "Offline maps"),
             tap("Touche ce bouton pour choisir ta région.", "Sélectionner votre propre plan", "Select your own map"), tap("Cadre ta région, puis touche Télécharger.", "Télécharger", "Download"), end("Cette carte marchera sans internet."))
 
         way(Place.YOUTUBE, "(chercher|trouver|rechercher) (video|chanson|musique)",
-            tap("Touche la loupe.", "Rechercher", "Search", at = "haut droite"), type("Écris ce que tu cherches."), GuideStep(Act.ENTER, say = "Touche la loupe de ton clavier."), end("Touche la vidéo de ton choix."))
+            tap("Touche la loupe.", "Rechercher", "Search", at = "haut droite"), type("Écris ce que tu cherches : un titre ou un chanteur, par exemple."), GuideStep(Act.ENTER, say = LOOK), end("Touche la vidéo de ton choix."))
         only(Place.YOUTUBE, "abonner( a chaine)?( youtube)?",
             unlessDone(pick("Ouvre une vidéo de la chaîne.")), tap("Touche S'abonner.", "S'abonner", "Subscribe"), end("Tu es abonné à cette chaîne."))
 

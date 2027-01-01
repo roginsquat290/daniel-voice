@@ -68,7 +68,8 @@ class RouteBook(private val context: Context) {
 
     fun forget(goal: String) = key(goal).let { k -> save(all().filter { key(it.goal) != k }) }
 
-    fun forgetAll() = save(emptyList())
+    /** Les chemins, et l'appli choisie pour chaque sorte de demande. */
+    fun forgetAll() { save(emptyList()); Prefs(context).forgetUsualApps() }
 
     companion object {
         const val MAX = 40
