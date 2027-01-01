@@ -258,12 +258,12 @@ class ShowMeOnPhoneTest : FakePhone() {
         screen(text("Paul Martin"), message, button("Envoyer"))
         show("écrire à Paul que j'arrive")
         if (!Edition.GUIDE_ACTS) {
-            until("consigne") { consigne() == "Écris « J'arrive »." }
+            until("consigne") { consigne() == "Touche ici, puis écris « J'arrive »." }
             assertTrue("Guidâge n'écrit pas", done.isEmpty())
             message.text = "J'arrive"
             touch("Message", told = false); event(AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED)
         }
-        until("envoi montré") { consigne().startsWith("Touche « Envoyer »") }
+        until("envoi montré") { consigne().startsWith(if (Edition.GUIDE_ACTS) "Touche « Envoyer »" else "Quand tu as fini d'écrire, touche « Envoyer »") }
         assertEquals(if (Edition.GUIDE_ACTS) listOf("écrit J'arrive") else emptyList<String>(), done)
         touch("Envoyer"); screen(text("Paul Martin"), text("J'arrive"), field("Message")); event(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
         end()

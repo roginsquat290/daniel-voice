@@ -96,7 +96,7 @@ class ConsentUiTest : Screens() {
             assertEquals(AiReportActivity::class.java.name, i.component!!.className)
             val r = launch(AiReportActivity::class.java, i)
             assertEquals("Appuie sur Marche et Volume moins.\n\nAppuie.\n\nRelâche.", r.tagged<EditText>("signaler:texte")!!.text.toString())
-            assertEquals("entry.1=Guidâge+2.0%0ARaison+%3A+Fausse%0A%0AA+%26+B", AiReportActivity.body("entry.1", "Fausse", "A & B", "2.0"))
+            assertEquals("entry.1=Guid%C3%A2ge+2.0%0ARaison+%3A+Fausse%0A%0AA+%26+B", AiReportActivity.body("entry.1", "Fausse", "A & B", "2.0"))
         } finally { AnswerAi.wire = null; prefs.apiKey = "" }
     }
 }

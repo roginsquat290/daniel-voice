@@ -1,18 +1,18 @@
 # Qualité
 
-Ce qui a été vérifié sur la version 2.1, et ce qui reste à essayer. Rien n'y figure sans preuve : un test, une mesure ou une capture.
+Ce qui a été vérifié sur la version 2.2, et ce qui reste à essayer. Rien n'y figure sans preuve : un test, une mesure ou une capture.
 
 ## Vérifié
 
 | Quoi | Résultat |
 | --- | --- |
-| Tests de l'édition complète | 357, aucun échec |
-| Tests de l'édition Google Play | 354, aucun échec |
+| Tests de l'édition complète | 499, aucun échec |
+| Tests de l'édition Google Play | 495, aucun échec |
 | Lint, les deux éditions | aucune erreur |
 | Poids de l'APK | 1.1 Mo |
-| Exemples de la documentation | tous compris, sans IA |
-| Écrans | relus un par un sur des captures, dont les premiers pas, chaque bulle d'aide et les grandes lettres |
-| Page web d'aide | essayée dans Chromium, sur un grand et un petit écran de téléphone et sur un ordinateur |
+| Exemples de la documentation | tous compris, sans IA, en français et en anglais |
+| Écrans | relus un par un sur des captures, en français et en anglais, dont les premiers pas, les dessins animés et les grandes lettres |
+| Page web d'aide | essayée dans Chromium, en français et en anglais, sur un grand et un petit écran de téléphone et sur un ordinateur |
 
 Les tests tournent sur un téléphone simulé. Ils vérifient entre autres que :
 

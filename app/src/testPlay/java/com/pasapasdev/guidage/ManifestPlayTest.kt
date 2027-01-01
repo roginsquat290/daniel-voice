@@ -18,7 +18,7 @@ class ManifestPlayTest {
         assertEquals(
             setOf(
                 "MainActivity", "AnswerActivity", "KnacksActivity", "AutomationsActivity", "SettingsActivity", "ConsentActivity", "AiReportActivity",
-                "WelcomeActivity", "ScreenSetupActivity", "AiSetupActivity", "RelativeActivity", "HelpActivity", "ControlService", "AutomationAlarmReceiver"
+                "WelcomeActivity", "LanguageActivity", "ScreenSetupActivity", "AiSetupActivity", "RelativeActivity", "HelpActivity", "ControlService", "AutomationAlarmReceiver"
             ),
             manifest.components.map { it.substringAfterLast('.') }.toSet()
         )

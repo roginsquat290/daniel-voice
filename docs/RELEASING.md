@@ -41,6 +41,11 @@ apksigner verify --print-certs app/build/outputs/apk/complet/release/app-complet
 ```
 
 L'APK doit être signé avec la clé de publication, `keystore/guidage/guidage.jks`, conservée hors du dépôt. Signé avec une autre clé, il ne s'installe pas par-dessus la version précédente.
+Son empreinte SHA-256, qui est publique, permet à chacun de vérifier un APK :
+
+```text
+a3621ff74c619cc4809f352958419b0678d64c424740db23ac690731e8d90458
+```
 
 Gradle lit les mots de passe dans `local.properties`, que git ignore :
 
