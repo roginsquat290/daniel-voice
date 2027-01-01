@@ -144,4 +144,14 @@ class GuideLibraryTest {
             assertEquals("$asks : « ${s.say} » pour « $name »", "", GuideText.warning(kind, s.say))
         }
     }
+
+    /** Chrome abrège ce nom dans son menu (textes publiés de Chromium) : sur un vrai téléphone, le guidage s'arrêtait là. « Nouvel onglet », juste au-dessus, n'est pas le bon. */
+    @Test
+    fun chromeShortensItsIncognitoButton() {
+        val step = find("ouvrir la navigation privée dans Chrome")!!.steps.last { it.act == Act.TAP }
+        fun menu(vararg names: String) = GuideScreen("com.android.chrome", names.mapIndexed { i, n -> Spot(n, Zone(500, 100 + 130 * i, 1060, 230 + 130 * i), clickable = true) }, 1080, 2340)
+        for (name in listOf("Nouvel onglet nav. privée", "Nouv. onglet nav. privée", "Nouvel onglet de navigation privée", "New Incognito tab"))
+            assertEquals(name, GuideMatch.find(step, menu("Nouvel onglet", name, "Historique"))?.spot?.label)
+        assertNull(GuideMatch.find(step, menu("Nouvel onglet", "Historique", "Favoris")))
+    }
 }

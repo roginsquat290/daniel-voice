@@ -32,6 +32,8 @@ android {
         targetSdk = 36
         versionCode = 33
         versionName = "2.2"
+        // Essai sur un vrai téléphone (src/androidTest)
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Adresse de contact et formulaire de signalement de l'éditeur : dans local.properties, jamais dans le dépôt public
         // (guidage.contact, guidage.reportUrl, guidage.reportField ; voir docs/play/PAS-A-PAS.md)
         fun own(key: String) = "\"" + (localProps.getProperty(key) ?: "").replace("\\", "").replace("\"", "") + "\""
@@ -141,6 +143,9 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // org.json réel pour les tests JVM (celui d'android.jar n'est qu'un squelette)
     testImplementation("org.json:json:20250517")
+    // Essai sur un vrai téléphone : hors de l'application livrée
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
     if (robolectric) {
         // Tests d'écran sans émulateur (Robolectric)
         testImplementation("org.robolectric:robolectric:4.18.1")

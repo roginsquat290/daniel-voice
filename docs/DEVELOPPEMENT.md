@@ -201,3 +201,9 @@ Le nom réunit « guide » et « doigt ». L'emblème est un G dont la barre est
 | Papier | crème `#FBF6EC` |
 | Police des images | [Outfit](https://fonts.google.com/specimen/Outfit), licence SIL Open Font |
 | Fichiers | [`brand`](../brand), dessinés par [`dessins.py`](../brand/source/dessins.py) |
+
+## Essai sur un vrai téléphone
+
+`app/src/androidTest` active le contrôle de l'écran, demande un pas à pas et touche chaque endroit entouré. Il faut un appareil : il ne se lance pas avec les autres tests.
+
+`./gradlew :app:assembleCompletDebug :app:assembleCompletDebugAndroidTest` produit les deux fichiers à déposer dans Firebase Test Lab (test d'instrumentation, un téléphone physique, langue française). Aucun compte n'est utilisé sur le téléphone.
