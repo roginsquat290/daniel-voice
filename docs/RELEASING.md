@@ -59,7 +59,7 @@ La page publique du dépôt est la branche `main`. Ouvre une pull request vers `
 
 ## 5. Envoyer la mise à jour
 
-La branche `updates` n'a qu'un seul commit, remplacé à chaque version, pour que le dépôt ne grossisse pas à chaque fois.
+Chaque version ajoute un commit à la branche `updates`. Elle est protégée sur GitHub, comme `main` : on ne peut ni la supprimer, ni réécrire son historique.
 
 ```bash
 git clone --branch updates --single-branch https://github.com/roginsquat290/guidoigt.git ../guidoigt-updates
@@ -67,8 +67,8 @@ cp app/build/outputs/apk/complet/release/app-complet-release.apk ../guidoigt-upd
 cd ../guidoigt-updates
 # modifie latest.json
 git add Guidoigt.apk latest.json
-git commit --amend -m "Guidoigt 2.1"
-git push --force origin updates
+git commit -m "Guidoigt 2.1"
+git push origin updates
 ```
 
 ```json

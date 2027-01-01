@@ -12,7 +12,7 @@ Guidoigt (`com.daniel.voice`, appelé Daniel jusqu'à la version 1.18) est une a
 - **Ce que Guidoigt retient reste sur ton téléphone.** Tu peux tout effacer.
 - Guidoigt ne demande ni micro, ni appareil photo, ni contacts, ni fichiers, ni position. Quand tu parles, c'est la dictée de ton téléphone qui t'écoute.
 
-« Nous », c'est le développeur de Guidoigt. Le code est public : <https://github.com/roginsquat290/guidoigt>.
+« Nous », c'est Florian Ferlicoq, qui développe Guidoigt et répond de l'usage de tes données (le « responsable du traitement »). Pour le joindre : <pasapasdev@outlook.fr>. Le code est public : <https://github.com/roginsquat290/guidoigt>.
 
 ## Ce qui peut quitter ton téléphone
 
@@ -110,7 +110,9 @@ Si cette politique change, la date en haut de la page change aussi. Toutes les v
 
 ## Nous écrire
 
-Ouvre une demande sur <https://github.com/roginsquat290/guidoigt/issues>. **Ces messages sont publics** : n'y mets ni nom, ni numéro, ni capture d'un message privé. Pour nous écrire en privé, utilise l'adresse affichée sur la fiche Google Play, quand elle sera en ligne.
+Pour une question sur tes données, pour exercer tes droits ou pour signaler un problème de sécurité, écris à Florian Ferlicoq : <pasapasdev@outlook.fr>. Nous te répondons en un mois au plus. Ton adresse et ton message ne servent qu'à te répondre.
+
+Pour une idée ou un défaut de l'application, tu peux aussi ouvrir une demande sur <https://github.com/roginsquat290/guidoigt/issues>. **Ces messages sont publics** : n'y mets ni nom, ni numéro, ni capture d'un message privé.
 
 ---
 
@@ -131,4 +133,4 @@ Guidoigt (`com.daniel.voice`, formerly Daniel) is an Android app, in French, tha
 - **Reporting an AI answer** (Google Play edition): we receive the text you have reviewed, the reason and the app version. Reports are deleted after one year at most.
 - **Storage and deletion**: settings, key, demonstrated tasks, rules and known routes stay in the app's private storage. Delete them in the app, by clearing its data, or by uninstalling. No cloud backup.
 - **We do not sell or rent any data.** Guidoigt is intended for adults (18+).
-- **Contact**: <https://github.com/roginsquat290/guidoigt/issues> (public), or the e-mail address on the Google Play listing.
+- **Data controller and contact**: Florian Ferlicoq, <pasapasdev@outlook.fr>. Use this address for any question about your data, to exercise your rights or to report a security problem; we answer within one month. <https://github.com/roginsquat290/guidoigt/issues> is public: do not post personal details there.
