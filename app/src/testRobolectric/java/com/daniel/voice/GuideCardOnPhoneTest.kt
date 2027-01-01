@@ -282,4 +282,4 @@ class GuideCardOnPhoneTest : FakePhone() {
 
 }
 
-private const val XIAOMI = "fr-rFR-w393dp-h873dp-440dpi"
+internal const val XIAOMI = "fr-rFR-w393dp-h873dp-440dpi"

@@ -148,6 +148,7 @@ class GuidePhone(
      * touche pas. Avec les gestes, il n'y a pas de barre : tout se touche.
      */
     private fun touchable(size: Rect): Rect {
+        bar?.let { return Rect(size.left, size.top, size.right, size.bottom - it) }
         val wm = acc.getSystemService(WindowManager::class.java)
         try {
             if (Build.VERSION.SDK_INT >= 30) {
@@ -369,10 +370,12 @@ class GuidePhone(
         overlay.veil(false)
     }
 
-    private companion object {
+    internal companion object {
         const val SYSTEM_UI = "com.android.systemui"
         const val PART = " – "
         const val MAX_LABEL = 120
+        /** Tests : la hauteur d'une barre à trois boutons. */
+        internal var bar: Int? = null
         /** Le nom que Gboard donne à la touche qui valide. */
         const val ACTION = "ime_action"
     }

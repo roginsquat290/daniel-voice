@@ -35,8 +35,10 @@ object Hand {
 
     fun stop() { turn++; busy = false; runner?.stop(); coach?.stop = true; wakePhone?.invoke() }
 
-    /** Les gestes de cette demande, s'ils sont connus sans IA. */
-    fun known(ctx: Context, goal: String, here: String = ""): List<GuideStep>? = GuideLibrary.find(goal, InstalledApps.of(ctx).all(), here)?.steps ?: RouteBook(ctx).find(goal)?.steps
+    /** Les gestes de cette demande, s'ils sont connus sans IA. Avec deux applis de mail, ceux de la première que Guidoigt connaît. */
+    fun known(ctx: Context, goal: String, here: String = ""): List<GuideStep>? = InstalledApps.of(ctx).all().let { apps ->
+        (GuideLibrary.find(goal, apps, here) ?: GuideLibrary.which(goal, apps, here).firstNotNullOfOrNull { GuideLibrary.find(goal, apps, it.pkg) })?.steps ?: RouteBook(ctx).find(goal)?.steps
+    }
 
     /** Ce qu'on fait d'une demande. */
     sealed interface Way {
