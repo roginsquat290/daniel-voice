@@ -38,8 +38,10 @@ object Helper {
     /** Argent, codes, prise de contrôle du téléphone, applis venues d'ailleurs, protections coupées : ce que demande un escroc. */
     private val RISKY = Regex(
         "\\b(?:any ?desk|team ?viewer|quick ?support|rust ?desk|air ?droid|supremo|ultra ?viewer|ammyy|splashtop|zoho assist|prise de (?:main|controle)|(?:controler?|controle) a distance|(?:partag\\w*|diffus\\w*) (?:mon |ton |l |son )?ecran|" +
-            "virements?|virer|pay(?:er|e|ez|ement)|paiements?|paypal|lydia|wero|western union|moneygram|mandats?|cartes? (?:cadeaux?|bancaires?|bleues?|prepayees?|pcs)|pcs|transcash|neosurf|steam|bitcoins?|crypto\\w*|argent|" +
-            "codes? (?:recus?|secrets?|sms|pin|de (?:verification|confirmation|securite))|mots? de passe|(?:sources?|applis?|applications?) inconnues?|apk|play protect|antivirus)\\b"
+            "virements?|virer|pay(?:er|e|ez|ement)|paiements?|paypal|lydia|wero|western union|moneygram|mandats?|cartes? (?:cadeaux?|bancaires?|bleues?|prepayees?|pcs)|pcs|transcash|neosurf|steam|bitcoins?|crypto\\w*|argent|euros?|" +
+            "(?<!qr )codes? (?:recus?|secrets?|sms|pin|de (?:verification|confirmation|securite)|(?:par|du) (?:sms|texto|message)|" +
+            // « le code que tu viens de recevoir », « the code you just got »
+            "(?:\\w+ ){0,5}(?:re(?:cu|cev|coi)\\w*|arriv\\w*|envoy\\w*|got|get|receiv\\w*|sent|came|texted))|mots? de passe|(?:sources?|applis?|applications?) inconnues?|apk|play protect|antivirus)\\b"
     )
 
     fun risky(goal: String): Boolean = AppCatalog.words(goal).let { w -> RISKY.containsMatchIn(w) || Lang.ALL.any { it.book.guard.holds("arnaque", w) } }
