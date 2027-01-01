@@ -40,6 +40,11 @@ test("ce qui n'est pas une demande de l'application est refusé, sans être comp
   assert.equal(await status(ask(question(), { model: "gemini-3.5-pro" })), 404); assert.equal(await status(ask(null, { method: "GET" })), 405);
   assert.equal(await status(new Request("https://relais.test/autre")), 404); assert.equal(await status(ask(), env({ GEMINI_KEY: "" })), 503);
   assert.equal(await status(ask("x".repeat(450_001))), 413); assert.equal(await status(ask("字".repeat(150_001))), 413);
+  // Sans longueur annoncée, la lecture s'arrête dès que c'est trop : rien ne remplit la mémoire
+  let sent = 0, stopped = false;
+  const endless = new ReadableStream({ pull(c) { sent++; c.enqueue(new Uint8Array(100_000).fill(120)); }, cancel() { stopped = true; } });
+  assert.equal(await status(new Request("https://relais.test/ia/gemini-3.5-flash-lite", { method: "POST", headers: { "x-guidoigt": ID }, body: endless, duplex: "half" })), 413);
+  assert.ok(stopped && sent < 8, `${sent} morceaux`);
   assert.equal(calls.length, 0); assert.equal(l.used(), 0);
 });
 

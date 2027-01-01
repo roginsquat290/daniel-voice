@@ -47,6 +47,18 @@ export const network = (ip) => {
   return [...left, ...zeros, ...(right ?? [])].slice(0, 4).join(":");
 };
 
+/** Le texte de la demande. Null s'il dépasse [MOST_BYTES] octets : la lecture s'arrête là, même si la longueur annoncée manque ou ment. */
+async function read(request) {
+  const pieces = new TextDecoder();
+  let size = 0, said = "";
+  for await (const piece of request.body ?? []) {
+    size += piece.byteLength;
+    if (size > MOST_BYTES) return null;
+    said += pieces.decode(piece, { stream: true });
+  }
+  return said + pieces.decode();
+}
+
 const limit = (v, otherwise) => { const n = parseInt(v, 10); return n >= 0 ? n : otherwise; };
 export const limits = (env) => ({ person: limit(env.PAR_PERSONNE, 60), address: limit(env.PAR_ADRESSE, 200), day: limit(env.PAR_JOUR, 500) });
 
@@ -67,11 +79,10 @@ export async function answer(request, env, counter, send = fetch) {
   const person = request.headers.get("x-guidoigt") ?? "";
   if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(person)) return fail(400, "demande", "Il manque le numéro du téléphone.");
   if (!env.GEMINI_KEY) return fail(503, "relais", "Le relais n'a pas de clé.");
-  if (Number(request.headers.get("content-length")) > MOST_BYTES) return fail(413, "demande", "Demande trop longue.");
-  const raw = await request.arrayBuffer();
-  if (raw.byteLength > MOST_BYTES) return fail(413, "demande", "Demande trop longue.");
+  const raw = Number(request.headers.get("content-length")) > MOST_BYTES ? null : await read(request);
+  if (raw === null) return fail(413, "demande", "Demande trop longue.");
   let body = null;
-  try { body = clean(JSON.parse(new TextDecoder().decode(raw))); } catch { /* ce n'est pas du JSON */ }
+  try { body = clean(JSON.parse(raw)); } catch { /* ce n'est pas du JSON */ }
   if (!body) return fail(400, "demande", "Demande illisible.");
 
   const refused = await counter.take(person, network(request.headers.get("cf-connecting-ip") ?? ""), limits(env));
