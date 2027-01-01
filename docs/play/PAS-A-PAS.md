@@ -1,6 +1,6 @@
 # Mettre Guidâge sur Google Play, pas à pas
 
-Relevé du 22 décembre 2026. Les liens vont vers les pages de Google.
+Relevé du 22 décembre 2026, revu le 2 janvier 2027. Les liens vont vers les pages de Google.
 
 **Combien de temps ?** Compte trois à quatre semaines au moins avec un nouveau compte personnel : la vérification de ton identité, puis 12 testeurs pendant 14 jours de suite, puis l'accord de Google (souvent en 7 jours ou moins), puis l'examen de l'appli (jusqu'à 7 jours, parfois plus). Personne ne peut raccourcir les 14 jours.
 
@@ -37,8 +37,8 @@ Tout le reste est prêt ou peut être préparé pour toi : le fichier de l'appli
 
 ## 3. L'appli
 
-1. **Créer une application** : nom `Guidâge : ton téléphone`, langue français (France), application, gratuite. Une appli gratuite ne peut plus devenir payante, mais elle peut vendre une option plus tard.
-2. **La clé de signature.** Dans la signature d'application, garde la clé actuelle de Guidâge plutôt que d'en laisser créer une : la même signature vaudra pour le Play Store et pour GitHub ([page de Google](https://support.google.com/googleplay/android-developer/answer/9842756)). Ne montre jamais cette clé ni ses mots de passe à personne.
+1. **Créer une application** : nom `Guidâge, montre-moi comment`, langue français (France), application, gratuite. Ajoute ensuite l'anglais (États-Unis) dans les traductions de la fiche. Une appli gratuite ne peut plus devenir payante, mais elle peut vendre une option plus tard.
+2. **La clé de signature.** Dans la signature d'application, garde la clé de Guidâge (`keystore/guidage/guidage.jks`) plutôt que d'en laisser créer une : la même signature vaudra pour le Play Store et pour GitHub ([page de Google](https://support.google.com/googleplay/android-developer/answer/9842756)). Ne montre jamais cette clé ni ses mots de passe à personne.
 3. **Le fichier de l'appli** (AAB) : c'est l'édition `play`, faite avec `./gradlew bundlePlayRelease`.
 4. **La fiche** : textes dans [FICHE.md](FICHE.md), images faites par [generer.mjs](../images/source/generer.mjs), avec l'option `--fiche`.
 5. **Les questionnaires** : réponses prêtes à copier dans [DECLARATIONS.md](DECLARATIONS.md).

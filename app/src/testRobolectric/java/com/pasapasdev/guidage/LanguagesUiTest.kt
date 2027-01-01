@@ -90,6 +90,22 @@ class LanguagesUiTest : Screens() {
     /** Ce qui se lit à l'écran, ou s'entend avec un lecteur d'écran. */
     private fun Activity.words(): List<String> = all().filter { it.isShown }.flatMap { v -> listOfNotNull(v.contentDescription, (v as? TextView)?.text, (v as? TextView)?.hint) }.map { it.toString() }.filter { it.isNotBlank() }.distinct()
 
+    /** Un guillemet ou un deux-points seul au bout d'une ligne se lit mal : ce qui s'affiche le garde avec son mot, le texte ne change pas. */
+    @Test
+    fun theQuotesHoldTogether() {
+        prefs.tongue = "fr"; Lang.load(app)
+        val loose = Regex("« | [»:;?!]")
+        val left = LinkedHashSet<String>()
+        var seen = 0
+        everyScreen { name, a ->
+            a.all().filterIsInstance<TextView>().filter { it.isShown && it !is android.widget.EditText && loose.containsMatchIn(it.text) }.forEach { v ->
+                seen++
+                if (loose.containsMatchIn(v.layout.text)) left += "$name : ${v.text}"
+            }
+        }
+        assertEquals("", left.joinToString("\n")); org.junit.Assert.assertTrue("$seen", seen > 100)
+    }
+
     /** Dans une langue inventée où chaque texte traduit est entre crochets, ce qui reste dehors a été oublié. */
     @Test
     fun nothingStaysInFrench() {

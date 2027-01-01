@@ -82,7 +82,7 @@ class Pill(private val ctx: Context) {
     internal fun card(question: String, detail: String, onAnswer: (Boolean) -> Unit): View {
         val openedAt = SystemClock.uptimeMillis()
         val look = look
-        fun line(t: String, size: Float, color: Int) = TextView(look).apply { text = t; textSize = size; setTextColor(color); setLineSpacing(0f, 1.1f); setPadding(0, 0, 0, dp(8)) }
+        fun line(t: String, size: Float, color: Int) = TextView(look).steady().apply { text = t; textSize = size; setTextColor(color); setLineSpacing(0f, 1.1f); setPadding(0, 0, 0, dp(8)) }
         fun choice(t: String, yes: Boolean) = Button(look).apply {
             text = t; isAllCaps = false; textSize = 17f; setTextColor(Color.WHITE); stateListAnimator = null; minHeight = dp(56); minimumHeight = dp(56)
             tag = if (yes) "question:oui" else "question:non"

@@ -178,7 +178,7 @@ abstract class AppScreen : Activity() {
     protected fun refreshAll() = refreshers.toList().forEach { it() }
 
     /** Sous une réponse d'IA : qui l'a écrite, et de quoi la signaler. */
-    protected fun reportLink(label: String, answer: String) = TextView(this).apply {
+    protected fun reportLink(label: String, answer: String) = TextView(this).steady().apply {
         text = label; textSize = 13f; setTextColor(SOFT); gravity = Gravity.CENTER_VERTICAL
         minHeight = dp(40); isClickable = true; isFocusable = true
         paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
@@ -354,10 +354,10 @@ abstract class AppScreen : Activity() {
         }
         row.addView(iconButton(R.drawable.ic_arrow_back, tr("Retour")) { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPaddingRelative(dp(8), 0, 0, 0) }
-        col.addView(TextView(this).apply {
+        col.addView(TextView(this).steady().apply {
             text = t; textSize = 24f; setTypeface(typeface, Typeface.BOLD); setTextColor(INK)
         })
-        if (subtitle != null) col.addView(TextView(this).apply { text = subtitle; textSize = 14f; setTextColor(SOFT) })
+        if (subtitle != null) col.addView(TextView(this).steady().apply { text = subtitle; textSize = 14f; setTextColor(SOFT) })
         row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         if (help) row.addView(helpButton(), LinearLayout.LayoutParams(dp(48), dp(48)))
         page.addView(row)
@@ -397,7 +397,7 @@ abstract class AppScreen : Activity() {
      */
     protected fun section(t: String, iconRes: Int = 0, ill: Int = 0, body: () -> Unit): LinearLayout {
         val parent = container
-        val head = TextView(this).apply {
+        val head = TextView(this).steady().apply {
             text = t; textSize = 17f; setTypeface(typeface, Typeface.BOLD); setTextColor(INK)
             setPaddingRelative(dp(4), dp(22), 0, 0)
         }.icon(iconRes, RUST)
@@ -426,7 +426,7 @@ abstract class AppScreen : Activity() {
     protected fun collapsible(label: String, tag: String? = null, body: () -> Unit) {
         val parent = container
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
-        val head = TextView(this).apply {
+        val head = TextView(this).steady().apply {
             text = label; textSize = 15f; setTextColor(RUST); setTypeface(typeface, Typeface.BOLD); this.tag = tag
             setPadding(0, dp(12), 0, dp(12))
             setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, getDrawable(R.drawable.ic_expand), null)
@@ -461,12 +461,12 @@ abstract class AppScreen : Activity() {
         refreshers.add { box.visibility = if (visible()) View.VISIBLE else View.GONE }
     }
 
-    protected fun title(t: String) = TextView(this).apply {
+    protected fun title(t: String) = TextView(this).steady().apply {
         text = t; textSize = 16f; setTypeface(typeface, Typeface.BOLD); setTextColor(INK)
         setPadding(0, dp(14), 0, dp(4))
     }.also { container.addView(it) }
 
-    protected fun para(t: String, size: Float = 14f) = TextView(this).apply {
+    protected fun para(t: String, size: Float = 14f) = TextView(this).steady().apply {
         text = t; textSize = size; setTextColor(SOFT)
         setPadding(0, dp(2), 0, dp(6)); setLineSpacing(0f, 1.1f)
     }.also { container.addView(it) }
@@ -488,7 +488,7 @@ abstract class AppScreen : Activity() {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
         setPadding(dp(8), dp(28), dp(8), dp(16))
         addView(illustration(ill, heightDp))
-        addView(TextView(this@AppScreen).apply {
+        addView(TextView(this@AppScreen).steady().apply {
             text = t; textSize = 15f; setTextColor(SOFT); gravity = Gravity.CENTER; setLineSpacing(0f, 1.1f)
             setPadding(0, dp(16), 0, 0)
         }, lpFull())
@@ -500,7 +500,7 @@ abstract class AppScreen : Activity() {
     protected fun Button.big() { textSize = 18f; minHeight = dp(60); minimumHeight = dp(60) }
 
     protected fun newButton(t: String, primary: Boolean = false) = Button(this).apply {
-        text = t; styleButton(this, primary)
+        text = t; styleButton(this, primary); steady()
     }
 
     protected fun button(t: String, primary: Boolean = false, onClick: () -> Unit) = newButton(t, primary).apply {
@@ -621,7 +621,7 @@ abstract class AppScreen : Activity() {
     }
 
     /** Une ligne à toucher : une question, un exemple. */
-    protected fun row(icon: Int, t: String, tag: String, into: LinearLayout = container, onClick: () -> Unit) = TextView(this).apply {
+    protected fun row(icon: Int, t: String, tag: String, into: LinearLayout = container, onClick: () -> Unit) = TextView(this).steady().apply {
         text = t; textSize = 15f; setTextColor(INK)
         gravity = Gravity.CENTER_VERTICAL
         minHeight = dp(48)

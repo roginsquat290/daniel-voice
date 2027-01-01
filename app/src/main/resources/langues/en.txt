@@ -399,8 +399,8 @@ Non, continuer sans
 = No, continue without it
 Tu peux changer d'avis à tout moment dans Paramètres, Vie privée.
 = You can change your mind at any time in Settings, Privacy.
-Ce que j'envoie : ta question et la marque de ton téléphone. Pour chercher un chemin, j'ajoute ta version d'Android, le nom de tes applis, et celui des boutons, des titres et des personnes affichés à l'écran, sans le texte de tes messages. S'il manque le nom d'un bouton, j'envoie aussi une image de l'écran.
-= What I send: your question and the make of your phone. To find a way, I add your Android version, the names of your apps, and the names of the buttons, titles and people shown on the screen, without the text of your messages. If the name of a button is missing, I also send a picture of the screen.
+Ce que j'envoie : ta question, la marque et la langue de ton téléphone. Pour chercher un chemin, j'ajoute ta version d'Android, le nom de tes applis, et celui des boutons, des titres et des personnes affichés à l'écran, sans le texte de tes messages. S'il manque le nom d'un bouton, j'envoie aussi une image de l'écran.
+= What I send: your question, and the make and language of your phone. To find a way, I add your Android version, the names of your apps, and the names of the buttons, titles and people shown on the screen, without the text of your messages. If the name of a button is missing, I also send a picture of the screen.
 Ce que je n'envoie pas : ce que je reconnais comme une banque, une appli de santé ou un mot de passe. Je peux me tromper.
 = What I don't send: what I recognize as a bank, a health app or a password. I can be wrong.
 Où ça va : au serveur de Guidâge, puis chez Google, qui écrit la réponse. Ils peuvent travailler hors d'Europe.

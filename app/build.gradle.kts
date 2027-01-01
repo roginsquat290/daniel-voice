@@ -101,9 +101,10 @@ android {
             it.maxHeapSize = "2g"
             // Plusieurs classes de tests à la fois : -PtestForks=3 (2 Go chacune)
             it.maxParallelForks = (findProperty("testForks") as String?)?.toIntOrNull() ?: 1
-            // Captures d'écran Robolectric (ScreenCapturesTest) : -Pcaptures=true, dossier facultatif -PcapturesDir=...
+            // Captures d'écran Robolectric (ScreenCapturesTest) : -Pcaptures=true, dossier facultatif -PcapturesDir=..., -PcapturesLang=en
             findProperty("captures")?.let { v -> it.systemProperty("guidage.captures", v.toString()) }
             findProperty("capturesDir")?.let { v -> it.systemProperty("guidage.captures.dir", v.toString()) }
+            findProperty("capturesLang")?.let { v -> it.systemProperty("guidage.captures.langue", v.toString()) }
         }
     }
 

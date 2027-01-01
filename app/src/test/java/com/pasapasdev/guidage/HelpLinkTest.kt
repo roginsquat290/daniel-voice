@@ -27,6 +27,14 @@ class HelpLinkTest {
         assertEquals(url, HelpLink.inside("Voici Guidâge : $url Bisous")); assertNull(HelpLink.inside("https://exemple.fr/#de=Claire&lettres=1")); assertNull(HelpLink.inside(HelpLink.PAGE))
     }
 
+    /** Un proche choisit l'anglais : la page s'ouvre en anglais, et Guidâge aussi. */
+    @Test
+    fun theLinkOpensThePageInTheRightLanguage() {
+        val l = HelpLink("Claire", tongue = "en", letters = true)
+        assertEquals(HelpLink.PAGE + "en/#de=Claire&langue=en&lettres=1", l.url()); assertEquals(l, HelpLink.of(l.url()))
+        assertEquals(l.url(), HelpLink.inside("This is Guidâge: ${l.url()} See you soon")); assertNull(HelpLink.inside(HelpLink.PAGE + "en/"))
+    }
+
     @Test
     fun whatIsWrongIsDropped() {
         assertNull(HelpLink.of("")); assertNull(HelpLink.of("guidage://aide")); assertNull(HelpLink.of("guidage://aide?de=Claire"))

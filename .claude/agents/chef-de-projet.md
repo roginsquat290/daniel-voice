@@ -24,11 +24,11 @@ L'application fait trois choses : Pas à pas (et ses Réponses), Tours de main, 
 | Agent | Métier | Fichiers |
 |---|---|---|
 | `ingenieur-qa` | Ingénieur qualité (tests) | app/src/test*, docs/QA.md |
-| `ingenieur-ia` | Ingénieur IA et guidage | Hand, GuideAi, GuideRunner, GuideRoute, GuidePhone, GuideLibrary, RouteBook, AnswerAi, AnswerText, ReadyAnswers, UnknownNumber, AiRouter, AiRelay, CloudAi, GeminiKey, KeyCoach, ConsentGuard, Phrases, TextUtil |
-| `developpeur-interface` | Développeur interface | MainActivity, AnswerActivity, KnacksActivity, AutomationsActivity, SettingsActivity, ConsentActivity, AiReportActivity, WelcomeActivity, ScreenSetupActivity, Rehearsal, AiSetupActivity, KeyScreen, HelpActivity, RelativeActivity, Bubbles, Tours, Letters, AppScreen, GuideOverlay, GuidePlace, GuideText, Pill, Features, docs/aide |
-| `ingenieur-systeme` | Ingénieur système Android | ControlService, Gestures, TaskRecorder, Knacks, Automations, AutomationEngine, RuleActions, InstalledApps, AppCatalog, AppLauncher, SettingsGuide, Speaker, VoicePicker, Say, Dictation, Lang, Helper, HelpLink, Permissions, Prefs, Updater, FirstRun, Edition, build.gradle.kts, AndroidManifest.xml |
-| `designer-pedagogique` | Designer pédagogique | textes et ordre des écrans, res/values |
-| `redacteur-technique` | Rédacteur technique | README.md, CHANGELOG.md, docs/, .github/ (sauf SECURITY.md) |
+| `ingenieur-ia` | Ingénieur IA et guidage | Hand, GuideAi, GuideRunner, GuideRoute, GuidePhone, GuideSight, GuideField, GuideLibrary, RouteBook, AnswerAi, AnswerText, ReadyAnswers, UnknownNumber, Numbers, AiRouter, AiRelay, CloudAi, IncludedAi, GeminiKey, KeyCoach, ConsentGuard, Guard, Gloss, Phrases, TextUtil, relais/ |
+| `developpeur-interface` | Développeur interface | MainActivity, AnswerActivity, KnacksActivity, AutomationsActivity, SettingsActivity, ConsentActivity, AiReportActivity, WelcomeActivity, ScreenSetupActivity, Rehearsal, LanguageActivity, AiSetupActivity, KeyScreen, HelpActivity, RelativeActivity, Bubbles, SpeechBubble, Tours, Demo, DemoPainter, DemoView, Letters, AppScreen, GuideOverlay, GuidePlace, GuideText, Pill, Features, docs/aide |
+| `ingenieur-systeme` | Ingénieur système Android | App, ControlService, Gestures, TaskRecorder, TaskStep, KnackRunner, Knacks, Automations, Reflexes, AutomationEngine, RuleActions, InstalledApps, AppCatalog, AppLauncher, SettingsGuide, Speaker, VoicePicker, Say, Dictation, Lang, Book, Helper, HelpLink, Permissions, Prefs, Updater, OldApp, Edition, build.gradle.kts, AndroidManifest.xml |
+| `designer-pedagogique` | Designer pédagogique | textes et ordre des écrans, res/values, langues/en.txt |
+| `redacteur-technique` | Rédacteur technique | README.md, README.en.md, CHANGELOG.md, docs/, .github/ (sauf SECURITY.md) |
 | `illustrateur` | Illustrateur | res/drawable (ill_*, ic_*), brand/, docs/images |
 | `panel-utilisateurs` | Panel de testeurs utilisateurs (profils joués) | lecture seule |
 | `analyste-retours` | Analyste du retour d'expérience | docs/RETOURS-UTILISATEURS.md ; écrit les demandes de correction et vérifie qu'elles règlent le problème |

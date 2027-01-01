@@ -448,7 +448,7 @@ class AnswerActivity : AppScreen() {
         result.visibility = View.VISIBLE
         val careful = v.kind == UnknownNumber.Kind.AUTOMATIC || v.kind == UnknownNumber.Kind.PAID || v.kind == UnknownNumber.Kind.FOREIGN
         inside(result) {
-            result.addView(TextView(this).apply {
+            result.addView(TextView(this).steady().apply {
                 tag = "numero:titre"
                 text = v.title; textSize = 19f; setTypeface(typeface, Typeface.BOLD); setTextColor(INK)
                 icon(if (careful) R.drawable.ic_warning else R.drawable.ic_phone, if (careful) RUST else RUST)
