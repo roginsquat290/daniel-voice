@@ -19,25 +19,10 @@ class AiRouterTest {
     fun setUp() {
         ctx = FakeContext()
         prefs = Prefs(ctx)
-        JvmHacks.setStatic(Build::class.java, "SUPPORTED_ABIS", arrayOf("arm64-v8a"))
-    }
-
-    @After
-    fun tearDown() {
-        JvmHacks.setStatic(Build::class.java, "SUPPORTED_ABIS", null)
-    }
-
-    private fun installLocal(vision: Boolean) {
-        val m = LocalAi.CATALOG.first { it.vision == vision }
-        prefs.localModelId = m.id
-        JvmHacks.sparseFile(LocalAi.file(ctx, m), 2_000_000)
     }
 
     private fun sens(goal: String = "", pkg: String = "", screen: String = "", pwd: Boolean = false) =
         AiRouter.isSensitive(ctx, goal, pkg, screen, pwd)
-
-    private fun ids(sensitive: Boolean = false, vision: Boolean = false, usage: String = "tasks") =
-        AiRouter.order(ctx, sensitive, vision, usage).map { it.id }
 
     // ------------------------------------------------------------------ détection du sensible
 
@@ -123,102 +108,20 @@ class AiRouterTest {
         assertFalse(sens(goal = "fais un diagnostic du téléphone"))
     }
 
-    // ------------------------------------------------------------------ ordre des IA
+    // ------------------------------------------------------------------ quand demander à l'IA
 
     @Test
-    fun noAiAtAll() {
-        assertEquals(emptyList<String>(), ids())
-        assertFalse(AiRouter.anyReady(ctx))
-    }
-
-    @Test
-    fun aiDisabledGivesNothing() {
+    fun theKeyAndTheSwitchDecide() {
+        assertFalse("sans clé", AiRouter.ready(ctx))
         prefs.apiKey = "AIzaTEST"
-        installLocal(vision = false)
+        assertTrue(AiRouter.may(ctx, sensitive = false))
         prefs.aiEnabled = false
-        assertEquals(emptyList<String>(), ids())
+        assertFalse("IA en pause", AiRouter.ready(ctx))
     }
 
     @Test
-    fun autoModeOrder() {
+    fun whatIsSensitiveNeverLeaves() {
         prefs.apiKey = "AIzaTEST"
-        prefs.setPaidKey("claude", "sk-ant-test")
-        installLocal(vision = false)
-        assertEquals(listOf("gemini", "claude", "local"), ids())
-    }
-
-    @Test
-    fun sensitiveStaysLocal() {
-        prefs.apiKey = "AIzaTEST"
-        prefs.setPaidKey("claude", "sk-ant-test")
-        installLocal(vision = false)
-        for (mode in listOf("auto", "gemini", "paid", "local")) {
-            prefs.aiMode = mode
-            assertEquals("mode $mode", listOf("local"), ids(sensitive = true))
-        }
-    }
-
-    @Test
-    fun sensitiveWithoutLocalAiIsBlocked() {
-        prefs.apiKey = "AIzaTEST"
-        assertEquals(emptyList<String>(), ids(sensitive = true))
-    }
-
-    @Test
-    fun protectSensitiveOffAllowsCloud() {
-        prefs.apiKey = "AIzaTEST"
-        prefs.protectSensitive = false
-        assertEquals(listOf("gemini"), ids(sensitive = true))
-    }
-
-    @Test
-    fun paidModeAndFallbacks() {
-        prefs.apiKey = "AIzaTEST"
-        prefs.paidProvider = "mistral"
-        prefs.setPaidKey("mistral", "key")
-        prefs.aiMode = "paid"
-        assertEquals(listOf("mistral", "gemini"), ids())
-        prefs.aiMode = "gemini"
-        assertEquals(listOf("gemini"), ids())
-        prefs.aiMode = "local"
-        assertEquals(emptyList<String>(), ids())
-    }
-
-    @Test
-    fun perUsageModeOverridesGeneralMode() {
-        prefs.apiKey = "AIzaTEST"
-        prefs.setPaidKey("claude", "k")
-        installLocal(vision = false)
-        prefs.aiMode = "auto"
-        prefs.setAiModeFor("pdf", "local")
-        prefs.setAiModeFor("chat", "paid")
-        assertEquals(listOf("local"), ids(usage = "pdf"))
-        assertEquals(listOf("claude", "gemini", "local"), ids(usage = "chat"))
-        assertEquals(listOf("gemini", "claude", "local"), ids(usage = "tasks"))
-        prefs.setAiModeFor("pdf", "default")
-        assertEquals(listOf("gemini", "claude", "local"), ids(usage = "pdf"))
-    }
-
-    @Test
-    fun visionNeedsAVisionLocalModel() {
-        prefs.apiKey = "AIzaTEST"
-        installLocal(vision = false)
-        assertEquals(listOf("gemini"), ids(vision = true))
-        installLocal(vision = true)
-        assertEquals(listOf("gemini", "local"), ids(vision = true))
-    }
-
-    @Test
-    fun localModelOn32BitPhoneIsIgnored() {
-        installLocal(vision = false)
-        JvmHacks.setStatic(Build::class.java, "SUPPORTED_ABIS", arrayOf("armeabi-v7a"))
-        assertEquals(emptyList<String>(), ids())
-    }
-
-    @Test
-    fun unknownModeFallsBackToAuto() {
-        prefs.apiKey = "AIzaTEST"
-        prefs.aiMode = "n_importe_quoi"
-        assertEquals(listOf("gemini"), ids())
+        assertFalse(AiRouter.may(ctx, sensitive = true))
     }
 }

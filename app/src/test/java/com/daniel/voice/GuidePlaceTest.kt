@@ -88,7 +88,7 @@ class GuidePlaceTest {
 
     // ------------------------------------------------------------------ l'endroit n'est pas encore connu
 
-    /** Le cas signalé : la consigne parle du micro, Daniel ne l'a pas reconnu, et la carte était posée dessus. */
+    /** Le cas signalé : la consigne parle du micro, Guidoigt ne l'a pas reconnu, et la carte était posée dessus. */
     @Test
     fun anUnknownPlaceIsNeverUnderTheCard() {
         for (messages in 0..7) {

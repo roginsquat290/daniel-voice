@@ -1,6 +1,6 @@
 package com.daniel.voice
 
-/** Des réponses d'IA telles que Daniel les reçoit, pour les captures d'écran : aucune IA n'est interrogée. */
+/** Des réponses d'IA telles que Guidoigt les reçoit, pour les captures d'écran : aucune IA n'est interrogée. */
 internal object AnswerSamples {
     const val CAPTURE = "Appuie en même temps sur le bouton Marche et sur Volume moins, une seconde environ. L'image se range dans tes photos.\n\n" +
         "1. Affiche ce que tu veux garder.\n2. Appuie en même temps sur Marche et Volume moins.\n3. Relâche : un aperçu apparaît au bord de l'écran.\n4. Touche-le pour modifier ou partager l'image."

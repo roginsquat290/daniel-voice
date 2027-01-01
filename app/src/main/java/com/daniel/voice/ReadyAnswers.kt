@@ -31,7 +31,6 @@ object ReadyAnswers {
         /** Une autre de ces réponses. */
         data class Other(val key: String) : Go
         data object Photos : Go
-        data object Scan : Go
         data object PickPdf : Go
         data object AddGoogle : Go
         data object WhatsApp : Go
@@ -42,7 +41,7 @@ object ReadyAnswers {
     /** Des gestes à faire dans l'ordre, ou des signes à regarder. */
     class Part(val title: String, val steps: List<String>)
 
-    /** [question] : telle qu'elle se lit dans la liste. [said] : ce que Daniel dit, affiché en premier. [good] : bon à savoir. */
+    /** [question] : telle qu'elle se lit dans la liste. [said] : ce que Guidoigt dit, affiché en premier. [good] : bon à savoir. */
     class Answer(
         val key: String, val question: String, val said: String, val parts: List<Part> = emptyList(),
         val good: List<String> = emptyList(), val buttons: List<Button> = emptyList()
@@ -58,7 +57,7 @@ object ReadyAnswers {
     const val FACEBOOK = "facebook"
     const val PDF = "pdf"
     const val MAIL = "mail"
-    /** Un réglage : Daniel ouvre la page au lieu d'expliquer ([SettingsGuide]). */
+    /** Un réglage : Guidoigt ouvre la page au lieu d'expliquer ([SettingsGuide]). */
     const val HOTSPOT = "partage"
     /** Le numéro s'écrit sur la page ([UnknownNumber]). */
     const val NUMBER = "numero"
@@ -117,7 +116,7 @@ object ReadyAnswers {
     private val ASKING = (
         "comment|coment|commen|coma|cmt|on|je|j|tu|il|y|faut|fait|fais|faire|peut|peux|puis|pourrais|pourrait|pouvoir|dois|doit|savoir|sais|dis|dites|dire|moi|me|m|te|t|montre|montrer|montres|" +
             "explique|expliquer|apprends|apprendre|aide|aider|guide|veux|voudrais|aimerais|souhaite|cherche|besoin|ai|que|qu|technique|methode|astuce|manip|manipulation|marche|suivre|moyen|solution|facon|procedure|" +
-            "etapes|facilement|facile|simplement|simple|rapidement|rapide|vite|gratuitement|gratuit|bien|merci|stp|svp|daniel|bonjour|salut|bonsoir|ca|cela|possible|alors|donc|" +
+            "etapes|facilement|facile|simplement|simple|rapidement|rapide|vite|gratuitement|gratuit|bien|merci|stp|svp|guidoigt|bonjour|salut|bonsoir|ca|cela|possible|alors|donc|" +
             "a|au|aux|d|de|des|du|l|la|le|les|un|une|mon|ma|mes|ton|ta|tes|son|sa|ses|ce|cet|cette|ces|en|sur|avec|dans|depuis|via|pour|par|et|s|se"
         ).split('|').toSet()
 
@@ -145,7 +144,7 @@ object ReadyAnswers {
         Topic(
             CAPTURE, "capture|captures|capturer", may = "prendre|prends|realiser|effectuer|longue|defilante|deroulante|entiere|complete|toute|page|site|message|messages|conversation|discussion|sms|whatsapp|facebook|messenger|bouton|boutons|main|doigt|doigts|trois|touche|touches|raccourci",
             // « Montre-moi les captures » n'est pas une question
-            sign = Regex("\\b(?:comment|coment|commen|cmt|faire|fait|prendre|realiser|effectuer|capturer|technique|methode|astuce|manip|touches?|boutons?|raccourci|longue|telephone|portable|smartphone|android|tablette|${(XIAOMI + SAMSUNG + OTHERS).joinToString("|")})\\b")
+            sign = Regex("\\b(?:comment|coment|commen|cmt|faire|fais|fait|prendre|prends|realiser|effectuer|capturer|technique|methode|astuce|manip|touches?|boutons?|raccourci|longue|telephone|portable|smartphone|android|tablette|${(XIAOMI + SAMSUNG + OTHERS).joinToString("|")})\\b|^ (?:capture d ecran|screenshot) $")
         ),
         Topic(QR, "qrcode", "scanner|scan|scanne|scannes|scanning|lire|lis|lecture|lecteur|flasher|flash|flashe|ouvrir|utiliser|decoder|dechiffrer|viser", may = "prendre|appareil|photo|camera|wifi|menu|restaurant|affiche|papier|application|appli"),
         Topic(
@@ -166,31 +165,19 @@ object ReadyAnswers {
         Topic(HOTSPOT, "partage", may = "activer|active|mettre|mets|place|utiliser|configurer|lancer|allumer|connexion|wifi|wi|fi|usb|bluetooth|cable|vers|ordinateur|pc|ordi|tele|tv|televiseur|console|autre|appareil|quelqu|internet|donnees|mobiles|4g|5g")
     )
 
-    /** « Capture d'écran », « tu peux faire une capture ? », « scanne ce QR code » : un ordre, que Daniel exécute au lieu d'expliquer. */
-    private val ORDER = Regex(
-        "(?:(?:est ce que )?(?:tu peux|peux tu|tu pourrais|pourrais tu) (?:me |m )?(?:faire|prendre|scanner|lire|flasher) |(?:fais|fait|prends|prend|lance|scan|scanne|scanner|lis|lire|flashe|flasher|ouvre)(?: moi)? )?" +
-            "(?:une? |le |la |ce |cette |mon )?(?:capture(?: d ecran| ecran| de l ecran)?|screen ?shot|copie d ecran|qr ?code|code qr)"
-    )
-
     /** Un numéro de téléphone, une date : la phrase parle d'autre chose. */
     private val A_NUMBER = Regex("\\d{4}|(?:\\b\\d+ ){3}")
 
     /** « Cherche sur Google comment… » : la recherche demandée passe avant la réponse prête. */
     private val ON_THE_WEB = Regex("^(?:fais (?:moi )?une |lance une )?(?:recherche|cherche|trouve|regarde)\\b.* (?:internet|google|web|net)\\b|^google ")
 
-    /** Ce que cet ordre demande de faire tout de suite : [CAPTURE], [QR], ou null. */
-    fun order(raw: String): String? = plain(raw).replace(Regex(" (?:s il te plait|stp|svp|merci|maintenant)$"), "").let { n ->
-        if (!ORDER.matches(n)) null else if ("qr" in n) QR else CAPTURE
-    }
-
     private fun plain(raw: String) = TextUtil.norm(raw).replace("'", " ").replace(Regex("\\s+"), " ").trim()
 
     /** La question reconnue, ou null. */
     fun key(raw: String): String? = read(raw)?.first?.key
 
-    /** La réponse à cette question, pour ce téléphone ([brand]) ou celui que la question nomme. Null : ce n'en est pas une, ou c'est un ordre. */
+    /** La réponse à cette question, pour ce téléphone ([brand]) ou celui que la question nomme. Null : ce n'en est pas une. */
     fun find(raw: String, brand: Brand): Answer? {
-        if (order(raw) != null) return null
         val (topic, words) = read(raw) ?: return null
         val named = when {
             words.any { it in SAMSUNG } -> Brand.SAMSUNG
@@ -221,7 +208,7 @@ object ReadyAnswers {
 
     // ------------------------------------------------------------------ les réponses
 
-    /** La réponse écrite pour [key]. Null pour un réglage ou un numéro, que Daniel traite autrement. */
+    /** La réponse écrite pour [key]. Null pour un réglage ou un numéro, que Guidoigt traite autrement. */
     fun of(key: String, brand: Brand): Answer? = when (key) {
         CAPTURE -> capture(brand)
         COMPUTER -> computer(mac = false)
@@ -273,8 +260,7 @@ object ReadyAnswers {
         ),
         listOf(
             "Elle est rangée avec tes photos, dans l'album Captures d'écran.",
-            "Les applis des banques et la navigation privée l'interdisent souvent.",
-            "Une fois le contrôle de l'écran activé, dis « Daniel, capture d'écran » : je la fais pour toi."
+            "Les applis des banques et la navigation privée l'interdisent souvent."
         ),
         Button("Voir mes photos", Go.Photos), Button("Et sur un ordinateur ?", Go.Other(COMPUTER))
     )
@@ -303,13 +289,12 @@ object ReadyAnswers {
     )
 
     private fun qr() = answer(
-        QR, "Ouvre l'appareil photo, vise le code et touche le lien qui s'affiche. Tu peux aussi le scanner avec moi.",
+        QR, "Ouvre l'appareil photo, vise le code et touche le lien qui s'affiche.",
         listOf(Part("Avec l'appareil photo", listOf("Ouvre l'appareil photo de ton téléphone.", "Vise le code, sans prendre de photo.", "Touche le lien qui s'affiche."))),
         listOf(
             "Lis l'adresse avant d'ouvrir le lien : un faux code collé sur une affiche ou un parcmètre peut mener à un site piégé.",
             "Avec moi, le lien s'affiche en entier et ne s'ouvre que si tu le touches."
-        ),
-        Button("Scanner maintenant", Go.Scan)
+        )
     )
 
     /** Écrit ainsi sur les Samsung. */

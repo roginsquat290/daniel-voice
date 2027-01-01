@@ -21,16 +21,6 @@ import java.util.concurrent.ConcurrentHashMap
 /** Ce qu'Android dit qu'une appli sait faire. */
 enum class AppRole { BROWSER, MAIL, SMS, MAPS, MUSIC, SEARCH }
 
-/** Comment Daniel cherche dans une appli. */
-enum class SearchBy {
-    /** Par un lien ou une recherche que l'appli accepte. */
-    DIRECT,
-    /** En touchant sa loupe : il faut le contrôle de l'écran. */
-    MAGNIFIER,
-    /** Rien ne dit que cette appli a une recherche. */
-    NONE
-}
-
 /** Une appli installée qu'on peut lancer. */
 data class InstalledApp(
     val label: String,
@@ -45,15 +35,6 @@ data class InstalledApp(
     /** Son nom sans espaces ni accents, sous ses différentes formes (« CANAL+ » : « canal » et « canalplus »). */
     val forms: Set<String> by lazy(LazyThreadSafetyMode.PUBLICATION) { AppNames.forms(label) }
 
-    /** La loupe n'est supposée que là où elle existe toujours : les grands services et les applis d'achats, de musique ou de vidéo. */
-    val searchBy: SearchBy by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        val s = AppCatalog.byPackage(pkg)
-        when {
-            AppRole.SEARCH in roles || AppRole.BROWSER in roles || s?.key == "google" || s?.ways?.isNotEmpty() == true -> SearchBy.DIRECT
-            s != null || listOf("achats", "musique", "video").any { AppFamily.byKey(it)?.has(this) == true } -> SearchBy.MAGNIFIER
-            else -> SearchBy.NONE
-        }
-    }
 }
 
 /** Une famille d'applis, comme on la nomme à voix haute : « ma banque », « la musique », « mes mails ». */
@@ -68,7 +49,7 @@ class AppFamily private constructor(
     private val names: Set<String>,
     /** « ouvre ma banque » a un sens ; « ouvre la vidéo » parle de l'écran, et « ouvre un jeu » montre la liste. */
     val opens: Boolean,
-    /** Plusieurs applis conviennent vraiment : Daniel demande laquelle. false : une seule fait le travail (l'horloge, la calculatrice). */
+    /** Plusieurs applis conviennent vraiment : Guidoigt demande laquelle. false : une seule fait le travail (l'horloge, la calculatrice). */
     val asks: Boolean,
     val kind: AppCatalog.Kind,
     /** Pour ouvrir : celles-ci d'abord, s'il y en a (« mes messages » : les SMS avant WhatsApp). */
@@ -227,7 +208,7 @@ object AppNames {
 
     /** Le nom dit, tel quel puis sans « l'appli » ni article. Vide si c'est une phrase et non un nom. */
     private fun said(spoken: String): List<String> {
-        val w = AppCatalog.words(AppCatalog.withoutPoliteEnd(spoken))
+        val w = Phrases.key(spoken)
         if (w.isEmpty() || w.count { it == ' ' } > 6) return emptyList()
         return listOf(w, AppCatalog.bare(w)).distinct()
     }
@@ -406,74 +387,6 @@ object AppNames {
     fun isPrivate(a: InstalledApp): Boolean = PRIVATE.containsMatchIn(AppCatalog.words(a.label)) || AppFamily.byKey("banque")?.has(a) == true
 }
 
-/** Questions sur les applis installées : « est-ce que j'ai Leboncoin ? », « combien d'applis j'ai ? ». Pur, testé. */
-object AppQuestion {
-
-    sealed interface Q {
-        /** [sure] : la phrase parle clairement d'une appli (« installé », « l'appli ») ; sinon le nom doit être connu. */
-        data class Has(val name: String, val sure: Boolean) : Q
-        data class Of(val family: String) : Q
-        data object All : Q
-        data object Count : Q
-    }
-
-    private const val APPS = "(?:applis?|applications?|apps?)"
-    private const val HERE = "(?: (?:installee?s?|presentes?|disponibles?|la))?(?: (?:sur|dans|de|du) (?:mon |le |ce )?(?:telephone|portable|smartphone|mobile|tel))?"
-    private const val HAVE = "(?: (?:j ai|ai je|est ce que j ai|il y a|y a t il|tu vois|sont|qui sont|que j ai|dont je dispose))?"
-    private const val OF = "(?:de la|de l|de|du|des|d|pour la|pour les|pour le|pour)"
-
-    private val COUNT = Regex("^(?:(?:j ai|il y a|tu vois|dis moi) )?combien (?:d|de|j ai d|ai je d|y a t il d|il y a d) ?$APPS$HAVE$HERE$")
-    private val COUNT_OF = Regex("^(?:(?:j ai|il y a|dis moi) )?combien (?:d|de) $APPS $OF (.+?)$HAVE$HERE$")
-    private val WHICH = Regex("^(?:(?:quelles?|quels?|c est quoi|dis moi) (?:sont )?(?:(?:toutes )?(?:mes|les) )?$APPS|(?:j ai|ai je|tu vois|il y a) (?:quoi comme|quelles?|quels?) $APPS)$HAVE$HERE$")
-    private val WHICH_OF = Regex("^(?:(?:quelles?|quels?|c est quoi|dis moi) (?:sont )?(?:(?:toutes )?(?:mes|les) )?$APPS|(?:j ai|ai je|tu vois|il y a) (?:quoi comme|quelles?|quels?) $APPS) $OF (.+?)$HAVE$HERE$")
-    private val LIST = Regex(
-        "^(?:(?:ouvre|montre|affiche|liste|donne|lis|dis|cite|voir|fais voir)(?: moi)? )?(?:(?:la )?liste (?:de |des )?)?(?:(?:toutes )?(?:mes |les |l ensemble (?:de mes |des )))?$APPS$HERE$"
-    )
-    private val LIST_OF = Regex("^(?:(?:ouvre|montre|affiche|liste|donne|lis|dis|cite|voir)(?: moi)? )?(?:(?:toutes )?(?:mes|les) )?$APPS $OF (.+?)$HERE$")
-    private val WHAT_AS = Regex("^(?:j ai|ai je) (?:quoi comme|quels?|quelles?) (.+?)$HERE$|^quels? (?:sont )?(?:mes |les )?(jeux|navigateurs|reseaux sociaux)$HAVE$HERE$")
-    /** « j'ai quoi comme messages » parle des messages, pas des applis : seules ces familles se passent du mot « appli ». */
-    private val WHAT_AS_KEYS = setOf("jeux", "navigateur", "reseaux", "banque")
-    private val HAS_FAMILY = Regex("^(?:est ce que )?(?:j ai|ai je|il y a|y a t il) (?:une |des |bien une )$APPS $OF (.+?)$HERE$")
-    private val HAS = Regex(
-        "^(?:est ce que |dis moi si |sais tu si |tu sais si )?(?:j ai|ai je|il y a|y a t il|tu as|as tu|tu vois|vois tu) (?:bien |deja |encore |toujours )?" +
-            "((?:l |une )?$APPS (?:$OF )?)?(.+?)(?: (?:d |est |bien )?(installee?s?))?(?: sur (?:mon|le|ce) (?:telephone|portable|smartphone|mobile|tel))?(?: ou (?:pas|non))?$"
-    )
-    /** « est-ce que j'ai des jeux » : ces mots ne désignent que des applis. */
-    private val HAS_PLAIN = Regex("^(?:est ce que )?(?:j ai|ai je|il y a|y a t il|tu vois) (?:un |une |des |plusieurs )(jeux?|jeux video|navigateurs?|reseaux? socia(?:l|ux))$HERE$")
-    private val IS_INSTALLED = Regex(
-        "^(est ce que |dis moi si |sais tu si )?(?:(?:l |une )?$APPS (?:$OF )?)?(.+?) (?:est|sont)(?: t)?( il| elle)? (?:bien |deja )?" +
-            "(?:installee?s?|sur mon (?:telephone|portable|smartphone))$HERE$"
-    )
-    private val SINGULAR = Regex("^(?:appli|application|app)$")
-    /** « ouvertes », « récentes » : les applis en cours, pas la liste. */
-    private val RUNNING = Regex("(?:recente?s?|ouvertes?|lancees?|actives?|en cours)$")
-    /** « est-ce que j'ai des messages », « … un rendez-vous » : pas une question sur les applis. */
-    private val NOT_A_NAME = Regex("^(?:des|un|une|du|de|d|beaucoup|assez|bien|quelque|mon|ma|mes|quoi|combien|rien) ")
-
-    /** La question posée, ou null si la phrase ne parle pas des applis installées. */
-    fun parse(raw: String): Q? {
-        val a = AppCatalog.Aligned(AppCatalog.withoutPolite(raw))
-        val n = a.text
-        if (n.isEmpty() || a.tokens.size > 16) return null
-        fun name(m: MatchResult, i: Int) = a.raw(m.groups[i]!!.range)
-        if (COUNT.matches(n)) return Q.Count
-        if (RUNNING.containsMatchIn(n) || SINGULAR.matches(n)) return null
-        if (WHICH.matches(n) || LIST.matches(n)) return Q.All
-        for (r in listOf(COUNT_OF, WHICH_OF, HAS_FAMILY, HAS_PLAIN, LIST_OF)) r.find(n)?.let { return Q.Of(name(it, 1)) }
-        WHAT_AS.find(n)?.let { m ->
-            val f = name(m, if (m.groups[1] != null) 1 else 2)
-            if (AppFamily.named(f)?.key in WHAT_AS_KEYS) return Q.Of(f)
-        }
-        IS_INSTALLED.find(n)?.let { m -> return Q.Has(name(m, 2), m.groups[1] != null || m.groups[3] != null) }
-        HAS.find(n)?.let { m ->
-            val sure = m.groups[1] != null || m.groups[3] != null
-            if (!sure && NOT_A_NAME.containsMatchIn(m.groupValues[2] + " ")) return null
-            return Q.Has(name(m, 2), sure)
-        }
-        return null
-    }
-}
-
 /**
  * L'index des applis installées, toujours à jour. Lu une seule fois, puis corrigé paquet par paquet : Android signale chaque
  * installation, mise à jour ou suppression ([LauncherApps.Callback], enregistré une fois), et le compteur de changements du
@@ -493,33 +406,6 @@ class InstalledApps private constructor(private val context: Context) {
             return synchronized(this) {
                 instance?.takeIf { it.context === app } ?: InstalledApps(app).also { instance?.close(); instance = it }
             }
-        }
-
-        private const val RULE = "Utilise l'application installée plutôt que le site : open_app d'abord, " +
-            "open_url seulement si aucune application installée ne convient ou si l'utilisateur demande le site."
-
-        /**
-         * Applis installées, en court, pour l'invite de l'IA : des noms seulement, au plus [maxChars] caractères en tout.
-         * D'abord les applis citées dans [request], puis les grands services, puis les autres. Une appli qui en dit long sur la
-         * personne (santé, rencontres, religion, banque) n'est donnée que si [request] la cite. Pur, testé.
-         */
-        fun promptBlock(apps: List<InstalledApp>, request: String = "", maxChars: Int = 900): String {
-            if (maxChars <= RULE.length) return RULE.take(maxChars.coerceAtLeast(0))
-            val labels = namesFor(apps, request)
-            val missing = AppNames.missing(request, apps).joinToString(", ") { it.name }
-                .let { if (it.isEmpty()) "" else "Pas installé : $it.\n" }
-            val head = "Applications installées : "
-            var room = maxChars - RULE.length - head.length - missing.length - 2
-            val more = " (liste incomplète, voir list_apps)"
-            val kept = ArrayList<String>()
-            for ((i, l) in labels.withIndex()) {
-                val need = l.length + (if (kept.isEmpty()) 0 else 2)
-                val reserve = if (i < labels.size - 1) more.length else 0
-                if (need + reserve > room) break
-                kept.add(l); room -= need
-            }
-            if (kept.isEmpty()) return (missing + RULE).takeIf { it.length <= maxChars } ?: RULE
-            return head + kept.joinToString(", ") + (if (kept.size < labels.size) more else "") + ".\n" + missing + RULE
         }
 
         /** Les noms à donner à l'IA, les plus utiles d'abord : ceux cités dans [request], les grands services, puis les autres. Jamais une appli intime qui n'est pas citée. */
@@ -566,7 +452,7 @@ class InstalledApps private constructor(private val context: Context) {
 
     /** Lit la liste hors du fil principal, si ce n'est pas déjà fait. */
     fun warmUp() {
-        Thread({ try { all() } catch (_: Exception) {} }, "daniel-applis").start()
+        Thread({ try { all() } catch (_: Exception) {} }, "guidoigt-applis").start()
     }
 
     private fun noteChanges() {
@@ -648,8 +534,6 @@ class InstalledApps private constructor(private val context: Context) {
 
     fun byPackage(pkg: String): InstalledApp? = all().firstOrNull { it.pkg == pkg }
 
-    fun forService(s: AppCatalog.Service): InstalledApp? = AppNames.installed(s, all())
-
     fun match(spoken: String): AppMatch = AppNames.match(spoken, all(), ::defaultFor)
 
     /** Ce qu'il faut lancer pour ouvrir l'appli ; null si elle vient d'être supprimée. */
@@ -681,31 +565,4 @@ class InstalledApps private constructor(private val context: Context) {
         null
     }
 
-    /** Paquet du navigateur (celui par défaut, sinon le premier trouvé). */
-    fun browser(): String? {
-        val browsers = all().filter { AppRole.BROWSER in it.roles }.map { it.pkg }
-        return resolved(anyWebPage())?.takeIf { it in browsers } ?: browsers.firstOrNull()
-    }
-
-    /** Applis installées qui savent ouvrir cette adresse, la plus sûre d'abord. Jamais un navigateur. */
-    fun openersOf(uri: Uri): List<String> {
-        val installed = all()
-        val browsers = installed.filter { AppRole.BROWSER in it.roles }.map { it.pkg }.toSet()
-        val launchable = installed.map { it.pkg }.toSet() - browsers - context.packageName
-        val known = AppCatalog.byUrl(uri.toString())?.pkgs.orEmpty().filter { it in launchable && resolved(view(uri).setPackage(it)) != null }
-        val others = query(view(uri), PackageManager.MATCH_ALL).filter { it.activityInfo.exported }.map { it.activityInfo.packageName }.filter { it in launchable }
-        return (known + others).distinct()
-    }
-
-    /** Recherche Android classique dans cette appli (écran visé directement), ou null si elle n'en déclare pas. */
-    fun searchIntent(app: InstalledApp, q: String): Intent? {
-        if (AppRole.SEARCH !in app.roles) return null
-        val target = query(Intent(Intent.ACTION_SEARCH).setPackage(app.pkg), 0).firstOrNull { it.activityInfo.exported } ?: return null
-        return Intent(Intent.ACTION_SEARCH).setClassName(app.pkg, target.activityInfo.name).putExtra(SearchManager.QUERY, q)
-    }
-
-    /** Dernière appli de musique choisie quand plusieurs conviennent : « joue Stromae » ne repose pas la question à chaque fois. */
-    var musicChoice: String?
-        get() = context.getSharedPreferences("applis", Context.MODE_PRIVATE).getString("musique", null)
-        set(v) = context.getSharedPreferences("applis", Context.MODE_PRIVATE).edit().putString("musique", v).apply()
 }

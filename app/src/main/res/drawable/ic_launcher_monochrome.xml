@@ -1,0 +1,8 @@
+<!-- Produit par brand/source/dessins.py -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M67.29,34.21 A19.5,19.5 0 1 0 73.0,48 H63.25" android:strokeColor="#FFFFFF" android:strokeWidth="6.8" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <group android:translateX="52" android:translateY="47" android:scaleX="0.66" android:scaleY="0.66" android:rotation="0">
+        <path android:pathData="M-5.6,5.6 a5.6,5.6 0 0 1 11.2,0 V21 H20 a8,8 0 0 1 8,8 V39 a15,15 0 0 1 -15,15 H6 C-1,54 -6,51 -9.5,45.5 L-17.5,33 a4.9,4.9 0 0 1 7.8,-5.9 L-5.6,31.5 Z" android:strokeColor="#FFFFFF" android:strokeWidth="4.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+</vector>

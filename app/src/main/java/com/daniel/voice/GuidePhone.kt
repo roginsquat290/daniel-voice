@@ -247,19 +247,15 @@ class GuidePhone(
         return 0
     }
 
-    // ------------------------------------------------------------------ ce que fait Daniel
+    // ------------------------------------------------------------------ ce que fait Guidoigt
 
     override fun show(card: GuideCard) {
         overlay.show(card, last.keyboardTop)
-        TaskStatus.step(card.said)
     }
 
     override fun say(text: String) = speak(text)
 
     override fun hush() = main.post { Speaker.hushAll() }.let { }
-
-    /** « Daniel » vient d'être dit : la carte montre qu'il écoute. */
-    fun listening(on: Boolean) = overlay.listening(on)
 
     override fun seen() {
         try {
@@ -279,9 +275,9 @@ class GuidePhone(
 
     override fun open(pkg: String): Boolean = index.byPackage(pkg)?.let { launcher.launch(it) } == true
 
-    /** Un champ déjà rempli contient peut-être un brouillon : Daniel n'y touche pas. */
+    /** Un champ déjà rempli contient peut-être un brouillon : Guidoigt n'y touche pas. */
     override fun write(field: Spot, text: String): Boolean =
-        Edition.AUTONOMOUS_AI && field.text.isBlank() && !field.password && (field.ref as? AccessibilityNodeInfo)?.let { acc.setText(it, text, append = false) } == true
+        Edition.GUIDE_ACTS && field.text.isBlank() && !field.password && (field.ref as? AccessibilityNodeInfo)?.let { acc.setText(it, text) } == true
 
     private var sight: Pair<GuideScreen, ConsentGuard.Sight>? = null
 

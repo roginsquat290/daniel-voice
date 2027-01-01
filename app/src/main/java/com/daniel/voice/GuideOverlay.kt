@@ -34,7 +34,7 @@ import android.widget.TextView
 import kotlin.math.sin
 
 /**
- * Ce que Daniel affiche pendant qu'il montre : un anneau autour de l'endroit à toucher, et la consigne à côté, jamais dessus
+ * Ce que Guidoigt affiche pendant qu'il montre : un anneau autour de l'endroit à toucher, et la consigne à côté, jamais dessus
  * ([GuidePlace]). L'anneau laisse passer les touchers. La carte apprend chaque doigt posé ailleurs qu'elle, même dans les applis qui n'en
  * disent rien à l'accessibilité. On peut aussi la déplacer d'un doigt.
  */
@@ -73,7 +73,7 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         keyboardTop = keyboard
         message.text = words(c)
         message.textSize = if (message.length() > 90) 16f else 18f
-        if (!listening) counter.text = c.counter
+        counter.text = c.counter
         action.text = c.button
         action.visibility = if (c.button.isEmpty()) View.GONE else View.VISIBLE
         next.visibility = if (c.button.isEmpty()) View.VISIBLE else View.GONE
@@ -92,20 +92,11 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         main.postDelayed(clear, CLEAR_MS)
     }
 
-    private var listening = false
-
-    /** « Je t'écoute » : pendant un guidage, la bulle de Daniel est cachée. */
-    fun listening(on: Boolean) = main.post {
-        if (closed || card == null || on == listening) return@post
-        listening = on
-        counter.text = if (on) "Je t'écoute" else shown?.counter.orEmpty()
-    }.let { }
-
     /** L'endroit en couleur, et rien de coupé avant « » » ou « ! ». */
     internal fun words(c: GuideCard): CharSequence {
         val all = c.said.replace("« ", "«$NB").replace(" »", "$NB»").replace(Regex(" (?=[!?:;])"), NB)
         val at = if (c.place.isEmpty()) -1 else all.indexOf(c.place, ignoreCase = true)
-        return if (at < 0) all else SpannableString(all).apply { setSpan(ForegroundColorSpan(DanielScreen.CYAN), at, at + c.place.length, 0) }
+        return if (at < 0) all else SpannableString(all).apply { setSpan(ForegroundColorSpan(AppScreen.PEACH), at, at + c.place.length, 0) }
     }
 
     /** Le clavier s'ouvre ou se ferme : la carte reste au-dessus. */
@@ -178,7 +169,7 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         PixelFormat.TRANSLUCENT
     ).apply {
         gravity = Gravity.TOP or Gravity.START
-        title = "Daniel"
+        title = "Guidoigt"
         if (Build.VERSION.SDK_INT >= 28) layoutInDisplayCutoutMode =
             if (Build.VERSION.SDK_INT >= 30) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
     }
@@ -206,8 +197,8 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
             setPadding(dp(16), 0, dp(16), 0)
             background = RippleDrawable(
                 ColorStateList.valueOf(0x40FFFFFF),
-                if (primary) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(DanielScreen.INDIGO, DanielScreen.BLUE)).apply { cornerRadius = dp(14).toFloat() }
-                else rect(DanielScreen.FIELD, 14, DanielScreen.STROKE), null
+                if (primary) rect(AppScreen.GREEN, 24, AppScreen.CORAL)
+                else rect(AppScreen.NIGHT_FIELD, 24, AppScreen.NIGHT_STROKE), null
             )
             setOnClickListener { onButton(what) }
         }
@@ -215,7 +206,7 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
             setTextColor(Color.WHITE); textSize = 18f; setTypeface(typeface, Typeface.BOLD); setLineSpacing(0f, 1.1f); maxLines = 6; ellipsize = TextUtils.TruncateAt.END; tag = "guide:consigne"
         }
         counter = TextView(ctx).apply {
-            setTextColor(DanielScreen.CYAN); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER_VERTICAL; maxLines = 1; tag = "guide:compteur"
+            setTextColor(AppScreen.PEACH); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER_VERTICAL; maxLines = 1; tag = "guide:compteur"
             // Avec une grande écriture, il rétrécit plutôt que d'être coupé
             setAutoSizeTextTypeUniformWithConfiguration(8, 14, 1, TypedValue.COMPLEX_UNIT_SP)
         }
@@ -223,7 +214,7 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         next = button("C'est fait", false, "guide:fait", Button.DONE)
         val row = LinearLayout(ctx).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_daniel_emblem) }, LinearLayout.LayoutParams(dp(24), dp(24)))
+            addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_emblem) }, LinearLayout.LayoutParams(dp(24), dp(24)))
             addView(counter, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(8); marginEnd = dp(8) })
             addView(button("Arrêter", false, "guide:arreter", Button.STOP), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(next, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
@@ -231,8 +222,8 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(14), dp(14), dp(12))
-            background = rect(DanielScreen.NAVY, 20, DanielScreen.CYAN)
-            contentDescription = "Daniel te montre"
+            background = rect(AppScreen.NIGHT, 20, AppScreen.CORAL)
+            contentDescription = "Guidoigt te montre"
             addView(message)
             addView(action, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
             addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
@@ -266,11 +257,11 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         private var card: RectF? = null
         private var linked = false
         private var since = 0L
-        private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 4 * d; color = DanielScreen.CYAN }
+        private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 4 * d; color = AppScreen.CORAL }
         /** Visible aussi sur une appli claire. */
-        private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 8 * d; color = DanielScreen.NAVY and 0xFFFFFF or (190 shl 24) }
-        private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(36, 34, 211, 238) }
-        private val tip = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = DanielScreen.CYAN }
+        private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 8 * d; color = AppScreen.NIGHT and 0xFFFFFF or (190 shl 24) }
+        private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(36, 255, 122, 69) }
+        private val tip = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = AppScreen.CORAL }
         private val path = Path()
         private val box = RectF()
         private val at = IntArray(2)

@@ -1,4 +1,4 @@
-# Mettre Daniel sur Google Play, pas à pas
+# Mettre Guidoigt sur Google Play, pas à pas
 
 Relevé du 22 décembre 2026. Les liens vont vers les pages de Google.
 
@@ -13,16 +13,16 @@ Relevé du 22 décembre 2026. Les liens vont vers les pages de Google.
 | Créer le compte et payer les 25 dollars | Il faut ta pièce d'identité, ta carte et ton téléphone |
 | Choisir l'adresse e-mail de contact | Elle sera publique |
 | Trouver 12 testeurs | De vraies personnes, avec un compte Google |
-| Filmer deux courtes vidéos | Google veut voir l'appli sur un vrai téléphone |
+| Filmer une courte vidéo | Google veut voir l'appli sur un vrai téléphone |
 | Toucher « Envoyer pour examen » | C'est ta signature |
 
 Tout le reste est prêt ou peut être préparé pour toi : le fichier de l'appli, les textes, les images, les réponses aux questionnaires.
 
 ## 1. Avant le compte
 
-1. **Une adresse e-mail pour Daniel**, différente de ton adresse personnelle : elle sera affichée sur la fiche.
+1. **Une adresse e-mail pour Guidoigt**, différente de ton adresse personnelle : elle sera affichée sur la fiche.
 2. **Un formulaire pour les signalements.** Google demande que l'on puisse signaler une réponse de l'IA sans quitter l'appli.
-   - Va sur [forms.google.com](https://forms.google.com), crée un formulaire « Daniel : réponse à signaler » avec **une seule question**, de type « Paragraphe ».
+   - Va sur [forms.google.com](https://forms.google.com), crée un formulaire « Guidoigt : réponse à signaler » avec **une seule question**, de type « Paragraphe ».
    - Dans les réglages du formulaire, ne demande pas l'adresse e-mail et ne limite pas à une réponse par personne.
    - Dans le menu à trois points, choisis « Obtenir le lien prérempli », écris un mot, puis copie le lien.
    - Donne ce lien : les trois lignes `daniel.contact`, `daniel.reportUrl` et `daniel.reportField` sont remplies dans `local.properties`. Ce fichier n'est jamais publié.
@@ -36,21 +36,21 @@ Tout le reste est prêt ou peut être préparé pour toi : le fichier de l'appli
 
 ## 3. L'appli
 
-1. **Créer une application** : nom `Daniel : assistant vocal`, langue français (France), application, gratuite. Une appli gratuite ne peut plus devenir payante, mais elle peut vendre une option plus tard.
-2. **La clé de signature.** Dans la signature d'application, garde la clé actuelle de Daniel plutôt que d'en laisser créer une : la même signature vaudra pour le Play Store et pour GitHub ([page de Google](https://support.google.com/googleplay/android-developer/answer/9842756)). Ne montre jamais cette clé ni ses mots de passe à personne.
+1. **Créer une application** : nom `Guidoigt : ton téléphone`, langue français (France), application, gratuite. Une appli gratuite ne peut plus devenir payante, mais elle peut vendre une option plus tard.
+2. **La clé de signature.** Dans la signature d'application, garde la clé actuelle de Guidoigt plutôt que d'en laisser créer une : la même signature vaudra pour le Play Store et pour GitHub ([page de Google](https://support.google.com/googleplay/android-developer/answer/9842756)). Ne montre jamais cette clé ni ses mots de passe à personne.
 3. **Le fichier de l'appli** (AAB) : c'est l'édition `play`, faite avec `./gradlew bundlePlayRelease`.
-4. **La fiche** : textes dans [FICHE.md](FICHE.md), images faites par [visuels/generer.mjs](visuels/generer.mjs).
+4. **La fiche** : textes dans [FICHE.md](FICHE.md), images faites par [generer.mjs](../images/source/generer.mjs), avec l'option `--fiche`.
 5. **Les questionnaires** : réponses prêtes à copier dans [DECLARATIONS.md](DECLARATIONS.md).
-6. **Les deux vidéos** : le déroulé est dans [DECLARATIONS.md](DECLARATIONS.md), parties 2 et 3. Mets-les sur YouTube en « non répertoriée ».
+6. **La vidéo** : le déroulé est dans [DECLARATIONS.md](DECLARATIONS.md), partie 1. Mets-la sur YouTube en « non répertoriée ».
 
 ## 4. Le test fermé
 
 1. Crée un test fermé et une liste de 12 adresses Google au moins. Prends-en 15 à 20 : si quelqu'un part, le compte de 14 jours peut être remis en cause.
-2. Envoie le lien d'inscription. Chaque testeur doit **accepter**, installer Daniel, et rester inscrit 14 jours de suite ([règle](https://support.google.com/googleplay/android-developer/answer/14151465)).
+2. Envoie le lien d'inscription. Chaque testeur doit **accepter**, installer Guidoigt, et rester inscrit 14 jours de suite ([règle](https://support.google.com/googleplay/android-developer/answer/14151465)).
 3. Demande-leur de s'en servir vraiment, et note leurs retours : Google pose des questions dessus quand tu demandes l'accès à la production.
 4. Choisis des gens différents : une personne âgée, quelqu'un qui n'aime pas la technique, un téléphone Samsung, un Xiaomi, un Pixel.
 
-Qui a déjà l'APK de GitHub doit savoir que l'édition du Play Store fait moins de choses : pas de missions, l'IA montre au lieu de toucher.
+Qui a déjà l'APK de GitHub doit le désinstaller avant, ou garder le sien : les deux portent le même identifiant.
 
 ## 5. La demande de production
 
@@ -69,4 +69,3 @@ Un refus dit toujours quelle règle est en cause. Le point le plus délicat est 
 | Date | Ce qui change |
 |---|---|
 | Janvier 2027 | Début mondial du contrôle des développeurs, aussi hors du Play Store |
-| 15 février 2027 | Les applis de plus de 10 Mo de code doivent être optimisées. Daniel en a 22,7 : à faire avant ([annonce](https://support.google.com/googleplay/android-developer/answer/19029379?hl=en)) |

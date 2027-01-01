@@ -30,12 +30,8 @@ android {
         applicationId = "com.daniel.voice"
         minSdk = 26
         targetSdk = 36
-        versionCode = 30
-        versionName = "1.18"
-        ndk {
-            // 64 bits (IA locale) + 32 bits (anciens téléphones, sans IA locale)
-            abiFilters += setOf("arm64-v8a", "armeabi-v7a")
-        }
+        versionCode = 31
+        versionName = "2.0"
         // Adresse de contact et formulaire de signalement de l'éditeur : dans local.properties, jamais dans le dépôt public
         // (daniel.contact, daniel.reportUrl, daniel.reportField ; voir docs/play/PAS-A-PAS.md)
         fun own(key: String) = "\"" + (localProps.getProperty(key) ?: "").replace("\\", "").replace("\"", "") + "\""
@@ -46,9 +42,9 @@ android {
     buildFeatures { buildConfig = true }
 
     // Deux éditions du même code, avec la même identité (com.daniel.voice) :
-    //  - complet : distribuée par GitHub, où l'IA fait elle-même les gestes et mène des missions ;
-    //  - play : pour Google Play, dont les règles interdisent à une IA d'enchaîner seule des gestes par l'accessibilité.
-    // Ce qui les sépare est écrit dans l'objet Edition (src/complet/java, src/play/java) et dans src/play/AndroidManifest.xml.
+    //  - complet : distribuée par GitHub, qui installe elle-même ses mises à jour ;
+    //  - play : pour Google Play : l'accord est demandé avant le contrôle de l'écran, et un pas à pas ne fait aucun geste à la place de l'utilisateur.
+    // Ce qui les sépare est écrit dans l'objet Edition (src/complet/java, src/play/java) et dans src/complet/AndroidManifest.xml.
     flavorDimensions += "edition"
     productFlavors {
         create("complet") {
@@ -86,12 +82,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     packaging {
-        jniLibs {
-            // Bibliothèques compressées : APK plus léger à télécharger
-            useLegacyPackaging = true
-            // L'IA locale n'existe pas en 32 bits : inutile d'embarquer son moteur
-            excludes += setOf("lib/armeabi-v7a/libLiteRt.so", "lib/armeabi-v7a/libLiteRtClGlAccelerator.so", "lib/armeabi-v7a/liblitert_jni.so")
-        }
         resources {
             excludes += setOf(
                 "META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*",
@@ -108,8 +98,8 @@ android {
             // Plusieurs classes de tests à la fois : -PtestForks=3 (2 Go chacune)
             it.maxParallelForks = (findProperty("testForks") as String?)?.toIntOrNull() ?: 1
             // Captures d'écran Robolectric (ScreenCapturesTest) : -Pcaptures=true, dossier facultatif -PcapturesDir=...
-            findProperty("captures")?.let { v -> it.systemProperty("daniel.captures", v.toString()) }
-            findProperty("capturesDir")?.let { v -> it.systemProperty("daniel.captures.dir", v.toString()) }
+            findProperty("captures")?.let { v -> it.systemProperty("guidoigt.captures", v.toString()) }
+            findProperty("capturesDir")?.let { v -> it.systemProperty("guidoigt.captures.dir", v.toString()) }
         }
     }
 
@@ -133,7 +123,7 @@ androidComponents {
         tasks.withType<Test>().configureEach {
             if (name.equals("test${v.flavorName}DebugUnitTest", ignoreCase = true)) {
                 inputs.file(manifest).withPropertyName("manifesteLivre")
-                jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Ddaniel.manifest=" + manifest.get().asFile.path) })
+                jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Dguidoigt.manifest=" + manifest.get().asFile.path) })
             }
         }
     }
@@ -143,32 +133,6 @@ kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
-}
-
-dependencies {
-    // IA locale (modèles Gemma / Qwen exécutés sur le téléphone)
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0")
-    // Détection du mot « Daniel » hors ligne, sans les bips de la reconnaissance Google
-    implementation("com.alphacephei:vosk-android:0.3.75")
-    implementation("net.java.dev.jna:jna:5.18.1@aar")
-    // Les yeux de Daniel : caméra (CameraX) et lecture de texte sur l'appareil (ML Kit)
-    implementation("androidx.activity:activity-ktx:1.13.1")
-    implementation("androidx.camera:camera-camera2:1.7.0")
-    implementation("androidx.camera:camera-lifecycle:1.7.0")
-    implementation("androidx.camera:camera-view:1.7.0")
-    // Service lié au cycle de vie
-    implementation("androidx.lifecycle:lifecycle-service:2.9.4")
-    // Versions « légères » : les modèles sont fournis par les services Google du téléphone (APK plus petit)
-    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.2")
-    // Traduction d'une photo (sur l'appareil), langues non latines, QR codes, scanner de documents
-    implementation("com.google.mlkit:translate:17.0.3")
-    implementation("com.google.android.gms:play-services-mlkit-language-id:17.0.0")
-    implementation("com.google.android.gms:play-services-mlkit-text-recognition-chinese:16.0.2")
-    implementation("com.google.android.gms:play-services-mlkit-text-recognition-japanese:16.0.2")
-    implementation("com.google.android.gms:play-services-mlkit-text-recognition-korean:16.0.2")
-    implementation("com.google.android.gms:play-services-mlkit-text-recognition-devanagari:16.0.2")
-    implementation("com.google.android.gms:play-services-mlkit-barcode-scanning:18.3.1")
-    implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0")
 }
 
 dependencies {

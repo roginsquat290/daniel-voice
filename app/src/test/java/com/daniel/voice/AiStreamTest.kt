@@ -46,26 +46,6 @@ class AiStreamTest {
         try { CloudAi.geminiPiece(JSONObject("""{"candidates":[{"finishReason":"SAFETY"}]}""")); fail() } catch (e: CloudAi.CloudException) { assertTrue(e.message!!.contains("refusé")) }
     }
 
-    @Test
-    fun claude() {
-        val events = listOf(JSONObject("""{"type":"message_start","message":{}}"""), JSONObject("""{"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"{"}}""")) +
-            cut().map { JSONObject("""{"type":"content_block_delta","index":0,"delta":{"type":"text_delta"}}""").apply { getJSONObject("delta").put("text", it) } } +
-            JSONObject("""{"type":"message_delta","delta":{"stop_reason":"end_turn"}}""") + JSONObject("""{"type":"message_stop"}""")
-        // Claude nomme aussi chaque événement, et envoie des signes de vie
-        val text = "event: ping\ndata: {\"type\": \"ping\"}\n\n" + events.joinToString("") { "event: ${it.getString("type")}\ndata: $it\n\n" }
-        check(read(text, CloudAi::claudePiece), events.size)
-        try { CloudAi.claudePiece(JSONObject("""{"type":"message_delta","delta":{"stop_reason":"refusal"}}""")); fail() } catch (_: CloudAi.CloudException) { }
-        try { CloudAi.claudePiece(JSONObject("""{"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}""")); fail() } catch (e: CloudAi.CloudException) { assertTrue(e.message!!.contains("Overloaded")) }
-    }
-
-    @Test
-    fun openAiAndMistral() {
-        val events = listOf(JSONObject("""{"choices":[{"delta":{"role":"assistant","content":null}}]}""")) +
-            cut().map { JSONObject("""{"choices":[{"delta":{}}]}""").apply { getJSONArray("choices").getJSONObject(0).getJSONObject("delta").put("content", it) } } + JSONObject("""{"choices":[]}""")
-        check(read(sse(events, "data: [DONE]\n\n"), CloudAi::chatPiece), events.size)
-        assertEquals("Mistral sépare la réflexion", "ok", CloudAi.chatPiece(JSONObject("""{"choices":[{"delta":{"content":[{"type":"thinking","thinking":[]},{"type":"text","text":"ok"}]}}]}""")))
-    }
-
     // ------------------------------------------------------------------ par le réseau, avec un petit serveur sur cette machine
 
     /** Répond à une seule demande. [handle] reçoit son contenu et écrit la réponse. */

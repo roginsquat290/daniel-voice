@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** « Montre-moi comment » : les demandes que Daniel connaît d'avance, et celles qu'il laisse à l'IA. */
+/** « Montre-moi comment » : les demandes que Guidoigt connaît d'avance, et celles qu'il laisse à l'IA. */
 class GuideLibraryTest {
 
     private companion object {
@@ -35,12 +35,11 @@ class GuideLibraryTest {
         assertEquals("prises pour un réglage du téléphone", emptyList<String>(), goals.filter { SettingsGuide.find("comment " + TextUtil.norm(it)) != null })
     }
 
-    /** Le guide de l'appli promet que ses exemples s'affichent sans IA. */
+    /** Les exemples de l'accueil s'affichent sans IA. */
     @Test
-    fun theExamplesOfTheGuideNeedNoAi() {
-        val examples = Features.sections.flatMap { it.items }.first { it.title == "Montre-moi comment" }.examples
-        assertTrue("$examples", examples.size >= 6)
-        assertEquals(emptyList<String>(), examples.filter { find(it.removePrefix("montre-moi comment ").removePrefix("apprends-moi à ")) == null })
+    fun theExamplesOfTheHomePageNeedNoAi() {
+        val examples = MainActivity.EXAMPLES.map { Phrases.goal(it)!! }
+        assertEquals(emptyList<String>(), examples.filter { find(it) == null && ReadyAnswers.find("comment $it", ReadyAnswers.Brand.entries.first()) == null && SettingsGuide.find("comment " + TextUtil.norm(it)) == null })
     }
 
     @Test
@@ -93,7 +92,7 @@ class GuideLibraryTest {
         assertEquals(emptyList<String>(), taken)
     }
 
-    /** Un autre bouton, dans une autre appli du même genre : Daniel ne devine pas. */
+    /** Un autre bouton, dans une autre appli du même genre : Guidoigt ne devine pas. */
     @Test
     fun theRightAppOrNone() {
         assertNull("l'utilisateur regarde Messenger", find("envoyer un message vocal", PHONE_APPS + MESSENGER, here = MESSENGER.pkg))

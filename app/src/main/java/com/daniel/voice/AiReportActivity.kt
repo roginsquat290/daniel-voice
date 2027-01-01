@@ -12,9 +12,9 @@ import java.net.URLEncoder
 
 /**
  * Signaler une réponse de l'IA (demandé par Google Play pour les applis qui affichent des réponses d'IA) : la personne relit
- * ce qui part, choisit pourquoi, et envoie sans quitter Daniel. Rien n'est envoyé sans qu'elle touche « Envoyer ».
+ * ce qui part, choisit pourquoi, et envoie sans quitter Guidoigt. Rien n'est envoyé sans qu'elle touche « Envoyer ».
  */
-class AiReportActivity : DanielScreen() {
+class AiReportActivity : AppScreen() {
 
     companion object {
         private const val EXTRA_ANSWER = "reponse"
@@ -32,10 +32,9 @@ class AiReportActivity : DanielScreen() {
 
         /** Corps du message envoyé au formulaire de l'éditeur : seulement ce que la personne a relu. */
         fun body(field: String, reason: String, text: String, version: String) =
-            URLEncoder.encode(field, "UTF-8") + "=" + URLEncoder.encode("Daniel $version\nRaison : $reason\n\n$text", "UTF-8")
+            URLEncoder.encode(field, "UTF-8") + "=" + URLEncoder.encode("Guidoigt $version\nRaison : $reason\n\n$text", "UTF-8")
     }
 
-    override val showsReplies get() = false
     private var reason = REASONS.first().first
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,7 +44,7 @@ class AiReportActivity : DanielScreen() {
         lateinit var text: EditText
         section("Pourquoi ?", R.drawable.ic_warning) { radios(REASONS, reason) { reason = it }.let { g: RadioGroup -> g.tag = "signaler:raison" } }
         section("Ce qui sera envoyé", R.drawable.ic_edit) {
-            para("Relis, et efface ce qui est privé. Seul ce texte part, avec la raison et la version de Daniel.")
+            para("Relis, et efface ce qui est privé. Seul ce texte part, avec la raison et la version de Guidoigt.")
             text = field("La réponse de l'IA", intent.getStringExtra(EXTRA_ANSWER).orEmpty()).apply { isSingleLine = false; minLines = 3; maxLines = 10; tag = "signaler:texte" }
         }
         button("Envoyer", primary = true) {
@@ -76,7 +75,7 @@ class AiReportActivity : DanielScreen() {
                 // Pas de réseau, ou formulaire non configuré : le même texte, par e-mail
                 else if (BuildConfig.CONTACT.isNotBlank()) open(
                     Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${BuildConfig.CONTACT}"))
-                        .putExtra(Intent.EXTRA_SUBJECT, "Daniel : réponse de l'IA à signaler").putExtra(Intent.EXTRA_TEXT, "Raison : $label\n\n$t")
+                        .putExtra(Intent.EXTRA_SUBJECT, "Guidoigt : réponse de l'IA à signaler").putExtra(Intent.EXTRA_TEXT, "Raison : $label\n\n$t")
                 ) else toast("L'envoi n'a pas marché. Vérifie ta connexion et réessaie.", true)
             }
         }.start()

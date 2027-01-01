@@ -1,0 +1,514 @@
+package com.daniel.voice
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.widget.Button
+import android.widget.CompoundButton
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.widget.ScrollView
+import android.widget.Switch
+import android.widget.TextView
+import android.widget.Toast
+
+/**
+ * Base commune des écrans : les couleurs (papier, sapin et corail), de quoi construire l'interface (titres, cartes, boutons, champs…),
+ * et la porte d'entrée de « Pas à pas » et des réflexes, que plusieurs écrans partagent.
+ */
+abstract class AppScreen : Activity() {
+
+    companion object {
+        const val PAPER = 0xFFFBF6EC.toInt()
+        const val CARD = 0xFFFFFFFF.toInt()
+        const val FIELD = 0xFFF4EDDF.toInt()
+        const val STROKE = 0xFFE2D8C4.toInt()
+        /** Le texte. */
+        const val INK = 0xFF12332B.toInt()
+        /** Le texte secondaire : contraste de 4,5 ou plus sur le papier, les cartes et les champs (PaletteTest). */
+        const val SOFT = 0xFF4A6159.toInt()
+        /** Les boutons principaux, texte blanc dessus. */
+        const val GREEN = 0xFF1B6B50.toInt()
+        /** Le doigt et l'anneau : un dessin, jamais un texte. */
+        const val CORAL = 0xFFFF7A45.toInt()
+        /** La même couleur, assez foncée pour un texte ou une petite icône. */
+        const val RUST = 0xFFB23F14.toInt()
+        /** Ce qui se pose par-dessus les autres applis : sombre, pour se voir sur une appli claire comme sombre. */
+        const val NIGHT = 0xFF12332B.toInt()
+        const val NIGHT_FIELD = 0xFF22493E.toInt()
+        const val NIGHT_STROKE = 0xFF3E6A5D.toInt()
+        const val NIGHT_SOFT = 0xFFD5E5DC.toInt()
+        /** Le corail des textes sur fond sombre. */
+        const val PEACH = 0xFFFFA27C.toInt()
+        private const val RIPPLE = 0x22125F47
+    }
+
+    protected lateinit var prefs: Prefs
+    /** Colonne racine de l'écran (dans le défilement). */
+    protected lateinit var page: LinearLayout
+    /** Conteneur courant où les helpers ajoutent leurs vues (une carte, une section repliable…). */
+    protected lateinit var container: LinearLayout
+    protected val refreshers = mutableListOf<() -> Unit>()
+    protected val ui = Handler(Looper.getMainLooper())
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        prefs = Prefs(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshAll()
+    }
+
+    protected fun refreshAll() = refreshers.toList().forEach { it() }
+
+    /** Sous une réponse d'IA : qui l'a écrite, et de quoi la signaler. */
+    protected fun reportLink(label: String, answer: String) = TextView(this).apply {
+        text = label; textSize = 13f; setTextColor(SOFT); gravity = Gravity.CENTER_VERTICAL
+        minHeight = dp(40); isClickable = true; isFocusable = true
+        paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+        setOnClickListener { AiReportActivity.open(this@AppScreen, answer) }
+    }
+
+    // ---------------------------------------------------------------- « Pas à pas »
+
+    /** Montre comment faire ce que l'utilisateur vient d'écrire, ou dit ce qu'il manque pour le montrer. */
+    protected fun askHow(input: String) {
+        val asked = input.trim()
+        val goal = Phrases.goal(asked)
+        if (goal == null) { toast("Écris d'abord ce que tu veux faire."); return }
+        when (val w = Hand.way(this, asked, goal)) {
+            is Hand.Way.Setting -> if (!Hand.open(this, w.entry)) toast("Impossible d'ouvrir cet écran sur ce téléphone", true)
+            Hand.Way.Read -> open(AnswerActivity.intent(this, asked))
+            Hand.Way.Steps -> open(AnswerActivity.intent(this, "comment $goal"))
+            Hand.Way.NeedsScreen -> askForScreen("Pour te montrer où toucher")
+            Hand.Way.NeedsAi -> askForAi("Ce chemin-là, je ne le connais pas par cœur. Gemini peut le trouver.")
+            Hand.Way.Private -> say("Je ne peux pas t'aider ici", AiRouter.BLOCKED)
+            Hand.Way.Show -> Hand.show(this, goal)
+        }
+    }
+
+    protected fun say(title: String, message: String) {
+        AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("D'accord", null).show()
+    }
+
+    /** [why] : « Pour te montrer où toucher ». */
+    protected fun askForScreen(why: String) {
+        AlertDialog.Builder(this)
+            .setTitle("Il me faut le contrôle de l'écran")
+            .setMessage("$why, je dois lire l'écran. C'est un réglage d'Android, à activer une seule fois.")
+            .setPositiveButton("Ouvrir le réglage") { _, _ -> openAccessibility() }
+            .setNegativeButton("Plus tard", null)
+            .show()
+    }
+
+    /** L'IA n'est pas prête : dire ce qu'il faut et y mener, au lieu de laisser la personne chercher dans les paramètres. */
+    protected fun askForAi(why: String) {
+        AlertDialog.Builder(this)
+            .setTitle("Il me faut une IA pour ça")
+            .setMessage("$why C'est gratuit : il faut un compte Google et avoir 18 ans ou plus. Ce que tu as écrit reste ici.")
+            .setPositiveButton("Obtenir Gemini") { _, _ -> open(SettingsActivity.gemini(this)) }
+            .setNegativeButton("Plus tard", null)
+            .show()
+    }
+
+    // ---------------------------------------------------------------- réflexes
+
+    /** Crée un réflexe à partir d'une phrase. Faux, et dit pourquoi, si elle n'est pas comprise : le texte reste en place. */
+    protected fun addReflex(text: String): Boolean {
+        val phrase = text.trim()
+        val rule = Automations.parse(TextUtil.norm(phrase))?.copy(phrase = phrase)
+        if (rule == null) {
+            say("Je n'ai pas compris", "Écris une condition, puis une action, comme :\n\n" + Automations.EXAMPLES.joinToString("\n") { "• $it" })
+            return false
+        }
+        val action = if (rule.act == Automations.Act.COMMAND) RuleActions.parse(this, rule.command) else null
+        if (rule.act == Automations.Act.COMMAND && action == null) {
+            say("Je ne sais pas faire cela tout seul", "J'ai compris la condition, pas l'action « ${rule.command} ».\n\nVoici ce que je sais faire :\n" + RuleActions.KNOWN.joinToString("\n") { "• $it" })
+            return false
+        }
+        Automations.add(this, rule)
+        when {
+            action != null && RuleActions.needsQuietAccess(this, action) -> AlertDialog.Builder(this)
+                .setTitle("Encore un réglage")
+                .setMessage("Pour changer la sonnerie ou « Ne pas déranger », Android demande ton accord. Active Guidoigt dans la liste qui s'ouvre.")
+                .setPositiveButton("Ouvrir la liste") { _, _ -> open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+                .setNegativeButton("Plus tard", null).show()
+            !accessibilityEnabled() -> askForScreen("Ton réflexe est enregistré. Pour qu'il se déclenche")
+            else -> toast("C'est noté : " + Automations.describe(rule).replaceFirstChar { it.lowercaseChar() }, true)
+        }
+        return true
+    }
+
+    /**
+     * Champ + bouton « envoyer » sur une ligne. [tag] identifie la ligne (le champ porte « tag:champ », le bouton « tag:envoyer »).
+     * [submit] : ce qu'on fait du texte ; s'il rend vrai, le champ se vide.
+     */
+    protected fun sendRow(hint: String, sendLabel: String, tag: String, parent: LinearLayout = container, submit: (String) -> Boolean): EditText {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            this.tag = tag
+        }
+        val f = newField(hint, "").apply {
+            wrapLines()
+            this.tag = "$tag:champ"
+            contentDescription = hint
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
+        }
+        val send = {
+            val phrase = f.text.toString().trim()
+            if (phrase.isEmpty()) toast("Écris d'abord quelques mots.")
+            else {
+                getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(f.windowToken, 0)
+                if (submit(phrase)) f.setText("")
+            }
+        }
+        f.setOnEditorActionListener { _, _, _ -> send(); true }
+        row.addView(f, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val b = ImageView(this).apply {
+            setImageResource(R.drawable.ic_send)
+            imageTintList = ColorStateList.valueOf(Color.WHITE)
+            scaleType = ImageView.ScaleType.CENTER
+            contentDescription = sendLabel
+            this.tag = "$tag:envoyer"
+            background = RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), round(GREEN, dp(24)), null)
+            isClickable = true; isFocusable = true
+            setOnClickListener { send() }
+        }
+        row.addView(b, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(8) })
+        parent.addView(row, lpFull(dp(6)))
+        return f
+    }
+
+    // ---------------------------------------------------------------- structure
+
+    protected fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    /** Fond papier, défilement, marges hors des barres système. */
+    @Suppress("DEPRECATION")
+    protected fun setupScreen() {
+        actionBar?.hide()
+        window.setBackgroundDrawable(ColorDrawable(PAPER))
+        window.statusBarColor = PAPER
+        // Avant Android 8.1, les icônes de la barre de navigation sont toujours blanches
+        window.navigationBarColor = if (Build.VERSION.SDK_INT >= 27) PAPER else INK
+        page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(40))
+        }
+        val root = ScrollView(this).apply {
+            setBackgroundColor(PAPER)
+            isFillViewport = true
+            addView(page)
+        }
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            if (Build.VERSION.SDK_INT >= 30) {
+                val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
+                v.setPadding(b.left, b.top, b.right, b.bottom)
+            } else {
+                v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+            }
+            insets
+        }
+        container = page
+        setContentView(root)
+    }
+
+    /** Barre du haut des pages secondaires : retour + titre. */
+    protected fun topBar(t: String, subtitle: String? = null) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(8))
+        }
+        row.addView(iconButton(R.drawable.ic_arrow_back, "Retour") { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), 0, 0, 0) }
+        col.addView(TextView(this).apply {
+            text = t; textSize = 24f; setTypeface(typeface, Typeface.BOLD); setTextColor(INK)
+        })
+        if (subtitle != null) col.addView(TextView(this).apply { text = subtitle; textSize = 14f; setTextColor(SOFT) })
+        row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        page.addView(row)
+    }
+
+    protected fun iconButton(res: Int, description: String, tint: Int = INK, onClick: () -> Unit) = ImageView(this).apply {
+        setImageResource(res)
+        imageTintList = ColorStateList.valueOf(tint)
+        scaleType = ImageView.ScaleType.CENTER
+        contentDescription = description
+        background = RippleDrawable(ColorStateList.valueOf(RIPPLE), null, round(Color.WHITE, dp(22)))
+        isClickable = true; isFocusable = true
+        setOnClickListener { onClick() }
+    }
+
+    fun round(color: Int, radius: Int, stroke: Int? = null) = GradientDrawable().apply {
+        cornerRadius = radius.toFloat()
+        setColor(color)
+        if (stroke != null) setStroke(dp(1), stroke)
+    }
+
+    protected fun lpFull(top: Int = 0) = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+        topMargin = top
+    }
+
+    /** Carte blanche arrondie. */
+    protected fun card(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+        background = round(CARD, dp(18), STROKE)
+        layoutParams = lpFull(dp(12))
+    }
+
+    /**
+     * Section : titre (avec icône) puis une carte dans laquelle [body] ajoute ses vues.
+     * [ill] : dessin à droite du titre, posé sur le bord de la carte. Il redit le titre : il est décoratif.
+     */
+    protected fun section(t: String, iconRes: Int = 0, ill: Int = 0, body: () -> Unit): LinearLayout {
+        val parent = container
+        val head = TextView(this).apply {
+            text = t; textSize = 17f; setTypeface(typeface, Typeface.BOLD); setTextColor(INK)
+            setPadding(dp(4), dp(22), 0, 0)
+        }.icon(iconRes, RUST)
+        val c = card()
+        if (ill == 0) parent.addView(head)
+        else {
+            head.setPadding(dp(4), dp(22), dp(8), dp(12))
+            parent.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM
+                addView(head, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(illustration(ill, 60).apply { (layoutParams as LinearLayout.LayoutParams).apply { topMargin = dp(10); marginEnd = dp(20) } })
+            }, lpFull())
+            (c.layoutParams as LinearLayout.LayoutParams).topMargin = 0
+        }
+        parent.addView(c)
+        container = c
+        try {
+            body()
+        } finally {
+            container = parent
+        }
+        return c
+    }
+
+    /** Bloc repliable (réglages avancés). */
+    protected fun collapsible(label: String, body: () -> Unit) {
+        val parent = container
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        val head = TextView(this).apply {
+            text = label; textSize = 15f; setTextColor(RUST); setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, dp(12), 0, dp(12))
+            setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, getDrawable(R.drawable.ic_expand), null)
+            compoundDrawableTintList = ColorStateList.valueOf(RUST)
+            isClickable = true
+            setOnClickListener {
+                val show = box.visibility != View.VISIBLE
+                box.visibility = if (show) View.VISIBLE else View.GONE
+                // Flèche vers le haut quand c'est ouvert
+                setCompoundDrawablesRelativeWithIntrinsicBounds(null, null,
+                    getDrawable(R.drawable.ic_expand)?.let { d -> if (show) android.graphics.drawable.RotateDrawable().apply {
+                        drawable = d; fromDegrees = 180f; toDegrees = 180f; level = 10000 } else d }, null)
+            }
+        }
+        parent.addView(head, lpFull())
+        parent.addView(box, lpFull())
+        container = box
+        try {
+            body()
+        } finally {
+            container = parent
+        }
+    }
+
+    /** Bloc montré seulement quand [visible] est vrai (revu à chaque retour sur l'écran) : un choix n'apparaît que s'il y a un choix. */
+    protected fun onlyIf(visible: () -> Boolean, body: () -> Unit) {
+        val parent = container
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        parent.addView(box, lpFull())
+        container = box
+        try { body() } finally { container = parent }
+        refreshers.add { box.visibility = if (visible()) View.VISIBLE else View.GONE }
+    }
+
+    protected fun title(t: String) = TextView(this).apply {
+        text = t; textSize = 16f; setTypeface(typeface, Typeface.BOLD); setTextColor(INK)
+        setPadding(0, dp(14), 0, dp(4))
+    }.also { container.addView(it) }
+
+    protected fun para(t: String, size: Float = 14f) = TextView(this).apply {
+        text = t; textSize = size; setTextColor(SOFT)
+        setPadding(0, dp(2), 0, dp(6)); setLineSpacing(0f, 1.1f)
+    }.also { container.addView(it) }
+
+    /**
+     * Illustration (res/drawable/ill_*), haute de [heightDp] et large selon ses proportions.
+     * [description] : ce qu'elle montre, pour les lecteurs d'écran ; null si le texte voisin le dit déjà (décorative).
+     */
+    protected fun illustration(res: Int, heightDp: Int, description: String? = null) = ImageView(this).apply {
+        val d = getDrawable(res)!!
+        setImageDrawable(d)
+        contentDescription = description
+        importantForAccessibility = if (description == null) View.IMPORTANT_FOR_ACCESSIBILITY_NO else View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        layoutParams = LinearLayout.LayoutParams(dp(heightDp) * d.intrinsicWidth / d.intrinsicHeight, dp(heightDp))
+    }
+
+    /** Rien à montrer pour l'instant : un dessin de ce qui viendra ici, et une phrase, au centre. */
+    protected fun emptyState(ill: Int, heightDp: Int, t: String, into: LinearLayout = container) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+        setPadding(dp(8), dp(28), dp(8), dp(16))
+        addView(illustration(ill, heightDp))
+        addView(TextView(this@AppScreen).apply {
+            text = t; textSize = 15f; setTextColor(SOFT); gravity = Gravity.CENTER; setLineSpacing(0f, 1.1f)
+            setPadding(0, dp(16), 0, 0)
+        }, lpFull())
+    }.also { into.addView(it, lpFull()) }
+
+    protected fun styleButton(b: Button, primary: Boolean) {
+        b.isAllCaps = false
+        b.textSize = 15f
+        b.setTextColor(if (primary) Color.WHITE else INK)
+        b.stateListAnimator = null
+        b.minHeight = dp(48); b.minimumHeight = dp(48)
+        b.setPadding(dp(16), dp(10), dp(16), dp(10))
+        b.background = RippleDrawable(
+            ColorStateList.valueOf(if (primary) 0x40FFFFFF else RIPPLE),
+            if (primary) round(GREEN, dp(24)) else round(FIELD, dp(24), STROKE),
+            null
+        )
+    }
+
+    protected fun newButton(t: String, primary: Boolean = false) = Button(this).apply {
+        text = t; styleButton(this, primary)
+    }
+
+    protected fun button(t: String, primary: Boolean = false, onClick: () -> Unit) = newButton(t, primary).apply {
+        setOnClickListener { onClick() }
+    }.also { container.addView(it, lpFull(dp(6))) }
+
+    /** Icône vectorielle à gauche du texte, teintée (par défaut de la couleur du texte). 0 = aucune icône. */
+    protected fun <T : TextView> T.icon(res: Int, tint: Int? = null): T {
+        setCompoundDrawablesRelativeWithIntrinsicBounds(if (res != 0) this@AppScreen.getDrawable(res) else null, null, null, null)
+        compoundDrawablePadding = dp(10)
+        compoundDrawableTintList = ColorStateList.valueOf(tint ?: currentTextColor)
+        return this
+    }
+
+    protected fun styleSwitch(s: CompoundButton) {
+        s.setTextColor(INK)
+        s.textSize = 15f
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        if (s is Switch) {
+            s.thumbTintList = ColorStateList(states, intArrayOf(GREEN, 0xFF8C9A93.toInt()))
+            s.trackTintList = ColorStateList(states, intArrayOf(0x801B6B50.toInt(), 0x408C9A93))
+        } else s.buttonTintList = ColorStateList(states, intArrayOf(GREEN, SOFT))
+    }
+
+    @Suppress("DEPRECATION")
+    protected fun switch(t: String, initial: Boolean, onChange: (Boolean) -> Unit) = Switch(this).apply {
+        text = t; isChecked = initial
+        styleSwitch(this)
+        setPadding(0, dp(10), 0, dp(10))
+        switchPadding = dp(12)
+        setOnCheckedChangeListener { _: CompoundButton, v: Boolean -> onChange(v) }
+    }.also { container.addView(it, lpFull()) }
+
+    protected fun newField(hint: String, value: String, password: Boolean = false) = EditText(this).apply {
+        this.hint = hint; setText(value); isSingleLine = true
+        setTextColor(INK); setHintTextColor(SOFT); textSize = 15f
+        background = round(FIELD, dp(12), STROKE)
+        setPadding(dp(14), dp(12), dp(14), dp(12))
+        inputType = if (password) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_CLASS_TEXT
+    }
+
+    protected fun field(hint: String, value: String, password: Boolean = false) =
+        newField(hint, value, password).also {
+            if (!password) it.wrapLines()
+            container.addView(it, lpFull(dp(4)))
+        }
+
+    /**
+     * Laisse l'indication (et le texte) passer à la ligne au lieu d'être coupée, en grands caractères aussi.
+     * Le champ reste « une seule ligne » pour le clavier : la touche Entrée garde son action (Envoyer).
+     */
+    private fun EditText.wrapLines() {
+        setHorizontallyScrolling(false)
+        maxLines = 3
+    }
+
+    /** Choix unique parmi [options] (id to libellé). */
+    protected fun radios(options: List<Pair<String, String>>, selected: String, onChange: (String) -> Unit): RadioGroup {
+        val g = RadioGroup(this).apply { orientation = RadioGroup.VERTICAL }
+        options.forEachIndexed { i, (id, label) ->
+            g.addView(RadioButton(this).apply {
+                this.id = 1000 + i; text = label; styleSwitch(this); isSaveEnabled = false; minHeight = dp(48)
+                setPadding(dp(6), dp(8), 0, dp(8))
+                isChecked = id == selected
+            }, lpFull())
+        }
+        g.setOnCheckedChangeListener { _, checked ->
+            options.getOrNull(checked - 1000)?.let { onChange(it.first) }
+        }
+        container.addView(g, lpFull())
+        return g
+    }
+
+    protected fun toast(t: String, long: Boolean = false) =
+        Toast.makeText(this, t, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
+
+    // ---------------------------------------------------------------- autorisations et réglages Android
+
+    protected fun accessibilityEnabled(): Boolean = Permissions.accessibilityState(this) != Permissions.AccState.OFF
+
+    protected fun ignoringBattery(): Boolean =
+        (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
+
+    /** Ouvre le réglage d'accessibilité, en essayant plusieurs écrans selon le téléphone (Xiaomi compris). */
+    protected fun openAccessibility() {
+        if (!ConsentActivity.given(this)) { ConsentActivity.open(this); return }
+        if (Permissions.openFirst(this, Permissions.accessibilityIntents(this))) {
+            toast("Touche « Guidoigt » et active-le, puis reviens", true)
+        } else {
+            toast("Ouvre à la main : ${Permissions.accessibilityPath()}", true)
+        }
+    }
+
+    protected fun open(i: Intent) {
+        try {
+            startActivity(i)
+        } catch (_: Exception) {
+            toast("Impossible d'ouvrir cet écran sur ce téléphone", true)
+        }
+    }
+
+    /** Une ligne à toucher : une question, un exemple. */
+    protected fun row(icon: Int, t: String, tag: String, into: LinearLayout = container, onClick: () -> Unit) = TextView(this).apply {
+        text = t; textSize = 15f; setTextColor(INK)
+        gravity = Gravity.CENTER_VERTICAL
+        minHeight = dp(48)
+        setPadding(dp(14), dp(8), dp(14), dp(8))
+        background = RippleDrawable(ColorStateList.valueOf(RIPPLE), round(CARD, dp(14), STROKE), null)
+        icon(icon, RUST)
+        isClickable = true; isFocusable = true
+        this.tag = tag
+        setOnClickListener { onClick() }
+    }.also { into.addView(it, lpFull(dp(6))) }
+}

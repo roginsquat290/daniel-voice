@@ -1,12 +1,12 @@
 package com.daniel.voice
 
 /**
- * Ce que Daniel demande à l'IA quand on lui pose une question, et la lecture de sa réponse : quelques phrases à dire, puis les étapes à
- * lire. L'IA reçoit ce que Daniel sait de sûr, pour ne pas inventer un bouton ou un prix. Logique pure, sans Android ni réseau
+ * Ce que Guidoigt demande à l'IA quand on lui pose une question, et la lecture de sa réponse : quelques phrases à dire, puis les étapes à
+ * lire. L'IA reçoit ce que Guidoigt sait de sûr, pour ne pas inventer un bouton ou un prix. Logique pure, sans Android ni réseau
  * (AnswerTextTest).
  */
 class AnswerText private constructor(
-    /** L'essentiel, tel que Daniel le dit. */
+    /** L'essentiel, tel que Guidoigt le dit. */
     val said: String,
     /** Toute la réponse, telle qu'elle s'affiche. */
     val lines: List<Line>,
@@ -22,11 +22,11 @@ class AnswerText private constructor(
     val whole: String get() = lines.joinToString("\n\n") { it.text }
 
     companion object {
-        private const val WHO = "Tu es Daniel, un assistant vocal français"
+        private const val WHO = "Tu es Guidoigt, une application française qui montre comment se servir de son téléphone"
         private const val PLAIN = "Ni titre, ni gras, ni emoji, ni adresse de site."
         private const val SURE = "Voici ce que tu sais de sûr, d'après les aides officielles. Prends ce qui répond à la question. N'invente ni bouton, ni chiffre, ni prix."
 
-        /** La question porte sur le téléphone. [facts] : ce que Daniel en sait. [read] : la réponse s'affiche, les étapes peuvent s'écrire. */
+        /** La question porte sur le téléphone. [facts] : ce que Guidoigt en sait. [read] : la réponse s'affiche, les étapes peuvent s'écrire. */
         fun aboutPhone(phone: String, facts: String, read: Boolean): String = "$WHO, dans un téléphone Android de marque $phone. Réponds à la question en tutoyant l'utilisateur.\n" +
             (if (read) "Commence par l'essentiel, en deux ou trois phrases courtes, faciles à écouter.\n" +
                 "S'il y a plusieurs gestes à faire, écris ensuite les étapes, huit au plus, une par ligne : « 1. … », « 2. … ». Donne le nom exact des boutons.\n"
@@ -36,6 +36,11 @@ class AnswerText private constructor(
         /** « À qui est ce numéro ? » [facts] : ce que disent ses premiers chiffres. */
         fun aboutNumber(facts: String): String = "$WHO. L'utilisateur te demande à qui est un numéro de téléphone. Tutoie-le.\n" +
             "Réponds en trois ou quatre phrases courtes, faciles à écouter, sans liste : ce que l'on sait de ce numéro, puis quoi faire. $PLAIN\n\n$SURE\n$facts"
+
+        /** Une question libre, dont Guidoigt ne sait rien de sûr. */
+        fun free(phone: String): String = "$WHO, dans un téléphone Android de marque $phone. Réponds à la question en tutoyant l'utilisateur.\n" +
+            "Commence par l'essentiel, en deux ou trois phrases courtes. S'il y a plusieurs gestes à faire, écris ensuite les étapes, huit au plus, une par ligne : « 1. … », « 2. … ».\n" +
+            "$PLAIN Si tu n'es pas certain d'un bouton, d'un chiffre ou d'un prix, dis-le au lieu de l'inventer."
 
         fun facts(a: ReadyAnswers.Answer, buttons: List<ReadyAnswers.Button> = a.buttons): String = buildString {
             append(a.said)

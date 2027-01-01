@@ -1,10 +1,10 @@
 # Publier une version
 
-Daniel se met à jour tout seul, sans magasin d'applications. La branche `updates` de ce dépôt contient deux fichiers, et rien d'autre :
+Guidoigt se met à jour tout seul, sans magasin d'applications. La branche `updates` de ce dépôt contient deux fichiers, et rien d'autre :
 
 | Fichier | Rôle |
 |---|---|
-| `Daniel.apk` | La dernière version signée. C'est elle que [ce lien](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) télécharge. |
+| `Daniel.apk` | La dernière version signée. Le nom du fichier ne change pas : les téléphones qui ont encore Daniel le cherchent à cette adresse. C'est elle que [ce lien](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) télécharge. |
 | `latest.json` | Son numéro et son résumé. L'application le lit pour savoir si une mise à jour existe. |
 
 - [1. Préparer](#1-préparer)
@@ -18,18 +18,18 @@ Daniel se met à jour tout seul, sans magasin d'applications. La branche `update
 1. Dans `app/build.gradle.kts`, augmente `versionCode` d'une unité et change `versionName`. Android refuse une version dont le code n'est pas plus grand.
 2. Ajoute la version en haut de [`CHANGELOG.md`](../CHANGELOG.md), avec des mots que tout le monde comprend. L'application ouvre cette page.
 3. Change la ligne « Version » du [`README.md`](../README.md).
-4. Si une fonction change, mets à jour `Features` (le guide dans l'application), [les phrases à dire](COMMANDES.md) et [le guide](UTILISATION.md).
-5. Si un écran change, [refais les images](DEVELOPPEMENT.md#les-images-de-la-documentation).
-6. Si Daniel lit, garde ou envoie quelque chose de plus, mets à jour la [politique de confidentialité](CONFIDENTIALITE.md) et [les déclarations pour Google Play](play/DECLARATIONS.md).
+4. Si une fonction change, mets à jour [les exemples](EXEMPLES.md) et [le guide](UTILISATION.md).
+5. Si un écran change, [refais les images](DEVELOPPEMENT.md#les-images).
+6. Si Guidoigt lit, garde ou envoie quelque chose de plus, mets à jour la [politique de confidentialité](CONFIDENTIALITE.md) et [les déclarations pour Google Play](play/DECLARATIONS.md).
 
 ## 2. Tester
 
 ```bash
-./gradlew -Probolectric=true -PtestForks=2 testCompletDebugUnitTest testPlayDebugUnitTest
+./gradlew -Probolectric=true -PtestForks=3 testCompletDebugUnitTest testPlayDebugUnitTest
 ./gradlew lintCompletDebug lintPlayDebug
 ```
 
-Rien ne se publie avec un test en échec. `DocsTest` et `DocsPhrasesTest` relisent la documentation : numéro de version, liens, images, boutons cités, phrases à dire.
+Rien ne se publie avec un test en échec. `DocsTest` et `DocsPhrasesTest` relisent la documentation : numéro de version, liens, images, boutons cités, exemples.
 
 ## 3. Compiler et signer
 
@@ -67,16 +67,16 @@ cp app/build/outputs/apk/complet/release/app-complet-release.apk ../daniel-updat
 cd ../daniel-updates
 # modifie latest.json
 git add Daniel.apk latest.json
-git commit --amend -m "Daniel 1.18"
+git commit --amend -m "Guidoigt 2.0"
 git push --force origin updates
 ```
 
 ```json
 {
-  "version": "1.18",
-  "versionCode": 30,
+  "version": "2.0",
+  "versionCode": 31,
   "apk": "https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk",
-  "sizeMb": 77,
+  "sizeMb": 2,
   "notes": "Ce qui change, en moins de 300 caractères."
 }
 ```

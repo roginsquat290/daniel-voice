@@ -22,13 +22,13 @@ import org.robolectric.shadows.ShadowLooper
 import java.util.concurrent.TimeUnit
 
 /**
- * « Montre-moi comment » par-dessus des écrans dessinés comme les vrais : WhatsApp, un album, les réglages, un clavier ouvert. La vraie
- * carte ne doit jamais rester sur ce que l'utilisateur doit toucher, y compris quand Daniel ne l'a pas encore reconnu. Les noms et les
+ * « Pas à pas » par-dessus des écrans dessinés comme les vrais : WhatsApp, un album, les réglages, un clavier ouvert. La vraie
+ * carte ne doit jamais rester sur ce que l'utilisateur doit toucher, y compris quand Guidoigt ne l'a pas encore reconnu. Les noms et les
  * messages sont inventés.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = XIAOMI)
-class GuideCardOnPhoneTest : AgentOnFakePhone() {
+class GuideCardOnPhoneTest : FakePhone() {
 
     private class El(val label: String, val l: Int, val t: Int, val r: Int, val b: Int, val kind: Char = 'b')
 
@@ -39,7 +39,7 @@ class GuideCardOnPhoneTest : AgentOnFakePhone() {
     private fun El.rect() = Rect((l * d).toInt(), (t * d).toInt(), (r * d).toInt(), (b * d).toInt())
 
     private var shown = emptyList<El>()
-    /** Le vrai bouton du geste en cours, que Daniel l'ait reconnu ou non. */
+    /** Le vrai bouton du geste en cours, que Guidoigt l'ait reconnu ou non. */
     private var goal: El? = null
 
     /** 'b' bouton, 'f' champ, 'm' message (appui long), 't' texte. */
@@ -97,7 +97,7 @@ class GuideCardOnPhoneTest : AgentOnFakePhone() {
         assertEquals("$what : elle ne bouge plus", r, rect())
     }
 
-    private fun begin(ask: String, vararg steps: org.json.JSONObject) { routes(route(*steps)); cp.handle("Montre-moi comment $ask") }
+    private fun begin(ask: String, vararg steps: org.json.JSONObject) { routes(route(*steps)); show(ask) }
     private fun finger() { val t = SystemClock.uptimeMillis(); windows().filter { it.findViewWithTag<View>("guide:consigne") != null }.forEach { it.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_OUTSIDE, 0f, 0f, 0)) } }
     private fun long(say: String, vararg on: String) = act("do" to "long", "say" to say).apply { if (on.isNotEmpty()) put("on", JSONArray(on.toList())) }
 
@@ -137,7 +137,7 @@ class GuideCardOnPhoneTest : AgentOnFakePhone() {
         show(conversation()); goal = el("Message vocal")
         until("le clavier se ferme") { sentence().startsWith("En bas à droite") }
         free("clavier fermé")
-        cp.cancelAgent(); end()
+        Hand.stop(); end()
     }
 
     /** L'enregistrement tourne sans le doigt : Envoyer est entouré, et libre. */
@@ -159,14 +159,14 @@ class GuideCardOnPhoneTest : AgentOnFakePhone() {
     fun aButtonWithoutAName() {
         show(conversation(mic = "")); goal = shown.last()
         routes(route(long("Garde ton doigt appuyé sur le micro en bas à droite."), act("do" to "end")), route(act("do" to "long", "n" to 15, "say" to "Garde ton doigt appuyé sur le micro."), act("do" to "end")))
-        cp.handle("Montre-moi comment répondre à Marie de vive voix")
+        show("répondre à Marie de vive voix")
         until("première consigne") { sentence() == "En bas à droite, garde ton doigt appuyé sur le micro." }
         assertFalse("pas encore reconnu, mais libre", on(goal!!))
         until("l'IA a regardé") { seen.size == 2 }
         assertTrue(seen[1], seen[1].contains("15 bouton sans nom bas droite"))
         free("après l'aide de l'IA")
         assertEquals("En bas à droite, garde ton doigt appuyé sur le micro.", sentence())
-        cp.cancelAgent(); end()
+        Hand.stop(); end()
     }
 
     /** Envoyer une photo, du choix de la discussion à l'envoi : à chaque écran, ce qu'il faut toucher reste libre. */
@@ -194,20 +194,20 @@ class GuideCardOnPhoneTest : AgentOnFakePhone() {
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun aPhotoOnASmallPhone() = photo()
     @Test @Config(qualifiers = XIAOMI, fontScale = 1.6f) fun aPhotoInLargeText() = photo()
 
-    // ------------------------------------------------------------------ les demandes que Daniel connaît d'avance
+    // ------------------------------------------------------------------ les demandes que Guidoigt connaît d'avance
 
     /** Le même exemple sans aucune IA, de la liste des discussions à l'envoi : à chaque écran, ce qu'il faut toucher reste libre. */
     private fun byHeart(ask: String, vararg screens: Triple<List<El>, String, String>, after: () -> Unit) {
-        cp.agent.brain = null; Prefs(app).apiKey = ""
+        Hand.brain = null; Prefs(app).apiKey = ""
         for ((k, s) in screens.withIndex()) {
             show(s.first); goal = el(s.second)
-            if (k == 0) cp.handle("Montre-moi comment $ask")
+            if (k == 0) show(ask)
             until(s.second) { sentence() == s.third }
             free(s.second)
             if (k < screens.lastIndex) touch(s.second)
         }
         after()
-        assertTrue("aucune IA n'a été interrogée : $said", !cp.agent.running && RouteBook(app).all().isEmpty())
+        assertTrue("aucune IA n'a été interrogée : $said", !Hand.busy && RouteBook(app).all().isEmpty())
     }
 
     private fun voiceMessageByHeart() = byHeart("envoyer un message vocal à Marie", Triple(discussions(), "Marie", "En haut de l'écran, touche la discussion avec Marie."),
@@ -246,7 +246,7 @@ class GuideCardOnPhoneTest : AgentOnFakePhone() {
             until(e.label) { consigne() == "Touche « ${e.label} »." }
             free(e.label)
             places.add(sentence().substringBefore(","))
-            cp.cancelAgent(); end()
+            Hand.stop(); end()
         }
         assertEquals(setOf("En haut de l'écran", "Au milieu de l'écran", "En bas de l'écran"), places)
     }
@@ -259,7 +259,7 @@ class GuideCardOnPhoneTest : AgentOnFakePhone() {
         until("consigne") { sentence() == "Touche le bouton rond." }
         for (e in shown.filter { it.kind == 'b' || it.kind == 'f' }) { goal = e; assertFalse("« ${e.label} »", on(e)) }
         free("rien de nommé")
-        cp.cancelAgent(); end()
+        Hand.stop(); end()
     }
 
     /** Un doigt déplace la carte ; elle revient seulement si elle cache le bouton suivant. */
@@ -277,23 +277,9 @@ class GuideCardOnPhoneTest : AgentOnFakePhone() {
         assertTrue("$from puis $his", from.top - his.top > 150 * d)
         idle(1500)
         assertEquals("elle reste où on l'a mise", his, rect())
-        cp.cancelAgent(); end()
+        Hand.stop(); end()
     }
 
-    /** « Daniel » : la bulle reste cachée, la carte montre qu'il écoute. */
-    @Test
-    fun theCardShowsThatDanielListens() {
-        show(conversation())
-        begin("joindre une facture", tap("Joindre"), tap("Document"), act("do" to "end"))
-        until("consigne") { consigne() == "Touche « Joindre »." }
-        val counter = { onCard<TextView>("guide:compteur")!!.text.toString() }
-        assertEquals("1 sur 2", counter())
-        cp.agent.guideListens(true); idle(100)
-        assertEquals("Je t'écoute", counter())
-        cp.agent.guideListens(false); idle(100)
-        assertEquals("1 sur 2", counter())
-        cp.cancelAgent(); end()
-    }
 }
 
 private const val XIAOMI = "w393dp-h873dp-440dpi"

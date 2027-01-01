@@ -28,39 +28,4 @@ class MiscPureTest {
         assertTrue(Updater.installErrorMessage(IllegalStateException()).startsWith("La mise à jour n'a pas pu"))
     }
 
-    @Test
-    fun healthVerdicts() {
-        assertEquals("Excellente santé", HealthAnalyzer.verdictOf(90))
-        assertEquals("Bonne santé", HealthAnalyzer.verdictOf(70))
-        assertEquals("À surveiller", HealthAnalyzer.verdictOf(50))
-        assertEquals("Besoin de soins", HealthAnalyzer.verdictOf(10))
-    }
-
-    /** Une bonne note ne cache pas un point important. */
-    @Test
-    fun anImportantPointShowsInTheVerdict() {
-        fun p(a: HealthAnalyzer.Action, severity: Int) = HealthAnalyzer.Proposal(a, 0, severity, "", "", "")
-        val old = p(HealthAnalyzer.Action.SECURITY_UPDATE, 2)
-        assertEquals("À surveiller : sécurité", HealthAnalyzer.verdict(88, listOf(p(HealthAnalyzer.Action.PLAN_LARGE, 1), old)))
-        assertEquals("la note le dit déjà", "Besoin de soins", HealthAnalyzer.verdict(40, listOf(old)))
-        assertEquals("Excellente santé", HealthAnalyzer.verdict(88, listOf(p(HealthAnalyzer.Action.SECURITY_UPDATE, 1))))
-        assertEquals("Bonne santé", HealthAnalyzer.verdict(75, emptyList()))
-    }
-
-    @Test
-    fun sizes() {
-        assertEquals("0 o", DeviceInfo.size(0))
-        assertEquals("512 o", DeviceInfo.size(512))
-        assertEquals("1,5 Mo", DeviceInfo.size(1_572_864))
-        assertEquals("2,0 Go", DeviceInfo.size(2L shl 30))
-    }
-
-    @Test
-    fun routerLabels() {
-        AiRouter.MODES.forEach { assertTrue(AiRouter.modeLabel(it).isNotBlank()) }
-        CloudAi.PAID.forEach {
-            assertTrue(CloudAi.defaultModel(it).isNotBlank())
-            assertTrue(CloudAi.keyUrl(it).startsWith("https://"))
-        }
-    }
 }

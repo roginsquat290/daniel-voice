@@ -170,8 +170,8 @@ class GuideRouteTest {
         )
         assertTrue(inbox, listOf("« Marie »", "« Paul Martin »", "« Léa »", "« Dr. Martin »", "« Galaxy A54 2024 »").all { it in inbox })
         listOf("Ok", "docteur", "examen", "12 34", "3361", "exemple.fr").forEach { assertFalse("$it : $inbox", it in inbox) }
-        assertEquals("la question d'Android est comprise", "1 texte « Autoriser Daniel ? »\n2 bouton « Refuser » gauche\n3 bouton « Autoriser » droite\n",
-            sent(spot("Autoriser Daniel ?", 200, 1000, 900, 1100, click = false), spot("Refuser", 200, 1200, 500, 1300), spot("Autoriser", 550, 1200, 900, 1300)))
+        assertEquals("la question d'Android est comprise", "1 texte « Autoriser Guidoigt ? »\n2 bouton « Refuser » gauche\n3 bouton « Autoriser » droite\n",
+            sent(spot("Autoriser Guidoigt ?", 200, 1000, 900, 1100, click = false), spot("Refuser", 200, 1200, 500, 1300), spot("Autoriser", 550, 1200, 900, 1300)))
     }
 
     @Test
@@ -186,7 +186,7 @@ class GuideRouteTest {
     // ------------------------------------------------------------------ les phrases
 
     @Test
-    fun whatDanielSays() {
+    fun whatGuidoigtSays() {
         val say = GuideText.of(GuideStep(Act.TYPE, listOf("Message"), text = "J'arrive", say = "Écris ton message."))
         assertEquals("le texte exact y est toujours", "Écris ton message. Écris « J'arrive ».", say)
         assertEquals("Écris « J'arrive » à Paul.", GuideText.of(GuideStep(Act.TYPE, text = "J'arrive", say = "Écris « J'arrive » à Paul.")))

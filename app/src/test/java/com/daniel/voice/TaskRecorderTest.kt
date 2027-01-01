@@ -25,7 +25,7 @@ class TaskRecorderTest {
         val a = TaskRecorder.toActions(out)
         assertEquals("Uber Eats", a.getJSONObject(0).getString("name"))
         assertEquals("Rechercher", a.getJSONObject(2).getString("label"))
-        assertTrue(Shortcuts.isReplayable(a))
+        assertTrue(Knacks.replayable(a))
         assertEquals("ouvrir Uber Eats, toucher Rechercher, écrire « pizza », toucher Pizza Napoli, toucher Commander", TaskRecorder.summary(out))
     }
 }

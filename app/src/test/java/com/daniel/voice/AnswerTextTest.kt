@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Ce que l'IA reçoit avec une question, et ce que Daniel dit et affiche de sa réponse. */
+/** Ce que l'IA reçoit avec une question, et ce que Guidoigt dit et affiche de sa réponse. */
 class AnswerTextTest {
 
     private fun shown(raw: String) = AnswerText.read(raw).lines.map { it.shown }

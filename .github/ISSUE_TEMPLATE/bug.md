@@ -1,6 +1,6 @@
 ---
 name: Signaler un problème
-about: Daniel ne fait pas ce qu'il devrait
+about: Guidoigt ne fait pas ce qu'il devrait
 title: "Problème : "
 labels: bug
 ---
@@ -8,10 +8,13 @@ labels: bug
 Ce message est public : n'y mets ni nom, ni numéro de téléphone, ni capture d'un message privé.
 As-tu regardé la page [Aide et dépannage](https://github.com/roginsquat290/daniel-voice/blob/main/docs/DEPANNAGE.md) ?
 
-**Ce que tu as dit ou touché**
+**Ce que tu as demandé ou touché**
 
 
-**Ce que Daniel a fait**
+**Ce que Guidoigt a fait**
+
+
+**Le nom exact du bouton, si Guidoigt ne l'a pas trouvé**
 
 
 **Ce que tu attendais**
@@ -20,5 +23,5 @@ As-tu regardé la page [Aide et dépannage](https://github.com/roginsquat290/dan
 **Ton téléphone**
 - Modèle :
 - Version d'Android :
-- Version de Daniel (en haut de ses paramètres) :
-- IA choisie (aucune, Gemini, IA du téléphone, autre) :
+- Version de Guidoigt (en bas de ses paramètres) :
+- Gemini ajouté : oui / non

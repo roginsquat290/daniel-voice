@@ -10,17 +10,16 @@ import java.util.concurrent.CopyOnWriteArraySet
 /**
  * L'IA répond aux questions sur le téléphone : « comment faire une capture d'écran ? », « à qui est ce numéro ? ». Une question ne part
  * qu'une fois, qu'elle soit dite, écrite ou touchée : la voix et l'écran suivent la même réponse pendant qu'elle s'écrit. Sans IA, ou si
- * aucune ne répond, Daniel a sa réponse de secours ([ReadyAnswers], [UnknownNumber]).
+ * aucune ne répond, Guidoigt a sa réponse de secours ([ReadyAnswers], [UnknownNumber]).
  *
  * Tout se passe sur le fil principal, sauf la conversation avec l'IA.
  */
 object AnswerAi {
 
     const val THINKING = "Je réfléchis…"
-    const val STILL = "Je réfléchis encore, un instant."
     const val FAILED = "L'IA n'a pas répondu."
 
-    /** Ce qui part : la question, et la consigne avec ce que Daniel sait de sûr. */
+    /** Ce qui part : la question, et la consigne avec ce que Guidoigt sait de sûr. */
     data class Ask(val prompt: String, val system: String)
 
     enum class State {
@@ -47,20 +46,16 @@ object AnswerAi {
             internal set
         var text = AnswerText.read("")
             internal set
-        /** L'IA qui répond. */
-        var by: AiRouter.Engine? = null
-            internal set
         /** Pourquoi aucune n'a répondu. */
         var error: String? = null
             internal set
 
         val over: Boolean get() = state > State.WRITING
         val missing: Boolean get() = state == State.FAILED || state == State.NONE
-        /** Ce qui se dit est entier : la voix commence, même si les étapes s'écrivent encore. */
-        val sayable: Boolean get() = state == State.DONE || state == State.WRITING && text.complete
-        /** « Gemini », « l'IA du téléphone ». */
-        val author: String get() = by?.let { if (it.local) "l'IA du téléphone" else it.label.substringBefore(" (") } ?: "l'IA"
     }
+
+    /** Tests : tient le rôle de l'IA (reçoit la consigne et la demande). */
+    internal var brain: ((String, String) -> String)? = null
 
     private val main = Handler(Looper.getMainLooper())
     private var last: Talk? = null
@@ -71,13 +66,16 @@ object AnswerAi {
 
     // ------------------------------------------------------------------ ce qui part
 
-    /** Une question que Daniel reconnaît. [raw] : telle qu'elle est posée. */
+    /** Une question que Guidoigt reconnaît. [raw] : telle qu'elle est posée. */
     fun about(ctx: Context, raw: String, a: ReadyAnswers.Answer) =
         ask(raw, AnswerText.aboutPhone(Build.MANUFACTURER, AnswerText.facts(a, AnswerActivity.buttons(ctx, a)), read = true))
 
-    /** Un chemin que Daniel connaît. [read] : la réponse s'affiche en entier ; sinon elle est seulement dite. */
+    /** Un chemin que Guidoigt connaît. [read] : la réponse s'affiche en entier ; sinon elle est seulement dite. */
     fun about(goal: String, steps: List<GuideStep>, read: Boolean) =
         ask("Comment ${goal.replaceFirstChar { it.lowercaseChar() }} ?", AnswerText.aboutPhone(Build.MANUFACTURER, AnswerText.facts(steps), read))
+
+    /** Une question libre. */
+    fun about(question: String) = ask(question, AnswerText.free(Build.MANUFACTURER))
 
     /** Le numéro d'une personne n'a pas à partir : « comment envoyer un SMS au 06… ? » se passe de lui. */
     private fun ask(prompt: String, system: String) = Ask(UnknownNumber.hide(prompt), UnknownNumber.hide(system))
@@ -86,10 +84,8 @@ object AnswerAi {
     fun about(v: UnknownNumber.Info): Ask? = if (!v.kind.explained) null else
         Ask(if (v.kind.named) "À qui est le ${v.number} ?" else ReadyAnswers.question(ReadyAnswers.NUMBER), AnswerText.aboutNumber(AnswerText.facts(v)))
 
-    private fun engines(ctx: Context, ask: Ask) = AiRouter.order(ctx, AiRouter.isSensitive(ctx, ask.prompt), needVision = false, usage = "chat")
-
     /** Une IA peut répondre à cette question. */
-    fun ready(ctx: Context, ask: Ask): Boolean = engines(ctx, ask).isNotEmpty()
+    fun ready(ctx: Context, ask: Ask): Boolean = brain != null || AiRouter.may(ctx, AiRouter.isSensitive(ctx, ask.prompt))
 
     // ------------------------------------------------------------------ suivre la réponse
 
@@ -119,21 +115,19 @@ object AnswerAi {
     }
 
     private fun begin(ctx: Context, ask: Ask): Talk {
-        // Une seule réponse à la fois : l'IA du téléphone ne sait pas en écrire deux
+        // Une seule réponse à la fois
         last?.takeIf { !it.over }?.let { end(it, State.STOPPED) }
         val t = Talk(ask).also { last = it }
-        val engines = engines(ctx, ask)
-        if (engines.isEmpty()) { end(t, State.NONE); return t }
-        val patience = if (engines.any { it.local }) LOCAL_PATIENCE_MS else PATIENCE_MS
+        if (!ready(ctx, ask)) { end(t, State.NONE); return t }
         val giveUp = Runnable { if (!t.over) end(t, State.FAILED, "elle met trop de temps") }
         val relay = AiRelay<String>(
-            if (AiText.brain != null) listOf(AiRelay.Racer(engines.first(), "", 0)) else AiRelay.racers(engines, Prefs(ctx).aiModel),
+            if (brain != null) listOf(AiRelay.Racer("", 0)) else AiRelay.racers(Prefs(ctx).aiModel),
             talk = { me, call, give -> talk(ctx, ask, me, call, give) },
-            take = { me, piece ->
+            take = { _, piece ->
                 main.post {
                     if (t.over) return@post
-                    main.removeCallbacks(giveUp); main.postDelayed(giveUp, patience)
-                    t.raw.append(piece); t.by = me.engine; t.text = AnswerText.read(t.raw.toString())
+                    main.removeCallbacks(giveUp); main.postDelayed(giveUp, PATIENCE_MS)
+                    t.raw.append(piece); t.text = AnswerText.read(t.raw.toString())
                     if (t.text.said.isNotEmpty()) { t.state = State.WRITING; tell(t) }
                 }
             },
@@ -145,8 +139,8 @@ object AnswerAi {
             }
         )
         t.relay = relay
-        main.postDelayed(giveUp, patience)
-        Thread(relay, "daniel-reponse").start()
+        main.postDelayed(giveUp, PATIENCE_MS)
+        Thread(relay, "guidoigt-reponse").start()
         return t
     }
 
@@ -154,10 +148,8 @@ object AnswerAi {
         // Un morceau vide n'est pas le début d'une réponse
         val take = { piece: String -> if (piece.isNotEmpty() && !give(piece)) call.cancel() }
         wire?.let { it(ask, me, call, take); return }
-        AiText.brain?.let { take(it(ask.system, ask.prompt)); return }
-        val engine = me.engine ?: return
-        if (engine.local) LocalAi.stream(ctx, ask.system, ask.prompt, null, call, take)
-        else CloudAi.stream(Prefs(ctx), engine.id, ask.system, ask.prompt, null, call, me.model.ifEmpty { Prefs(ctx).aiModel }, json = false, onText = take)
+        brain?.let { take(it(ask.system, ask.prompt)); return }
+        CloudAi.stream(Prefs(ctx), ask.system, ask.prompt, null, call, me.model, json = false, onText = take)
     }
 
     private fun end(t: Talk, state: State, why: String? = null) {
@@ -172,9 +164,8 @@ object AnswerAi {
 
     private fun now() = SystemClock.uptimeMillis()
 
-    /** Rien de nouveau depuis ce temps-là : la réponse de secours vaut mieux que l'attente. L'IA du téléphone doit d'abord se charger. */
+    /** Rien de nouveau depuis ce temps-là : la réponse de secours vaut mieux que l'attente. */
     private const val PATIENCE_MS = 12_000L
-    private const val LOCAL_PATIENCE_MS = 90_000L
     /** La même question, reposée peu après, retrouve sa réponse. */
     private const val KEEP_MS = 10 * 60_000L
     private const val SAME_MS = 5_000L

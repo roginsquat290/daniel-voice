@@ -1,0 +1,137 @@
+package com.daniel.voice
+
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import java.util.concurrent.Executors
+
+/**
+ * « Pas à pas » : montre où toucher, geste après geste. Une demande courante est connue d'avance ([GuideLibrary]) ; un trajet déjà montré
+ * vient du carnet ([RouteBook]). Pour le reste, l'IA le donne en entier, en une seule réponse, pendant que l'appli nommée s'ouvre.
+ */
+object Hand {
+
+    const val NO_SCREEN = "Il me faut le contrôle de l'écran pour te montrer. Active-le, puis redemande-moi."
+
+    /** Tests : tient le rôle de l'IA. */
+    internal var brain: ((String) -> String)? = null
+
+    private val worker = Executors.newSingleThreadExecutor()
+    @Volatile private var runner: GuideRunner? = null
+    /** Une carte de guidage est à l'écran. */
+    internal val guiding: Boolean get() = runner != null
+    /** Chaque demande annule la précédente. */
+    @Volatile private var turn = 0
+
+    /** Une demande est en cours. */
+    @Volatile internal var busy = false
+        private set
+
+    fun stop() { turn++; busy = false; runner?.stop() }
+
+    /** Les gestes de cette demande, s'ils sont connus sans IA. */
+    fun known(ctx: Context, goal: String, here: String = ""): List<GuideStep>? = GuideLibrary.find(goal, InstalledApps.of(ctx).all(), here)?.steps ?: RouteBook(ctx).find(goal)?.steps
+
+    /** Ce qu'on fait d'une demande. */
+    sealed interface Way {
+        /** La page de réglages qui fait exactement cela. */
+        class Setting(val entry: SettingsGuide.Entry) : Way
+        /** Une question dont la réponse se lit : un compte à fermer, un numéro inconnu. */
+        object Read : Way
+        /** Le contrôle de l'écran est coupé, mais les étapes se lisent. */
+        object Steps : Way
+        object NeedsScreen : Way
+        object NeedsAi : Way
+        /** Banque, santé, mot de passe : aucune IA n'est interrogée. */
+        object Private : Way
+        object Show : Way
+    }
+
+    fun way(ctx: Context, asked: String, goal: String): Way {
+        SettingsGuide.find("comment " + TextUtil.norm(goal).replace("'", " "))?.let { return Way.Setting(it) }
+        val question = "comment $goal"
+        if (UnknownNumber.asked(asked) != null || listOf(asked, question).any { ReadyAnswers.find(it, AnswerActivity.brand) != null }) return Way.Read
+        val known = known(ctx, goal) != null
+        return when {
+            ControlService.instance == null -> if (known) Way.Steps else Way.NeedsScreen
+            known || brain != null -> Way.Show
+            !AiRouter.ready(ctx) -> Way.NeedsAi
+            AiRouter.isSensitive(ctx, goal) -> Way.Private
+            else -> Way.Show
+        }
+    }
+
+    /** Ouvre la page de ce réglage : le premier écran que ce téléphone accepte. */
+    fun open(ctx: Context, e: SettingsGuide.Entry): Boolean {
+        val ok = (e.actions + Settings.ACTION_SETTINGS).any { a ->
+            val i = Intent(a).let { if (a == Intent.ACTION_SET_WALLPAPER) Intent.createChooser(it, "Fond d'écran") else it }
+            try { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (_: Exception) { false }
+        }
+        if (ok) Say.tell(ctx, "Voici ${e.label}. ${e.tip}".trim())
+        return ok
+    }
+
+    /** Commence à montrer. Rend la main aussitôt ; la fin est dite et affichée. */
+    fun show(ctx: Context, goal: String) {
+        stop()
+        val mine = turn
+        busy = true
+        worker.execute {
+            if (mine != turn) return@execute
+            val said = try { guide(ctx.applicationContext, goal) { mine != turn } } catch (e: Exception) { "Je n'ai pas pu te montrer : ${e.message ?: "erreur inconnue"}." }
+            if (mine == turn) { Say.tell(ctx, said); busy = false }
+        }
+    }
+
+    /** Montre le trajet jusqu'au bout. Renvoie la phrase de fin, vide s'il n'y a rien à dire. */
+    internal fun guide(ctx: Context, goal: String, cancelled: () -> Boolean = { false }): String {
+        val acc = ControlService.instance ?: return NO_SCREEN
+        val prefs = Prefs(ctx)
+        val index = InstalledApps.of(ctx)
+        val phone = GuidePhone(acc, AppLauncher(ctx), speak = { Say.aloud(ctx, it) }, onButton = { b ->
+            when (b) {
+                GuideOverlay.Button.DONE -> runner?.next()
+                GuideOverlay.Button.STOP -> runner?.stop()
+                GuideOverlay.Button.ACTION -> runner?.press()
+            }
+        }, onLost = { runner?.stop() })
+        val ai = GuideAi(ctx, prefs, brain)
+        val book = RouteBook(ctx)
+        phone.start()
+        try {
+            val here = phone.screen()
+            val byHeart = GuideLibrary.find(goal, index.all(), here.pkg)?.steps
+            val known = book.find(goal)?.takeIf { !it.old || byHeart == null }
+            val rest = known?.from(here, phone::packageOf)
+            val ready = rest ?: byHeart
+            val named = AppNames.place(goal, index.all())
+            val place = named.takeIf { ready == null }
+            ai.onStep = phone::wake
+            ai.picture = phone::picture
+            val route = ready?.let { Route(it, closed = true) } ?: ai.ask(ai.first(goal, here, place))
+                ?: return if (AiRouter.isSensitive(ctx, goal)) AiRouter.BLOCKED else GuideText.NEEDS_AI
+            val g = GuideRunner(goal, phone, ai, Edition.GUIDE_ACTS, setOfNotNull(named?.pkg))
+            runner = g
+            if (cancelled()) g.stop()
+            if (route[0] == null) Say.aloud(ctx, GuideText.START)
+            val r = g.run(route, place?.label.orEmpty())
+            when {
+                // Connu d'avance, et l'IA n'a rien eu à corriger : il n'y a rien à retenir
+                ready != null && rest == null && ai.asked == 0 -> {}
+                r.steps.isNotEmpty() -> book.keep(goal, (if (rest == null) emptyList() else known.steps.dropLast(rest.size)) + r.steps)
+                // Ce trajet ne mène plus au bout : la prochaine fois, l'IA en cherchera un autre
+                rest != null && r.lost -> book.forget(goal)
+            }
+            return when {
+                phone.asleep -> ""   // écran éteint, personne ne regarde
+                ControlService.instance !== acc -> NO_SCREEN
+                r.end == GuideRunner.End.FAILED && r.text == route.error -> "Je n'ai pas pu chercher le chemin : ${r.text.trimEnd('.')}."
+                else -> r.text
+            }
+        } finally {
+            runner = null
+            ai.cancelAll()
+            phone.close()
+        }
+    }
+}

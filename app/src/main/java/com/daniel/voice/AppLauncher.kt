@@ -10,11 +10,6 @@ class AppLauncher(private val context: Context) {
 
     val index: InstalledApps get() = InstalledApps.of(context)
 
-    /** Lit la liste d'avance, en arrière-plan, pour que la première commande n'attende pas. */
-    fun prepare() {
-        Handler(Looper.getMainLooper()).postDelayed({ index.warmUp() }, 3_000)
-    }
-
     /** Applis lançables, par ordre alphabétique. */
     fun apps(): List<InstalledApp> = index.all()
 

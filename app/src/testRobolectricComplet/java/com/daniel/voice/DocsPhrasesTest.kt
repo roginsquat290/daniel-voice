@@ -7,51 +7,40 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowLooper
 import java.io.File
 
-/** Chaque phrase que la documentation propose de dire est comprise par Daniel, sans IA. */
+/** Chaque exemple que la documentation propose d'écrire est compris par Guidoigt, sans IA. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class DocsPhrasesTest {
 
     private val root: File = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "CHANGELOG.md").exists() }
 
-    /** Les phrases des listes : « … », avant l'explication qui suit les deux-points. */
+    /** Les exemples des listes : « … », avant l'explication qui suit les deux-points. */
     private fun phrases(path: String) = File(root, path).readLines().map { it.replace('\u00A0', ' ') }.filter { it.trimStart().startsWith("- «") }
         .flatMap { line -> Regex("« ([^»]+) »").findAll(line.replace(Regex(" » :.*$"), " »")).map { it.groupValues[1] } }
 
-    /** Celles des images : ce que dit la personne dans docs/images/source/generer.mjs. */
-    private fun drawn() = Regex("\\b(?:dit|autre)\\(\"« (.+?) »\"").findAll(File(root, "docs/images/source/generer.mjs").readText())
-        .map { it.groupValues[1].replace("<br>", " ").replace('’', '\'').removePrefix("Daniel, ") }.toList()
+    private fun understood(app: Application, p: String): Boolean {
+        if (Regex("^(?:Quand|Si|Tous|Chaque|À \\d)\\b.*").matches(p)) {
+            val a = Automations.parse(TextUtil.norm(p)) ?: return false
+            return a.act != Automations.Act.COMMAND || RuleActions.parse(app, a.command) != null
+        }
+        val goal = Phrases.goal(p) ?: return false
+        return when (Hand.way(app, p, goal)) { is Hand.Way.Setting, Hand.Way.Read, Hand.Way.Steps -> true; else -> ReadyAnswers.find(p, AnswerActivity.brand) != null }
+    }
 
     @Test
-    fun everyPhraseIsUnderstood() {
+    fun everyExampleIsUnderstood() {
         val app: Application = ApplicationProvider.getApplicationContext()
         // Un téléphone ordinaire : les applis citées en exemple y sont
         FakeApps(app).apply {
             chrome(); youtube(); leboncoin(); facebook(); deezer()
-            install("WhatsApp", "com.whatsapp"); install("Maps", "com.google.android.apps.maps"); install("Waze", "com.waze"); install("Météo", "fr.exemple.meteo")
+            install("WhatsApp", "com.whatsapp"); install("Maps", "com.google.android.apps.maps"); install("Messages", "com.google.android.apps.messaging"); install("Gmail", "com.google.android.gm")
+            install("Photos", "com.google.android.apps.photos"); install("Contacts", "com.google.android.contacts"); install("Horloge", "com.google.android.deskclock"); install("Play Store", "com.android.vending")
+            install("Téléphone", "com.google.android.dialer")
         }
-        val said = mutableListOf<String>()
-        val cp = CommandProcessor(app, Prefs(app), object : CommandProcessor.Listener {
-            override fun say(text: String) { said.add(text) }
-            override fun status(text: String) {}
-            override fun stopListening() {}
-            override fun needAccessibility() {}
-            override fun expectFollowUp(prompt: String, handler: (String) -> Unit) {}
-        })
-        val all = (phrases("README.md") + phrases("docs/COMMANDES.md") + drawn()).distinct()
-        assertTrue("trop peu de phrases lues : ${all.size}", all.size > 120)
-        val missed = mutableListOf<String>()
-        // Comprises seulement pendant une action : la photo qu'on déclenche, un geste montré, la fin d'une démonstration
-        for (phrase in all - setOf("vas-y", "c'est fait", "c'est fini")) {
-            said.clear()
-            cp.handle(phrase) { missed.add(phrase) }
-            ShadowLooper.idleMainLooper()
-            said.firstOrNull { it.startsWith("Erreur") }?.let { missed.add("$phrase ($it)") }
-        }
-        assertEquals(emptyList<String>(), missed)
+        Knacks(app).keep("écrire à Marie", org.json.JSONArray().put(org.json.JSONObject().put("type", "tap").put("label", "Marie")))
+        val all = (phrases("README.md") + phrases("docs/EXEMPLES.md")).distinct()
+        assertTrue("trop peu d'exemples lus : ${all.size}", all.size >= 60)
+        assertEquals(emptyList<String>(), all.filterNot { understood(app, it) })
     }
 }

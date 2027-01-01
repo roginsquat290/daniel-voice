@@ -1,7 +1,7 @@
 package com.daniel.voice
 
 /**
- * « Montre-moi comment » : les trajets que Daniel connaît d'avance, pour les demandes les plus courantes. Le premier geste s'affiche
+ * « Montre-moi comment » : les trajets que Guidoigt connaît d'avance, pour les demandes les plus courantes. Le premier geste s'affiche
  * aussitôt, sans IA ni internet. Une demande n'est reconnue que si chacun de ses mots est compris : « envoyer un message vocal
  * programmé » part à l'IA, comme toutes les autres. Si un bouton n'existe pas sur ce téléphone, l'IA prend le relais depuis l'écran
  * affiché ([GuideRunner]).
@@ -64,7 +64,7 @@ object GuideLibrary {
         val family = AppFamily.byKey(place.rivals)
         // Dit devant Messenger ou Instagram, « envoyer un message vocal » parle de cette appli
         if (family != null && front != null && (family.has(front) || AppCatalog.byPackage(here)?.kind == AppCatalog.Kind.SOCIAL)) return null
-        // Deux applis de mail : Daniel ne devine pas laquelle. Pour les messages vocaux, c'est WhatsApp.
+        // Deux applis de mail : Guidoigt ne devine pas laquelle. Pour les messages vocaux, c'est WhatsApp.
         if (family != null && place != Place.WHATSAPP && family.toOpen(apps).size > 1) return null
         return place.pkgs.firstNotNullOfOrNull { p -> apps.firstOrNull { it.pkg == p } }
     }

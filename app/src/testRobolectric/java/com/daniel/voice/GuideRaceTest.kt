@@ -38,7 +38,7 @@ class GuideRaceTest {
     private fun race(vararg answers: Pair<String, (CloudAi.Call, (String) -> Unit) -> Unit>): Route {
         ai = GuideAi(app, Prefs(app)).apply {
             wire = { me, _, call, write ->
-                val name = me.model.ifEmpty { me.engine!!.id }
+                val name = me.model
                 order.add(name to now())
                 try { answers.toMap().getValue(name)(call, write) } finally { if (call.cancelled) stopped.add(name) }
             }
@@ -56,7 +56,6 @@ class GuideRaceTest {
         until("la réponse entière") { r.closed }
         assertEquals(listOf("Joindre", ""), names(r)); assertNull(r.error)
         assertEquals(listOf(MAIN), order.map { it.first })
-        assertEquals("Gemini", ai.by?.label)
     }
 
     @Test
@@ -76,16 +75,6 @@ class GuideRaceTest {
         until("le relais") { r.closed }
         assertTrue("$order", order[1].second - order[0].second < 600)
         assertEquals(listOf("Sondage", ""), names(r)); assertNull(r.error)
-    }
-
-    @Test
-    fun thePaidOneComesLastAndTheFirstReasonIsGiven() {
-        Prefs(app).setPaidKey("claude", "cle")
-        val r = race(MAIN to { _, _ -> throw CloudAi.CloudException("quota Gemini atteint pour le moment") }, SPARE to { _, _ -> throw CloudAi.CloudException("Gemini est surchargé") }, "claude" to { _, write -> write("Désolé.") })
-        until("fin") { r.closed }
-        assertEquals(listOf(MAIN, SPARE, "claude"), order.map { it.first })
-        assertEquals("quota Gemini atteint pour le moment", r.error)
-        assertNull(ai.by)
     }
 
     /** Deux trajets ne se mélangent jamais : celle qui a donné le premier geste écrit la suite, même si elle s'arrête en route. */
@@ -108,15 +97,20 @@ class GuideRaceTest {
         assertEquals(1, order.size); assertTrue(r.closed)
     }
 
+    /** Les deux modèles gratuits refusent : la première raison est donnée. */
+    @Test
+    fun whenBothRefuseTheFirstReasonIsGiven() {
+        val r = race(MAIN to { _, _ -> throw CloudAi.CloudException("quota Gemini atteint pour le moment") }, SPARE to { _, _ -> throw CloudAi.CloudException("Gemini est surchargé") })
+        until("fin") { r.closed }
+        assertEquals(listOf(MAIN, SPARE), order.map { it.first })
+        assertEquals("quota Gemini atteint pour le moment", r.error)
+    }
+
     @Test
     fun whoIsAskedAndWhen() {
-        val gemini = AiRouter.Engine("gemini"); val claude = AiRouter.Engine("claude"); val phone = AiRouter.LOCAL
-        fun plan(vararg ais: AiRouter.Engine, model: String = MAIN) = AiRelay.racers(ais.toList(), model).map { it.model.ifEmpty { it.engine!!.id } to it.after }
-        assertEquals(listOf(MAIN to 0L, SPARE to 1200L, "claude" to 3500L, "local" to 9500L), plan(gemini, claude, phone))
-        assertEquals("l'IA payante a le temps de réfléchir", listOf("claude" to 0L, MAIN to 6000L, SPARE to 7200L, "local" to 9500L), plan(claude, gemini, phone))
-        assertEquals(listOf(MAIN to 0L, SPARE to 1200L, "local" to 8000L), plan(gemini, phone))
-        assertEquals("seule, elle n'attend personne", listOf("local" to 0L), plan(phone))
-        assertEquals("deux modèles différents, quel que soit celui choisi", listOf(SPARE to 0L, MAIN to 1200L), plan(gemini, model = SPARE))
+        fun plan(model: String) = AiRelay.racers(model).map { it.model to it.after }
+        assertEquals(listOf(MAIN to 0L, SPARE to 1200L), plan(MAIN))
+        assertEquals("deux modèles différents, quel que soit celui choisi", listOf(SPARE to 0L, MAIN to 1200L), plan(SPARE))
     }
 
     private companion object { const val MAIN = "gemini-3.5-flash-lite"; const val SPARE = "gemini-3.1-flash-lite" }

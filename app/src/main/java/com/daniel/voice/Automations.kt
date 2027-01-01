@@ -5,7 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * « Quand… alors… » : des automatisations créées à la voix, avec des conditions du téléphone.
+ * Les réflexes, « quand… alors… » : des automatisations écrites en une phrase, avec des conditions du téléphone.
  * « Quand la batterie est pleine, préviens-moi », « quand Paul m'écrit, lis-moi son message »,
  * « quand je branche mon casque, mets de la musique », « tous les jours à 8 heures, dis-moi la date ».
  * L'analyse de la phrase est pure (testée) ; [AutomationEngine] les déclenche.
@@ -17,7 +17,7 @@ object Automations {
         MESSAGE_FROM, APP_NOTIFICATION, WIFI_ON, WIFI_OFF, TIME
     }
 
-    /** Ce que fait l'automatisation : prévenir, lire le message reçu, ou exécuter une commande de Daniel. */
+    /** Ce que fait l'automatisation : prévenir, lire le message reçu, ou faire une action de [RuleActions]. */
     enum class Act { NOTIFY, READ, COMMAND }
 
     data class Rule(
@@ -30,6 +30,18 @@ object Automations {
         val command: String,
         val enabled: Boolean = true
     )
+
+    /** Montrés sous le champ, et quand une phrase n'est pas comprise. */
+    val EXAMPLES = listOf(
+        "Quand la batterie est pleine, préviens-moi", "Quand Paul m'écrit, lis-moi son message",
+        "Quand je branche mon casque, mets de la musique", "Tous les jours à 22 h, active Ne pas déranger"
+    )
+
+    private val MESSAGE_APPS = listOf(
+        "messaging", "mms", "sms", "whatsapp", "telegram", "signal", "messenger", "orca", "android.gm", "email", "mail", "outlook", "viber", "instagram", "snapchat"
+    )
+
+    fun isMessageApp(pkg: String): Boolean = pkg.lowercase().let { p -> MESSAGE_APPS.any { it in p } }
 
     private const val LEAD = "^(?:daniel )?(?:quand|lorsque|des que|chaque fois que|a chaque fois que|si|au moment ou) "
 
@@ -93,7 +105,7 @@ object Automations {
                 on(Kind.MESSAGE_FROM, "([a-z]+(?: [a-z]+)?) m (?:ecrit|envoie (?:un )?(?:message|sms|mail|texto)|repond|a ecrit|envoie quelque chose)") { it.groupValues[1] }
         if (!ok) return null
         val k = kind ?: return null
-        // « quand je rentre à la maison » : sans localisation, Daniel se fie au Wi-Fi
+        // « quand je rentre à la maison » : sans localisation, Guidoigt se fie au Wi-Fi
         return finish(n0, k, param, rest ?: "")
     }
 
@@ -144,7 +156,7 @@ object Automations {
 
     fun describe(r: Rule): String = whenText(r).replaceFirstChar { it.uppercaseChar() } + ", " + thenText(r) + "."
 
-    /** Ce que Daniel dit quand la règle se déclenche, pour NOTIFY. */
+    /** Ce que Guidoigt dit quand la règle se déclenche, pour NOTIFY. */
     fun notifyText(r: Rule): String = when (r.kind) {
         Kind.BATTERY_FULL -> "Ta batterie est pleine."
         Kind.BATTERY_LOW -> "Ta batterie est passée sous ${r.param} pour cent."

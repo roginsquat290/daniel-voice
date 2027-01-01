@@ -5,12 +5,24 @@ import java.util.Locale
 /**
  * « À qui est ce numéro ? » : ce qu'un numéro de téléphone dit de lui-même, sans internet. Un appel automatique, un portable, un numéro
  * surtaxé ou un pays étranger se reconnaissent à leurs premiers chiffres. Personne ne peut donner le nom de tous les propriétaires, et
- * Daniel le dit. L'IA l'explique ensuite avec des mots simples ([AnswerAi]), sans recevoir le numéro d'une personne.
+ * Guidoigt le dit. L'IA l'explique ensuite avec des mots simples ([AnswerAi]), sans recevoir le numéro d'une personne.
  *
  * Les débuts de numéro et les prix viennent de l'Arcep, les conseils de Service Public (docs/DEVELOPPEMENT.md). Logique pure, sans
  * Android ni réseau (UnknownNumberTest).
  */
 object UnknownNumber {
+
+    /** Le service gratuit qui reçoit les signalements de SMS et d'appels indésirables. */
+    const val REPORT_SMS = "33700"
+
+    /** « 06 12 34 56 78 ». */
+    fun spaced(number: String) = if (number.length == 10 && number.startsWith("0")) number.chunked(2).joinToString(" ") else number
+
+    /** Les numéros d'urgence français, et le nom qu'on leur donne. */
+    val EMERGENCY = mapOf(
+        "15" to "le SAMU", "17" to "la police", "18" to "les pompiers", "112" to "les secours", "114" to "les secours par SMS",
+        "115" to "le SAMU social", "119" to "l'enfance en danger", "191" to "les secours en avion", "196" to "les secours en mer"
+    )
 
     enum class Kind {
         CONTACT, EMERGENCY, AUTOMATIC, MOBILE, FIXED, BOX, MACHINE, OVERSEAS, FOREIGN, FREE, NORMAL, PAID, OPERATOR, DIRECTORY, SHORT_FREE, SHORT, SMS, UNKNOWN;
@@ -29,7 +41,7 @@ object UnknownNumber {
 
     /** [title] : la réponse en quelques mots. [why] : ce qui le fait dire. [tips] : quoi faire. */
     class Info(val kind: Kind, val number: String, val title: String, val why: String, val tips: List<String> = emptyList()) {
-        /** Tel que Daniel le dit : la réponse, la raison, et un seul conseil. */
+        /** Tel que Guidoigt le dit : la réponse, la raison, et un seul conseil. */
         val said: String get() = listOf("$title.", why, tips.firstOrNull().orEmpty()).filter { it.isNotBlank() }.joinToString(" ")
     }
 
@@ -115,7 +127,7 @@ object UnknownNumber {
             code != null -> "+$code " + n.drop(code.length + 1).chunked(3).joinToString(" ")
             n.length == 4 -> n.chunked(2).joinToString(" ")
             n.length == 6 -> n.take(3) + " " + n.drop(3)
-            else -> PhoneActions.spaced(n)
+            else -> spaced(n)
         }.trim()
     }
 
@@ -136,7 +148,7 @@ object UnknownNumber {
         val n = digits(number)
         return when {
             contact != null -> info(n, Kind.CONTACT, "C'est $contact", "Ce numéro est dans tes contacts.")
-            n in PhoneActions.EMERGENCY -> info(n, Kind.EMERGENCY, "Un numéro d'urgence : ${PhoneActions.EMERGENCY[n]}", "L'appel est gratuit.")
+            n in EMERGENCY -> info(n, Kind.EMERGENCY, "Un numéro d'urgence : ${EMERGENCY[n]}", "L'appel est gratuit.")
             n.startsWith("+") -> foreign(n)
             n.length == 10 && n.startsWith("0") -> national(n)
             else -> short(n)
@@ -181,7 +193,7 @@ object UnknownNumber {
         Regex("3\\d{3}").matches(n) -> info(n, Kind.SHORT, "Un numéro court, celui d'un service", "L'appeler peut coûter jusqu'à $EXPENSIVE.", CHECK, DIRECTORY)
         Regex("10\\d\\d").matches(n) -> info(n, Kind.OPERATOR, "Le service client d'un opérateur", "Les numéros en 10 sont ceux des opérateurs de téléphone.")
         Regex("118\\d{3}").matches(n) -> info(n, Kind.DIRECTORY, "Un service de renseignements", "L'appeler peut coûter jusqu'à $EXPENSIVE.", CHECK, DIRECTORY)
-        n == ScamDetector.REPORT_SMS -> info(n, Kind.OPERATOR, "Le service qui reçoit les signalements", "C'est au 33700 que l'on signale les SMS et les appels indésirables.")
+        n == REPORT_SMS -> info(n, Kind.OPERATOR, "Le service qui reçoit les signalements", "C'est au 33700 que l'on signale les SMS et les appels indésirables.")
         Regex("[2-8]\\d{4}").matches(n) -> info(n, Kind.SMS, "Un numéro court pour SMS", "Des entreprises s'en servent pour leurs messages : code, livraison, alerte.", "Y répondre peut être payant.", DIRECTORY)
         else -> unknown(n)
     }

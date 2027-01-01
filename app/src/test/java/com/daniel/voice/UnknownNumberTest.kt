@@ -136,7 +136,7 @@ class UnknownNumberTest {
         for (q in listOf("pourquoi le 0899 12 34 56 est cher", "comment joindre le 36 46", "qui a gagné en 1998", "combien font 12 fois 12")) assertEquals(q, UnknownNumber.hide(q))
     }
 
-    /** Ce que Daniel dit tient en trois phrases, sans jamais promettre un nom. */
+    /** Ce que Guidoigt dit tient en trois phrases, sans jamais promettre un nom. */
     @Test
     fun saidShortly() {
         for (n in listOf("0639981234", "0199001234", "0972001234", "0162123456", "0899123456", "0800123456", "3949", "+442079460018", "0692123456", "06399812", "36179")) {

@@ -4,7 +4,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 /**
- * Où poser la carte de « Montre-moi comment ». Jamais sur l'endroit à toucher ; et tant que Daniel ne sait pas où il est, jamais sur un
+ * Où poser la carte de « Montre-moi comment ». Jamais sur l'endroit à toucher ; et tant que Guidoigt ne sait pas où il est, jamais sur un
  * bouton qui pourrait être le bon. Pour le reste, elle se met près de l'endroit entouré, cache le moins de choses possible et bouge peu.
  * Logique pure, sans Android (GuidePlaceTest).
  */
