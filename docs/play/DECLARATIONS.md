@@ -8,7 +8,7 @@ La version 2.0 simplifie tout : plus de micro, de caméra, de contacts, d'appels
 
 | Formulaire | Réponse en bref |
 |---|---|
-| Politique de confidentialité | `https://github.com/roginsquat290/daniel-voice/blob/main/docs/CONFIDENTIALITE.md` |
+| Politique de confidentialité | `https://github.com/roginsquat290/guidoigt/blob/main/docs/CONFIDENTIALITE.md` |
 | Accessibilité | Pas un outil d'accessibilité. Usage déclaré, avec une vidéo ([1](#1-accessibilité-api-accessibilityservice)) |
 | Permissions | Trois, sans déclaration spéciale ([2](#2-permissions)) |
 | Sécurité des données | Des données partent, seulement avec une clé Gemini ([3](#3-sécurité-des-données-data-safety)) |

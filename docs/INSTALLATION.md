@@ -4,7 +4,7 @@ Il te faut un téléphone Android 8 ou plus récent. Pas de compte à créer, ri
 
 ## Télécharger
 
-1. Sur ton téléphone, touche **[le fichier de Guidoigt](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)**. Il s'appelle encore Daniel.apk, l'ancien nom de l'application.
+1. Sur ton téléphone, touche **[le fichier de Guidoigt](https://raw.githubusercontent.com/roginsquat290/guidoigt/updates/Guidoigt.apk)**.
 2. Ouvre-le, depuis la notification ou le dossier Téléchargements, puis touche « Installer ».
 
 Guidoigt n'est pas encore sur le Play Store. Android peut donc poser deux questions de plus :

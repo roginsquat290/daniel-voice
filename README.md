@@ -7,7 +7,7 @@
 <p align="center"><b>Ton téléphone, du bout du doigt.</b><br>Tu demandes « comment faire ? », Guidoigt entoure le bouton à toucher.</p>
 
 <p align="center">
-  <a href="https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk"><img src="docs/images/telecharger.png" width="330" alt="Télécharger Guidoigt"></a>
+  <a href="https://raw.githubusercontent.com/roginsquat290/guidoigt/updates/Guidoigt.apk"><img src="docs/images/telecharger.png" width="330" alt="Télécharger Guidoigt"></a>
 </p>
 
 <p align="center">
@@ -63,7 +63,7 @@ Montre une tâche une fois, donne-lui un nom. Guidoigt la refait quand tu veux, 
 
 ## Commencer
 
-1. **[Télécharge Guidoigt](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk)** sur ton téléphone, puis ouvre le fichier.
+1. **[Télécharge Guidoigt](https://raw.githubusercontent.com/roginsquat290/guidoigt/updates/Guidoigt.apk)** sur ton téléphone, puis ouvre le fichier.
 2. Active le **contrôle de l'écran** : c'est le seul réglage. Il permet à Guidoigt d'entourer les boutons.
 3. Écris ta première demande.
 
@@ -79,6 +79,6 @@ Guidoigt est la nouvelle version de Daniel, recentrée sur une question : « com
 
 ## Une question, un problème, une idée
 
-Commence par [Aide et dépannage](docs/DEPANNAGE.md). Si la réponse n'y est pas, [écris-nous ici](https://github.com/roginsquat290/daniel-voice/issues/new/choose). Les messages sont publics : n'y mets ni nom, ni numéro, ni capture d'un message privé.
+Commence par [Aide et dépannage](docs/DEPANNAGE.md). Si la réponse n'y est pas, [écris-nous ici](https://github.com/roginsquat290/guidoigt/issues/new/choose). Les messages sont publics : n'y mets ni nom, ni numéro, ni capture d'un message privé.
 
 Pour compiler ou modifier l'application : [Développer Guidoigt](docs/DEVELOPPEMENT.md).
