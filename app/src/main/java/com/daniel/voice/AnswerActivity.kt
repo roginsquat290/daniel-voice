@@ -77,6 +77,11 @@ class AnswerActivity : AppScreen() {
     }
 
     private var withAi = false
+    /** Cet écran montre la liste, ou une réponse arrivée en entier. */
+    private var listing = false
+    private var answered = false
+
+    override fun tour() = when { listing -> Tour.ANSWERS; answered -> Tour.ANSWER; else -> null }
 
     private fun build() {
         leave()
@@ -88,6 +93,8 @@ class AnswerActivity : AppScreen() {
         val answer = ReadyAnswers.find(question, brand)
         val goal = Phrases.howTo(question)
         val steps = if (number == null && answer == null) goal?.let { Hand.known(this, it) } else null
+        answered = false
+        listing = question.isEmpty()
         when {
             number != null -> number(number.number)
             answer != null -> answer(question, answer)
@@ -100,11 +107,15 @@ class AnswerActivity : AppScreen() {
     // ------------------------------------------------------------------ la liste
 
     private fun list() {
-        topBar(TITLE, if (withAi) "Les questions que tout le monde se pose" else "Des réponses prêtes, même sans IA")
-        for (key in ReadyAnswers.LIST) row(icon(key), ReadyAnswers.question(key), "question:$key") { ask(key) }
-        section("Une autre question ?", R.drawable.ic_edit) {
-            sendRow("Ex. : comment bloquer un numéro ?", "Poser cette question", "question") { open(intent(this, it)); true }
+        topBar(TITLE, if (withAi) "Les questions que tout le monde se pose" else "Des réponses prêtes, même sans IA", help = true)
+        val c = card().also { page.addView(it) }
+        inside(c) {
+            sendRow("Ex. : comment bloquer un numéro ?", "Poser cette question", "question", mic = tr("Poser ma question à la voix")) { open(intent(this, it)); true }
             offerAi()
+        }
+        section(tr("Les questions les plus posées"), R.drawable.ic_help) {
+            container.tag = "question:liste"
+            for (key in ReadyAnswers.LIST) row(icon(key), ReadyAnswers.question(key), "question:$key") { ask(key) }
         }
     }
 
@@ -116,7 +127,7 @@ class AnswerActivity : AppScreen() {
     }
 
     private fun aiSettings(label: String) {
-        button(label) { open(SettingsActivity.gemini(this)) }.tag = "question:ia"
+        button(label) { open(AiSetupActivity.intent(this)) }.tag = "question:ia"
     }
 
     private fun ask(key: String) {
@@ -175,7 +186,7 @@ class AnswerActivity : AppScreen() {
                     if (!Speaker.talking) card.announceForAccessibility(t.text.said)
                 }
             }
-            if (t.over) refreshAll()
+            if (t.over) { refreshAll(); answered = true; Bubbles.first(this, Tour.ANSWER) }
         }
         AnswerAi.follow(this, ask, again, follower)
     }

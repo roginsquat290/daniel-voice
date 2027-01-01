@@ -10,7 +10,7 @@ Guidoigt (`com.daniel.voice`, appelé Daniel jusqu'à la version 1.18) est une a
 - **Ton écran et tes notifications sont lus sur ton téléphone.**
 - **Gemini, l'IA de Google, ne sert que si tu ajoutes ta propre clé.** Elle reçoit alors ta question ou ta demande et, pour un pas à pas que Guidoigt ne connaît pas, le nom des boutons affichés.
 - **Ce que Guidoigt retient reste sur ton téléphone.** Tu peux tout effacer.
-- Guidoigt ne demande ni micro, ni appareil photo, ni contacts, ni fichiers, ni position.
+- Guidoigt ne demande ni micro, ni appareil photo, ni contacts, ni fichiers, ni position. Quand tu parles, c'est la dictée de ton téléphone qui t'écoute.
 
 « Nous », c'est le développeur de Guidoigt. Le code est public : <https://github.com/roginsquat290/guidoigt>.
 
@@ -31,7 +31,7 @@ Rien ne part pour les demandes courantes que Guidoigt connaît par cœur, ni pou
 
 Google applique ses [propres règles](https://ai.google.dev/gemini-api/terms). Avec une clé gratuite, hors de l'Espace économique européen, de la Suisse et du Royaume-Uni, Google peut utiliser tes échanges pour améliorer ses produits et les faire relire par des personnes.
 
-Pour tout arrêter : Paramètres, puis coupe « Utiliser Gemini » ou vide le champ de ta clé.
+Pour tout arrêter : Paramètres, puis coupe « Utiliser Gemini ». Pour effacer ta clé, touche « Changer ou vérifier ma clé », puis « J'ai déjà une clé », et vide le champ.
 
 ### 2. Les données sensibles : une protection qui a des limites
 
@@ -39,17 +39,32 @@ Guidoigt essaie de ne rien envoyer à Gemini de ce qui touche à la banque, à l
 
 ### 3. La voix de Guidoigt
 
-Pour lire une consigne, une réponse ou un message, Guidoigt donne la phrase au moteur de voix de ton téléphone, souvent celui de Google. Si la voix choisie est une voix « en ligne », la phrase lui est envoyée. Choisis une voix « hors ligne », ou coupe « Dire aussi les consignes à voix haute ». Un réflexe qui lit un message le lit toujours à voix haute : mets-le en pause si tu ne le veux plus.
+Pour lire une consigne, une réponse ou un message, Guidoigt donne la phrase au moteur de voix de ton téléphone, souvent celui de Google. Si la voix choisie est une voix « en ligne », la phrase lui est envoyée. Choisis une voix « hors ligne », ou coupe « Lire les consignes à voix haute ». Un réflexe qui lit un message le lit toujours à voix haute : mets-le en pause si tu ne le veux plus.
 
-### 4. Internet et tes autres applis
+### 4. Quand tu parles
+
+Le bouton avec un micro ouvre la dictée de ton téléphone, souvent celle de Google. C'est elle qui t'écoute, avec ses propres règles. Guidoigt reçoit seulement le texte, et s'en sert comme si tu l'avais écrit.
+
+### 5. Quand un proche t'aide
+
+Rien de cela n'est activé au départ.
+
+- **Son lien.** Tout ce qu'il règle est écrit dans le lien lui-même, après le signe « # » : cette partie n'est pas envoyée au site. Guidoigt te montre la liste et attend ton « oui ». La page web est hébergée par GitHub. Elle ne garde rien et n'a aucun outil de suivi. Pendant que tu télécharges Guidoigt, elle copie le lien. Au tout premier lancement, et seulement là, Guidoigt regarde le presse-papiers pour le retrouver, puis l'en efface.
+- **Sa clé Gemini**, s'il te la prête. Elle est écrite dans le lien. Tes questions passent alors par son compte Google, et il peut les voir. La page qui te demande ton accord le dit.
+- **Ses messages.** Si tu actives « Un proche peut me montrer un geste », Guidoigt cherche, parmi les notifications de tes messageries, celles qui commencent par « Guidoigt ». Il te demande ton accord à chaque fois. Les autres messages ne sont ni gardés, ni envoyés. Le message de ton proche suit ensuite les mêmes règles que tes propres demandes.
+
+Si c'est toi qui aides, Guidoigt prépare le message ou le lien, et rien ne part : tu choisis toi-même l'appli et la personne.
+
+### 6. Internet et tes autres applis
 
 - **À qui est ce numéro ?** : le numéro est lu sur ton téléphone. Il ne part vers Google que si tu touches « Le chercher sur Internet », et vers le 33700, le service français de signalement, que si tu envoies le SMS préparé.
 - **Réponses** : une page officielle ne s'ouvre que si tu touches son bouton.
+- **Ajouter Gemini** : la page de Google s'ouvre dans ton navigateur. Pour t'y montrer où toucher, Guidoigt lit le nom des boutons sur ton téléphone. Il ne garde et n'envoie rien de cette page, ni de ta connexion à Google.
 - **Mises à jour** : l'édition Google Play passe par le Play Store. L'édition GitHub regarde sur GitHub s'il y a une nouvelle version quand tu ouvres l'accueil, deux fois par jour au plus.
 
 Comme pour toute visite sur internet, ces services voient ton adresse IP et, souvent, le modèle de ton téléphone.
 
-### 5. Signaler une réponse de l'IA (édition Google Play)
+### 7. Signaler une réponse de l'IA (édition Google Play)
 
 Sous une réponse de l'IA, un lien permet de nous la signaler. Tu relis le texte et tu effaces ce que tu veux avant l'envoi. Nous recevons ce texte, la raison choisie et la version de Guidoigt, par un formulaire en ligne ou par e-mail. Ces signalements sont effacés au bout d'un an au plus.
 
@@ -58,10 +73,10 @@ Sous une réponse de l'IA, un lien permet de nous la signaler. Tu relis le texte
 | Ce qu'il lit | Pourquoi | Ce que ça devient |
 |---|---|---|
 | **L'écran**, par le service d'accessibilité | Entourer l'endroit à toucher. Retenir puis refaire une tâche que tu montres | Reste sur le téléphone, sauf pour un pas à pas confié à Gemini (point 1) |
-| **Les notifications**, par le même service | Suivre tes réflexes, comme « quand Paul m'écrit, lis-moi son message » | Ni gardées, ni envoyées. Si un réflexe les lit à voix haute, voir le point 3 |
+| **Les notifications**, par le même service | Suivre tes réflexes, comme « quand Paul m'écrit, lis-moi son message ». Reconnaître le message d'un proche qui veut te montrer un geste, si tu l'as choisi | Ni gardées, ni envoyées. Si un réflexe les lit à voix haute, voir le point 3. Pour un proche, voir le point 5 |
 | **La liste de tes applis** | Ouvrir celle que tu nommes | Reste sur le téléphone, sauf pour un pas à pas confié à Gemini |
 | **La batterie, le chargeur, le Wi-Fi, le casque** | Déclencher tes réflexes | Reste sur le téléphone |
-| **Le presse-papiers** | Coller ta clé ou un numéro quand tu touches le bouton, et te proposer la clé que tu viens de copier | Ni gardé, ni envoyé |
+| **Le presse-papiers** | Coller ta clé ou un numéro quand tu touches le bouton, et reprendre la clé que tu viens de copier. Au tout premier lancement, retrouver le lien d'un proche | Ni gardé, ni envoyé |
 
 Dans l'édition Google Play, Guidoigt ne lit pas l'écran tant que tu ne l'as pas accepté dans l'appli. Pour changer d'avis : Paramètres > Vie privée > « Retirer mon accord ». Dans les deux éditions, tu peux couper le service à tout moment dans les réglages d'Android. Nous ne vendons et ne louons aucune donnée.
 
@@ -72,6 +87,7 @@ Tout est rangé dans l'espace privé de Guidoigt, que les autres applis ne peuve
 | Ce qui est gardé | Comment l'effacer |
 |---|---|
 | Tes réglages et ta clé Gemini | Paramètres |
+| Le nom des proches que tu as dit connaître, tel que ton téléphone l'affiche | Paramètres > « Retirer » |
 | Tes tours de main, avec les textes que tu as écrits en les montrant, jamais les mots de passe | Tours de main > « Oublier » |
 | Tes réflexes | Réflexes > « Supprimer » |
 | Les chemins déjà montrés : ta demande et le nom des boutons. Rien si cela touche à un sujet sensible | Paramètres > « Oublier les chemins retenus » |
@@ -105,10 +121,11 @@ Last updated: 1 January 2027. The French text above is the full version.
 Guidoigt (`com.daniel.voice`, formerly Daniel) is an Android app, in French, that shows people how to use their phone. This policy covers the Google Play edition and the GitHub edition.
 
 - **We receive nothing from your phone**, except what you write to us or report. No account, no server of ours, no ads, no tracking.
-- **No access** to the microphone, camera, contacts, files or location.
-- **Screen and notifications** (accessibility service) are read on your phone to circle the spot to tap, to record and replay a task you have shown, and to follow the rules you created. In the Google Play edition nothing is read until you have agreed in the app; you can withdraw that consent in Paramètres > Vie privée.
+- **No access** to the microphone, camera, contacts, files or location. When you speak, your phone's own dictation service listens, and the app only receives the text.
+- **Screen and notifications** (accessibility service) are read on your phone to circle the spot to tap, to record and replay a task you have shown, to follow the rules you created and, only if you turn that option on, to recognise a message from a relative that starts with "Guidoigt". In the Google Play edition nothing is read until you have agreed in the app; you can withdraw that consent in Paramètres > Vie privée.
 - **Google Gemini is optional and uses your own key.** It receives your question (any private person's phone number is hidden) and your phone's brand. For a step-by-step request the app does not already know, it receives the request, the names of the buttons, titles and people on screen (not the text of messages), the names of your installed apps, your phone's brand and Android version, and a screenshot only if the buttons have no name (can be turned off). Data goes directly from your phone to Google over HTTPS, under Google's terms. Demonstrated tasks and rules never use the AI.
 - **Sensitive data**: the app tries not to send banking, health, password and code-related content. This detection can fail.
+- **Help from a relative** (off by default): the settings a relative prepares are written in the link itself, after the "#", and are not sent to the web page's host (GitHub). The app shows them and waits for your "yes". On its very first launch only, the app looks in the clipboard for that link. If a relative lends you their Gemini key, your questions go through their Google account and they can see them. Every step-by-step proposed by message needs your "yes".
 - **Text-to-speech**: sentences read aloud go to your phone's speech engine, which may be online if you pick an online voice.
 - **Other connections**: official pages, a web search or a report to 33700 only when you tap the button. GitHub edition only: update check on GitHub.
 - **Reporting an AI answer** (Google Play edition): we receive the text you have reviewed, the reason and the app version. Reports are deleted after one year at most.

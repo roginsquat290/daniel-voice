@@ -16,7 +16,10 @@ class ManifestPlayTest {
     @Test
     fun exactScreens() {
         assertEquals(
-            setOf("MainActivity", "AnswerActivity", "KnacksActivity", "AutomationsActivity", "SettingsActivity", "ConsentActivity", "AiReportActivity", "ControlService", "AutomationAlarmReceiver"),
+            setOf(
+                "MainActivity", "AnswerActivity", "KnacksActivity", "AutomationsActivity", "SettingsActivity", "ConsentActivity", "AiReportActivity",
+                "WelcomeActivity", "ScreenSetupActivity", "AiSetupActivity", "RelativeActivity", "HelpActivity", "ControlService", "AutomationAlarmReceiver"
+            ),
             manifest.components.map { it.substringAfterLast('.') }.toSet()
         )
         assertEquals("version d'Android demandée par Google Play", 36, manifest.targetSdk)

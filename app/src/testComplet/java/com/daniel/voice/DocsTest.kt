@@ -108,6 +108,22 @@ class DocsTest {
         assertEquals(emptyList<String>(), missing)
     }
 
+    /** La page web du lien d'un proche parle comme l'application : mêmes réglages, mêmes adresses, mêmes boutons. */
+    @Test
+    fun theHelpPageMatchesTheApp() {
+        val js = read("docs/aide/aide.js")
+        val keys = HelpLink("Claire", true, true, true, "A".repeat(30), "envoyer une photo").query().split('&').map { it.substringBefore('=') }
+        assertEquals("réglages écrits dans le lien", keys, Regex("\\[\"([a-z]+)\", l\\.").findAll(js).map { it.groupValues[1] }.toList())
+        assertTrue("l'application à ouvrir", js.contains("const APP = \"${BuildConfig.APPLICATION_ID}\"") && js.contains("\"intent://aide?\"") && js.contains("#Intent;scheme=guidoigt;package=\" + APP"))
+        val manifest = read("app/src/main/AndroidManifest.xml")
+        assertTrue("le lien que l'application reçoit", manifest.contains("android:host=\"aide\"") && manifest.contains("android:scheme=\"guidoigt\""))
+        val apk = Regex("const APK = \"([^\"]+)\"").find(js)!!.groupValues[1]
+        for (page in listOf("README.md", "docs/INSTALLATION.md", "docs/aide/index.html")) assertTrue("$page : $apk", read(page).contains(apk))
+        assertTrue("la page est à l'adresse connue de l'application", HelpLink.PAGE.endsWith("/guidoigt/aide/") && File(root, "docs/aide/index.html").exists())
+        assertEquals("fichier manquant", emptyList<String>(), Regex("(?:src|href)=\"([\\w.]+)\"").findAll(read("docs/aide/index.html")).map { it.groupValues[1] }.filter { !File(root, "docs/aide/$it").exists() }.toList())
+        for (text in listOf("Un proche peut me montrer un geste", "Installe-le une fois. Il leur montre mille fois.", "Envoyer le lien", "Préparer le message")) assertTrue(text, js.contains(text) && sources.contains(text))
+    }
+
     /** Une fonction retirée ne revient pas dans les explications (les notes de version, elles, gardent leur histoire). */
     @Test
     fun removedFunctionsStayOut() {

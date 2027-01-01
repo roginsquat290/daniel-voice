@@ -3,6 +3,7 @@ package com.daniel.voice
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -26,9 +27,15 @@ object Permissions {
         return if (on) AccState.ON_BUT_STOPPED else AccState.OFF
     }
 
-    /** L'interrupteur d'Android peut être grisé pour une application qui ne vient pas du Play Store. */
-    val RESTRICTED: String? = if (Build.VERSION.SDK_INT >= 33 && !Edition.PLAY)
-        "L'interrupteur est grisé (« paramètre restreint ») ? Ouvre les infos de l'appli, touche le menu en haut à droite, puis « Autoriser les paramètres restreints »." else null
+    /** Android 13 et plus récent peut refuser ce réglage, d'abord, à une application qui ne vient pas du Play Store. */
+    val RESTRICTED: Boolean get() = Build.VERSION.SDK_INT >= 33 && !Edition.PLAY
+
+    /** Installée depuis un fichier téléchargé : Android refusera la première fois. */
+    fun likelyRestricted(ctx: Context): Boolean = RESTRICTED && Build.VERSION.SDK_INT >= 33 && try {
+        ctx.packageManager.getInstallSourceInfo(ctx.packageName).packageSource.let { it == PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE || it == PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE }
+    } catch (_: Exception) {
+        false
+    }
 
     fun isXiaomi() = Build.MANUFACTURER.lowercase().let { it.contains("xiaomi") || it.contains("redmi") || it.contains("poco") }
 

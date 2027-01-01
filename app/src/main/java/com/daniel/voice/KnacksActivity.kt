@@ -26,10 +26,16 @@ class KnacksActivity : AppScreen() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setupScreen()
-        topBar(Features.KNACKS, "Montre une fois, je refais ensuite")
+        topBar(Features.KNACKS, "Montre une fois, je refais ensuite", help = true)
         body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(body, lpFull())
         refreshers.add { render() }
+    }
+
+    override fun tour() = when {
+        Gestures.seen != null -> Tour.NAMING
+        Knacks(this).all().isNotEmpty() && !prefs.seen(Tour.REDO.key) -> Tour.REDO
+        else -> Tour.KNACKS
     }
 
     private fun render() {
@@ -72,6 +78,7 @@ class KnacksActivity : AppScreen() {
             Gestures.seen = null
             toast("C'est retenu.")
             render()
+            Bubbles.first(this, Tour.REDO)
             true
         }
         button("Ne pas le garder") { Gestures.seen = null; render() }.icon(R.drawable.ic_close).tag = "tour:jeter"

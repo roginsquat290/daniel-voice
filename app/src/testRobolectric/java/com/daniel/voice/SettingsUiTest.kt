@@ -42,14 +42,52 @@ class SettingsUiTest : Screens() {
 
     @Test
     fun aCopiedKeyIsCheckedAndKept() {
-        val a = launch(SettingsActivity::class.java, SettingsActivity.gemini(app))
-        assertTrue("les étapes sont ouvertes", GeminiKey.PRIVACY.all { it in a.texts() })
-        assertNull("sans clé, rien à vérifier", a.tagged<View>("param_verifier")!!.takeIf { it.isShown })
-        a.touch("param_coller"); assertEquals("", prefs.apiKey)
-        clip("  $key \n"); a.touch("param_coller")
+        val a = launch(AiSetupActivity::class.java)
+        assertTrue("ce que deviennent la clé et les questions se lit d'abord", GeminiKey.PRIVACY.all { it in a.texts() })
+        a.touch("ia:coller"); assertEquals("", prefs.apiKey)
+        clip("  $key \n"); a.touch("ia:coller")
         assertEquals(key, prefs.apiKey)
-        repeat(100) { if (!a.texts().any { it.startsWith("Clé valide") }) { Thread.sleep(10); idle(20) } }
-        assertTrue(a.texts().any { it.startsWith("Clé valide") })
+        a.waitFor("Clé valide")
+        assertTrue("il ne reste qu'à continuer", a.tagged<View>("ia:continuer")!!.isShown && !a.tagged<View>("ia:commencer")!!.isShown)
+        a.touch("ia:continuer"); assertTrue(a.isFinishing)
+    }
+
+    private fun Activity.waitFor(start: String) {
+        repeat(100) { if (texts().none { it.startsWith(start) }) { Thread.sleep(10); idle(20) } }
+        assertTrue("$start… ${texts()}", texts().any { it.startsWith(start) })
+    }
+
+    /** Parti chez Google avec « Commencer » : au retour, la clé copiée est prise sans poser de question. */
+    @Test
+    fun theKeyIsTakenOnTheWayBack() {
+        val a = launch(AiSetupActivity::class.java)
+        val c = controller<AiSetupActivity>()
+        fun trip(copied: String?) {
+            a.touch("ia:commencer"); assertEquals(GeminiKey.URL, started().first().dataString)
+            c.windowFocusChanged(false).pause().stop()
+            copied?.let { clip(it) }
+            c.restart().resume(); c.windowFocusChanged(true); idle()
+        }
+        trip(null); a.waitFor("Je n'ai pas trouvé de clé copiée"); assertEquals("", prefs.apiKey)
+        trip(key); assertEquals(key, prefs.apiKey); assertNull(dialog())
+        a.waitFor("Clé valide")
+    }
+
+    /** Une clé copiée avant d'ouvrir la page : elle n'est prise qu'après un « oui ». */
+    @Test
+    fun aKeyFoundByChanceIsOffered() {
+        clip(key)
+        val a = launch(AiSetupActivity::class.java); controller<AiSetupActivity>().windowFocusChanged(true); idle()
+        assertEquals("", prefs.apiKey); dialog()!!.yes()
+        assertEquals(key, prefs.apiKey); a.waitFor("Clé valide")
+    }
+
+    @Test
+    fun theSettingsSayWhereGeminiIs() {
+        val a = launch(SettingsActivity::class.java)
+        assertTrue(a.tagged<TextView>("param:ia")!!.text.startsWith("Pas encore ajoutée"))
+        a.touch("param:ajouter_ia"); assertEquals(AiSetupActivity::class.java.name, started().single().component!!.className)
+        prefs.apiKey = key; controller<SettingsActivity>().pause().resume(); idle()
         assertEquals("Prête", a.tagged<TextView>("param:ia")!!.text.toString())
         a.touch("param:ia_active"); assertFalse(AiRouter.ready(app)); assertEquals("En pause", a.tagged<TextView>("param:ia")!!.text.toString())
     }
@@ -60,11 +98,11 @@ class SettingsUiTest : Screens() {
         val wait = java.util.concurrent.CountDownLatch(1)
         GeminiKey.check = { wait.await(); GeminiKey.interpret(200, "") }
         prefs.apiKey = key
-        val a = launch(SettingsActivity::class.java)
-        a.touch("param_verifier"); assertTrue(a.texts().any { it.startsWith("Je vérifie la clé") })
-        a.tagged<EditText>("param:cle")!!.setText("$key-2"); idle()
+        val a = launch(AiSetupActivity::class.java)
+        a.touch("ia:verifier"); assertTrue(a.texts().any { it.startsWith("Je vérifie la clé") })
+        a.tagged<EditText>("ia:cle")!!.setText("$key-2"); idle()
         wait.countDown(); Thread.sleep(50); idle()
-        assertFalse(a.tagged<View>("param_cle_etat")!!.isShown)
+        assertFalse(a.tagged<View>("ia:etat")!!.isShown)
     }
 
     @Test
@@ -81,8 +119,8 @@ class SettingsUiTest : Screens() {
 
     @Test
     fun aKeyOfAnotherServiceIsNotTaken() {
-        val a = launch(SettingsActivity::class.java)
-        clip("sk-" + "a".repeat(40)); a.touch("param_coller")
+        val a = launch(AiSetupActivity::class.java)
+        clip("sk-" + "a".repeat(40)); a.touch("ia:coller")
         assertEquals("", prefs.apiKey)
         assertTrue(org.robolectric.shadows.ShadowToast.getTextOfLatestToast().contains("seulement Gemini"))
     }

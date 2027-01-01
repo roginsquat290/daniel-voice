@@ -4,7 +4,7 @@ Textes prêts à copier, pour l'**édition Google Play** (`com.daniel.voice`). T
 
 Règle d'or : ce qui est écrit ici, dans la [politique de confidentialité](../CONFIDENTIALITE.md), sur la [fiche](FICHE.md) et dans l'appli doit dire la même chose. Google compare. Les règles citées ont été lues le 22 décembre 2026 : relis-les avant l'envoi.
 
-La version 2.0 simplifie tout : plus de micro, de caméra, de contacts, d'appels ni de service au premier plan. Ces déclarations-là ne sont plus à faire.
+Pas de micro, de caméra, de contacts, d'appels ni de service au premier plan : ces déclarations-là ne sont pas à faire. Quand l'utilisateur parle, c'est la dictée du téléphone qui écoute : Guidoigt ne reçoit que du texte, et ne déclare donc aucun enregistrement audio.
 
 | Formulaire | Réponse en bref |
 |---|---|
@@ -31,16 +31,18 @@ Source : [utiliser l'API AccessibilityService](https://support.google.com/google
 ### Texte court, en français
 
 ```text
-Guidoigt montre comment se servir de son téléphone. L'API d'accessibilité lui sert à entourer l'endroit à toucher, à refaire une tâche que l'utilisateur lui a montrée et à suivre les règles qu'il a créées. Aucune IA ne fait un geste. L'appli demande un accord clair avant l'activation.
+Guidoigt montre comment se servir de son téléphone. L'API d'accessibilité lui sert à entourer l'endroit à toucher, à refaire une tâche que l'utilisateur lui a montrée, à suivre les règles qu'il a créées et, s'il le choisit, à recevoir l'aide d'un proche. Aucune IA ne fait un geste. L'appli demande un accord clair avant l'activation.
 ```
 
 ### Texte complet, en français
 
 ```text
 À quoi elle sert
-- « Pas à pas » : l'utilisateur écrit ce qu'il veut faire. Guidoigt entoure le bouton à toucher dans l'appli ouverte et attend. C'est toujours l'utilisateur qui touche.
+- « Pas à pas » : l'utilisateur dit ou écrit ce qu'il veut faire. Guidoigt entoure le bouton à toucher dans l'appli ouverte et attend. C'est toujours l'utilisateur qui touche.
 - « Tours de main » : l'utilisateur montre une tâche une fois et lui donne un nom. Quand il le demande, Guidoigt refait la même suite de gestes.
 - « Réflexes » : Guidoigt lit les notifications pour suivre les règles écrites par l'utilisateur, comme « quand Paul m'écrit, lis-moi son message ».
+- L'aide d'un proche, coupée au départ : si l'utilisateur l'active, Guidoigt reconnaît une notification de messagerie qui commence par « Guidoigt : » et propose de montrer le geste demandé. Rien ne se fait sans un « oui », et c'est l'utilisateur qui touche.
+- Ajouter Gemini : sur la page de Google où se crée la clé, Guidoigt entoure les boutons. Il ne remplit rien et ne garde rien de la connexion.
 
 Pourquoi c'est le cœur de l'appli
 Android n'offre à une appli ordinaire aucun autre moyen de savoir où se trouve un bouton dans une autre appli. Sans cette API, « montre-moi où toucher » ne peut pas exister.
@@ -60,16 +62,18 @@ Avant d'ouvrir le réglage d'Android, l'appli affiche l'écran « Avant d'active
 ### Short text, in English
 
 ```text
-Guidoigt shows people how to use their phone. The AccessibilityService API lets it circle the spot to tap, repeat a task the user has shown, and follow rules the user has created. No AI performs any action. The app asks for clear consent before the service is turned on.
+Guidoigt shows people how to use their phone. The AccessibilityService API lets it circle the spot to tap, repeat a task the user has shown, follow rules the user has created and, if the user chooses so, receive help from a relative. No AI performs any action. The app asks for clear consent before the service is turned on.
 ```
 
 ### Full text, in English
 
 ```text
 What it is used for
-- "Pas à pas" (step by step): the user types what they want to do. Guidoigt circles the button to tap in the current app and waits. The user always does the tapping.
+- "Pas à pas" (step by step): the user says or types what they want to do. Guidoigt circles the button to tap in the current app and waits. The user always does the tapping.
 - "Tours de main" (learned tasks): the user shows a task once and names it. When asked, Guidoigt repeats the same steps.
 - "Réflexes" (rules): Guidoigt reads notifications to follow the rules written by the user, such as "when Paul writes to me, read me the message".
+- Help from a relative, off by default: if the user turns it on, Guidoigt recognises a messaging notification that starts with "Guidoigt:" and offers to show the requested steps. Nothing happens without a "yes", and the user does the tapping.
+- Adding Gemini: on Google's page where the key is created, Guidoigt circles the buttons. It fills in nothing and keeps nothing from the sign-in.
 
 Why it is core to the app
 Android gives a regular app no other way to know where a button is in another app. Without this API, "show me where to tap" cannot exist.
@@ -92,9 +96,9 @@ Installe l'édition Google Play, mets Ne pas déranger et retire tout ce qui mon
 
 | Scène | Ce que tu fais | Sous-titre à ajouter |
 |---|---|---|
-| 1. Ouvrir | Touche l'icône de Guidoigt | `Guidoigt shows people how to use their phone, in French` |
-| 2. L'écran d'accord | Touche « Activer le contrôle de l'écran ». Fais défiler « Avant d'activer » très lentement jusqu'en bas | `The disclosure is shown before the Android setting. It says what is read, why, and what may leave the phone` |
-| 3. Refuser | Touche « Non, continuer sans ». Ouvre « Réponses aux questions fréquentes » : elles marchent. Retouche le bouton : l'écran d'accord revient | `If the user declines, the setting is not opened. The app still works` |
+| 1. Ouvrir | Touche l'icône de Guidoigt et passe les premiers pas | `Guidoigt shows people how to use their phone, in French` |
+| 2. L'écran d'accord | Touche « Faire ce réglage ». Suis le dessin, puis touche « Ouvrir le vrai réglage ». Fais défiler « Avant d'activer » très lentement jusqu'en bas | `The disclosure is shown before the Android setting. It says what is read, why, and what may leave the phone` |
+| 3. Refuser | Touche « Non, continuer sans ». Ouvre « Réponses aux questions fréquentes » : elles marchent. Refais le réglage : l'écran d'accord revient | `If the user declines, the setting is not opened. The app still works` |
 | 4. Accepter | Touche « J'accepte, ouvrir le réglage ». Active Guidoigt, puis reviens | `The user accepts, then turns the service on` |
 | 5. Montrer sans toucher | Écris « ajouter un contact ». Touche « Ouvrir Contacts » si la carte le propose. Guidoigt entoure un endroit. Attends deux secondes, puis touche toi-même | `Guidoigt only points, then waits. The user does the tapping` |
 | 6. Refaire une tâche | Montre une tâche simple, nomme-la, puis touche « Refaire maintenant » | `The same steps, in the same order, at the user's request` |
@@ -129,7 +133,7 @@ Pour chaque ligne : **collecté, oui ; partagé, non ; facultatif ; but : foncti
 | Messages > SMS ou MMS, E-mails, Autres messages | Cette image peut montrer un message |
 | Contacts | Les noms de personnes affichés à l'écran. Le carnet d'adresses n'est jamais lu |
 | Activité dans l'appli > Applis installées | Les noms des applis, pour un pas à pas |
-| Activité dans l'appli > Autre contenu généré par l'utilisateur | Questions et demandes |
+| Activité dans l'appli > Autre contenu généré par l'utilisateur | Questions et demandes, les siennes ou celles d'un proche qu'il a acceptées |
 
 « Partagé : non », parce que l'utilisateur déclenche lui-même l'envoi, vers un service dont il a collé la clé. Si l'examinateur n'est pas d'accord, réponds « partagé : oui » : c'est plus sévère, mais jamais faux.
 
@@ -143,8 +147,8 @@ Instructions pour l'examinateur, à coller :
 
 ```text
 No account, no login, no paid key. The app is in French.
-1. Open Guidoigt. Tap "Réponses aux questions fréquentes", then any question: the answer works without any permission.
-2. Back on the home screen, tap "Activer le contrôle de l'écran", read the disclosure, tap "J'accepte, ouvrir le réglage", turn Guidoigt on, come back.
+1. Open Guidoigt. Choose the text size and the voice, then tap "Plus tard" twice and "Commencer". Help bubbles explain each screen: "Passer" closes them. Tap "Réponses aux questions fréquentes", then any question: the answer works without any permission.
+2. Back on the home screen, tap "Faire ce réglage". The drawing is only a rehearsal: tap "Ouvrir le vrai réglage", read the disclosure, tap "J'accepte, ouvrir le réglage", then turn Guidoigt on. The app comes back by itself.
 3. In the box "Comment…", type: ajouter un contact. Guidoigt opens Contacts and circles the button to tap. You do the tapping.
 4. Tap "Montrer une tâche", then "Commencer". Do two taps in any app, tap the pill at the top, name the task, then tap "Refaire maintenant".
 5. In the box "Quand…, alors…", type: quand je branche le chargeur, préviens-moi. Plug in the charger.

@@ -30,8 +30,8 @@ android {
         applicationId = "com.daniel.voice"
         minSdk = 26
         targetSdk = 36
-        versionCode = 31
-        versionName = "2.0"
+        versionCode = 32
+        versionName = "2.1"
         // Adresse de contact et formulaire de signalement de l'éditeur : dans local.properties, jamais dans le dépôt public
         // (daniel.contact, daniel.reportUrl, daniel.reportField ; voir docs/play/PAS-A-PAS.md)
         fun own(key: String) = "\"" + (localProps.getProperty(key) ?: "").replace("\\", "").replace("\"", "") + "\""

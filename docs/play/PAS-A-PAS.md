@@ -62,10 +62,11 @@ Un refus dit toujours quelle règle est en cause. Le point le plus délicat est 
 
 ## 7. Et l'APK de GitHub ?
 
-À partir de janvier 2027, Google étend peu à peu à tous les pays le contrôle des développeurs, aussi pour les applis installées sans le Play Store. Le compte Play Console suffit pour y enregistrer `com.daniel.voice` et sa clé ([page de Google](https://support.google.com/googleplay/android-developer/answer/16762301)). Fais-le dès que le compte est ouvert : sinon l'APK de GitHub deviendra pénible à installer et à mettre à jour.
+À partir de janvier 2027, Google étend peu à peu à tous les pays le contrôle des développeurs, aussi pour les applis installées sans le Play Store. Le compte Play Console suffit pour y enregistrer `com.daniel.voice` et sa clé ([page de Google](https://support.google.com/googleplay/android-developer/answer/16762301)). Fais-le dès que le compte est ouvert. Google vise le [1er mars 2027](https://developer.android.com/developer-verification/guides/distributor-resources) pour les autres magasins, puis toutes les façons d'installer. Sans cet enregistrement, il faudra passer par les options pour les développeurs, redémarrer le téléphone et attendre 24 heures, pour installer Guidoigt comme pour le mettre à jour.
 
 ## Dates à retenir
 
 | Date | Ce qui change |
 |---|---|
-| Janvier 2027 | Début mondial du contrôle des développeurs, aussi hors du Play Store |
+| Janvier 2027 | Début mondial du contrôle des développeurs, par les grands magasins d'applis |
+| 1er mars 2027 | Date visée par Google pour les autres magasins, avant toutes les façons d'installer |

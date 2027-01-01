@@ -40,11 +40,12 @@ class HomeUiTest : Screens() {
         val t = a.texts()
         assertTrue("$t", listOf("Guidoigt", "Pas à pas", "Tours de main", "Réflexes", "Réponses aux questions fréquentes").all { it in t })
         val page = (a.tagged<View>("accueil:pas")!!.parent as ViewGroup)
-        assertEquals(listOf("accueil:reglage", "accueil:pas", "accueil:tours", "accueil:reflexes"), (0 until page.childCount).mapNotNull { page.getChildAt(it).tag as? String })
+        assertEquals(listOf("accueil:reglage", "accueil:pas", "accueil:tours", "accueil:reflexes", "accueil:aider"), (0 until page.childCount).mapNotNull { page.getChildAt(it).tag as? String })
         a.touch("accueil:parametres"); assertEquals(SettingsActivity::class.java.name, started().single().component!!.className)
         a.touch("accueil:reponses"); started().single().let { assertEquals(AnswerActivity::class.java.name, it.component!!.className); assertNull(it.getStringExtra(Intent.EXTRA_TEXT)) }
         a.touch("accueil:mes_tours"); assertEquals(KnacksActivity::class.java.name, started().single().component!!.className)
         a.touch("accueil:mes_reflexes"); assertEquals(AutomationsActivity::class.java.name, started().single().component!!.className)
+        a.touch("accueil:aider"); assertEquals(HelpActivity::class.java.name, started().single().component!!.className)
     }
 
     /** Le contrôle de l'écran n'est pas activé : ce qui peut se lire ou s'ouvrir marche quand même. */
@@ -58,7 +59,7 @@ class HomeUiTest : Screens() {
         assertEquals("les étapes se lisent", "comment envoyer une photo sur WhatsApp", go("envoyer une photo sur WhatsApp")!!.getStringExtra(Intent.EXTRA_TEXT))
         assertNull(go("créer un sondage dans mon groupe"))
         assertTrue(dialog()!!.message().contains("lire l'écran")); dialog()!!.yes()
-        assertTrue(started().first().action!!.contains("ACCESSIBILITY"))
+        assertEquals(ScreenSetupActivity::class.java.name, started().single().component!!.className)
         assertEquals("la demande reste écrite", "créer un sondage dans mon groupe", a.tagged<EditText>("pas:champ")!!.text.toString())
     }
 
@@ -74,7 +75,7 @@ class HomeUiTest : Screens() {
     fun theSettingCardSaysWhatToDo() {
         val a = launch(MainActivity::class.java)
         assertTrue("Un seul réglage pour commencer" in a.texts())
-        a.touch("accueil:activer"); assertTrue(started().first().action!!.contains("ACCESSIBILITY"))
+        a.touch("accueil:activer"); assertEquals(ScreenSetupActivity::class.java.name, started().single().component!!.className)
         android.provider.Settings.Secure.putString(app.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "com.daniel.voice/com.daniel.voice.ControlService")
         controller<MainActivity>().pause().resume(); idle()
         assertTrue("Android a mis Guidoigt en pause" in a.texts())
@@ -119,7 +120,8 @@ class HomeUiTest : Screens() {
 
     // ------------------------------------------------------------------ tous les écrans
 
-    private val pages = listOf(MainActivity::class.java, SettingsActivity::class.java, AnswerActivity::class.java, KnacksActivity::class.java, AutomationsActivity::class.java, ConsentActivity::class.java, AiReportActivity::class.java)
+    private val pages = listOf(MainActivity::class.java, SettingsActivity::class.java, AnswerActivity::class.java, KnacksActivity::class.java, AutomationsActivity::class.java, ConsentActivity::class.java, AiReportActivity::class.java,
+        WelcomeActivity::class.java, ScreenSetupActivity::class.java, AiSetupActivity::class.java, RelativeActivity::class.java, HelpActivity::class.java)
 
     @Test
     fun everyScreenOpensTurnsAndCloses() {
@@ -130,9 +132,16 @@ class HomeUiTest : Screens() {
         }
     }
 
-    /** Une appli ouverte en grand texte, sur un petit téléphone : aucun bouton n'est plus petit qu'un doigt, et tout a un nom. */
+    /** Une appli ouverte en grand texte, sur un petit téléphone : aucun bouton n'est plus petit qu'un doigt, tout a un nom et rien n'est coupé. */
     @Test @Config(qualifiers = "w320dp-h568dp-xhdpi", fontScale = 1.6f)
-    fun everythingCanBeTouchedAndNamed() {
+    fun everythingCanBeTouchedAndNamed() = touchable()
+
+    /** Les grandes lettres de Guidoigt, sans rien changer dans Android. */
+    @Test @Config(qualifiers = "w320dp-h568dp-xhdpi")
+    fun everythingCanBeTouchedInLargeLetters() { prefs.bigLetters = true; touchable() }
+
+    private fun touchable() {
+        FakeApps(app).dictation()
         Knacks(app).keep("écrire à Marie", org.json.JSONArray().put(org.json.JSONObject().put("type", "tap").put("label", "Marie")))
         for (p in pages) {
             val a = launch(p); val d = a.resources.displayMetrics.density
@@ -141,7 +150,10 @@ class HomeUiTest : Screens() {
                 assertTrue("${p.simpleName} : un bouton sans nom (${v.tag})", !name.isNullOrBlank())
                 assertTrue("${p.simpleName} : « $name » fait ${v.height / d} dp", v.height >= 40 * d)
             }
-            a.all().filterIsInstance<TextView>().filter { it.isShown }.forEach { assertTrue("${p.simpleName} : texte vide (${it.tag})", it.text.isNotBlank() || it is EditText) }
+            a.all().filterIsInstance<TextView>().filter { it.isShown }.forEach {
+                assertTrue("${p.simpleName} : texte vide (${it.tag})", it.text.isNotBlank() || it is EditText)
+                if (it !is EditText) assertTrue("${p.simpleName} : « ${it.text} » est coupé", it.layout.height <= it.height - it.paddingTop - it.paddingBottom + 1)
+            }
         }
     }
 

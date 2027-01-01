@@ -44,7 +44,7 @@ class ScreenCapturesTest : Screens() {
         val p = System.getProperty("guidoigt.captures")
         assumeTrue("Captures désactivées (ajouter -Pcaptures=true)", !p.isNullOrBlank() && p != "false")
         prefs.accessConsent = true; prefs.lastUpdateCheck = System.currentTimeMillis(); prefs.apiKey = "cle-d-essai"
-        FakeApps(app).install("WhatsApp", "com.whatsapp")
+        FakeApps(app).run { install("WhatsApp", "com.whatsapp"); dictation() }
         Settings.Secure.putString(app.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, ComponentName(app, ControlService::class.java).flattenToString())
         ReflectionHelpers.setStaticField(ControlService::class.java, "instance", Robolectric.buildService(ControlService::class.java).get())
     }
@@ -62,7 +62,8 @@ class ScreenCapturesTest : Screens() {
         val a = launch(cls, intent)
         repeat(200) { if (!ready(a)) { Thread.sleep(10); idle(20) } }
         before(a); idle(1500)
-        a.all().filterIsInstance<ScrollView>().forEach { it.isVerticalScrollBarEnabled = false; it.scrollTo(0, 0) }
+        // Une bulle a fait défiler la page jusqu'à ce qu'elle montre
+        a.all().filterIsInstance<ScrollView>().forEach { it.isVerticalScrollBarEnabled = false; if (Bubbles.current(a) == null) it.scrollTo(0, 0) }
         save(a.window.decorView, name)
     }
 
@@ -80,11 +81,42 @@ class ScreenCapturesTest : Screens() {
 
     @Test @Config(fontScale = 1.5f) fun accueilGrandTexte() = shot("accueil-grand-texte", MainActivity::class.java, 1900)
 
-    @Test fun premierLancement() {
+    /** Un téléphone où rien n'est encore réglé. */
+    private fun fresh() {
         ReflectionHelpers.setStaticField(ControlService::class.java, "instance", null)
         Settings.Secure.putString(app.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "")
         prefs.apiKey = ""
-        shot("premier-lancement", MainActivity::class.java, 1240)
+    }
+
+    @Test fun premierLancement() { fresh(); shot("premier-lancement", MainActivity::class.java, 1240) }
+
+    @Test fun premiersPas() {
+        for (s in WelcomeActivity.Step.entries) { fresh(); shot("pas-${s.ordinal + 1}", WelcomeActivity::class.java, 891, WelcomeActivity.intent(app).putExtra("etape", s.ordinal)) }
+    }
+
+    @Test @Config(qualifiers = "w360dp-h720dp-xxhdpi") fun premiersPasGrandesLettres() {
+        for (s in WelcomeActivity.Step.entries) { fresh(); prefs.bigLetters = true; shot("grand-pas-${s.ordinal + 1}", WelcomeActivity::class.java, 720, WelcomeActivity.intent(app).putExtra("etape", s.ordinal)) }
+    }
+
+    @Test fun reglageEcran() {
+        fresh()
+        shot("reglage", ScreenSetupActivity::class.java, 980)
+        shot("reglage-2", ScreenSetupActivity::class.java, 980) { it.touch("essai:toucher") }
+        shot("reglage-3", ScreenSetupActivity::class.java, 980) { a -> repeat(2) { a.touch("essai:toucher") } }
+        shot("reglage-4", ScreenSetupActivity::class.java, 980) { a -> repeat(3) { a.touch("essai:toucher") } }
+        if (!Edition.PLAY) shot("reglage-refuse", ScreenSetupActivity::class.java, 980) { it.touch("reglage:grise") }
+    }
+
+    @Test fun ajouterGemini() { fresh(); shot("ajouter-gemini", AiSetupActivity::class.java, 980) }
+    @Test fun aider() = shot("aider", HelpActivity::class.java, 1100) { it.tagged<android.widget.EditText>("aider:prenom")!!.setText("Claire") }
+    @Test fun lienDunProche() { fresh(); shot("lien", RelativeActivity::class.java, 891, Intent(Intent.ACTION_VIEW, android.net.Uri.parse("guidoigt://aide?" + HelpLink("Claire", true, true, true, "", "envoyer une photo sur WhatsApp").query()))) }
+
+    @Test fun bulles() {
+        fresh()
+        shot("bulle-accueil", MainActivity::class.java) { a -> Bubbles.show(a, Tour.HOME); idle(); a.touch("bulles:suivant") }
+        knacks()
+        shot("bulle-tours", MainActivity::class.java) { a -> Bubbles.show(a, Tour.MORE); idle() }
+        shot("bulle-parametres", SettingsActivity::class.java) { a -> Bubbles.show(a, Tour.SETTINGS); idle(); repeat(4) { a.touch("bulles:suivant") } }
     }
 
     @Test fun tours() { knacks(); shot("tours", KnacksActivity::class.java) }
@@ -96,8 +128,7 @@ class ScreenCapturesTest : Screens() {
         shot("reponse", AnswerActivity::class.java, 891, AnswerActivity.intent(app, "Comment faire une capture d'écran ?"), ready = { it.tagged<View>("question:ecouter") != null })
     }
 
-    @Test fun parametres() = shot("parametres", SettingsActivity::class.java, 1500)
-    @Test fun cleGemini() { prefs.apiKey = ""; shot("cle-gemini", SettingsActivity::class.java, 1500, SettingsActivity.gemini(app)) }
+    @Test fun parametres() { prefs.remoteHelp = true; prefs.relatives = setOf("Claire"); shot("parametres", SettingsActivity::class.java, 1700) }
     @Test fun accord() { prefs.accessConsent = false; shot("accord", ConsentActivity::class.java, 1100) }
     @Test fun signaler() = shot("signaler", AiReportActivity::class.java, 891, Intent(app, AiReportActivity::class.java).putExtra("reponse", "Appuie sur Marche et Volume moins."))
 
@@ -108,10 +139,12 @@ class ScreenCapturesTest : Screens() {
             val v = overlay.build()
             v.findViewWithTag<TextView>("guide:consigne").text = overlay.words(c)
             v.findViewWithTag<TextView>("guide:compteur").text = c.counter
+            if (c.button.isNotEmpty()) v.findViewWithTag<TextView>("guide:ouvrir").apply { text = c.button; visibility = View.VISIBLE }
             v.measure(View.MeasureSpec.makeMeasureSpec((330 * app.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
             v.layout(0, 0, v.measuredWidth, v.measuredHeight)
             save(v, name, Color.TRANSPARENT)
         }
         card("carte", GuideCard("Touche « Photo ».", place = "En bas à gauche", counter = "2 sur 4"))
+        card("carte-premiere", GuideCard(Tour.GUIDE.steps.first().text, button = "J'ai compris"))
     }
 }

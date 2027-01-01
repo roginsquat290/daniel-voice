@@ -18,6 +18,7 @@ class MainActivity : AppScreen() {
     companion object {
         /** Connus d'avance : ils marchent sans IA ni internet. */
         val EXAMPLES = listOf("Envoyer une photo sur WhatsApp", "Faire une capture d'écran", "Partager ma connexion internet")
+        private const val LATER_MS = 3 * 3_600_000L
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,9 +29,18 @@ class MainActivity : AppScreen() {
         steps()
         knacks()
         reflexes()
+        // En dernier, et discret : il ne sert pas à la personne elle-même
+        row(R.drawable.ic_people, tr("Aider un proche à distance"), "accueil:aider", page) { open(HelpActivity.intent(this)) }.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(16) }
         buildUpdateCard()
-        if (savedInstanceState == null) FirstRun.tidy(this)
+        if (savedInstanceState == null) {
+            val fresh = prefs.lastVersionCode == 0
+            FirstRun.tidy(this)
+            if (fresh && !prefs.welcomed) open(WelcomeActivity.first(this))
+        }
     }
+
+    /** L'essentiel la première fois ; le reste quelques heures plus tard. */
+    override fun tour() = if (prefs.seen(Tour.HOME.key) && System.currentTimeMillis() - prefs.seenAt(Tour.HOME.key) > LATER_MS) Tour.MORE else Tour.HOME
 
     private fun header() {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(4), 0, dp(4)) }
@@ -40,6 +50,7 @@ class MainActivity : AppScreen() {
             addView(TextView(this@MainActivity).apply { text = getString(R.string.app_name); textSize = 26f; setTypeface(typeface, Typeface.BOLD); setTextColor(INK) })
             addView(TextView(this@MainActivity).apply { text = getString(R.string.app_tagline); textSize = 14f; setTextColor(SOFT) })
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(helpButton { Tour.WHOLE }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(8) })
         row.addView(iconButton(R.drawable.ic_settings, "Paramètres") { open(Intent(this, SettingsActivity::class.java)) }.apply { tag = "accueil:parametres" }, LinearLayout.LayoutParams(dp(48), dp(48)))
         page.addView(row)
         head = row
@@ -53,17 +64,16 @@ class MainActivity : AppScreen() {
         val t = title("").apply { setPadding(0, 0, 0, dp(4)) }
         val why = para("", 15f)
         val b = button("", primary = true) { openAccessibility() }.icon(R.drawable.ic_accessibility)
-        b.tag = "accueil:activer"
-        Permissions.RESTRICTED?.let { text -> collapsible("L'interrupteur est grisé ?") { para(text, 14f); button("Infos de l'appli") { open(Permissions.appInfoIntent(this)) } } }
+        b.big(); b.tag = "accueil:activer"
         container = page
         refreshers.add {
             val state = Permissions.accessibilityState(this)
             c.visibility = if (state == Permissions.AccState.RUNNING) View.GONE else View.VISIBLE
             val stuck = state == Permissions.AccState.ON_BUT_STOPPED
             t.text = if (stuck) "Android a mis Guidoigt en pause" else "Un seul réglage pour commencer"
-            why.text = if (stuck) "Cela arrive après une mise à jour. Désactive « Guidoigt » dans la page qui s'ouvre, puis réactive-le."
-                else "Pour entourer le bouton à toucher, Guidoigt doit voir ton écran. Active « Guidoigt » dans la page qui s'ouvre, puis reviens ici."
-            b.text = if (stuck) "Relancer le contrôle de l'écran" else "Activer le contrôle de l'écran"
+            why.text = if (stuck) tr("Cela arrive après une mise à jour. Touche le bouton : je te montre comment le relancer.")
+                else tr("Pour entourer le bouton à toucher, Guidoigt doit voir ton écran. Touche le bouton : je t'accompagne.")
+            b.text = if (stuck) tr("Relancer Guidoigt") else tr("Faire ce réglage")
         }
     }
 
@@ -89,13 +99,16 @@ class MainActivity : AppScreen() {
     }
 
     private fun steps() = feature(R.drawable.ill_pas_a_pas, 104, Features.STEPS, "Dis-moi ce que tu veux faire. J'entoure le bouton à toucher, geste après geste.", "accueil:pas", big = true) {
-        sendRow("Comment…", "Me montrer comment faire", "pas") { askHow(it); false }
+        sendRow("Comment…", "Me montrer comment faire", "pas", mic = tr("Poser ma question à la voix")) { askHow(it); false }
         EXAMPLES.forEachIndexed { i, e -> row(R.drawable.ic_hand, e, "pas:exemple$i") { askHow(e) } }
         button("${Features.ANSWERS} aux questions fréquentes") { open(AnswerActivity.intent(this)) }.icon(R.drawable.ic_help).tag = "accueil:reponses"
     }
 
     private fun knacks() = feature(R.drawable.ill_tours_de_main, 76, Features.KNACKS, "Montre-moi une tâche une fois. Je la refais quand tu veux.", "accueil:tours") {
-        button("Montrer une tâche") { if (!Gestures.watch(this)) askForScreen("Pour retenir tes gestes") }.icon(R.drawable.ic_eye).tag = "accueil:montrer"
+        button("Montrer une tâche") {
+            // La première fois, la page explique d'abord comment faire
+            if (!prefs.seen(Tour.KNACKS.key)) open(KnacksActivity.intent(this)) else if (!Gestures.watch(this)) askForScreen("Pour retenir tes gestes")
+        }.icon(R.drawable.ic_eye).tag = "accueil:montrer"
         list("accueil:mes_tours", "Mes tours de main", { Knacks(this).all().size }) { open(KnacksActivity.intent(this)) }
     }
 

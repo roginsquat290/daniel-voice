@@ -18,18 +18,20 @@ class AutomationsActivity : AppScreen() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setupScreen()
-        topBar(Features.REFLEXES, "Quand il se passe ceci, fais cela")
+        topBar(Features.REFLEXES, "Quand il se passe ceci, fais cela", help = true)
         val c = card().also { page.addView(it) }
         container = c
         para("Écris une condition, puis une action.", 15f)
         val f = sendRow("Quand…, alors…", "Créer ce réflexe", "reflexe") { addReflex(it).also { ok -> if (ok) render() } }
-        collapsible("Des exemples") { Automations.EXAMPLES.forEachIndexed { i, e -> row(R.drawable.ic_bolt, e, "reflexe:exemple$i") { f.setText(e); f.setSelection(e.length) } } }
+        collapsible("Des exemples", "reflexe:exemples") { Automations.EXAMPLES.forEachIndexed { i, e -> row(R.drawable.ic_bolt, e, "reflexe:exemple$i") { f.setText(e); f.setSelection(e.length) } } }
         collapsible("Tout ce que je sais faire") { RuleActions.KNOWN.forEach { para("• $it", 15f) } }
         container = page
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(list, lpFull())
         refreshers.add { render() }
     }
+
+    override fun tour() = Tour.REFLEXES
 
     private fun render() {
         list.removeAllViews()

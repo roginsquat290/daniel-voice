@@ -2,7 +2,7 @@
 
 ## Rien n'est entouré
 
-Le contrôle de l'écran est coupé. Android le désactive parfois après une mise à jour. Ouvre Guidoigt : la carte de l'accueil te ramène au bon réglage. Si elle dit qu'Android a mis Guidoigt en pause, désactive puis réactive l'interrupteur.
+Le contrôle de l'écran est coupé. Android le désactive parfois après une mise à jour. Ouvre Guidoigt : la carte de l'accueil te ramène au bon réglage, avec un dessin pour t'entraîner. Si elle dit qu'Android a mis Guidoigt en pause, touche **Relancer Guidoigt**.
 
 ## L'interrupteur est grisé
 
@@ -18,11 +18,25 @@ Ajoute [Gemini, l'IA gratuite](UTILISATION.md#ajouter-gemini-lia-gratuite), ou p
 
 ## Ma clé Gemini est refusée
 
-Dans **Paramètres**, touche **Vérifier ma clé** : Guidoigt te dit pourquoi.
+Dans **Paramètres**, touche **Changer ou vérifier ma clé**, ouvre **J'ai déjà une clé**, puis touche **Vérifier ma clé** : Guidoigt te dit pourquoi.
 
 - Elle n'est pas entière : recopie-la avec l'icône de copie de [Google AI Studio](https://aistudio.google.com/apikey).
 - Elle date d'avant juin 2026 : Google a changé ses clés, crées-en une nouvelle.
 - La limite gratuite est atteinte : elle se remet à zéro, en général le lendemain.
+
+## Je ne vois pas le bouton micro
+
+Ton téléphone n'a pas de dictée, ou elle est désactivée. C'est souvent l'application Google qui la fournit. Tu peux toujours écrire ta demande.
+
+## Mon proche a envoyé un message, et rien ne se passe
+
+- Dans tes paramètres, **Un proche peut me montrer un geste** doit être activé, et le contrôle de l'écran aussi.
+- Le message commence par « Guidoigt : ». Il arrive par SMS ou dans une messagerie, pas dans un groupe.
+- Les notifications de cette messagerie sont activées. Si la conversation est déjà ouverte à l'écran, aucune notification n'arrive : ferme-la.
+
+## Le lien d'un proche ne s'ouvre pas
+
+Ouvre-le dans ton navigateur, par exemple Chrome. Une page ouverte à l'intérieur d'une autre appli, comme Facebook, ne sait pas toujours télécharger : touche les trois points, puis « Ouvrir dans le navigateur ».
 
 ## Un réflexe ne se déclenche pas
 

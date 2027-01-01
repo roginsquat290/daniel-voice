@@ -64,6 +64,8 @@ class FakeApps(private val app: Application) {
         fun scheme(s: String) = IntentFilter(Intent.ACTION_VIEW).apply { addCategory(Intent.CATEGORY_DEFAULT); addCategory(Intent.CATEGORY_BROWSABLE); addDataScheme(s) }
     }
 
+    /** La dictée du téléphone. */
+    fun dictation() = install("Google", "com.google.android.googlequicksearchbox", IntentFilter(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply { addCategory(Intent.CATEGORY_DEFAULT) }, system = true)
     fun chrome() = install("Chrome", CHROME, links(), system = true)
     fun youtube() = install("YouTube", YOUTUBE, links("www.youtube.com", "youtu.be"), search(), category = ApplicationInfo.CATEGORY_VIDEO, system = true)
     fun leboncoin() = install("leboncoin", LEBONCOIN, links("www.leboncoin.fr"))

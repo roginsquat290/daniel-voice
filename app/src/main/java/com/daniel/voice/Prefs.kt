@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 
 /** Réglages de l'application, stockés en privé sur le téléphone. Le fichier garde son nom d'avant la 2.0 : la clé Gemini est conservée. */
-class Prefs(context: Context) {
+class Prefs(context: Context) : Tour.Memory {
     private val sp: SharedPreferences = context.applicationContext.getSharedPreferences("daniel", Context.MODE_PRIVATE)
 
     private fun bool(key: String, default: Boolean) = sp.getBoolean(key, default)
@@ -14,6 +14,45 @@ class Prefs(context: Context) {
     var speakReplies: Boolean
         get() = bool("speak", true)
         set(v) = sp.edit().putBoolean("speak", v).apply()
+
+    /** De grandes lettres dans tout Guidoigt ([Letters]). */
+    var bigLetters: Boolean
+        get() = bool("big_letters", false)
+        set(v) = sp.edit().putBoolean("big_letters", v).apply()
+
+    /** Un proche peut proposer un pas à pas par message ([Helper]). */
+    var remoteHelp: Boolean
+        get() = bool("remote_help", false)
+        set(v) = sp.edit().putBoolean("remote_help", v).apply()
+
+    /** Les personnes que l'utilisateur a dit connaître : leur nom, tel que le téléphone l'affiche. */
+    var relatives: Set<String>
+        get() = sp.getStringSet("relatives", null)?.toSet().orEmpty()
+        set(v) = sp.edit().putStringSet("relatives", v).apply()
+
+    /** Ce qu'un proche propose de montrer, et son prénom, en attendant la fin des premiers pas ([RelativeActivity]). */
+    var pendingAsk: Pair<String, String>?
+        get() = text("ask_goal").takeIf { it.isNotEmpty() }?.let { text("ask_from") to it }
+        set(v) = sp.edit().putString("ask_from", v?.first).putString("ask_goal", v?.second).apply()
+
+    /** L'écran d'où la personne est partie activer le contrôle de l'écran : [ControlService] l'y ramène. */
+    fun comeBack(screen: String) = sp.edit().putString("back_to", screen).putLong("back_at", System.currentTimeMillis()).apply()
+    fun takeComeBack(): String? {
+        val to = text("back_to").takeIf { it.isNotEmpty() && System.currentTimeMillis() - sp.getLong("back_at", 0) in 0..BACK_MS }
+        sp.edit().remove("back_to").remove("back_at").apply()
+        return to
+    }
+
+    /** Les bulles d'aide déjà vues ([Tour]). */
+    override fun seen(tour: String) = seenAt(tour) > 0
+    override fun setSeen(tour: String, seen: Boolean) = sp.edit().putLong("bulles_$tour", if (seen) System.currentTimeMillis() else 0).apply()
+    /** Quand, ou 0. */
+    fun seenAt(tour: String): Long = sp.getLong("bulles_$tour", 0)
+
+    /** Les premiers pas ([WelcomeActivity]) ont été montrés. */
+    var welcomed: Boolean
+        get() = bool("welcomed", false)
+        set(v) = sp.edit().putBoolean("welcomed", v).apply()
 
     /** Accord donné dans [ConsentActivity] (édition Google Play) : contrôle de l'écran. */
     var accessConsent: Boolean
@@ -69,5 +108,7 @@ class Prefs(context: Context) {
     companion object {
         const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
         const val DEFAULT_RATE = 1.12f
+        /** Au-delà, la personne est passée à autre chose. */
+        private const val BACK_MS = 10 * 60_000L
     }
 }

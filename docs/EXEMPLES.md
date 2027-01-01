@@ -1,6 +1,6 @@
 # Exemples
 
-Chaque phrase de cette page marche sans intelligence artificielle. Un test le vérifie à chaque version. Tu peux écrire à ta façon, avec ou sans « comment ».
+Chaque phrase de cette page marche sans intelligence artificielle. Un test le vérifie à chaque version. Tu peux les dire ou les écrire, à ta façon, avec ou sans « comment ».
 
 ## Pas à pas
 
