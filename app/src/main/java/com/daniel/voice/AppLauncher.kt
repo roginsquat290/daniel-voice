@@ -37,9 +37,10 @@ class AppLauncher(private val context: Context) {
         emptySet()
     }
 
-    /** Lance l'appli. false si elle n'est plus là (l'index est alors corrigé) ou si Android refuse. */
-    fun launch(app: InstalledApp): Boolean {
+    /** Lance l'appli. [fresh] : à sa première page. false si elle n'est plus là (l'index est alors corrigé) ou si Android refuse. */
+    fun launch(app: InstalledApp, fresh: Boolean = false): Boolean {
         val i = index.launchIntent(app) ?: return false
+        if (fresh) i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
         // Par le service d'accessibilité s'il tourne : Android accepte alors l'ouverture depuis l'arrière-plan
         val ctx: Context = ControlService.instance ?: context
         return try {

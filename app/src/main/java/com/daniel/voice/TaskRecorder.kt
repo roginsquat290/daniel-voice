@@ -1,69 +1,214 @@
 package com.daniel.voice
 
+import android.graphics.Rect
+import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
-import org.json.JSONArray
-import org.json.JSONObject
+import android.view.accessibility.AccessibilityNodeInfo
 
 /**
- * « Regarde-moi faire » : Guidoigt observe les gestes de l'utilisateur (via le contrôle de l'écran)
- * et en fait une tâche apprise, rejouable sans IA. Les mots de passe, les codes et les numéros de carte
- * ne sont jamais enregistrés ([secret]).
- * La mise en forme des étapes ([compact]) est pure et testée.
+ * « Montre-moi une tâche » : note les gestes de l'utilisateur pendant qu'il les fait, pour les refaire plus tard sans IA. Un mot de passe, un
+ * code ou un numéro de carte n'est jamais retenu ([secret]) : à cet endroit, la tâche refaite lui rendra la main. Ce qu'aucun bouton ne dit
+ * (une appli ouverte, un retour en arrière) se déduit des écrans qui passent. Essayé sans téléphone (TaskRecorderTest).
  */
-class TaskRecorder(private val ownPackage: String, private val launchers: Set<String>) {
+class TaskRecorder(private val ownPackage: String, private val launchers: Set<String>, private val host: Host = object : Host {}) {
 
-    data class Step(val type: String, val label: String = "", val text: String = "", val pkg: String = "")
+    /** Ce que le téléphone sait pendant que l'utilisateur montre. */
+    interface Host {
+        /** Le nom de cette appli, ou null si elle n'a pas d'icône : un clavier, une fenêtre d'Android. [icon] : ce qui est écrit sous l'icône touchée. */
+        fun app(pkg: String, icon: String): String? = null
+        /** L'appli du clavier : ses touches ne sont pas des gestes. */
+        val typing: String get() = ""
+        fun keyboardOpen(): Boolean = false
+        /** L'écran tel qu'il était juste avant le geste. */
+        fun before(): GuideScreen? = null
+        /** L'écran un instant après, quand l'appli a réagi. */
+        fun after(then: (GuideScreen) -> Unit) {}
+        /** Une appli vient d'être ouverte : elle repart de sa première page, comme elle le fera quand la tâche sera refaite. */
+        fun restart(pkg: String, name: String) {}
+        /** L'écran a bougé. */
+        fun stirred() {}
+        /** Combien de gestes sont retenus. */
+        fun counted(n: Int) {}
+    }
 
-    private val raw = ArrayList<Step>()
+    /** Un appui. [parts] : ce que l'appli en dit. [field] : sur un champ à remplir. [tile] : sur un bouton des réglages rapides. */
+    internal class Tap(
+        val pkg: String, val parts: List<String>, val view: String = "", val zone: Zone? = null, val at: Long = 0,
+        val long: Boolean = false, val field: Boolean = false, val tile: Boolean = false
+    )
+
+    private class Entry(var step: TaskStep, val at: Long, val field: Boolean = false)
+
+    private val raw = ArrayList<Entry>()
+
+    /** L'accueil, les applis récentes ou le volet des notifications sont devant : la prochaine appli s'ouvre de là. */
+    private var outside = true
+    /** Ce qui est écrit sous la dernière icône touchée à l'accueil. */
+    private var icon = ""
+    /** Les pages traversées dans l'appli ouverte, pour reconnaître un retour en arrière. */
+    private val pages = ArrayList<String>()
+    private var tappedAt = 0L
+    private var openedAt = 0L
+    private var keyboard = false
 
     /** Un mot de passe, un code ou un numéro de carte a été écrit ou composé : il n'est pas dans [steps]. */
-    @Volatile
-    var sawPassword = false
-        private set
+    val sawPassword: Boolean get() = steps().any { it.kind == TaskStep.Kind.SECRET }
 
-    val count: Int get() = raw.size
+    val count: Int get() = steps().size
+
+    fun steps(): List<TaskStep> = clean(synchronized(raw) { raw.map { it.step } })
+
+    // ------------------------------------------------------------------ ce que signale Android
 
     fun onEvent(e: AccessibilityEvent) {
-        val pkg = e.packageName?.toString().orEmpty()
-        if (pkg.isEmpty() || pkg == ownPackage || pkg == "com.android.systemui") return
+        // Chez certaines marques, le volet d'Android est en plusieurs parties
+        val pkg = e.packageName?.toString().orEmpty().let { if ("systemui" in it) GuidePhone.SYSTEM_UI else it }
+        if (pkg.isEmpty() || pkg == ownPackage || pkg == host.typing) return
+        val at = e.eventTime.takeIf { it > 0 } ?: SystemClock.uptimeMillis()
         when (e.eventType) {
             AccessibilityEvent.TYPE_VIEW_CLICKED, AccessibilityEvent.TYPE_VIEW_LONG_CLICKED -> {
-                val label = labelOf(e)
-                if (label.isBlank()) return
-                val long = e.eventType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED
-                synchronized(raw) {
-                    raw += if (pkg in launchers && !long) Step("open_app", label, pkg = pkg) else Step(if (long) "long_press" else "tap", label, pkg = pkg)
-                }
+                val n = source(e)
+                val field = n?.isEditable == true
+                val parts = (if (field) listOf(n?.hintText) else emptyList()).plus(listOf(e.contentDescription)).filterNot { it.isNullOrBlank() }
+                    .ifEmpty { e.text.filterNot { it.isNullOrBlank() } }.ifEmpty { listOf(n?.contentDescription ?: n?.text) }.map { it?.toString().orEmpty() }
+                tapped(Tap(pkg, parts, n?.viewIdResourceName.orEmpty(), n?.let(::zone), at, long = e.eventType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED, field = field, tile = pkg == GuidePhone.SYSTEM_UI && n != null && tile(n)))
             }
             AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> {
-                if (e.isPassword) { sawPassword = true; return }
+                val n = source(e)
+                if (n != null && !n.isEditable) return
+                val hint = (n?.hintText ?: e.contentDescription ?: n?.contentDescription)?.toString().orEmpty()
                 val text = e.text.joinToString("").trim()
-                val hint = try { e.source?.hintText?.toString() } catch (_: Exception) { null } ?: e.contentDescription?.toString() ?: ""
-                synchronized(raw) { raw += Step("type", hint.trim(), text, pkg) }
+                // Un champ vidé annonce son indication à la place du texte : « Message »
+                typed(pkg, hint, n?.viewIdResourceName.orEmpty(), if (n?.isShowingHintText == true || text == hint.trim()) "" else text, e.isPassword || n?.isPassword == true, at)
             }
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> page(pkg, e.className?.toString().orEmpty(), at)
+        }
+        onKeyboard(host.keyboardOpen())
+        host.stirred()
+    }
+
+    /** Le clavier s'est ouvert ou fermé : « Retour » ne ferait que le fermer. */
+    internal fun onKeyboard(open: Boolean) { keyboard = open }
+
+    private fun source(e: AccessibilityEvent): AccessibilityNodeInfo? = try { e.source } catch (_: Exception) { null }
+
+    private fun zone(n: AccessibilityNodeInfo): Zone? = Rect().also { n.getBoundsInScreen(it) }.let { Zone(it.left, it.top, it.right, it.bottom) }.takeIf { it.area > 0 }
+
+    /** Un interrupteur des réglages rapides. Une notification et ses boutons n'en sont pas : ce qu'ils disent ne regarde que l'utilisateur. */
+    private fun tile(n: AccessibilityNodeInfo): Boolean {
+        var p: AccessibilityNodeInfo? = n
+        var known = n.isCheckable
+        for (k in 0 until 10) {
+            val id = p?.viewIdResourceName?.substringAfter('/')?.lowercase() ?: if (p == null) break else ""
+            if (id.contains("notification")) return false
+            if (TILES.containsMatchIn(id)) known = true
+            p = p?.parent
+        }
+        return known
+    }
+
+    // ------------------------------------------------------------------ ce qu'il en retient
+
+    private fun add(s: TaskStep, at: Long, field: Boolean = false): Entry {
+        val e = Entry(s, at, field)
+        synchronized(raw) { raw += e }
+        host.counted(count)
+        return e
+    }
+
+    private fun last(): Entry? = synchronized(raw) { raw.lastOrNull() }
+
+    internal fun tapped(t: Tap) {
+        val said = TaskStep.label(t.parts)
+        if (t.pkg in launchers) { icon = said.substringBefore(TaskStep.PART); outside = true; return }
+        if (t.pkg == GuidePhone.SYSTEM_UI && (!t.tile || t.long)) { system(t, said); return }
+        if (outside && !t.tile) host.app(t.pkg, icon)?.let { open(t.pkg, it, t.at, restart = false) }
+        tappedAt = t.at
+        val s = host.before()
+        // Le nom que portait le bouton quand le doigt l'a touché : ensuite, « Lire » est déjà devenu « Pause »
+        val seen = if (t.zone == null) null else s?.spots?.filter { it.pkg == t.pkg && it.view == t.view && it.editable == t.field && it.zone.near(t.zone, NEAR) }?.minByOrNull { it.zone.area }
+        val label = seen?.label?.takeIf { it.isNotBlank() }?.let { TaskStep.label(listOf(it)) } ?: said
+        val kind = when { t.tile -> TaskStep.Kind.TILE; label.isBlank() && t.view.isBlank() -> TaskStep.Kind.YOURS; t.long -> TaskStep.Kind.LONG; else -> TaskStep.Kind.TAP }
+        // Un doigt qui tremble touche deux fois, et une ligne s'annonce parfois avec son interrupteur. Le même bouton touché plus tard (« Suivant ») est un autre geste.
+        last()?.let { l -> if (l.step.pkg == t.pkg && (l.step.aims || l.step.kind == kind) && t.at - l.at < (if (l.step.label == label && l.step.view == t.view) TWICE_MS else SAME_MS)) return }
+        val w = s?.width ?: 0; val h = s?.height ?: 0
+        val at = t.zone?.takeIf { w > 0 && h > 0 }
+        val step = when (kind) {
+            TaskStep.Kind.YOURS -> TaskStep(kind, pkg = t.pkg)
+            // « Wi-Fi, Ma box » : le nom du réseau n'est pas celui du bouton
+            TaskStep.Kind.TILE -> TaskStep(kind, label.substringBefore(TaskStep.PART).substringBefore(',').trim(), pkg = t.pkg, view = t.view)
+            else -> TaskStep(kind, label, pkg = t.pkg, view = t.view, x = at?.let { it.cx * 1000 / w } ?: -1, y = at?.let { it.cy * 1000 / h } ?: -1)
+        }
+        if (!step.whole) return
+        val e = add(step, t.at, t.field)
+        if (kind == TaskStep.Kind.TAP || kind == TaskStep.Kind.TILE) host.after { now ->
+            TaskFinder.find(e.step, now)?.let { TaskFinder.state(it, now) }?.let { on -> synchronized(raw) { e.step = e.step.copy(on = on) } }
         }
     }
 
-    private fun labelOf(e: AccessibilityEvent): String {
-        val t = e.text.joinToString(" ").trim()
-        if (t.isNotBlank()) return t
-        e.contentDescription?.toString()?.trim()?.let { if (it.isNotBlank()) return it }
-        return try {
-            val n = e.source
-            (n?.contentDescription ?: n?.text)?.toString()?.trim().orEmpty()
-        } catch (_: Exception) {
-            ""
+    /** La barre d'Android et le volet des notifications. Seul « Retour » est un geste : l'accueil et une notification mènent à une appli, qui s'ouvrira par son nom. */
+    private fun system(t: Tap, said: String) {
+        val id = t.view.substringAfter('/')
+        when {
+            id == "back" || id.isEmpty() && GuideMatch.words(said) in BACK -> if (!keyboard) add(TaskStep(TaskStep.Kind.BACK, pkg = t.pkg, on = true), t.at)
+            id.startsWith("home") || id.startsWith("recent") -> {}
+            else -> outside = true
         }
     }
 
-    fun steps(): List<Step> {
-        val all = synchronized(raw) { raw.toList() }
-        val kept = withoutKeypad(all)
-        val clean = compact(kept)
-        return clean.filterNot { secret(it) }.also { if (kept.size < all.size || it.size < clean.size) sawPassword = true }
+    internal fun typed(pkg: String, field: String, view: String, text: String, password: Boolean, at: Long) {
+        if (pkg in launchers || pkg == GuidePhone.SYSTEM_UI) return
+        if (password) { if (last()?.step?.kind != TaskStep.Kind.SECRET) add(TaskStep(TaskStep.Kind.SECRET, pkg = pkg), at); return }
+        val step = TaskStep(TaskStep.Kind.TYPE, TaskStep.label(listOf(field)), text, pkg, view)
+        val l = last()
+        // Lettre après lettre, c'est le même geste : seul le dernier texte compte. Le doigt posé d'abord dans le champ en fait partie.
+        if (l != null && (l.step.kind == TaskStep.Kind.TYPE || l.field && text.isNotEmpty()) && l.step.pkg == pkg && l.step.view == view && l.step.label == step.label) synchronized(raw) { l.step = step }
+        else add(step, at)
+    }
+
+    /** Une page vient de s'afficher. */
+    internal fun page(pkg: String, name: String, at: Long) {
+        if (pkg in launchers || pkg == GuidePhone.SYSTEM_UI && name.contains("recents", ignoreCase = true)) {
+            // « Retour » jusqu'à l'accueil ne se refait pas : l'appli suivante s'ouvrira par son nom
+            synchronized(raw) { while (raw.lastOrNull()?.let { it.step.kind == TaskStep.Kind.BACK && it.step.page.isEmpty() && at - it.at < RETURN_MS } == true) raw.removeAt(raw.lastIndex) }
+            outside = true; pages.clear()
+            return
+        }
+        if (pkg == GuidePhone.SYSTEM_UI || pkg == ownPackage || pkg == host.typing) return
+        if (outside) { val app = host.app(pkg, icon) ?: return; open(pkg, app, at, restart = true) }
+        val key = page(pkg, name) ?: return
+        // L'appli s'ouvre : ses pages de démarrage ne sont pas un chemin
+        if (tappedAt < openedAt) pages.clear()
+        val i = pages.lastIndexOf(key)
+        if (i < 0) { pages += key; return }
+        if (i == pages.lastIndex) return
+        while (pages.size > i + 1) pages.removeAt(pages.lastIndex)
+        val l = last()
+        when {
+            l != null && l.step.kind == TaskStep.Kind.BACK && at - l.at < RETURN_MS -> synchronized(raw) { l.step = l.step.copy(page = key) }
+            // Un bouton vient d'être touché : c'est lui qui a ramené là
+            at - tappedAt < TAPPED_MS -> {}
+            else -> add(TaskStep(TaskStep.Kind.BACK, pkg = pkg, page = key), at)
+        }
+    }
+
+    private fun open(pkg: String, name: String, at: Long, restart: Boolean) {
+        outside = false; pages.clear(); openedAt = at
+        add(TaskStep(TaskStep.Kind.OPEN, name, pkg = pkg), at)
+        if (restart) host.restart(pkg, name)
     }
 
     companion object {
+        private const val TWICE_MS = 450L
+        private const val SAME_MS = 60L
+        private const val TAPPED_MS = 1500L
+        private const val RETURN_MS = 2500L
+        /** Écart admis entre la place du bouton à l'écran et celle que donne l'appli au moment du geste. */
+        private const val NEAR = 40
+        private val OVER = Regex("^androidx?\\.|(?:Dialog|Sheet|Popup|Menu|Loading|Toast)[A-Za-z]*$")
+        private val TILES = Regex("(?:^|_)(?:qs|qqs|quick_settings|tiles?|control_center)(?:_|$)")
+        private val BACK = setOf("retour", "back", "precedent")
+
         private val CODE_FIELD = Regex("\\b(?:codes?|pin|cvv|cvc|cryptogramme|otp|2fa|verification|confirmation|securite|chiffres?|digits?)\\b")
         private val PASSWORD_FIELD = Regex("\\b(?:password|passcode|passphrase|mots? de passe)\\b")
         private val POSTAL = Regex("\\b(?:postal|zip)\\b")
@@ -72,15 +217,19 @@ class TaskRecorder(private val ownPackage: String, private val launchers: Set<St
         private val KEYPADS = Regex("dialer|phone|telecom|incallui|contacts|calc|clock")
         private const val CODE_TAPS = 3
 
-        /** Retire un code composé sur un clavier de chiffres affiché à l'écran : plusieurs chiffres touchés d'affilée. */
-        fun withoutKeypad(steps: List<Step>): List<Step> {
-            fun digit(s: Step) = s.type == "tap" && s.label.trim().let { it.length == 1 && it[0].isDigit() } && !KEYPADS.containsMatchIn(s.pkg.lowercase())
-            val out = ArrayList<Step>()
+        private fun digit(s: TaskStep) = s.kind == TaskStep.Kind.TAP && s.title.let { it.length == 1 && it[0].isDigit() }
+
+        /** Le nom de cette page. Null pour ce qui s'ouvre par-dessus : une question, un menu, un chargement. */
+        fun page(pkg: String, name: String): String? = if (pkg.isEmpty() || name.isEmpty() || pkg == GuidePhone.SYSTEM_UI || OVER.containsMatchIn(name)) null else "$pkg/$name"
+
+        /** Un code composé sur un clavier de chiffres affiché à l'écran : plusieurs chiffres touchés d'affilée. L'utilisateur le composera lui-même. */
+        fun withoutKeypad(steps: List<TaskStep>): List<TaskStep> {
+            val out = ArrayList<TaskStep>()
             var i = 0
             while (i < steps.size) {
                 var end = i
-                while (end < steps.size && digit(steps[end])) end++
-                if (end - i < CODE_TAPS) { end = maxOf(end, i + 1); out += steps.subList(i, end) }
+                while (end < steps.size && digit(steps[end]) && !KEYPADS.containsMatchIn(steps[end].pkg.lowercase())) end++
+                if (end - i < CODE_TAPS) { end = maxOf(end, i + 1); out += steps.subList(i, end) } else out += TaskStep(TaskStep.Kind.SECRET, pkg = steps[i].pkg)
                 i = end
             }
             return out
@@ -90,9 +239,9 @@ class TaskRecorder(private val ownPackage: String, private val launchers: Set<St
          * Ce qui ne se garde pas, même écrit dans un champ ordinaire : un numéro de carte ou d'IBAN, un code reçu, et tout ce qui est
          * écrit ou composé chiffre à chiffre dans une appli de banque ou de santé. Un nombre court dans un champ sans nom est pris pour un code.
          */
-        fun secret(s: Step): Boolean {
+        fun secret(s: TaskStep): Boolean {
             val private = AiRouter.privateApp(s.pkg)
-            if (s.type != "type") return private && s.label.trim().let { it.length == 1 && it[0].isDigit() }
+            if (s.kind != TaskStep.Kind.TYPE) return private && digit(s)
             if (private || AiRouter.bankNumber(s.text.uppercase())) return true
             val field = TextUtil.norm(s.label)
             val words = AppCatalog.words(s.label)
@@ -105,44 +254,23 @@ class TaskRecorder(private val ownPackage: String, private val launchers: Set<St
         }
 
         /**
-         * Nettoie l'enregistrement : la saisie d'un champ ne garde que le texte final, un double appui
-         * devient un seul, une saisie vide est retirée, et les libellés trop longs (un message entier) aussi.
+         * Ce qui se refera : rien de secret, pas de champ laissé vide, pas d'appli ouverte pour rien, et la tâche s'arrête sur son résultat.
+         * Vide si rien n'a pu être retenu.
          */
-        fun compact(steps: List<Step>): List<Step> {
-            val out = ArrayList<Step>()
-            for (s in steps) {
+        fun clean(steps: List<TaskStep>): List<TaskStep> {
+            val out = ArrayList<TaskStep>()
+            for (s in withoutKeypad(steps)) {
+                val t = if (secret(s)) TaskStep(TaskStep.Kind.SECRET, pkg = s.pkg) else s
                 val last = out.lastOrNull()
                 when {
-                    s.type == "type" && last?.type == "type" && last.pkg == s.pkg && last.label == s.label -> out[out.size - 1] = s
-                    s.type != "type" && last != null && last.type == s.type && last.label == s.label -> {}
-                    s.type != "type" && s.label.length > 60 -> {}
-                    else -> out += s
+                    !t.whole -> {}
+                    t.kind == TaskStep.Kind.OPEN && last?.kind == TaskStep.Kind.OPEN -> out[out.lastIndex] = t
+                    (t.kind == TaskStep.Kind.SECRET || t.kind == TaskStep.Kind.YOURS) && last?.kind == t.kind -> {}
+                    else -> out += t
                 }
             }
-            return out.filter { it.type != "type" || it.text.isNotBlank() }
+            while (out.lastOrNull()?.kind == TaskStep.Kind.BACK) out.removeAt(out.lastIndex)
+            return if (out.any { it.aims || it.kind == TaskStep.Kind.OPEN || it.kind == TaskStep.Kind.TILE }) out else emptyList()
         }
-
-        /** Étapes au format des tâches apprises (rejouées par l'agent, par libellé). */
-        fun toActions(steps: List<Step>): JSONArray {
-            val a = JSONArray()
-            for (s in steps) a.put(
-                when (s.type) {
-                    "open_app" -> JSONObject().put("type", "open_app").put("name", s.label)
-                    "type" -> JSONObject().put("type", "type").put("text", s.text).apply { if (s.label.isNotBlank()) put("label", s.label); if (s.pkg.isNotBlank()) put("pkg", s.pkg) }
-                    else -> JSONObject().put("type", s.type).put("label", s.label)
-                }
-            )
-            return a
-        }
-
-        /** Résumé court lu à voix haute. */
-        fun summary(steps: List<Step>): String = steps.take(6).joinToString(", ") { s ->
-            when (s.type) {
-                "open_app" -> tr("ouvrir {0}", s.label)
-                "type" -> tr("écrire « {0} »", s.text.take(30))
-                "long_press" -> tr("appui long sur {0}", s.label)
-                else -> tr("toucher {0}", s.label)
-            }
-        } + if (steps.size > 6) tr(", et {0} autres", steps.size - 6) else ""
     }
 }

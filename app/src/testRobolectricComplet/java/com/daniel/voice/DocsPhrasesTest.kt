@@ -38,7 +38,7 @@ class DocsPhrasesTest {
             install("Photos", "com.google.android.apps.photos"); install("Contacts", "com.google.android.contacts"); install("Horloge", "com.google.android.deskclock"); install("Play Store", "com.android.vending")
             install("Téléphone", "com.google.android.dialer")
         }
-        Knacks(app).keep("écrire à Marie", org.json.JSONArray().put(org.json.JSONObject().put("type", "tap").put("label", "Marie")))
+        Knacks(app).keep("écrire à Marie", listOf(TaskStep(TaskStep.Kind.TAP, "Marie")))
         val all = (phrases("README.md") + phrases("docs/EXEMPLES.md")).distinct()
         assertTrue("trop peu d'exemples lus : ${all.size}", all.size >= 60)
         assertEquals(emptyList<String>(), all.filterNot { understood(app, it) })

@@ -1,15 +1,19 @@
 package com.daniel.voice
 
+import android.app.KeyguardManager
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import org.json.JSONObject
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import java.util.concurrent.Executors
-import kotlin.math.abs
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
 
 /**
- * « Tours de main » : regarder l'utilisateur faire une tâche, puis la refaire. Aucune IA : ce sont ses gestes, retrouvés par le nom des
- * boutons. Avant un geste qui envoie, paie, publie ou supprime, Guidoigt redemande toujours : le message ou le prix ont pu changer.
+ * « Tours de main » : regarder l'utilisateur faire une tâche ([TaskRecorder]), puis la refaire ([KnackRunner]). Aucune IA : ce sont ses gestes,
+ * retrouvés par le nom des boutons. Avant un geste qui envoie, paie, publie ou supprime, Guidoigt redemande toujours : le message ou le prix
+ * ont pu changer.
  */
 object Gestures {
 
@@ -18,7 +22,7 @@ object Gestures {
     // ------------------------------------------------------------------ regarder
 
     /** Ce qui vient d'être montré, en attendant son nom ([KnacksActivity]). */
-    class Seen(val steps: List<TaskRecorder.Step>, val password: Boolean)
+    class Seen(val steps: List<TaskStep>, val password: Boolean)
 
     @Volatile
     var seen: Seen? = null
@@ -28,24 +32,70 @@ object Gestures {
     /** Commence à regarder. False : le contrôle de l'écran est coupé. */
     fun watch(ctx: Context): Boolean {
         val acc = ControlService.instance ?: return false
-        val rec = TaskRecorder(ctx.packageName, AppLauncher(ctx).homes())
+        Hand.stop(); stop()
+        val eye = Eye(acc)
+        val rec = TaskRecorder(ctx.packageName, AppLauncher(ctx).homes(), eye)
+        val finish = { finish(acc, rec) }
+        look(eye)
+        eye.told = { n -> acc.pill.show(if (n == 1) tr("Un geste retenu. Touche ici quand c'est fini.") else tr("{0} gestes retenus. Touche ici quand c'est fini.", n), finish) }
         ControlService.recorder = rec
-        acc.pill.show(tr("Je regarde. Touche ici quand c'est fini.")) { finish(acc, rec) }
+        acc.instantEvents(true)
+        acc.pill.show(tr("Je regarde. Touche ici quand c'est fini."), finish)
         acc.home()
-        Say.aloud(ctx, tr("Je regarde. Fais la tâche normalement, puis touche le bouton en haut de l'écran."))
+        Say.aloud(ctx, tr("Je regarde. Ouvre l'application et fais ta tâche normalement, puis touche le bouton en haut de l'écran."))
         // Sécurité : l'observation s'arrête seule
-        main.postDelayed({ finish(acc, rec) }, WATCH_MS)
+        main.postDelayed(finish, WATCH_MS)
         return true
+    }
+
+    private var eye: Eye? = null
+
+    /** Regarde avec [next], ou ne regarde plus. */
+    internal fun look(next: Any?) {
+        ControlService.recorder = null
+        eye?.close()
+        eye = next as? Eye
     }
 
     private fun finish(acc: ControlService, rec: TaskRecorder) {
         if (ControlService.recorder !== rec) return
-        ControlService.recorder = null
+        look(null)
+        acc.instantEvents(false)
         acc.pill.hide()
         val steps = rec.steps()
-        if (steps.isEmpty()) { Say.tell(acc, tr("Je n'ai vu aucun geste. Recommence quand tu veux.")); return }
-        seen = Seen(steps, rec.sawPassword)
-        KnacksActivity.open(acc)
+        val only = steps.singleOrNull()?.takeIf { it.kind == TaskStep.Kind.OPEN }
+        when {
+            steps.isEmpty() -> Say.tell(acc, tr("Je n'ai vu aucun geste. Recommence quand tu veux."))
+            // Certains jeux et certaines banques ne laissent rien voir aux services d'accessibilité
+            only != null -> Say.tell(acc, tr("Je t'ai vu ouvrir {0}, mais cette application ne me laisse pas voir tes gestes. Je ne pourrai pas les refaire.", only.label))
+            else -> { seen = Seen(steps, rec.sawPassword); KnacksActivity.open(acc) }
+        }
+    }
+
+    /** L'écran pendant que l'utilisateur montre : lu dès qu'il est calme, pour savoir ce qui était écrit sur chaque bouton avant qu'il soit touché. */
+    private class Eye(private val acc: ControlService) : TaskRecorder.Host {
+        private val launcher = AppLauncher(acc)
+        private val phone = GuidePhone(acc, launcher, speak = {}, onButton = {}, onLost = {})
+        private val reader = Executors.newSingleThreadScheduledExecutor()
+        @Volatile private var last: GuideScreen? = null
+        private var next: Future<*>? = null
+        var told: (Int) -> Unit = {}
+
+        private fun later(ms: Long, what: () -> Unit): Future<*>? = try {
+            reader.schedule({ try { what() } catch (_: Exception) {} }, ms, TimeUnit.MILLISECONDS)
+        } catch (_: Exception) {
+            null
+        }
+
+        override val typing = GuidePhone.keyboard(acc)
+        override fun app(pkg: String, icon: String) = launcher.index.byPackage(pkg, icon)?.label
+        override fun keyboardOpen() = try { acc.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD } } catch (_: Exception) { false }
+        override fun before() = last
+        override fun after(then: (GuideScreen) -> Unit) { later(450) { then(phone.screen()) } }
+        override fun restart(pkg: String, name: String) { launcher.index.byPackage(pkg, name)?.let { launcher.launch(it, fresh = true) } }
+        override fun stirred() { next?.cancel(false); next = later(200) { last = phone.screen() } }
+        override fun counted(n: Int) = told(n)
+        fun close() { told = {}; reader.shutdownNow(); phone.close() }
     }
 
     // ------------------------------------------------------------------ refaire
@@ -59,6 +109,7 @@ object Gestures {
 
     /** Refait ce tour de main. Rend la main aussitôt. */
     fun replay(ctx: Context, k: Knacks.Knack) {
+        Hand.stop()
         val mine = ++turn
         worker.execute {
             busy = true
@@ -70,81 +121,47 @@ object Gestures {
         }
     }
 
-    internal fun run(ctx: Context, k: Knacks.Knack, cancelled: () -> Boolean): String {
+    private fun run(ctx: Context, k: Knacks.Knack, cancelled: () -> Boolean): String {
         val acc = ControlService.instance ?: return tr("Il me faut le contrôle de l'écran pour refaire tes gestes.")
-        val launcher = AppLauncher(ctx)
-        val n = k.actions.length()
-        for (i in 0 until n) {
-            if (cancelled()) return STOPPED
-            val a = k.actions.optJSONObject(i) ?: continue
-            acc.pill.show(tr("{0} : {1} sur {2}. Toucher pour arrêter.", k.name, i + 1, n)) { stop() }
-            val label = a.optString("label")
-            val ok = when (a.optString("type")) {
-                "open_app" -> launcher.find(a.optString("name"))?.let { launcher.launch(it) } == true
-                "type" -> {
-                    val e = if (label.isNotBlank()) acc.waitFor(label, editableOnly = true) else null
-                    // Jamais dans un autre champ, ni dans une autre appli, que ce qui a été montré. Les tâches d'avant la 2.0 ne disent pas l'appli.
-                    val pkg = a.optString("pkg")
-                    if (label.isBlank()) acc.setText(null, a.optString("text"), pkg)
-                    else e != null && (pkg.isEmpty() || e.pkg == pkg) && acc.setText(e.node, a.optString("text"))
-                }
-                else -> {
-                    val long = a.optString("type") == "long_press"
-                    val e = acc.waitFor(label)
-                    val target = when (val r = if (e == null) Answer.Gone else agree(ctx, acc, a, e, cancelled)) {
-                        Answer.No -> return if (cancelled()) STOPPED else tr("D'accord, je m'arrête là, sans le faire.")
-                        Answer.Gone -> null
-                        is Answer.Go -> r.on
-                    }
-                    target != null && acc.clickElement(target, long)
-                }
-            }
-            if (!ok) return tr("Je me suis arrêté : je ne trouve pas « {0} ». L'appli a peut-être changé. Montre-moi la tâche à nouveau.", label.ifBlank { a.optString("name") }.ifBlank { tr("le champ à remplir") })
-            acc.waitIdle(200, 1200)
+        if (ctx.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true) return tr("Ton téléphone est verrouillé. Déverrouille-le, puis redemande-moi « {0} ».", k.name)
+        val hands = Hands(acc, ctx, k.name, cancelled)
+        try {
+            return KnackRunner(k.steps, hands, cancelled).also { hands.runner = it }.run()
+        } finally {
+            hands.close()
         }
-        return tr("C'est fait.")
     }
 
-    private val STOPPED: String get() = tr("Arrêté.")
+    /** Le vrai téléphone, pour une tâche refaite : il lit l'écran comme le guidage, et fait les gestes à la place de l'utilisateur. */
+    private class Hands(private val acc: ControlService, private val ctx: Context, private val name: String, private val cancelled: () -> Boolean) : KnackDevice {
+        private val launcher = AppLauncher(ctx)
+        var runner: KnackRunner? = null
+        private val phone = GuidePhone(
+            acc, launcher, speak = {},
+            onButton = { if (it == GuideOverlay.Button.DONE) { runner?.done = true; wake() } else stop() },
+            // Le contrôle de l'écran vient d'être coupé, ou l'écran éteint
+            onLost = { stop() }
+        ).also { it.start() }
 
-    private sealed interface Answer {
-        object No : Answer
-        /** L'écran a changé pendant la réponse : le bouton n'est plus là. */
-        object Gone : Answer
-        class Go(val on: ControlService.UiElement) : Answer
-    }
+        private fun wake() { phone.wake() }
+        fun close() { phone.close() }
 
-    /** Un geste qui engage attend un « Oui », qui vaut pour ce message, cette personne et ce prix seulement. */
-    private fun agree(ctx: Context, acc: ControlService, a: JSONObject, e: ControlService.UiElement, cancelled: () -> Boolean): Answer {
-        var here = e
-        var agreed: ConsentGuard.Need? = null
-        repeat(3) {
-            val need = ConsentGuard.check(a.optString("type"), here.label, sight(ctx, acc, here, acc.collectElements())) ?: return Answer.Go(here)
-            if (need == agreed) return Answer.Go(here)
-            if (!acc.pill.ask(need.question, need.content, cancelled) || cancelled()) return Answer.No
-            agreed = need
-            acc.waitIdle(250, 1500)
-            here = again(acc, here) ?: return Answer.Gone
-        }
-        return Answer.No
-    }
-
-    /** Le même élément sur l'écran actuel : même appli, même nom. Jamais un nom ressemblant. */
-    private fun again(acc: ControlService, e: ControlService.UiElement): ControlService.UiElement? =
-        acc.collectElements().filter { it.pkg == e.pkg && it.className == e.className && it.label == e.label }
-            .minByOrNull { abs(it.bounds.centerX() - e.bounds.centerX()) + abs(it.bounds.centerY() - e.bounds.centerY()) }
-
-    /** L'écran, sous la forme que comprend [ConsentGuard]. */
-    private fun sight(ctx: Context, acc: ControlService, e: ControlService.UiElement, now: List<ControlService.UiElement>): ConsentGuard.Sight {
-        val pkg = e.pkg.ifBlank { acc.currentPackage }
-        val app = InstalledApps.of(ctx).byPackage(pkg)
-        val here = now.filter { it.pkg == pkg }
-        val items = here.map {
-            val hint = if (!it.editable) "" else listOfNotNull(it.node.hintText, it.node.viewIdResourceName?.substringAfter('/')?.replace('_', ' ')).joinToString(" ")
-            val typed = if (!it.editable || it.node.isShowingHintText) "" else it.node.text?.toString().orEmpty()
-            ConsentGuard.Item(it.label, it.clickable, it.editable, typed, hint, it.editable && it.node.isFocused)
-        }
-        return ConsentGuard.Sight(pkg, app?.label.orEmpty(), ConsentGuard.placeOf(pkg, AppCatalog.byPackage(pkg)?.kind, app?.roles.orEmpty()), items,
-            target = here.indexOfFirst { it.label == e.label && it.bounds == e.bounds })
+        override val marks get() = phone.marks
+        override fun now() = phone.now()
+        override fun await(ms: Long) = phone.await(ms)
+        override fun screen() = phone.screen()
+        override fun page() = acc.currentPage
+        override fun open(pkg: String, name: String): Boolean = (launcher.index.byPackage(pkg, name) ?: launcher.find(name))?.let { launcher.launch(it, fresh = true) } == true
+        override fun touch(spot: Spot, long: Boolean): Boolean = (spot.ref as? AccessibilityNodeInfo)?.let { acc.click(it, spot.zone, long) } == true
+        override fun write(field: Spot, text: String): Boolean = (field.ref as? AccessibilityNodeInfo)?.let { acc.setText(it, text) } == true
+        override fun enter(field: Spot): Boolean = (field.ref as? AccessibilityNodeInfo)?.let { acc.enter(it) } == true
+        override fun back() = acc.back()
+        override fun tiles(open: Boolean) = acc.quickSettings(open)
+        override fun scroll(down: Boolean) = phone.scroll(down)
+        override fun need(type: String, spot: Spot, s: GuideScreen) = ConsentGuard.check(type, spot.label, phone.sight(s, spot))
+        override fun ask(need: ConsentGuard.Need) = acc.pill.ask(need.question, need.content, cancelled)
+        override fun progress(i: Int, n: Int) = acc.pill.show(tr("{0} : {1} sur {2}. Toucher pour arrêter.", name, i, n)) { stop() }
+        override fun turn(card: GuideCard?) { if (card == null) phone.rest() else { acc.pill.hide(); phone.show(card) } }
+        override fun say(text: String) = Say.aloud(ctx, text)
     }
 }

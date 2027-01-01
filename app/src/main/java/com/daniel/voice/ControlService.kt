@@ -46,16 +46,15 @@ class ControlService : AccessibilityService() {
     /** Édition Google Play : activé depuis les réglages d'Android sans l'accord donné dans l'application, le service ne lit rien. */
     private val allowed get() = ConsentActivity.given(this)
 
-    /** Un élément visible à l'écran. */
-    data class UiElement(
-        val node: AccessibilityNodeInfo, val label: String, val bounds: Rect, val clickable: Boolean, val editable: Boolean,
-        val className: String, val pkg: String
-    )
-
     val pill by lazy { Pill(this) }
     private var reflexes: AutomationEngine? = null
 
     var currentPackage: String = ""
+        private set
+
+    /** La page ouverte (« appli/page »), telle que l'appli la nomme. Les fenêtres posées par-dessus n'en sont pas. */
+    @Volatile
+    var currentPage: String = ""
         private set
 
     override fun onServiceConnected() {
@@ -90,15 +89,10 @@ class ControlService : AccessibilityService() {
     /** L'application vient d'être désactivée par l'utilisateur, ou Android l'arrête. */
     private fun close() {
         if (instance === this) instance = null
-        recorder = null
         reflexes?.stop(); reflexes = null
-        Hand.stop(); Gestures.stop()
+        Hand.stop(); Gestures.stop(); Gestures.look(null)
         pill.hide()
     }
-
-    /** Heure du dernier changement à l'écran (sert à attendre que l'écran soit stable). */
-    @Volatile
-    private var lastEventAt = 0L
 
     private var usualDelay = -1L
 
@@ -118,14 +112,14 @@ class ControlService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (instance == null) { if (allowed) onServiceConnected() else return }
-        if (event != null && event.packageName?.toString() != packageName) {
-            lastEventAt = SystemClock.uptimeMillis()
-            watcher?.invoke(event)
-        }
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            event.packageName?.toString()?.let { if (it != packageName) currentPackage = it }
+            event.packageName?.toString()?.let {
+                if (it != packageName) currentPackage = it
+                TaskRecorder.page(it, event.className?.toString().orEmpty())?.let { page -> currentPage = page }
+            }
             Helper.offer(this)
         }
+        if (event != null && event.packageName?.toString() != packageName) watcher?.invoke(event)
         if (event != null) recorder?.onEvent(event)
         if (event?.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
             val pkg = event.packageName?.toString().orEmpty()
@@ -147,113 +141,16 @@ class ControlService : AccessibilityService() {
 
     override fun onDestroy() { close(); super.onDestroy() }
 
-    /**
-     * Attend que l'écran ne bouge plus depuis [quietMs] (au plus [maxMs]).
-     * Beaucoup plus rapide qu'une pause fixe : on repart dès que l'appli a fini de s'afficher.
-     */
-    fun waitIdle(quietMs: Long = 250, maxMs: Long = 1500) {
-        val start = SystemClock.uptimeMillis()
-        Thread.sleep(80)
-        while (true) {
-            val now = SystemClock.uptimeMillis()
-            if (now - lastEventAt >= quietMs || now - start >= maxMs) return
-            Thread.sleep(40)
-        }
-    }
-
-    /** Attend qu'un élément portant ce libellé apparaisse (pour rejouer un raccourci). */
-    fun waitFor(label: String, editableOnly: Boolean = false, maxMs: Long = 3000): UiElement? {
-        val start = SystemClock.uptimeMillis()
-        while (SystemClock.uptimeMillis() - start < maxMs) {
-            val els = collectElements()
-            val target = TextUtil.norm(label)
-            els.firstOrNull { (!editableOnly || it.editable) && it.pkg != packageName && TextUtil.norm(it.label) == target }
-                ?.let { return it }
-            Thread.sleep(120)
-        }
-        return findBest(label, editableOnly)
-    }
+    // ------------------------------------------------------------------ les gestes d'une tâche refaite
 
     fun home() = performGlobalAction(GLOBAL_ACTION_HOME)
 
-    // ---------------------------------------------------------------- lecture de l'écran
+    fun back() = performGlobalAction(GLOBAL_ACTION_BACK)
 
-    private fun roots(): List<AccessibilityNodeInfo> {
-        val list = mutableListOf<AccessibilityNodeInfo>()
-        try {
-            for (w in windows) {
-                // La bulle et la carte de question de Guidoigt sont posées par-dessus l'appli : ce n'est pas l'écran de l'appli
-                if (w.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) continue
-                w.root?.let { list.add(it) }
-            }
-        } catch (_: Exception) {
-        }
-        if (list.isEmpty()) rootInActiveWindow?.let { list.add(it) }
-        return list
-    }
-
-    private fun nodeLabel(n: AccessibilityNodeInfo): String {
-        val parts = mutableListOf<String>()
-        n.text?.toString()?.takeIf { it.isNotBlank() }?.let { parts.add(it) }
-        n.contentDescription?.toString()?.takeIf { it.isNotBlank() && it != n.text?.toString() }
-            ?.let { parts.add(it) }
-        if (parts.isEmpty() && Build.VERSION.SDK_INT >= 26) {
-            n.hintText?.toString()?.takeIf { it.isNotBlank() }?.let { parts.add(it) }
-        }
-        if (parts.isEmpty() && Build.VERSION.SDK_INT >= 28) {
-            n.paneTitle?.toString()?.takeIf { it.isNotBlank() }?.let { parts.add(it) }
-        }
-        return parts.joinToString(" – ").replace('\n', ' ').take(120)
-    }
-
-    /** Texte des enfants non cliquables (pour donner un nom aux boutons sans libellé). */
-    private fun childText(n: AccessibilityNodeInfo, depth: Int = 0): String {
-        if (depth > 3) return ""
-        val sb = StringBuilder()
-        for (i in 0 until n.childCount) {
-            val c = n.getChild(i) ?: continue
-            val l = nodeLabel(c)
-            if (l.isNotEmpty()) sb.append(l).append(' ')
-            else sb.append(childText(c, depth + 1))
-            if (sb.length > 100) break
-        }
-        return sb.toString().trim()
-    }
-
-    /** Parcourt toutes les fenêtres et renvoie les éléments utiles (à toucher, à remplir, avec du texte), dans l'ordre de lecture. */
-    fun collectElements(): List<UiElement> {
-        val out = mutableListOf<UiElement>()
-        val screen = screenBounds()
-        for (root in roots()) walk(root, out, screen, 0)
-        return out.sortedWith(compareBy({ it.bounds.top / 24 }, { it.bounds.left }))
-    }
-
-    private fun walk(n: AccessibilityNodeInfo, out: MutableList<UiElement>, screen: Rect, depth: Int) {
-        if (depth > 60 || out.size > 400) return
-        if (!n.isVisibleToUser) return
-        val b = Rect()
-        n.getBoundsInScreen(b)
-        if (!Rect.intersects(b, screen) || b.width() <= 1 || b.height() <= 1) return
-
-        val clickable = n.isClickable || n.isLongClickable
-        val editable = n.isEditable
-        val scrollable = n.isScrollable
-        var label = nodeLabel(n)
-        if (label.isEmpty() && (clickable || editable)) label = childText(n)
-        if (label.isEmpty() && n.viewIdResourceName != null && clickable) {
-            label = n.viewIdResourceName.substringAfter("/").replace('_', ' ')
-        }
-        val interesting = clickable || editable || scrollable || n.isCheckable || label.isNotEmpty()
-        if (interesting && (label.isNotEmpty() || clickable || editable || scrollable)) {
-            out.add(
-                UiElement(n, label, b, clickable, editable, n.className?.toString()?.substringAfterLast('.') ?: "", n.packageName?.toString() ?: "")
-            )
-        }
-        for (i in 0 until n.childCount) {
-            val c = n.getChild(i) ?: continue
-            walk(c, out, screen, depth + 1)
-        }
-    }
+    /** Ouvre ou referme les réglages rapides. */
+    fun quickSettings(open: Boolean) = performGlobalAction(
+        if (open) GLOBAL_ACTION_QUICK_SETTINGS else if (Build.VERSION.SDK_INT >= 31) GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE else GLOBAL_ACTION_BACK
+    )
 
     fun screenBounds(): Rect {
         val wm = getSystemService(WINDOW_SERVICE) as WindowManager
@@ -278,33 +175,13 @@ class ControlService : AccessibilityService() {
         return null
     }
 
-    fun clickElement(e: UiElement, long: Boolean = false): Boolean {
-        val target = clickableAncestor(e.node, long)
-        val ok = target?.performAction(
-            if (long) AccessibilityNodeInfo.ACTION_LONG_CLICK else AccessibilityNodeInfo.ACTION_CLICK
-        ) ?: false
-        if (ok) return true
-        return tapAt(e.bounds.exactCenterX(), e.bounds.exactCenterY(), if (long) 800 else 60)
+    /** Touche cet élément. [zone] : sa place, si l'appli n'obéit qu'à un vrai appui. */
+    fun click(node: AccessibilityNodeInfo, zone: Zone, long: Boolean = false): Boolean {
+        val ok = clickableAncestor(node, long)?.performAction(if (long) AccessibilityNodeInfo.ACTION_LONG_CLICK else AccessibilityNodeInfo.ACTION_CLICK) ?: false
+        return ok || tapAt(zone.cx.toFloat(), zone.cy.toFloat(), if (long) 800 else 60)
     }
 
-    /** Trouve l'élément dont le libellé ressemble le plus à ce qui a été dit. */
-    fun findBest(query: String, editableOnly: Boolean = false): UiElement? {
-        val els = collectElements().filter { !editableOnly || it.editable }
-        var best: UiElement? = null
-        var bestScore = 0
-        for (e in els) {
-            var s = TextUtil.matchScore(query, e.label)
-            if (s == 0) continue
-            if (e.clickable) s += 5
-            if (e.pkg == packageName) s -= 30 // éviter nos propres bulles
-            if (s > bestScore) {
-                bestScore = s; best = e
-            }
-        }
-        return if (bestScore >= 55) best else null
-    }
-
-    fun tapAt(x: Float, y: Float, durationMs: Long = 60): Boolean {
+    private fun tapAt(x: Float, y: Float, durationMs: Long = 60): Boolean {
         val p = Path().apply { moveTo(x, y) }
         val g = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(p, 0, durationMs))
@@ -312,20 +189,13 @@ class ControlService : AccessibilityService() {
         return dispatchGesture(g, null, null)
     }
 
-    private fun focusedEditable(pkg: String): AccessibilityNodeInfo? {
-        for (r in roots()) {
-            val f = try { r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) } catch (_: IllegalStateException) { null }
-            if (f != null && f.isEditable && (pkg.isEmpty() || f.packageName?.toString() == pkg)) return f
-        }
-        return collectElements().firstOrNull { it.editable && it.pkg != packageName && (pkg.isEmpty() || it.pkg == pkg) }?.node
+    fun setText(field: AccessibilityNodeInfo, text: String): Boolean {
+        if (!field.isFocused) field.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+        return field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) })
     }
 
-    /** Remplit ce champ, ou celui qui a le curseur ; avec [pkg], seulement dans cette appli. */
-    fun setText(node: AccessibilityNodeInfo?, text: String, pkg: String = ""): Boolean {
-        val target = node ?: focusedEditable(pkg) ?: return false
-        if (!target.isFocused) target.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
-        return target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) })
-    }
+    /** La touche du clavier qui valide ce champ. Avant Android 11, aucune appli ne peut la toucher à la place de l'utilisateur. */
+    fun enter(field: AccessibilityNodeInfo): Boolean = Build.VERSION.SDK_INT >= 30 && field.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
 
     /** Capture d'écran en JPEG réduit (Android 11+). Renvoie null si indisponible. */
     fun captureJpeg(maxSide: Int = 1024, quality: Int = 60): ByteArray? {

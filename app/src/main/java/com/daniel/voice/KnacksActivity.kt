@@ -26,7 +26,7 @@ class KnacksActivity : AppScreen() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setupScreen()
-        topBar(Features.KNACKS, tr("Montre une fois, je refais ensuite"), help = true)
+        topBar(Features.KNACKS, tr("Montre-le une fois, je le refais ensuite"), help = true)
         body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(body, lpFull())
         refreshers.add { render() }
@@ -64,17 +64,18 @@ class KnacksActivity : AppScreen() {
     }
 
     private fun teach() = section(tr("Montre-moi une tâche"), R.drawable.ic_eye) {
-        para(tr("Touche le bouton, fais la tâche comme d'habitude, puis touche « C'est fini » en haut de l'écran. Je ne retiens ni mot de passe, ni code, ni numéro de carte."), 15f)
+        para(tr("Touche « Commencer », ouvre l'application et fais ta tâche comme d'habitude, puis touche le bouton en haut de l'écran. Je ne retiens ni mot de passe, ni code, ni numéro de carte."), 15f)
         button(tr("Commencer"), primary = true) { if (!Gestures.watch(this)) askForScreen(tr("Pour retenir tes gestes")) }.icon(R.drawable.ic_hand).tag = "tour:montrer"
     }
 
     private fun name(seen: Gestures.Seen) = section(tr("J'ai retenu tes gestes"), R.drawable.ic_check) {
         container.tag = "tour:nommer"
-        para(tr("J'ai vu : {0}.", TaskRecorder.summary(seen.steps)), 15f)
+        para(seen.steps.mapIndexed { i, s -> "${i + 1}. ${Lang.cap(s.told())}" }.joinToString("\n"), 16f).tag = "tour:gestes"
         if (seen.password) para(tr("Je n'ai pas retenu ce que tu as écrit de secret (mot de passe, code ou numéro de carte) : tu l'écriras toi-même."), 14f).apply { setTextColor(RUST) }.icon(R.drawable.ic_warning, RUST)
+        para(tr("Il manque un geste ? Certaines applications ne me laissent pas tout voir. À cet endroit, je te rendrai la main, puis je continuerai."), 14f)
         para(tr("Donne-lui un nom, pour le retrouver :"), 15f)
         sendRow(tr("Ex. : écrire à Marie"), tr("Garder ce tour de main"), "tour:nom") { n ->
-            if (!Knacks(this).keep(n, TaskRecorder.toActions(seen.steps))) { toast(tr("Je ne peux pas garder ces gestes sous ce nom. Essaie un autre nom."), true); return@sendRow false }
+            if (!Knacks(this).keep(n, seen.steps)) { toast(tr("Je ne peux pas garder ces gestes sous ce nom. Essaie un autre nom."), true); return@sendRow false }
             Gestures.seen = null
             toast(tr("C'est retenu."))
             render()

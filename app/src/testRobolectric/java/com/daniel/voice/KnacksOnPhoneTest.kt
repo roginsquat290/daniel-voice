@@ -6,7 +6,6 @@ import android.view.View
 import android.view.accessibility.AccessibilityEvent
 import android.widget.EditText
 import android.widget.TextView
-import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -26,13 +25,14 @@ import java.util.concurrent.TimeUnit
 @Config(qualifiers = "fr-rFR-w411dp-h891dp-xxhdpi")
 class KnacksOnPhoneTest : FakePhone() {
 
-    private fun steps(vararg s: org.json.JSONObject) = JSONArray(s.toList())
-    private fun tapOn(label: String) = act("type" to "tap", "label" to label)
-    private fun write(text: String) = act("type" to "type", "label" to "Message", "text" to text)
-    private fun replay(vararg s: org.json.JSONObject, name: String = "écrire à Paul") { Knacks(app).keep(name, steps(*s)); Gestures.replay(app, Knacks(app).find(name)!!) }
+    private fun tapOn(label: String) = TaskStep(TaskStep.Kind.TAP, label)
+    private fun write(text: String, field: String = "Message", pkg: String = "") = TaskStep(TaskStep.Kind.TYPE, field, text, pkg)
+    private fun replay(vararg s: TaskStep, name: String = "écrire à Paul") { Knacks(app).keep(name, s.toList()); Gestures.replay(app, Knacks(app).find(name)!!) }
     private fun question() { until("question") { onCard<View>("question:oui") != null }; ShadowLooper.idleMainLooper(700, TimeUnit.MILLISECONDS) }
     private fun answer(tag: String) { onCard<View>(tag)!!.performClick(); over() }
     private fun over() = until("fin") { !Gestures.busy && said.isNotEmpty() && onCard<View>("question:oui") == null }
+    /** Il a rendu la main : la carte dit quoi faire. */
+    private fun handed() { until("la carte") { onCard<View>("guide:fait") != null }; ShadowLooper.idleMainLooper(300, TimeUnit.MILLISECONDS) }
 
     // ------------------------------------------------------------------ montrer et nommer
 
@@ -42,8 +42,9 @@ class KnacksOnPhoneTest : FakePhone() {
         until("la pastille") { onCard<TextView>("pastille") != null }
         event(AccessibilityEvent.TYPE_VIEW_CLICKED, AMAZON) { contentDescription = "Menu" }
         event(AccessibilityEvent.TYPE_VIEW_CLICKED, app.packageName) { contentDescription = "Guidoigt ne se regarde pas" }
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
         event(AccessibilityEvent.TYPE_VIEW_CLICKED, AMAZON) { contentDescription = "Mes commandes" }
-        event(AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED, AMAZON) { isPassword = true; text.add("secret123") }
+        event(AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED, AMAZON) { isPassword = true; text.add("azerty123") }
         event(AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED, AMAZON) { contentDescription = "Code de vérification"; text.add("482913") }
         while (shadowOf(app).nextStartedActivity != null) Unit
         onCard<View>("pastille")!!.performClick()
@@ -54,8 +55,9 @@ class KnacksOnPhoneTest : FakePhone() {
         fun <T : View> v(tag: String): T? = a.window.decorView.findViewWithTag(tag)
         v<EditText>("tour:nom:champ")!!.setText("Voir mes commandes"); v<View>("tour:nom:envoyer")!!.performClick(); ShadowLooper.idleMainLooper()
         val k = Knacks(app).all().single()
-        assertEquals("Voir mes commandes", k.name); assertEquals("Menu › Mes commandes", k.summary)
-        assertFalse("jamais un mot de passe", app.getSharedPreferences("shortcuts", 0).all.toString().contains("secret"))
+        assertEquals("Voir mes commandes", k.name); assertEquals("Amazon › Menu › Mes commandes", k.summary)
+        assertEquals("à la place du mot de passe, il rendra la main", TaskStep.Kind.SECRET, k.steps.last().kind)
+        assertFalse("jamais un mot de passe", app.getSharedPreferences("shortcuts", 0).all.toString().contains("azerty"))
         assertFalse("ni un code reçu", app.getSharedPreferences("shortcuts", 0).all.toString().contains("482913"))
         assertNull(Gestures.seen); assertNotNull(v<View>("tour:refaire:Voir mes commandes"))
         c.pause().stop().destroy()
@@ -68,6 +70,40 @@ class KnacksOnPhoneTest : FakePhone() {
         onCard<View>("pastille")!!.performClick()
         until("il le dit") { said.lastOrNull()?.startsWith("Je n'ai vu aucun geste") == true }
         assertNull(shadowOf(app).nextStartedActivity)
+    }
+
+    /** L'appli s'est ouverte, mais ne laisse rien voir : il le dit, au lieu de garder une tâche qui ne ferait rien. */
+    @Test
+    fun anAppThatHidesTouchesIsSaid() {
+        Gestures.watch(app); until("la pastille") { onCard<View>("pastille") != null }
+        event(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, AMAZON) { className = "com.amazon.Main" }
+        onCard<View>("pastille")!!.performClick()
+        until("il le dit") { said.lastOrNull()?.startsWith("Je t'ai vu ouvrir Amazon, mais") == true }
+        assertNull(Gestures.seen)
+    }
+
+    /** Du début à la fin, comme sur un vrai téléphone : l'accueil dit deux fois le nom de l'appli, la page change, et la tâche se refait deux fois. */
+    @Test
+    fun aTaskShownOnceIsDoneTwice() {
+        fun page(name: String, pkg: String = AMAZON) = event(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, pkg) { className = name }
+        fun orders() { screen(text("Mes commandes", AMAZON), button("Suivre le colis", AMAZON)); page("com.amazon.Orders") }
+        fun main() { screen(button("Menu", AMAZON), button("Mes commandes", AMAZON) { orders() }); page("com.amazon.Main") }
+        fun finger(label: String) = event(AccessibilityEvent.TYPE_VIEW_CLICKED, AMAZON) { text.add(label) }
+        Gestures.watch(app); until("la pastille") { onCard<TextView>("pastille") != null }
+        while (shadowOf(app).nextStartedActivity != null) Unit
+        main(); until("l'appli repart de sa première page") { shadowOf(app).peekNextStartedActivity()?.let { it.component?.packageName == AMAZON && it.flags and Intent.FLAG_ACTIVITY_CLEAR_TASK != 0 } == true }
+        ShadowLooper.idleMainLooper(2, TimeUnit.SECONDS); finger("Mes commandes"); orders()
+        ShadowLooper.idleMainLooper(2, TimeUnit.SECONDS); finger("Suivre le colis")
+        until("il compte") { onCard<TextView>("pastille")?.text?.startsWith("3 gestes retenus") == true }
+        onCard<View>("pastille")!!.performClick(); until("à nommer") { Gestures.seen != null }
+        assertEquals(listOf("ouvrir Amazon", "toucher Mes commandes", "toucher Suivre le colis"), Gestures.seen!!.steps.map { it.told() })
+        Knacks(app).keep("suivre mon colis", Gestures.seen!!.steps)
+        repeat(2) {
+            done.clear(); said.clear(); main()
+            Gestures.replay(app, Knacks(app).find("suivre mon colis")!!)
+            until("fait") { said.lastOrNull() == "C'est fait." }
+            assertEquals(listOf("touche Mes commandes", "touche Suivre le colis"), done)
+        }
     }
 
     // ------------------------------------------------------------------ refaire
@@ -96,8 +132,9 @@ class KnacksOnPhoneTest : FakePhone() {
     @Test
     fun aMissingFieldIsNotReplacedByAnother() {
         screen(text("Paul Martin"), field("Rechercher"), button("Envoyer"))
-        replay(act("type" to "type", "label" to "Adresse de livraison", "text" to "12 rue des Lilas"), tapOn("Envoyer"))
-        until("il s'arrête") { said.lastOrNull()?.startsWith("Je me suis arrêté") == true }
+        replay(write("12 rue des Lilas", "Adresse de livraison"), tapOn("Envoyer"))
+        handed(); assertEquals("Touche le champ « Adresse de livraison » toi-même : je ne trouve pas où il est. Je continue ensuite.", sentence())
+        until("il s'arrête", 90_000) { said.lastOrNull()?.startsWith("Je me suis arrêté") == true }
         assertEquals(emptyList<String>(), done.toList())
     }
 
@@ -106,11 +143,11 @@ class KnacksOnPhoneTest : FakePhone() {
     fun aTextStaysInItsApp() {
         for (label in listOf("Message", "")) {
             said.clear(); chat()
-            replay(act("type" to "type", "label" to label, "text" to "12 rue des Lilas", "pkg" to AMAZON))
-            until("il s'arrête") { said.lastOrNull()?.startsWith("Je me suis arrêté") == true }
+            replay(write("12 rue des Lilas", label, AMAZON))
+            until("il s'arrête", 90_000) { said.lastOrNull()?.startsWith("Je me suis arrêté") == true }
         }
         assertEquals(emptyList<String>(), done.toList())
-        said.clear(); replay(act("type" to "type", "label" to "", "text" to "J'arrive", "pkg" to WHATSAPP)); until("fait") { said.lastOrNull() == "C'est fait." }
+        said.clear(); replay(write("J'arrive", "", WHATSAPP)); until("fait") { said.lastOrNull() == "C'est fait." }
         assertEquals(listOf("écrit J'arrive"), done)
     }
 
@@ -136,12 +173,31 @@ class KnacksOnPhoneTest : FakePhone() {
         assertTrue(done.isEmpty())
     }
 
+    /** Le bouton manque : il rend la main avec une carte, puis continue dès que l'utilisateur a touché. Seul, il finit par s'arrêter. */
     @Test
-    fun aMissingButtonIsSaid() {
+    fun aMissingButtonIsLeftToTheUser() {
         screen(button("Autre chose", AMAZON))
+        replay(tapOn("Mes commandes"), tapOn("Suivre le colis"), name = "voir mes commandes")
+        handed(); assertEquals("Touche « Mes commandes » toi-même : je ne trouve pas où c'est. Je continue ensuite.", sentence()); assertEquals("1 sur 2", onCard<TextView>("guide:compteur")!!.text.toString())
+        assertNull("une seule chose à la fois", onCard<View>("pastille"))
+        touch("Commandes et retours"); screen(button("Suivre le colis", AMAZON)); event(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, AMAZON) { className = "com.amazon.Orders" }
+        until("fait") { said.lastOrNull() == "C'est fait." }
+        assertEquals(listOf("touche Suivre le colis"), done); assertNull("la carte est partie", onCard<View>("guide:fait"))
+        done.clear(); said.clear(); screen(button("Autre chose", AMAZON))
         replay(tapOn("Mes commandes"), name = "voir mes commandes")
-        until("il le dit") { said.lastOrNull()?.startsWith("Je me suis arrêté : je ne trouve pas « Mes commandes »") == true }
+        until("il s'arrête", 90_000) { said.lastOrNull()?.startsWith("Je me suis arrêté : je ne trouve pas « Mes commandes »") == true }
         assertTrue(done.isEmpty())
+    }
+
+    /** « C'est fait » passe au geste suivant ; « Arrêter » arrête tout. */
+    @Test
+    fun theCardHasItsTwoButtons() {
+        screen(button("Valider", AMAZON))
+        replay(TaskStep(TaskStep.Kind.SECRET), tapOn("Valider"), name = "ouvrir mon compte")
+        handed(); assertEquals("Écris toi-même ton mot de passe ou ton code, puis touche « C'est fait ».", sentence()); assertTrue(done.isEmpty())
+        onCard<View>("guide:fait")!!.performClick(); until("fait") { said.lastOrNull() == "C'est fait." }; assertEquals(listOf("touche Valider"), done)
+        done.clear(); said.clear(); replay(TaskStep(TaskStep.Kind.SECRET), tapOn("Valider"), name = "ouvrir mon compte")
+        handed(); onCard<View>("guide:arreter")!!.performClick(); until("arrêté") { said.lastOrNull() == "Arrêté." }; assertTrue(done.isEmpty())
     }
 
     // ------------------------------------------------------------------ réflexes
@@ -162,7 +218,7 @@ class KnacksOnPhoneTest : FakePhone() {
         rule("quand Paul m'écrit, ouvre Amazon"); message("Paul : regarde")
         until("ouverte") { shadowOf(app).peekNextStartedActivity()?.component?.packageName == AMAZON }
         Automations.clear(app)
-        Knacks(app).keep("voir mes commandes", steps(tapOn("Mes commandes"))); screen(button("Mes commandes", AMAZON))
+        Knacks(app).keep("voir mes commandes", listOf(tapOn("Mes commandes"))); screen(button("Mes commandes", AMAZON))
         rule("quand Paul m'écrit, fais voir mes commandes"); message("Paul : alors ?")
         until("refait") { done.toList() == listOf("touche Mes commandes") }
     }

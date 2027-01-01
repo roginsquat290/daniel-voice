@@ -949,8 +949,8 @@ réponse illisible
 = unreadable answer
 Ceci touche à quelque chose de sensible : je ne l'envoie pas à une IA. Cherche plutôt dans l'appli elle-même.
 = This touches on something sensitive: I don't send it to an AI. Look in the app itself instead.
-Montre une fois, je refais ensuite
-= Show me once, then I do it again
+Montre-le une fois, je le refais ensuite
+= Show it to me once, then I do it again
 Aucun tour de main pour l'instant.
 = No learned tasks yet.
 Refaire maintenant
@@ -965,16 +965,16 @@ Il faudra me montrer la tâche à nouveau.
 = You will have to show me the task again.
 Montre-moi une tâche
 = Show me a task
-Touche le bouton, fais la tâche comme d'habitude, puis touche « C'est fini » en haut de l'écran. Je ne retiens ni mot de passe, ni code, ni numéro de carte.
-= Tap the button, do the task as usual, then tap “It's done” at the top of the screen. I don't remember passwords, codes or card numbers.
+Touche « Commencer », ouvre l'application et fais ta tâche comme d'habitude, puis touche le bouton en haut de l'écran. Je ne retiens ni mot de passe, ni code, ni numéro de carte.
+= Tap “Start”, open the app and do your task as usual, then tap the button at the top of the screen. I don't remember passwords, codes or card numbers.
 Commencer
 = Start
 Pour retenir tes gestes
 = To remember your steps
 J'ai retenu tes gestes
 = I've remembered your steps
-J'ai vu : {0}.
-= I saw: {0}.
+Il manque un geste ? Certaines applications ne me laissent pas tout voir. À cet endroit, je te rendrai la main, puis je continuerai.
+= Is a step missing? Some apps don't let me see everything. At that point I'll let you do it yourself, then I'll carry on.
 Je n'ai pas retenu ce que tu as écrit de secret (mot de passe, code ou numéro de carte) : tu l'écriras toi-même.
 = I didn't remember the secret things you typed (password, code or card number): you will type them yourself.
 Donne-lui un nom, pour le retrouver :
@@ -991,8 +991,16 @@ Ne pas le garder
 = Don't keep it
 Je regarde. Touche ici quand c'est fini.
 = I'm watching. Tap here when it's done.
-Je regarde. Fais la tâche normalement, puis touche le bouton en haut de l'écran.
-= I'm watching. Do the task normally, then tap the button at the top of the screen.
+Un geste retenu. Touche ici quand c'est fini.
+= One step remembered. Tap here when you're done.
+{0} gestes retenus. Touche ici quand c'est fini.
+= {0} steps remembered. Tap here when you're done.
+Je regarde. Ouvre l'application et fais ta tâche normalement, puis touche le bouton en haut de l'écran.
+= I'm watching. Open the app and do your task normally, then tap the button at the top of the screen.
+Je t'ai vu ouvrir {0}, mais cette application ne me laisse pas voir tes gestes. Je ne pourrai pas les refaire.
+= I saw you open {0}, but this app doesn't let me see your steps. I won't be able to do them again.
+Ton téléphone est verrouillé. Déverrouille-le, puis redemande-moi « {0} ».
+= Your phone is locked. Unlock it, then ask me for “{0}” again.
 Je n'ai vu aucun geste. Recommence quand tu veux.
 = I didn't see any steps. Start again whenever you like.
 Je n'ai pas réussi à refaire « {0} ».
@@ -1005,8 +1013,26 @@ D'accord, je m'arrête là, sans le faire.
 = OK, I'll stop here, without doing it.
 Je me suis arrêté : je ne trouve pas « {0} ». L'appli a peut-être changé. Montre-moi la tâche à nouveau.
 = I stopped: I can't find “{0}”. The app may have changed. Show me the task again.
-le champ à remplir
-= the field to fill in
+le bouton suivant
+= the next button
+Je ne trouve plus « {0} » sur ce téléphone.
+= I can't find “{0}” on this phone any more.
+Je me suis arrêté. Redemande-moi quand tu veux.
+= I stopped. Ask me again whenever you like.
+Touche « {0} » toi-même : je ne trouve pas où c'est. Je continue ensuite.
+= Tap “{0}” yourself: I can't find where it is. I'll carry on after that.
+Touche le champ « {0} » toi-même : je ne trouve pas où il est. Je continue ensuite.
+= Tap the “{0}” field yourself: I can't find where it is. I'll carry on after that.
+Touche le champ à remplir toi-même : je ne trouve pas où il est. Je continue ensuite.
+= Tap the field to fill in yourself: I can't find where it is. I'll carry on after that.
+Touche le bouton suivant toi-même : je ne trouve pas où il est. Je continue ensuite.
+= Tap the next button yourself: I can't find where it is. I'll carry on after that.
+Touche le bouton suivant toi-même : il n'a pas de nom. Touche ensuite « C'est fait ».
+= Tap the next button yourself: it has no name. Then tap “It's done”.
+Écris toi-même ton mot de passe ou ton code, puis touche « C'est fait ».
+= Type your password or code yourself, then tap “It's done”.
+Touche le champ, puis la loupe du clavier. Je continue ensuite.
+= Tap the field, then the magnifying glass on the keyboard. I'll carry on after that.
 C'est fait.
 = It's done.
 Arrêté.
@@ -1015,12 +1041,30 @@ ouvrir {0}
 = open {0}
 écrire « {0} »
 = type “{0}”
-appui long sur {0}
+garder le doigt sur {0}
 = press and hold {0}
+garder le doigt sur un bouton sans nom
+= press and hold a button with no name
 toucher {0}
 = tap {0}
-, et {0} autres
-= , and {0} more
+toucher un bouton sans nom
+= tap a button with no name
+activer {0}
+= turn on {0}
+désactiver {0}
+= turn off {0}
+activer {0} dans les réglages rapides
+= turn on {0} in quick settings
+désactiver {0} dans les réglages rapides
+= turn off {0} in quick settings
+toucher {0} dans les réglages rapides
+= tap {0} in quick settings
+revenir en arrière
+= go back
+un geste que tu feras toi-même
+= a step you will do yourself
+ton mot de passe ou ton code, que tu écriras toi-même
+= your password or code, which you will type yourself
 Non
 = No
 Oui

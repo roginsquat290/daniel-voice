@@ -10,8 +10,6 @@ import android.provider.Settings
 import android.view.View
 import android.widget.ScrollView
 import android.widget.TextView
-import org.json.JSONArray
-import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -68,7 +66,7 @@ class ScreenCapturesTest : Screens() {
     }
 
     private fun knacks() {
-        fun tap(vararg l: String) = JSONArray(l.map { JSONObject().put("type", "tap").put("label", it) })
+        fun tap(vararg l: String) = l.map { TaskStep(TaskStep.Kind.TAP, it) }
         Knacks(app).keep("Écrire à Marie", tap("Marie", "Message", "Bonne nuit", "Envoyer"))
         Knacks(app).keep("Voir mes photos de vacances", tap("Albums", "Vacances"))
         Knacks(app).keep("Lancer ma radio", tap("Radios", "Mes favoris", "Écouter"))

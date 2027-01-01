@@ -1,5 +1,6 @@
 package com.daniel.voice
 
+import android.content.Context
 import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
@@ -38,11 +39,7 @@ class GuidePhone(
     private val overlay = GuideOverlay(acc, onTouch = { at -> marks.touch = at; wake() }, onButton = onButton, onChoice = onChoice)
 
     /** Le clavier écrit, clignote et propose des mots : ce n'est pas l'appli qui bouge. */
-    private val typing = try {
-        Settings.Secure.getString(acc.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.substringBefore('/').orEmpty()
-    } catch (_: Exception) {
-        ""
-    }
+    private val typing = keyboard(acc)
 
     @Volatile
     private var last = GuideScreen("", emptyList(), 0, 0)
@@ -233,7 +230,7 @@ class GuidePhone(
             if (!cut && (label.isNotEmpty() || touch || field) || n.isScrollable) spots.add(Spot(
                 label, zone, clickable = n.isClickable && n.isEnabled, long = n.isLongClickable, editable = field, focused = n.isFocused, scrollable = n.isScrollable,
                 checked = if (n.isCheckable) n.isChecked else null, password = n.isPassword, pkg = pkg,
-                text = if (!field || n.isPassword || n.isShowingHintText) "" else n.text?.toString().orEmpty(), ref = n
+                text = if (!field || n.isPassword || n.isShowingHintText) "" else n.text?.toString().orEmpty(), ref = n, view = n.viewIdResourceName.orEmpty()
             ))
             for (i in 0 until n.childCount) walk(n.getChild(i) ?: continue, depth + 1)
         }
@@ -358,13 +355,33 @@ class GuidePhone(
 
     override fun engages(spot: Spot, screen: GuideScreen): ConsentGuard.Kind? {
         if (spot.label.isBlank()) return null
-        val s = sight?.takeIf { it.first === screen }?.second ?: run {
-            val app = index.byPackage(screen.pkg)
-            val items = screen.spots.map { ConsentGuard.Item(it.label, it.clickable, it.editable, it.text, if (it.editable) it.label else "", it.focused) }
-            ConsentGuard.Sight(screen.pkg, app?.label.orEmpty(), ConsentGuard.placeOf(screen.pkg, AppCatalog.byPackage(screen.pkg)?.kind, app?.roles.orEmpty()), items)
-        }.also { sight = screen to it }
+        val s = sight?.takeIf { it.first === screen }?.second ?: sight(screen, null).also { sight = screen to it }
         return ConsentGuard.kindOf(spot.label, s)
     }
+
+    /** L'écran, sous la forme que comprend [ConsentGuard]. [target] : l'élément sur le point d'être touché. */
+    fun sight(s: GuideScreen, target: Spot?): ConsentGuard.Sight {
+        val pkg = target?.pkg?.ifBlank { null } ?: s.pkg
+        val app = index.byPackage(pkg)
+        val spots = if (target == null) s.spots else s.spots.filter { it.pkg == pkg }
+        val items = spots.map { ConsentGuard.Item(it.label, it.clickable, it.editable, it.text, if (it.editable) it.label + " " + it.view.substringAfter('/').replace('_', ' ') else "", it.focused) }
+        return ConsentGuard.Sight(pkg, app?.label.orEmpty(), ConsentGuard.placeOf(pkg, AppCatalog.byPackage(pkg)?.kind, app?.roles.orEmpty()), items, target = spots.indexOf(target))
+    }
+
+    /** Fait défiler la page d'un écran. False : elle est au bout, ou rien ne défile de haut en bas. */
+    fun scroll(down: Boolean): Boolean {
+        val pages = last.spots.filter { it.scrollable && it.zone.width >= last.width / 2 && it.zone.height >= last.height / 6 }.mapNotNull { s -> (s.ref as? AccessibilityNodeInfo)?.let { it to s } }
+        val way = if (down) AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN else AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP
+        val more = if (down) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+        val ways = setOf(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN.id, AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id)
+        // Celles qui disent défiler de haut en bas d'abord ; un bandeau de photos ou des onglets défilent sur le côté
+        val (sure, others) = pages.partition { (n, _) -> n.actionList.any { it.id in ways } }
+        val list = sure.ifEmpty { others.filter { (n, _) -> last.shade || !SIDEWAYS.containsMatchIn(n.className?.toString().orEmpty()) } }.maxByOrNull { it.second.zone.area } ?: return false
+        return list.first.performAction(if (sure.isEmpty()) more else way.id)
+    }
+
+    /** Range la carte ; [show] la repose. */
+    fun rest() = overlay.rest()
 
     /** L'image de l'écran sans la carte ni l'anneau, pour une appli qui ne donne pas le nom de ses boutons. */
     fun picture(): ByteArray? = try {
@@ -376,6 +393,13 @@ class GuidePhone(
     }
 
     internal companion object {
+        /** L'appli du clavier, vide si Android ne la dit pas. */
+        fun keyboard(ctx: Context): String = try {
+            Settings.Secure.getString(ctx.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.substringBefore('/').orEmpty()
+        } catch (_: Exception) {
+            ""
+        }
+        private val SIDEWAYS = Regex("Pager|Horizontal")
         const val SYSTEM_UI = "com.android.systemui"
         const val PART = " – "
         const val MAX_LABEL = 120

@@ -32,12 +32,12 @@ data class Zone(val left: Int, val top: Int, val right: Int, val bottom: Int) {
         kotlin.math.abs(right - o.right) <= px && kotlin.math.abs(bottom - o.bottom) <= px
 }
 
-/** Un élément visible : bouton, champ, texte. [text] : ce qui est écrit dans un champ. [ref] : l'élément d'Android. */
+/** Un élément visible : bouton, champ, texte. [text] : ce qui est écrit dans un champ. [view] : le nom que l'appli lui donne. [ref] : l'élément d'Android. */
 data class Spot(
     val label: String, val zone: Zone,
     val clickable: Boolean = false, val long: Boolean = false, val editable: Boolean = false, val focused: Boolean = false,
     val scrollable: Boolean = false, val checked: Boolean? = null, val password: Boolean = false,
-    val pkg: String = "", val text: String = "", val ref: Any? = null
+    val pkg: String = "", val text: String = "", val ref: Any? = null, val view: String = ""
 )
 
 /** L'écran à un instant, sans les fenêtres de Guidoigt ni le clavier. */

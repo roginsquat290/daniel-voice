@@ -57,7 +57,7 @@ class BubblesUiTest : Screens() {
         Gestures.seen = Gestures.Seen(emptyList(), false)
         check(Tour.NAMING, launch(KnacksActivity::class.java))
         Gestures.seen = null
-        Knacks(app).keep("écrire à Marie", org.json.JSONArray().put(org.json.JSONObject().put("type", "tap").put("label", "Marie")))
+        Knacks(app).keep("écrire à Marie", listOf(TaskStep(TaskStep.Kind.TAP, "Marie")))
         check(Tour.REDO, launch(KnacksActivity::class.java))
         // « Comment envoyer une photo sur WhatsApp ? », sans IA : la réponse écrite, et le bouton qui montre
         FakeApps(app).install("WhatsApp", "com.whatsapp")

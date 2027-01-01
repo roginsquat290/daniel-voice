@@ -159,7 +159,7 @@ class HomeUiTest : Screens() {
 
     private fun touchable() {
         FakeApps(app).dictation()
-        Knacks(app).keep("écrire à Marie", org.json.JSONArray().put(org.json.JSONObject().put("type", "tap").put("label", "Marie")))
+        Knacks(app).keep("écrire à Marie", listOf(TaskStep(TaskStep.Kind.TAP, "Marie")))
         for (p in pages) {
             val a = launch(p); val d = a.resources.displayMetrics.density
             for (v in a.all().filter { it.isShown && it.isClickable && it !is EditText }) {

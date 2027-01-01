@@ -536,7 +536,10 @@ class InstalledApps private constructor(private val context: Context) {
         return l.sortedWith { a, b -> order.compare(a.label, b.label) }
     }
 
-    fun byPackage(pkg: String): InstalledApp? = all().firstOrNull { it.pkg == pkg }
+    /** [name] : celui de l'icône, quand la même appli en a plusieurs (« Téléphone » et « Contacts »). */
+    fun byPackage(pkg: String, name: String = ""): InstalledApp? = all().filter { it.pkg == pkg }.let { l ->
+        (if (l.size > 1 && name.isNotBlank()) l.firstOrNull { AppCatalog.words(it.label) == AppCatalog.words(name) } else null) ?: l.firstOrNull()
+    }
 
     fun match(spoken: String): AppMatch = AppNames.match(spoken, all(), ::defaultFor)
 

@@ -7,8 +7,6 @@ import android.net.Uri
 import android.provider.Settings
 import android.view.View
 import android.widget.TextView
-import org.json.JSONArray
-import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -69,7 +67,7 @@ class LanguagesUiTest : Screens() {
 
         control(true)
         see("tours de main, vide", KnacksActivity::class.java); see("réflexes, vide", AutomationsActivity::class.java)
-        Knacks(app).keep("Claire", JSONArray().put(JSONObject().put("type", "tap").put("label", "Claire")))
+        Knacks(app).keep("Claire", listOf(TaskStep(TaskStep.Kind.TAP, "Claire")))
         for (r in listOf("Quand Paul m'écrit, lis-moi son message", "Tous les jours à 22 h, mets le silencieux", "Quand la batterie est pleine, préviens-moi")) Automations.add(app, parsed(r))
         prefs.apiKey = "cle-d-essai"; prefs.remoteHelp = true; prefs.relatives = setOf("Claire")
         see("accueil", MainActivity::class.java); see("tours de main", KnacksActivity::class.java); see("réflexes", AutomationsActivity::class.java)

@@ -124,12 +124,16 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
     /** Cache tout un instant, le temps d'une image de l'écran. */
     fun veil(on: Boolean) = main.post { (if (on) View.INVISIBLE else View.VISIBLE).let { ring?.visibility = it; card?.visibility = it } }.let { }
 
-    fun close() = main.post {
-        closed = true
+    fun close() = main.post { closed = true; remove() }.let { }
+
+    /** Enlève la carte et l'anneau, jusqu'à la prochaine consigne. */
+    fun rest() = main.post { remove() }.let { }
+
+    private fun remove() {
         main.removeCallbacks(settle); main.removeCallbacks(clear)
         listOf(ring, card).forEach { v -> if (v != null) try { wm.removeView(v) } catch (_: Exception) {} }
-        ring = null; card = null
-    }.let { }
+        ring = null; card = null; shown = null; aimed = null; placed = false
+    }
 
     private val settle = Runnable { settling = false; place() }
     private val clear = Runnable { if (!settling) place() }
