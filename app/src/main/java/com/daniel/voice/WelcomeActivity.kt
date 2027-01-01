@@ -1,6 +1,8 @@
 package com.daniel.voice
 
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
@@ -58,8 +60,11 @@ class WelcomeActivity : AppScreen() {
         if (!hasFocus || !intent.getBooleanExtra(NEW, false)) return
         intent.removeExtra(NEW)
         val link = HelpLink.inside(clipboardText()) ?: return
-        // Il contient peut-être une clé : il ne reste pas dans le presse-papiers
-        if (Build.VERSION.SDK_INT >= 28) try { getSystemService(android.content.ClipboardManager::class.java).clearPrimaryClip() } catch (_: Exception) { }
+        // Il contient peut-être une clé : il ne reste pas dans le presse-papiers. Avant Android 9, un texte vide prend sa place
+        try {
+            getSystemService(ClipboardManager::class.java).let { if (Build.VERSION.SDK_INT >= 28) it.clearPrimaryClip() else it.setPrimaryClip(ClipData.newPlainText("", "")) }
+        } catch (_: Exception) {
+        }
         open(RelativeActivity.intent(this, link))
     }
 

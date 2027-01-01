@@ -1,6 +1,7 @@
 package com.daniel.voice
 
 import android.app.Activity
+import android.speech.RecognizerIntent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -103,6 +104,18 @@ class BubblesUiTest : Screens() {
         val at = IntArray(2).also { mic.getLocationInWindow(it) }; val from = IntArray(2).also { b.getLocationInWindow(it) }
         assertFalse("rendu au bouton", b.finger(at[0] - from[0] + mic.width / 2f, at[1] - from[1] + mic.height / 2f)); idle()
         assertNull(a.bubble)
+        // Le même doigt, posé sur l'écran entier : le micro s'ouvre vraiment
+        Bubbles.show(a, Tour.ANSWERS); idle(); started()
+        mic.getLocationInWindow(at)
+        for (act in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) MotionEvent.obtain(0, 50, act, at[0] + mic.width / 2f, at[1] + mic.height / 2f, 0).let { e -> a.window.decorView.dispatchTouchEvent(e); e.recycle() }
+        idle(); assertNull(a.bubble); assertEquals(RecognizerIntent.ACTION_RECOGNIZE_SPEECH, started().single().action)
+    }
+
+    /** L'écran se reconstruit pendant qu'une bulle est lue : la voix s'arrête avec elle. */
+    @Test
+    fun theVoiceStopsWithTheBubble() {
+        val a = launch(SettingsActivity::class.java); Bubbles.show(a, Tour.SETTINGS); idle(); assertTrue(Speaker.talking)
+        a.setContentView(View(a)); idle(); assertFalse(Speaker.talking)
     }
 
     /** Pendant la visite, TalkBack ne lit que la bulle ; ensuite l'écran redevient lisible. */

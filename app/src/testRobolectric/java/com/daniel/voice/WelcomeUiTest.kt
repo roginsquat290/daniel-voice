@@ -88,7 +88,7 @@ class WelcomeUiTest : Screens() {
         @Suppress("DEPRECATION") a.onBackPressed(); idle(); assertTrue(a.isFinishing)
         // Après le lien d'un proche, le retour ne redemande ni les lettres ni la voix
         val b = launch(WelcomeActivity::class.java, WelcomeActivity.screen(app)); assertFalse(b.followsBack)
-        b.touch("pas1:ecouter")
+        b.touch("pas1:ecouter"); assertTrue("même sans la voix, « Écouter » lit la page", said.last().startsWith("Me laisser voir ton écran"))
     }
 
     // ------------------------------------------------------------------ le contrôle de l'écran

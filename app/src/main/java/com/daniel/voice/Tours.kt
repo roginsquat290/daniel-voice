@@ -125,6 +125,7 @@ class Tour(val key: String, vararg steps: Step) {
             return Place(y, when { y >= bottom -> Tip.UP; y + height <= top -> Tip.DOWN; else -> Tip.NONE })
         }
 
+        /** Trop haute pour la place qu'il y a, elle dépasse en haut : ses boutons, en bas, restent à portée. */
         fun inside(y: Int, height: Int, from: Int, to: Int) = y.coerceIn(from.coerceAtMost(to - height).coerceAtLeast(0), (to - height).coerceAtLeast(0))
     }
 }

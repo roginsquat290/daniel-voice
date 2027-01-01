@@ -253,8 +253,13 @@ class Bubbles private constructor(private val activity: Activity, private val ru
         muted.clear()
     }
 
-    /** L'écran s'est reconstruit sans prévenir : la visite reviendra. */
-    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); release() }
+    /** L'écran s'est reconstruit sans prévenir : la voix s'arrête avec la bulle, et la visite reviendra. */
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        if (content == null) return
+        release()
+        Say.hush()
+    }
 
     /** Tests. */
     internal val text: String get() = message.text.toString()

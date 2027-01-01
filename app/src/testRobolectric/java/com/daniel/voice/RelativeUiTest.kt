@@ -14,6 +14,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.util.ReflectionHelpers
 
 /** Un proche aide de loin : ce qu'il envoie, et ce que la personne voit avant de dire oui. */
 @RunWith(RobolectricTestRunner::class)
@@ -56,6 +57,19 @@ class RelativeUiTest : Screens() {
         val a = launch(RelativeActivity::class.java, next); assertTrue("Claire veut t'aider" in a.texts())
         a.touch("proche:non"); assertTrue("retour aux premiers pas", a.isFinishing && started().isEmpty() && !w.isFinishing)
         copied(); launch(WelcomeActivity::class.java); controller<Activity>().windowFocusChanged(true); idle(); assertTrue(started().isEmpty() && clip.hasPrimaryClip())
+    }
+
+    /** Android 8 ne sait pas vider le presse-papiers : un texte vide y prend la place du lien, et de la clé qu'il contient. */
+    @Test
+    fun theLinkIsErasedOnOldPhonesToo() {
+        val clip = app.getSystemService(android.content.ClipboardManager::class.java)
+        clip.setPrimaryClip(android.content.ClipData.newPlainText("", HelpLink("Claire", letters = true, key = key).url()))
+        launch(WelcomeActivity::class.java, WelcomeActivity.first(app))
+        val real = android.os.Build.VERSION.SDK_INT
+        ReflectionHelpers.setStaticField(android.os.Build.VERSION::class.java, "SDK_INT", 26)
+        try { controller<Activity>().windowFocusChanged(true) } finally { ReflectionHelpers.setStaticField(android.os.Build.VERSION::class.java, "SDK_INT", real) }
+        assertEquals(RelativeActivity::class.java.name, started().single().component!!.className)
+        assertEquals("", clip.primaryClip!!.getItemAt(0).text.toString())
     }
 
     /** « J'ai déjà Guidoigt », sur la page web, sans réglages à passer. */

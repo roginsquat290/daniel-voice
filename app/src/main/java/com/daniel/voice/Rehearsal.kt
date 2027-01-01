@@ -131,7 +131,8 @@ class Rehearsal(ctx: Context, private val scenes: List<Scene>, private val onSay
         if (l.kind == Kind.BUTTON || l.hit) v.setTypeface(v.typeface, Typeface.BOLD)
         v.background = if (l.hit) RippleDrawable(ColorStateList.valueOf(0x33FF7A45), box(AppScreen.PAPER, 16, 4, AppScreen.CORAL), null) else box(AppScreen.FIELD, 16)
         v.tag = if (l.hit) "essai:toucher" else null
-        if (l.hit) v.setOnClickListener { if (v is Switch) v.isChecked = true; next() } else { v.isClickable = false; if (l.kind != Kind.TEXT) v.setOnClickListener { onSay(said) } }
+        // Touché à côté : la consigne est redite. Un simple texte, lui, ne se touche pas
+        if (l.hit) v.setOnClickListener { if (v is Switch) v.isChecked = true; next() } else if (l.kind != Kind.TEXT) v.setOnClickListener { onSay(said) }
         return v
     }
 

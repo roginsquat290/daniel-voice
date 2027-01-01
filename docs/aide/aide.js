@@ -110,8 +110,9 @@
   const go = (l, n) => { step = n; [install1, install2, install3][n - 1](l); };
   const notice = (text) => el("p", { className: "avis" }, text);
   const opener = (l, label, main) => el("a", { className: main ? "bouton principal" : "bouton", href: open(l), id: "ouvrir" }, label);
-  /** Sans cela, Guidoigt ne saurait pas qui l'a installé : au premier lancement, il retrouve le lien copié. */
-  const keep = (l) => { if (useful(l)) copy(link(l)); };
+  /** Sans cela, Guidoigt ne saurait pas qui l'a installé : au premier lancement, il retrouve le lien copié, puis l'efface. */
+  let kept = false;
+  const keep = async (l) => { kept = false; kept = useful(l) && await copy(link(l)); };
 
   function download(l, label, main) {
     return el("a", { className: main ? "bouton principal" : "bouton", href: APK, id: "telecharger", onclick: () => { keep(l); setTimeout(() => go(l, 2), 400); } }, label);
@@ -132,7 +133,8 @@
   function install2(l) {
     head("Installe-le", "Le téléchargement a commencé. Voici ce que tu vas toucher, dans l'ordre :", [
       el("ol", { id: "ordre" }, ...["« Télécharger quand même », si ton téléphone le demande.", "« Ouvrir », quand c'est téléchargé.", "« Paramètres », puis l'interrupteur, puis la flèche de retour.", "« Installer ».", "« Ouvrir ». C'est tout !"].map((x) => el("li", {}, x))),
-      useful(l) ? el("p", {}, l.de ? `Guidoigt retrouvera tout seul les réglages de ${l.de}.` : "Guidoigt retrouvera tout seul les réglages de ton proche.") : "",
+      useful(l) ? el("p", { id: "copie" }, kept ? `J'ai copié les réglages de ${l.de || "ton proche"} sur ton téléphone. À sa première ouverture, Guidoigt les retrouve, puis efface la copie.`
+        : `Ensuite, touche « C'est installé » : Guidoigt recevra les réglages de ${l.de || "ton proche"}.`) : "",
       el("button", { type: "button", className: "principal", id: "installe", onclick: () => go(l, 3) }, "C'est installé"),
       el("details", {}, el("summary", {}, "Je ne vois pas cela"),
         el("p", {}, "« Ouvrir » a disparu ? Ouvre l'application « Fichiers » ou « Mes fichiers », puis « Téléchargements », et touche « Guidoigt »."),
@@ -171,7 +173,7 @@
         ...text("de", "Ton prénom, pour qu'il te reconnaisse", "", 40), box("lettres", "De grandes lettres"), box("voix", "Les consignes lues à voix haute"), box("aide", "Je pourrai lui montrer des gestes à distance"),
         ...text("pas", "Un geste à lui montrer dès le début, si tu veux", "envoyer une photo sur WhatsApp"),
         el("details", {}, el("summary", {}, "Lui prêter une clé Gemini, l'IA de Google"),
-          el("p", {}, "Guidoigt répondra alors à toutes ses questions. La clé sera écrite dans le lien : envoie-le seulement à cette personne. Ses questions compteront dans ta limite gratuite, et tu pourras les voir."),
+          el("p", {}, "Guidoigt répondra alors à toutes ses questions. La clé sera écrite dans le lien : envoie-le seulement à cette personne. Elle sera aussi copiée sur son téléphone, le temps d'installer Guidoigt. Ses questions compteront dans ta limite gratuite, et tu pourras les voir."),
           el("label", { htmlFor: "cle" }, "Ta clé Gemini"), el("input", { type: "password", id: "cle", maxLength: 300, autocomplete: "off" })),
         el("button", { type: "button", className: "principal", id: "envoyer", onclick: () => {
           const key = of("cle").value.replace(/\s/g, "");

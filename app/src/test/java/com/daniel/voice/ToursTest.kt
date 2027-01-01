@@ -42,6 +42,7 @@ class ToursTest {
         // Une carte trop haute : au milieu, sans pointe
         Tour.place(50f, 950f, 300, 0, 1000, 16).let { assertEquals(350, it.y); assertEquals(Tour.Tip.NONE, it.tip) }
         assertEquals("toujours dans l'écran", 0, Tour.inside(-50, 300, 0, 1000)); assertEquals(700, Tour.inside(900, 300, 0, 1000))
+        assertEquals("plus haute que la place : ses boutons restent à portée", 70, Tour.inside(0, 80, 100, 150))
     }
 
     /** Des phrases courtes, qui disent quoi faire, et que tout le monde comprend. */

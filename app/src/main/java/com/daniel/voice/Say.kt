@@ -16,7 +16,7 @@ object Say {
     fun aloud(ctx: Context, text: String) = main.post { heard?.invoke(text); voice(ctx).speak(text) }.let { }
 
     /** Lit [text] parce que l'utilisateur le demande, même si la voix est coupée. */
-    fun read(ctx: Context, text: String, onDone: () -> Unit) = main.post { voice(ctx).speak(text, asked = true, onDone = onDone) }.let { }
+    fun read(ctx: Context, text: String, onDone: () -> Unit) = main.post { heard?.invoke(text); voice(ctx).speak(text, asked = true, onDone = onDone) }.let { }
 
     private fun voice(ctx: Context) = speaker ?: Speaker(ctx.applicationContext, Prefs(ctx)).also { speaker = it }
 
