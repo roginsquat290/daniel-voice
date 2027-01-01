@@ -1,14 +1,19 @@
 /*
  * Les demandes du jour : par téléphone, par connexion, et en tout. Les numéros et les adresses ne sont pas gardés : seulement une
- * empreinte, faite avec un secret tiré au hasard chaque jour. À minuit (heure universelle), tout est effacé, même si personne ne revient.
- * Cloudflare garde encore de quoi restaurer cette base pendant 30 jours au plus. Le relais ne s'en sert pas.
+ * empreinte, faite avec deux secrets. L'un est tiré au hasard chaque jour et rangé ici ; l'autre ([pepper]) n'est que dans les réglages
+ * du relais. À minuit (heure universelle), tout est effacé, même si personne ne revient. Cloudflare garde encore de quoi restaurer cette
+ * base pendant 30 jours au plus. Le relais ne s'en sert pas, et une telle copie ne suffit pas à retrouver une adresse.
  */
 
+const bytes = (text) => new TextEncoder().encode(text);
 const hex = (bytes) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-/** [store] : get(nom), set(nom, valeur) et clear(). [probe] : demande à Google si la clé marche. [now] : l'heure, remplacée pendant les tests. */
+/**
+ * [store] : get(nom), set(nom, valeur) et clear(). [pepper] : le secret qui n'est jamais dans [store]. [probe] : demande à Google si la clé
+ * marche. [now] : l'heure, remplacée pendant les tests.
+ */
 export class Ledger {
-  constructor(store, probe, now = Date.now) { this.store = store; this.probe = probe; this.now = now; this.checked = null; }
+  constructor(store, pepper, probe, now = Date.now) { this.store = store; this.pepper = pepper; this.probe = probe; this.now = now; this.checked = null; }
 
   day() { return new Date(this.now()).toISOString().slice(0, 10); }
 
@@ -31,7 +36,10 @@ export class Ledger {
     }
   }
 
-  async mark(kind, value) { return kind + ":" + hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(this.store.get("secret") + kind + value))).slice(0, 24); }
+  async mark(kind, value) {
+    const key = await crypto.subtle.importKey("raw", bytes(this.pepper + this.store.get("secret")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    return kind + ":" + hex(await crypto.subtle.sign("HMAC", key, bytes(kind + value))).slice(0, 24);
+  }
 
   used() { this.today(); return Number(this.store.get("total") ?? 0); }
 

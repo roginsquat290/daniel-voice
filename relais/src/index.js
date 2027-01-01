@@ -12,7 +12,7 @@ export class Compteur extends DurableObject {
       get: (k) => sql.exec("SELECT v FROM c WHERE k = ?", k).toArray()[0]?.v,
       set: (k, v) => { sql.exec("INSERT INTO c (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", k, v); },
       clear: () => { sql.exec("DELETE FROM c"); }
-    }, () => probe(env));
+    }, env.GEMINI_KEY, () => probe(env));
   }
   async take(person, address, most) {
     const refused = await this.ledger.take(person, address, most);

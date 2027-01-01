@@ -8,7 +8,7 @@ import { Ledger } from "../src/compteur.js";
 const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
 const env = (more = {}) => ({ GEMINI_KEY: "cle-secrete", PAR_PERSONNE: "2", PAR_ADRESSE: "3", PAR_JOUR: "5", ...more });
 const store = () => { const m = new Map(); return { m, get: (k) => m.get(k), set: (k, v) => m.set(k, v), clear: () => m.clear() }; };
-const ledger = (s = store(), now) => new Ledger(s, async () => true, now);
+const ledger = (s = store(), now) => new Ledger(s, "cle-secrete", async () => true, now);
 const question = (more = {}) => ({ systemInstruction: { parts: [{ text: "Tu es Guidoigt." }] }, contents: [{ role: "user", parts: [{ text: "Comment envoyer une photo ?" }] }], generationConfig: { thinkingConfig: { thinkingLevel: "minimal" } }, ...more });
 const ask = (body = question(), { model = "gemini-3.5-flash-lite", id = ID, ip = "192.0.2.1", method = "POST" } = {}) =>
   new Request(`https://relais.test/ia/${model}`, { method, headers: { "x-guidoigt": id, "cf-connecting-ip": ip }, body: method === "POST" ? (typeof body === "string" ? body : JSON.stringify(body)) : undefined });
@@ -71,6 +71,18 @@ test("une demande qui passe minuit est comptée le lendemain, sous sa nouvelle e
   assert.equal(await l.take(ID, "192.0.2.1", most), null); assert.equal(await l.take(ID, "192.0.2.1", most), "personne");
 });
 
+test("une copie de la base ne suffit pas à retrouver une adresse : il y manque le secret des réglages", async () => {
+  const marks = async (pepper) => {
+    const s = store(); s.set("secret", "0".repeat(32)); s.set("jour", new Date().toISOString().slice(0, 10));
+    await new Ledger(s, pepper, async () => true).take(ID, "192.0.2.1", limits(env()));
+    return [...s.m.keys()].filter((k) => k.includes(":"));
+  };
+  const [a, b, again] = [await marks("cle-secrete"), await marks("autre-cle"), await marks("cle-secrete")];
+  assert.equal(a.length, 2); assert.deepEqual(a, again); assert.ok(a.every((k) => !b.includes(k)));
+  const s = store(); await ledger(s).take(ID, "192.0.2.1", limits(env()));
+  assert.ok(![...s.m].flat().some((v) => v.includes("cle-secrete")), "le secret des réglages n'entre jamais dans la base");
+});
+
 test("une écriture ratée au début du jour ne laisse aucune empreinte sans secret", async () => {
   const s = store(), set = s.set, most = { person: 9, address: 9, day: 9 };
   let writes = 0;
@@ -111,9 +123,9 @@ test("la page d'accueil dit si tout est prêt", async () => {
   const page = async (e, l = ledger()) => (await answer(new Request("https://relais.test/"), e, l)).text();
   assert.match(await page(env()), /Tout est prêt/); assert.match(await page(env()), /0 sur 5/);
   assert.match(await page(env({ GEMINI_KEY: undefined })), /Il manque la clé/);
-  assert.match(await page(env(), new Ledger(store(), async () => false)), /Google refuse/);
+  assert.match(await page(env(), new Ledger(store(), "cle-secrete", async () => false)), /Google refuse/);
   let probes = 0;
-  const l = new Ledger(store(), async () => { probes++; return true; });
+  const l = new Ledger(store(), "cle-secrete", async () => { probes++; return true; });
   await Promise.all([page(env(), l), page(env(), l), page(env(), l)]); assert.equal(probes, 1, "la clé n'est vérifiée qu'une fois par minute");
 });
 
