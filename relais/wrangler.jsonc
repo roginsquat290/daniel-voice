@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "guidoigt-relais",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Aucun journal : les demandes ne sont écrites nulle part
+  "observability": { "enabled": false },
+  "vars": { "PAR_PERSONNE": "60", "PAR_ADRESSE": "200", "PAR_JOUR": "500" },
+  "durable_objects": { "bindings": [{ "name": "COMPTEUR", "class_name": "Compteur" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Compteur"] }]
+}

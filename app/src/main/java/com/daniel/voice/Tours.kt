@@ -96,13 +96,19 @@ class Tour(val key: String, vararg steps: Step) {
             s("param:ecran", tr("Ici, tu vois si je peux t'aider à l'écran. Si c'est en rouge, touche le bouton juste dessous.")),
             s("param:lettres", tr("Des lettres trop petites ? Choisis les grandes ici.")),
             s("param:voix", tr("Ici, tu choisis si je lis les consignes à voix haute.")),
-            s("param:ajouter_ia", tr("Gemini répond à toutes tes questions. Je t'aide à l'ajouter, étape par étape.")),
+            s("param:ajouter_ia", tr("Avec l'IA, je réponds à toutes tes questions. Je t'aide à l'ajouter.")),
             s("param:proche", tr("Un proche peut t'aider de loin. Active ceci, puis demande-lui de t'écrire."))
         )
         val ADD_AI get() = Tour(
             "gemini",
             s("ia:commencer", tr("Touche ici. J'ouvre la page de Google et j'entoure chaque bouton à toucher.")),
             s("ia:deja", tr("Tu as déjà une clé, ou un proche t'en a donné une ? Touche ici pour la coller."))
+        )
+        /** L'IA incluse : un seul « oui ». */
+        val INCLUDED_AI get() = Tour(
+            "ia_incluse",
+            s("ia:incluse", tr("Lis ce qui est écrit au-dessus, puis touche ici. C'est prêt tout de suite.")),
+            s("ia:ma_cle", tr("Tu as un compte Google et tu préfères ta propre clé, gratuite ? C'est par ici."))
         )
         val HELP get() = Tour(
             "aider",
@@ -113,7 +119,7 @@ class Tour(val key: String, vararg steps: Step) {
         /** La première fois qu'un geste est montré, par-dessus l'appli ([Hand]). */
         val GUIDE get() = Tour("guidage", s(null, tr("J'entoure en orange ce qu'il faut toucher. Touche à l'intérieur de l'anneau, et je passe à la suite.")))
 
-        val ALL get() = listOf(HOME, MORE, ANSWERS, ANSWER, KNACKS, NAMING, REDO, REFLEXES, SETTINGS, ADD_AI, HELP, GUIDE)
+        val ALL get() = listOf(HOME, MORE, ANSWERS, ANSWER, KNACKS, NAMING, REDO, REFLEXES, SETTINGS, INCLUDED_AI, ADD_AI, HELP, GUIDE)
 
         /** Sous ce qu'elle montre si elle y tient, sinon au-dessus, sinon au milieu, sans pointe si elle le recouvre. */
         fun place(top: Float, bottom: Float, height: Int, from: Int, to: Int, gap: Int): Place {

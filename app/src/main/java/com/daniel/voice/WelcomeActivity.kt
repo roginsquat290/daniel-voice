@@ -180,8 +180,11 @@ class WelcomeActivity : AppScreen() {
     }
 
     private fun ai() {
-        headline(tr("Répondre à toutes tes questions"), tr("Je connais déjà les gestes les plus courants. Avec Gemini, l'IA gratuite de Google, je réponds à tout le reste. Il faut un compte Google et avoir 18 ans ou plus."))
-        choice(tr("Ajouter Gemini"), R.drawable.ic_ai, "pas1:ia", true) { open(AiSetupActivity.intent(this)) }
+        headline(tr("Répondre à toutes tes questions"), tr("Je connais déjà les gestes les plus courants. Avec Gemini, l'IA de Google, je réponds à tout le reste.") + " " + IncludedAi.needs)
+        if (IncludedAi.available) {
+            IncludedAi.PRIVACY.forEach { para(it, 17f); spoken += " $it" }
+            choice(tr("Oui, ajouter l'IA"), R.drawable.ic_ai, "pas1:ia", true) { IncludedAi.accept(prefs); next() }
+        } else choice(tr("Ajouter Gemini"), R.drawable.ic_ai, "pas1:ia", true) { open(AiSetupActivity.intent(this)) }
         choice(tr("Plus tard"), R.drawable.ic_close, "pas1:plus_tard", false) { next() }
     }
 

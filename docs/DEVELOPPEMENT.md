@@ -1,6 +1,6 @@
 # Développer Guidoigt
 
-Guidoigt est une application Android native, en Kotlin, sans serveur et sans bibliothèque tierce. Elle s'appelait Daniel jusqu'à la version 1.18 : l'identifiant `com.daniel.voice` est resté, pour que la mise à jour s'installe par-dessus.
+Guidoigt est une application Android native, en Kotlin, sans bibliothèque tierce. Son seul serveur est facultatif : c'est [le relais](../relais/README.md) de l'IA incluse. Elle s'appelait Daniel jusqu'à la version 1.18 : l'identifiant `com.daniel.voice` est resté, pour que la mise à jour s'installe par-dessus.
 
 - [Compiler](#compiler)
 - [Les deux éditions](#les-deux-éditions)
@@ -81,7 +81,7 @@ Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com
 
 - `WelcomeActivity` : le premier lancement, une chose par écran
 - `ScreenSetupActivity`, `Rehearsal` : le contrôle de l'écran, et le dessin sur lequel on s'entraîne
-- `AiSetupActivity`, `KeyScreen`, `KeyCoach` : ajouter Gemini, reprendre la clé copiée, montrer où toucher sur la page de Google
+- `AiSetupActivity`, `KeyScreen`, `KeyCoach` : dire oui à l'IA incluse, ou ajouter sa clé : la reprendre une fois copiée, montrer où toucher sur la page de Google
 - `Tour`, `Bubbles` : les bulles de chaque écran. **Un nouvel écran a toujours ses bulles** ; `ToursTest` et `BubblesUiTest` vérifient qu'elles montrent un vrai bouton
 - `Dictation`, `Letters` : la dictée du téléphone, les grandes lettres
 
@@ -96,6 +96,7 @@ Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com
 
 - `ControlService` : service d'accessibilité, lecture de l'écran et gestes
 - `AiRouter`, `CloudAi`, `AiRelay`, `GeminiKey` : ce qui est sensible, l'appel à Gemini et son modèle de secours, la clé
+- `IncludedAi` : l'IA sans clé, par [le relais](../relais/README.md). Elle n'existe que si l'adresse du relais est donnée à la compilation ([Publier une version](RELEASING.md#lia-incluse)). La clé de la personne, si elle en a une, passe toujours avant
 - `AppScreen` : base des écrans, couleurs, cartes, boutons
 - `MainActivity`, `SettingsActivity`, `ConsentActivity`, `AiReportActivity` : les autres écrans
 - `Say`, `Speaker`, `VoicePicker` : ce que dit Guidoigt, et avec quelle voix
@@ -125,7 +126,7 @@ Pour en ajouter une, écris la demande et ses gestes dans `GuideLibrary`, avec l
 
 ## Les questions fréquentes
 
-L'IA répond la première. `AnswerAi` lui envoie la question avec ce que Guidoigt sait de sûr, pour qu'elle n'invente ni bouton ni prix. La voix et la page suivent la même réponse pendant qu'elle s'écrit : une question ne part qu'une fois. Sans clé, ou si Gemini ne répond pas, Guidoigt donne sa réponse de secours et dit pourquoi.
+L'IA répond la première. `AnswerAi` lui envoie la question avec ce que Guidoigt sait de sûr, pour qu'elle n'invente ni bouton ni prix. La voix et la page suivent la même réponse pendant qu'elle s'écrit : une question ne part qu'une fois. Sans IA, ou si Gemini ne répond pas, Guidoigt donne sa réponse de secours et dit pourquoi.
 
 `ReadyAnswers` contient ce savoir, pour les questions que l'on pose le plus à Google sur son téléphone. Comme pour les trajets, une question n'est reconnue que si chacun de ses mots est compris : « supprimer une photo sur Instagram » n'est pas « supprimer un compte Instagram ». `UnknownNumber` lit les premiers chiffres d'un numéro, et cache celui d'une personne avant qu'une question parte. Les deux sont de la logique pure, sans Android ni réseau.
 
@@ -157,6 +158,9 @@ Les tests d'écran tournent sur un téléphone simulé (Robolectric), sans émul
 
 # Analyse Android
 ./gradlew lintCompletDebug lintPlayDebug
+
+# Le relais de l'IA incluse, avec Node 22 ou plus
+cd relais && npm test
 ```
 
 Ce qui a été vérifié, et ce qui reste à essayer sur un vrai téléphone, est dans [QA.md](QA.md). `DocsTest` et `DocsPhrasesTest` relisent cette documentation : version, liens, images, boutons cités, et chaque exemple.

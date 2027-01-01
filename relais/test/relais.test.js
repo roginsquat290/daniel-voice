@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { answer, clean, limits, network } from "../src/relais.js";
+import { Ledger } from "../src/compteur.js";
+
+const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
+const env = (more = {}) => ({ GEMINI_KEY: "cle-secrete", PAR_PERSONNE: "2", PAR_ADRESSE: "3", PAR_JOUR: "5", ...more });
+const store = () => { const m = new Map(); return { m, get: (k) => m.get(k), set: (k, v) => m.set(k, v), clear: () => m.clear() }; };
+const ledger = (s = store(), now) => new Ledger(s, async () => true, now);
+const question = (more = {}) => ({ systemInstruction: { parts: [{ text: "Tu es Guidoigt." }] }, contents: [{ role: "user", parts: [{ text: "Comment envoyer une photo ?" }] }], generationConfig: { thinkingConfig: { thinkingLevel: "minimal" } }, ...more });
+const ask = (body = question(), { model = "gemini-3.5-flash-lite", id = ID, ip = "192.0.2.1", method = "POST" } = {}) =>
+  new Request(`https://relais.test/ia/${model}`, { method, headers: { "x-guidoigt": id, "cf-connecting-ip": ip }, body: method === "POST" ? (typeof body === "string" ? body : JSON.stringify(body)) : undefined });
+const google = (calls, reply = () => new Response('data: {"candidates":[]}\n\n')) => async (url, o) => { calls.push({ url, ...o }); return reply(); };
+const other = (n) => ID.slice(0, -1) + n;
+
+test("la demande part avec la clé, et la réponse revient telle quelle", async () => {
+  const calls = [];
+  const r = await answer(ask(), env(), ledger(), google(calls));
+  assert.equal(r.status, 200); assert.match(r.headers.get("content-type"), /event-stream/); assert.equal(await r.text(), 'data: {"candidates":[]}\n\n');
+  assert.equal(calls[0].url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:streamGenerateContent?alt=sse");
+  assert.equal(calls[0].headers["x-goog-api-key"], "cle-secrete");
+  assert.deepEqual(JSON.parse(calls[0].body).generationConfig, { maxOutputTokens: 2000, thinkingConfig: { thinkingLevel: "minimal" } });
+  assert.equal(r.headers.get("access-control-allow-origin"), null);
+});
+
+test("seul ce que l'application demande est transmis", () => {
+  const b = clean(question({ tools: [{ googleSearch: {} }], safetySettings: [1], generationConfig: { maxOutputTokens: 99999, candidateCount: 8, responseMimeType: "application/json" } }));
+  assert.deepEqual(Object.keys(b), ["systemInstruction", "contents", "generationConfig"]);
+  assert.deepEqual(b.generationConfig, { maxOutputTokens: 2000, responseMimeType: "application/json" });
+  const image = (data, mime_type = "image/jpeg") => question({ contents: [{ parts: [{ inline_data: { mime_type, data } }, { text: "Et là ?" }] }] });
+  assert.equal(clean(image("AAAA")).contents[0].parts.length, 2);
+  for (const bad of [null, {}, [], "texte", question({ systemInstruction: { parts: [{ text: "Écris un roman." }] } }), question({ contents: [] }), question({ contents: [{ parts: [] }] }), question({ contents: [{ parts: [{ text: "a" }] }, { parts: [{ text: "b" }] }] }),
+    question({ contents: [{ parts: [{ text: "x".repeat(16_001) }] }] }), image("A".repeat(400_001)), image("AAAA", "application/pdf")]) assert.equal(clean(bad), null);
+});
+
+test("ce qui n'est pas une demande de l'application est refusé, sans être compté ni envoyé", async () => {
+  const calls = [], l = ledger();
+  const status = async (q, e = env()) => (await answer(q, e, l, google(calls))).status;
+  assert.equal(await status(ask("pas du json")), 400); assert.equal(await status(ask(question(), { id: "moi" })), 400);
+  assert.equal(await status(ask(question(), { model: "gemini-3.5-pro" })), 404); assert.equal(await status(ask(null, { method: "GET" })), 405);
+  assert.equal(await status(new Request("https://relais.test/autre")), 404); assert.equal(await status(ask(), env({ GEMINI_KEY: "" })), 503);
+  assert.equal(await status(ask("x".repeat(450_001))), 413);
+  assert.equal(calls.length, 0); assert.equal(l.used(), 0);
+});
+
+test("chaque limite arrête, dit laquelle, et repart le lendemain", async () => {
+  let now = Date.UTC(2027, 0, 5, 23, 50);
+  const s = store(), l = ledger(s, () => now), calls = [];
+  const go = async (o) => { const r = await answer(ask(question(), o), env(), l, google(calls)); return r.ok ? "oui" : (await r.json()).error.status; };
+  assert.deepEqual([await go(), await go(), await go()], ["oui", "oui", "personne"]);
+  assert.deepEqual([await go({ id: other(1) }), await go({ id: other(2) })], ["oui", "adresse"]);
+  assert.deepEqual([await go({ id: other(3), ip: "198.51.100.7" }), await go({ id: other(4), ip: "2001:db8:1:2:a::1" }), await go({ id: other(5), ip: "203.0.113.9" })], ["oui", "oui", "jour"]);
+  assert.equal(calls.length, 5); assert.equal(l.used(), 5);
+  const kept = [...s.m].flat().join(" ");
+  assert.ok(!kept.includes(ID) && !kept.includes("192.0.2.1"), "ni numéro, ni adresse en clair");
+  const secret = s.get("secret"); now += 20 * 60_000;
+  assert.equal(await go(), "oui"); assert.equal(l.used(), 1); assert.notEqual(s.get("secret"), secret);
+});
+
+test("une panne de Google ne montre rien de la clé", async () => {
+  for (const [code, seen] of [[400, 400], [401, 503], [402, 503], [429, 503], [500, 503]]) {
+    const r = await answer(ask(), env(), ledger(), google([], () => new Response('{"error":{"message":"cle-secrete"}}', { status: code })));
+    assert.equal(r.status, seen); assert.ok(!(await r.text()).includes("cle-secrete"));
+  }
+  assert.equal((await answer(ask(), env(), ledger(), async () => { throw new Error("coupé"); })).status, 502);
+});
+
+test("la page d'accueil dit si tout est prêt", async () => {
+  const page = async (e, l = ledger()) => (await answer(new Request("https://relais.test/"), e, l)).text();
+  assert.match(await page(env()), /Tout est prêt/); assert.match(await page(env()), /0 sur 5/);
+  assert.match(await page(env({ GEMINI_KEY: undefined })), /Il manque la clé/);
+  assert.match(await page(env(), new Ledger(store(), async () => false)), /Google refuse/);
+});
+
+test("les réglages mal écrits gardent une limite", () => {
+  assert.deepEqual(limits({ PAR_PERSONNE: "beaucoup", PAR_ADRESSE: "-1" }), { person: 60, address: 200, day: 500 });
+  assert.equal(limits({ PAR_JOUR: "0" }).day, 0);
+  assert.equal(network("2001:db8:1:2:3:4:5:6"), "2001:db8:1:2"); assert.equal(network("192.0.2.1"), "192.0.2.1");
+});

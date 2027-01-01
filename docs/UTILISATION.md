@@ -79,7 +79,7 @@ Guidoigt connaît par cœur une cinquantaine de chemins. Gemini, de Google, trou
 
 Tu as déjà une clé, ou un proche t'en a donné une ? Ouvre **J'ai déjà une clé**, puis touche **Coller ma clé**.
 
-**Utiliser Gemini** le met en pause quand tu veux. L'offre gratuite a une limite par jour : au-delà, Guidoigt revient à ce qu'il sait par cœur.
+**Utiliser l'IA** la met en pause quand tu veux. L'offre gratuite a une limite par jour : au-delà, Guidoigt revient à ce qu'il sait par cœur.
 
 Une IA peut se tromper. Ne la suis pas les yeux fermés pour l'argent, la santé ou la loi.
 

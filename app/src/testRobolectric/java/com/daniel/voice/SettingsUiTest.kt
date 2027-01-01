@@ -38,7 +38,7 @@ class SettingsUiTest : Screens() {
     private fun clip(t: String) = app.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("", t))
 
     @Before fun setUp() { prefs.accessConsent = true; GeminiKey.check = { GeminiKey.interpret(200, "") } }
-    @After fun tearDown() { GeminiKey.check = GeminiKey::test }
+    @After fun tearDown() { GeminiKey.check = GeminiKey::test; IncludedAi.address = BuildConfig.RELAY_URL }
 
     @Test
     fun aCopiedKeyIsCheckedAndKept() {
@@ -90,6 +90,34 @@ class SettingsUiTest : Screens() {
         prefs.apiKey = key; controller<SettingsActivity>().pause().resume(); idle()
         assertEquals("Prête", a.tagged<TextView>("param:ia")!!.text.toString())
         a.touch("param:ia_active"); assertFalse(AiRouter.ready(app)); assertEquals("En pause", a.tagged<TextView>("param:ia")!!.text.toString())
+    }
+
+    /** L'IA incluse : on lit par où passent les demandes, on dit oui, et c'est prêt. */
+    @Test
+    fun theIncludedAiNeedsOneYes() {
+        IncludedAi.address = "https://relais.test"
+        val s = launch(SettingsActivity::class.java); assertEquals("Ajouter l'IA", s.tagged<TextView>("param:ajouter_ia")!!.text.toString())
+        clip(key)
+        val a = launch(AiSetupActivity::class.java); controller<AiSetupActivity>().windowFocusChanged(true); idle()
+        assertNull("une clé copiée n'a rien à faire sur cette page", dialog())
+        assertTrue("${a.texts()}", (IncludedAi.PRIVACY + IncludedAi.needs).all { it in a.texts() }); assertFalse(AiRouter.ready(app))
+        a.touch("ia:incluse"); assertTrue(AiRouter.ready(app)); assertEquals("C'est prêt. Pose-moi toutes tes questions.", a.tagged<TextView>("ia:etat")!!.text.toString())
+        assertTrue("il ne reste qu'à continuer", a.tagged<View>("ia:continuer")!!.isShown && !a.tagged<View>("ia:incluse")!!.isShown)
+        a.touch("ia:continuer"); assertTrue(a.isFinishing)
+    }
+
+    /** Ensuite : sa propre clé, gratuite, reste possible ; l'effacer ramène à l'IA incluse ; et tout peut s'arrêter. */
+    @Test
+    fun theOwnKeyStaysPossible() {
+        IncludedAi.address = "https://relais.test"; IncludedAi.accept(prefs)
+        val s = launch(SettingsActivity::class.java); assertEquals("Prête", s.tagged<TextView>("param:ia")!!.text.toString())
+        val a = launch(AiSetupActivity::class.java); assertTrue(a.tagged<View>("ia:continuer")!!.isShown)
+        a.touch("ia:changer"); assertTrue(a.isFinishing)
+        val own = launch(AiSetupActivity::class.java, started().last()); assertNotNull(own.tagged<View>("ia:commencer")); assertNull(own.tagged<View>("ia:incluse"))
+        clip(key); own.touch("ia:coller"); own.waitFor("Clé valide"); assertEquals(key, prefs.apiKey)
+        controller<Activity>().let { launch(SettingsActivity::class.java) }.let { assertEquals("Prête, avec ta clé", it.tagged<TextView>("param:ia")!!.text.toString()) }
+        own.touch("ia:effacer"); assertEquals("", prefs.apiKey); assertTrue("l'IA incluse reprend", AiRouter.ready(app))
+        own.touch("ia:arreter"); assertFalse(AiRouter.ready(app)); assertTrue(own.tagged<View>("ia:incluse")!!.isShown)
     }
 
     /** La clé change pendant la vérification : rien ne reste écrit sur l'ancienne. */

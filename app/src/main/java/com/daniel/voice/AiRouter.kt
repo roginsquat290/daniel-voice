@@ -5,8 +5,8 @@ import android.content.Context
 /** Quand demander à Gemini, et quand se taire : ce qui est sensible (banque, santé, mots de passe, codes) ne part jamais sur internet. */
 object AiRouter {
 
-    /** Gemini est prêt. */
-    fun ready(ctx: Context): Boolean = Prefs(ctx).run { aiEnabled && geminiReady }
+    /** Gemini est prêt, avec la clé de la personne ou par le relais ([IncludedAi]). */
+    fun ready(ctx: Context): Boolean = Prefs(ctx).run { aiEnabled && aiReady }
 
     /** Gemini peut répondre à cette demande. */
     fun may(ctx: Context, sensitive: Boolean): Boolean = ready(ctx) && !sensitive

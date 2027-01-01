@@ -6,9 +6,10 @@ Guidoigt (`com.daniel.voice`, appelé Daniel jusqu'à la version 1.18) est une a
 
 ## En bref
 
-- **Nous ne recevons rien de ton téléphone**, sauf ce que tu choisis de nous écrire ou de nous signaler. Ni compte, ni serveur, ni publicité, ni outil de suivi.
+- **Nous ne gardons rien qui vienne de ton téléphone**, sauf ce que tu choisis de nous écrire ou de nous signaler. Ni compte, ni publicité, ni outil de suivi.
 - **Ton écran et tes notifications sont lus sur ton téléphone.**
-- **Gemini, l'IA de Google, ne sert que si tu ajoutes ta propre clé.** Elle reçoit alors ta question ou ta demande et, pour un pas à pas que Guidoigt ne connaît pas, le nom des boutons affichés.
+- **Gemini, l'IA de Google, ne sert que si tu l'ajoutes.** Elle reçoit alors ta question ou ta demande et, pour un pas à pas que Guidoigt ne connaît pas, le nom des boutons affichés.
+- **Tu choisis comment l'ajouter** : avec ta propre clé, qui parle directement à Google, ou avec l'IA incluse, dans les versions qui la proposent. Elle passe par notre serveur, qui ne garde rien de tes demandes.
 - **Ce que Guidoigt retient reste sur ton téléphone.** Tu peux tout effacer.
 - Guidoigt ne demande ni micro, ni appareil photo, ni contacts, ni fichiers, ni position. Quand tu parles, c'est la dictée de ton téléphone qui t'écoute.
 
@@ -16,9 +17,14 @@ Guidoigt (`com.daniel.voice`, appelé Daniel jusqu'à la version 1.18) est une a
 
 ## Ce qui peut quitter ton téléphone
 
-### 1. Vers Gemini, seulement avec ta clé
+### 1. Vers Gemini, l'IA de Google, seulement si tu l'ajoutes
 
-Ton téléphone parle directement à Google, par une connexion chiffrée. Nous ne voyons pas ces échanges.
+Il y a deux façons de l'ajouter. Dans les deux cas, la connexion est chiffrée et rien ne part avant ton accord.
+
+- **Ta propre clé.** Ton téléphone parle directement à Google. Nous ne voyons pas ces échanges.
+- **L'IA incluse**, dans les versions qui la proposent. Ta demande passe par notre serveur, le relais, qui y ajoute notre clé et la transmet à Google. Voir [le relais](#le-relais-de-lia-incluse), plus bas.
+
+Les mêmes choses partent dans les deux cas :
 
 | Quand tu… | Ce qui part vers Gemini |
 |---|---|
@@ -29,9 +35,16 @@ Ton téléphone parle directement à Google, par une connexion chiffrée. Nous n
 
 Rien ne part pour les demandes courantes que Guidoigt connaît par cœur, ni pour un chemin déjà montré, sauf si l'appli a changé. Les tours de main et les réflexes n'utilisent jamais l'IA.
 
-Google applique ses [propres règles](https://ai.google.dev/gemini-api/terms). Avec une clé gratuite, hors de l'Espace économique européen, de la Suisse et du Royaume-Uni, Google peut utiliser tes échanges pour améliorer ses produits et les faire relire par des personnes.
+Google garde ces échanges 55 jours, pour repérer les abus, et seuls certains de ses employés peuvent alors les relire ([ses règles](https://ai.google.dev/gemini-api/docs/usage-policies)). Avec l'IA incluse, il ne s'en sert pas pour améliorer ses produits. Avec une clé gratuite, c'est pareil dans l'Espace économique européen, en Suisse et au Royaume-Uni ; ailleurs, Google peut s'en servir pour améliorer ses produits et les faire relire par des personnes ([ses conditions](https://ai.google.dev/gemini-api/terms)).
 
-Pour tout arrêter : Paramètres, puis coupe « Utiliser Gemini ». Pour effacer ta clé, touche « Changer ou vérifier ma clé », puis « J'ai déjà une clé », et vide le champ.
+Pour tout arrêter : Paramètres, puis coupe « Utiliser l'IA » (« Utiliser Gemini » dans la version 2.1). Pour effacer ta clé, touche « Changer ou vérifier ma clé », « J'ai déjà une clé », puis « Effacer ma clé », ou vide le champ. Pour retirer ton accord à l'IA incluse, touche « Changer d'IA, ou l'arrêter », puis « Ne plus utiliser l'IA ».
+
+#### Le relais de l'IA incluse
+
+- **Ce qu'il fait** : il lit ta demande pour la vérifier, la transmet à Google, et te rend la réponse. Il ne garde ni l'une, ni l'autre, et n'écrit aucun journal. Son [code est public](https://github.com/roginsquat290/guidoigt/tree/main/relais).
+- **Ce qu'il compte** : le nombre de demandes du jour, pour que personne ne vide notre crédit. Ton téléphone envoie un numéro tiré au hasard, qui change chaque jour. Le relais en garde une empreinte, et une autre de ton adresse internet, faites avec un secret du jour. Le lendemain, tout est effacé.
+- **Pourquoi nous en avons le droit** : parce que tu as dit oui. Tu peux changer d'avis à tout moment.
+- **Qui travaille pour nous** : [Cloudflare](https://www.cloudflare.com/cloudflare-customer-dpa/) héberge le relais, et voit ton adresse internet comme tout hébergeur. Google écrit la réponse. Tous deux s'engagent à protéger tes données selon les règles européennes, même quand elles sont traitées hors d'Europe, par exemple aux États-Unis.
 
 ### 2. Les données sensibles : une protection qui a des limites
 
@@ -59,7 +72,7 @@ Si c'est toi qui aides, Guidoigt prépare le message ou le lien, et rien ne part
 
 - **À qui est ce numéro ?** : le numéro est lu sur ton téléphone. Il ne part vers Google que si tu touches « Le chercher sur Internet », et vers le 33700, le service français de signalement, que si tu envoies le SMS préparé.
 - **Réponses** : une page officielle ne s'ouvre que si tu touches son bouton.
-- **Ajouter Gemini** : la page de Google s'ouvre dans ton navigateur. Pour t'y montrer où toucher, Guidoigt lit le nom des boutons sur ton téléphone. Il ne garde et n'envoie rien de cette page, ni de ta connexion à Google.
+- **Créer ta clé Gemini** : la page de Google s'ouvre dans ton navigateur. Pour t'y montrer où toucher, Guidoigt lit le nom des boutons sur ton téléphone. Il ne garde et n'envoie rien de cette page, ni de ta connexion à Google.
 - **Mises à jour** : l'édition Google Play passe par le Play Store. L'édition GitHub regarde sur GitHub s'il y a une nouvelle version quand tu ouvres l'accueil, deux fois par jour au plus.
 
 Comme pour toute visite sur internet, ces services voient ton adresse IP et, souvent, le modèle de ton téléphone.
@@ -98,11 +111,11 @@ Si tu utilisais Daniel, l'ancienne version, la mise à jour efface ce qui ne ser
 
 ## Tes droits
 
-Nous ne détenons aucune donnée venant de ton téléphone : c'est toi qui les consultes, les corriges et les effaces, dans l'appli. Pour ce que tu as envoyé à Gemini, adresse-toi à Google. En Europe, le RGPD te donne un droit d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité. En France, tu peux aussi écrire à la [CNIL](https://www.cnil.fr/fr/adresser-une-plainte).
+Nous ne gardons aucune donnée venant de ton téléphone : c'est toi qui les consultes, les corriges et les effaces, dans l'appli. Pour ce que tu as envoyé à Gemini avec ta clé, adresse-toi à Google. Avec l'IA incluse, tu peux nous écrire : rien ne nous permet de retrouver tes demandes, mais nous te répondrons. En Europe, le RGPD te donne un droit d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité. En France, tu peux aussi écrire à la [CNIL](https://www.cnil.fr/fr/adresser-une-plainte).
 
 ## Enfants
 
-Guidoigt est fait pour les adultes. Google demande d'ailleurs d'avoir 18 ans pour utiliser une clé Gemini.
+Guidoigt est fait pour les adultes. Google demande d'ailleurs d'avoir 18 ans pour utiliser Gemini.
 
 ## Changements
 
@@ -120,10 +133,11 @@ Last updated: 1 January 2027. The French text above is the full version.
 
 Guidoigt (`com.daniel.voice`, formerly Daniel) is an Android app, in French, that shows people how to use their phone. This policy covers the Google Play edition and the GitHub edition.
 
-- **We receive nothing from your phone**, except what you write to us or report. No account, no server of ours, no ads, no tracking.
+- **We keep nothing from your phone**, except what you write to us or report. No account, no ads, no tracking.
 - **No access** to the microphone, camera, contacts, files or location. When you speak, your phone's own dictation service listens, and the app only receives the text.
 - **Screen and notifications** (accessibility service) are read on your phone to circle the spot to tap, to record and replay a task you have shown, to follow the rules you created and, only if you turn that option on, to recognise a message from a relative that starts with "Guidoigt". In the Google Play edition nothing is read until you have agreed in the app; you can withdraw that consent in Paramètres > Vie privée.
-- **Google Gemini is optional and uses your own key.** It receives your question (any private person's phone number is hidden) and your phone's brand. For a step-by-step request the app does not already know, it receives the request, the names of the buttons, titles and people on screen (not the text of messages), the names of your installed apps, your phone's brand and Android version, and a screenshot only if the buttons have no name (can be turned off). Data goes directly from your phone to Google over HTTPS, under Google's terms. Demonstrated tasks and rules never use the AI.
+- **Google Gemini is optional.** You add it either with your own key (your phone then talks directly to Google) or, in versions that offer it, with the included AI, which goes through our own server. Nothing is sent before you agree. It receives your question (any private person's phone number is hidden) and your phone's brand. For a step-by-step request the app does not already know, it receives the request, the names of the buttons, titles and people on screen (not the text of messages), the names of your installed apps, your phone's brand and Android version, and a screenshot only if the buttons have no name (can be turned off). Everything travels over HTTPS, under Google's terms; Google keeps these exchanges for 55 days to detect abuse. Demonstrated tasks and rules never use the AI.
+- **Our server for the included AI** (hosted by Cloudflare) checks the request, adds our key, passes it on to Google and returns the answer. It keeps neither the request nor the answer and writes no logs. To limit the number of requests, it stores a fingerprint of a random number that changes every day and one of your IP address; both are erased the next day. The legal basis is your consent, which you can withdraw in Paramètres. Google and Cloudflare act on our behalf, under EU data protection commitments, and may process data outside Europe.
 - **Sensitive data**: the app tries not to send banking, health, password and code-related content. This detection can fail.
 - **Help from a relative** (off by default): the settings a relative prepares are written in the link itself, after the "#", and are not sent to the web page's host (GitHub). The app shows them and waits for your "yes". On its very first launch only, the app looks in the clipboard for that link. If a relative lends you their Gemini key, your questions go through their Google account and they can see them. Every step-by-step proposed by message needs your "yes".
 - **Text-to-speech**: sentences read aloud go to your phone's speech engine, which may be online if you pick an online voice.

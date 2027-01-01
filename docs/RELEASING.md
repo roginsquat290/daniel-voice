@@ -51,6 +51,19 @@ daniel.keyPassword=…
 
 À défaut, il lit les variables d'environnement `DANIEL_STORE_PASSWORD` et `DANIEL_KEY_PASSWORD`. **Ne commite jamais ni la clé, ni ces mots de passe.**
 
+### L'IA incluse
+
+Elle a besoin [du relais](../relais/README.md). Une fois installé, ajoute son adresse dans `local.properties`, sans rien après `workers.dev` :
+
+```properties
+daniel.relayUrl=https://guidoigt-relais.….workers.dev
+```
+
+- Sans cette ligne, l'application ne propose que la clé Gemini de la personne.
+- Avec elle, mets aussi `const AI = true;` dans [`docs/aide/aide.js`](aide/aide.js) : la page d'aide d'un proche propose alors l'IA. `DocsTest` le rappelle.
+- Ouvre l'adresse du relais avant de publier : elle doit dire que la clé marche.
+- Relis la [politique de confidentialité](CONFIDENTIALITE.md), [les déclarations](play/DECLARATIONS.md) et [la fiche](play/FICHE.md) : elles doivent parler du relais.
+
 Installe l'APK sur un vrai téléphone, par-dessus la version précédente, avant de l'envoyer.
 
 ## 4. Mettre la documentation en ligne

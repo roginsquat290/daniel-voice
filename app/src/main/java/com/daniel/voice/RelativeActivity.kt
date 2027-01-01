@@ -26,7 +26,8 @@ class RelativeActivity : AppScreen() {
         refreshers.clear()
         setupScreen()
         val url = intent.data?.toString().orEmpty()
-        val link = HelpLink.of(url)
+        // Cette version de Guidoigt n'a peut-être pas l'IA que le lien propose
+        val link = HelpLink.of(url)?.let { it.copy(ai = it.ai && IncludedAi.available) }?.takeIf { it.sets || it.ask.isNotEmpty() }
         when {
             // La page d'installation, sans réglages à passer
             url.endsWith("?ouvrir=1") -> home()
@@ -56,9 +57,11 @@ class RelativeActivity : AppScreen() {
             if (l.letters) does(tr("De grandes lettres dans Guidoigt"), "lettres")
             if (l.voice) does(tr("Les consignes lues à voix haute"), "voix")
             if (l.remote) does(tr("Ton proche pourra t'écrire pour te montrer un geste. Je te demanderai à chaque fois."), "aide")
+            if (l.ai) does(tr("L'IA de Google, pour répondre à toutes tes questions. Il faut avoir 18 ans ou plus."), "ia")
             if (l.key.isNotEmpty()) does(tr("L'IA Gemini, avec la clé que ton proche te prête. Il peut voir les questions que tu lui poses."), "cle")
             if (l.key.isNotEmpty() && prefs.geminiReady) para(tr("Elle remplacera la clé que tu as déjà."), 16f)
             if (l.ask.isNotEmpty()) does(tr("Ensuite, je te montrerai : « {0} »", l.ask), "pas")
+            if (l.ai) IncludedAi.PRIVACY.forEach { para(it, 16f) }
         }
         para(tr("Dis oui seulement si tu connais la personne qui t'a envoyé ce lien."), 18f).apply { setTextColor(INK) }.icon(R.drawable.ic_people, RUST)
         button(tr("Oui, je la connais"), primary = true) { apply(l) }.icon(R.drawable.ic_check).apply { big(); tag = "proche:oui" }
@@ -69,6 +72,7 @@ class RelativeActivity : AppScreen() {
         if (l.letters) prefs.bigLetters = true
         if (l.voice) prefs.speakReplies = true
         if (l.remote) prefs.remoteHelp = true
+        if (l.ai) IncludedAi.accept(prefs)
         if (l.key.isNotEmpty()) { prefs.apiKey = l.key; prefs.aiEnabled = true }
         prefs.pendingAsk = l.ask.takeIf { it.isNotEmpty() }?.let { l.from to it }
         if (prefs.lastVersionCode == 0) FirstRun.tidy(this)

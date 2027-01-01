@@ -10,6 +10,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,6 +24,7 @@ class RelativeUiTest : Screens() {
     private val key = "AQ." + "a1B2c3D4e5".repeat(4)
 
     @Before fun setUp() { prefs.accessConsent = true; prefs.speakReplies = false }
+    @After fun tearDown() { IncludedAi.address = BuildConfig.RELAY_URL }
 
     private fun received(l: String): RelativeActivity = launch(RelativeActivity::class.java, Intent(Intent.ACTION_VIEW, Uri.parse(l)).setClass(app, RelativeActivity::class.java))
     private fun received(l: HelpLink) = received("guidoigt://aide?" + l.query())
@@ -43,6 +45,20 @@ class RelativeUiTest : Screens() {
         val w = launch(WelcomeActivity::class.java, next)
         w.touch("pas1:plus_tard"); assertTrue(w.texts().any { it == "Claire veut te montrer : « envoyer une photo sur WhatsApp »." })
         w.touch("pas1:montrer"); assertNull(prefs.pendingAsk)
+    }
+
+    /** Le proche propose l'IA incluse : ce qu'elle reçoit est écrit avant le « oui ». Une version sans relais n'en parle pas. */
+    @Test
+    fun theLinkCanBringTheAi() {
+        IncludedAi.address = ""
+        assertNotNull("rien d'autre à régler", received(HelpLink(ai = true)).tagged<View>("proche:casse"))
+        received(HelpLink(letters = true, ai = true)).let { assertNull(it.tagged<View>("proche:ia")); it.touch("proche:oui") }; assertFalse(prefs.includedAi)
+        IncludedAi.address = "https://relais.test"
+        val h = launch(HelpActivity::class.java); prefs.apiKey = ""; started(); h.touch("aider:envoyer_lien")
+        val l = HelpLink.of(Regex("https://\\S+").find(shared())!!.value)!!; assertTrue(l.ai)
+        val a = received(l); assertTrue(a.tagged<View>("proche:ia")!!.isShown); assertTrue(IncludedAi.PRIVACY.all { it in a.texts() }); assertFalse(AiRouter.ready(app))
+        a.touch("proche:oui"); assertTrue(AiRouter.ready(app))
+        prefs.apiKey = key; assertNull("plus besoin de prêter sa clé", launch(HelpActivity::class.java).tagged<View>("aider:cle"))
     }
 
     /** La page d'installation a copié le lien : au premier lancement, Guidoigt le retrouve seul. Une autre fois, il ne regarde rien. */

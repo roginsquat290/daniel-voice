@@ -65,11 +65,25 @@ class Prefs(context: Context) : Tour.Memory {
         set(v) = sp.edit().putString("api_key", v.trim()).apply()
     val geminiReady: Boolean get() = apiKey.isNotBlank()
 
+    /** L'IA incluse, sans clé ([IncludedAi]) : la personne a dit oui. */
+    var includedAi: Boolean
+        get() = bool("included_ai", false)
+        set(v) = sp.edit().putBoolean("included_ai", v).apply()
+    /** Une IA peut répondre : celle de la personne, ou celle qui est incluse. */
+    val aiReady: Boolean get() = geminiReady || includedAi && IncludedAi.available
+
+    /** Un numéro tiré au hasard, qui change chaque jour : le relais compte avec lui les demandes du jour, et ne peut rien en apprendre d'autre. */
+    val relayId: String get() {
+        val day = java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString()
+        text("relay_id").let { if (it.startsWith("$day ")) return it.substringAfter(' ') }
+        return java.util.UUID.randomUUID().toString().also { sp.edit().putString("relay_id", "$day $it").apply() }
+    }
+
     var aiEnabled: Boolean
         get() = bool("ai_enabled", true)
         set(v) = sp.edit().putBoolean("ai_enabled", v).apply()
 
-    /** Modèle Gemini utilisé (offre gratuite de Google AI Studio). */
+    /** Modèle Gemini utilisé. */
     val aiModel: String get() = text("ai_model", DEFAULT_MODEL).ifEmpty { DEFAULT_MODEL }
 
     /** Une image de l'écran aide l'IA quand les boutons n'ont pas de nom. */

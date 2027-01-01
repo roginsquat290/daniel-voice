@@ -8,6 +8,8 @@
   const APK = "https://raw.githubusercontent.com/roginsquat290/guidoigt/updates/Guidoigt.apk";
   const APP = "com.daniel.voice";
   const HERE = location.origin + location.pathname;
+  /** La version à télécharger a l'IA incluse : le proche peut la proposer (IncludedAi.kt). */
+  const AI = false;
   const ANDROID = /Android/i.test(navigator.userAgent);
   /** Une page ouverte à l'intérieur de Facebook ou d'Instagram ne sait pas télécharger. */
   const INSIDE = /; wv\)|FBAN|FBAV|Instagram/.test(navigator.userAgent);
@@ -31,10 +33,10 @@
     const q = new URLSearchParams(location.hash.slice(1));
     const on = (k) => q.get(k) === "1";
     const cle = clean(q.get("cle"), 300);
-    return { de: clean(q.get("de"), 40), lettres: on("lettres"), voix: on("voix"), aide: on("aide"), cle: KEY.test(cle) ? cle : "", pas: clean(q.get("pas"), 160), installer: on("installer"), absent: on("absent") };
+    return { de: clean(q.get("de"), 40), lettres: on("lettres"), voix: on("voix"), aide: on("aide"), ia: on("ia"), cle: KEY.test(cle) ? cle : "", pas: clean(q.get("pas"), 160), installer: on("installer"), absent: on("absent") };
   }
-  const useful = (l) => Boolean(l.lettres || l.voix || l.aide || l.cle || l.pas);
-  const query = (l) => [["de", l.de], ["lettres", l.lettres && "1"], ["voix", l.voix && "1"], ["aide", l.aide && "1"], ["cle", l.cle], ["pas", l.pas]]
+  const useful = (l) => Boolean(l.lettres || l.voix || l.aide || l.ia || l.cle || l.pas);
+  const query = (l) => [["de", l.de], ["lettres", l.lettres && "1"], ["voix", l.voix && "1"], ["aide", l.aide && "1"], ["ia", l.ia && "1"], ["cle", l.cle], ["pas", l.pas]]
     .filter(([, v]) => v).map(([k, v]) => k + "=" + encodeURIComponent(v).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase())).join("&");
   const link = (l) => HERE + "#" + query(l);
   /** Ouvre Guidoigt avec ces réglages. S'il n'est pas installé, le navigateur revient ici. */
@@ -170,14 +172,14 @@
       el("p", { className: "slogan" }, "Installe-le une fois. Il leur montre mille fois."),
       el("p", {}, "Tes grands-parents te demandent souvent comment faire ? Guidoigt leur montre où toucher, à ta place. D'ici, prépare le téléphone Android d'un proche, ou montre-lui un geste."),
       el("section", { className: "carte" }, el("h2", {}, "Préparer son téléphone"), el("p", {}, "Il reçoit un lien. La page l'aide à installer Guidoigt, et les réglages sont déjà faits : il n'a plus qu'à dire oui."),
-        ...text("de", "Ton prénom, pour qu'il te reconnaisse", "", 40), box("lettres", "De grandes lettres"), box("voix", "Les consignes lues à voix haute"), box("aide", "Je pourrai lui montrer des gestes à distance"),
+        ...text("de", "Ton prénom, pour qu'il te reconnaisse", "", 40), box("lettres", "De grandes lettres"), box("voix", "Les consignes lues à voix haute"), box("aide", "Je pourrai lui montrer des gestes à distance"), AI ? box("ia", "L'IA, pour répondre à toutes ses questions") : "",
         ...text("pas", "Un geste à lui montrer dès le début, si tu veux", "envoyer une photo sur WhatsApp"),
-        el("details", {}, el("summary", {}, "Lui prêter une clé Gemini, l'IA de Google"),
+        el("details", { hidden: AI }, el("summary", {}, "Lui prêter une clé Gemini, l'IA de Google"),
           el("p", {}, "Guidoigt répondra alors à toutes ses questions. La clé sera écrite dans le lien : envoie-le seulement à cette personne. Elle sera aussi copiée sur son téléphone, le temps d'installer Guidoigt. Ses questions compteront dans ta limite gratuite, et tu pourras les voir."),
           el("label", { htmlFor: "cle" }, "Ta clé Gemini"), el("input", { type: "password", id: "cle", maxLength: 300, autocomplete: "off" })),
         el("button", { type: "button", className: "principal", id: "envoyer", onclick: () => {
           const key = of("cle").value.replace(/\s/g, "");
-          const l = { de: clean(of("de").value, 40), lettres: of("lettres").checked, voix: of("voix").checked, aide: of("aide").checked, cle: key, pas: clean(of("pas").value, 160) };
+          const l = { de: clean(of("de").value, 40), lettres: of("lettres").checked, voix: of("voix").checked, aide: of("aide").checked, ia: AI && of("ia").checked, cle: key, pas: clean(of("pas").value, 160) };
           if (key && !KEY.test(key)) { sent.replaceChildren(notice("Cette clé n'est pas entière. Copie-la de nouveau, ou vide le champ.")); return; }
           if (!useful(l)) { sent.replaceChildren(notice("Choisis au moins un réglage.")); return; }
           sender(`Voici Guidoigt, l'application qui montre où toucher sur le téléphone. Ouvre ce lien depuis ton téléphone et laisse-toi guider : ${link(l)}`, sent);

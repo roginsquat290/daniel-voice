@@ -38,6 +38,8 @@ android {
         buildConfigField("String", "CONTACT", own("daniel.contact"))
         buildConfigField("String", "REPORT_URL", own("daniel.reportUrl"))
         buildConfigField("String", "REPORT_FIELD", own("daniel.reportField"))
+        // Le relais de l'IA incluse (dossier relais/) : sans son adresse (daniel.relayUrl), seule la clé Gemini de la personne est proposée
+        own("daniel.relayUrl").let { require(it == "\"\"" || it.startsWith("\"https://")) { "daniel.relayUrl doit commencer par https://" }; buildConfigField("String", "RELAY_URL", it) }
     }
     buildFeatures { buildConfig = true }
 

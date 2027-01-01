@@ -21,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.util.ReflectionHelpers
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
@@ -61,6 +62,22 @@ class HomeUiTest : Screens() {
         assertTrue(dialog()!!.message().contains("lire l'écran")); dialog()!!.yes()
         assertEquals(ScreenSetupActivity::class.java.name, started().single().component!!.className)
         assertEquals("la demande reste écrite", "créer un sondage dans mon groupe", a.tagged<EditText>("pas:champ")!!.text.toString())
+    }
+
+    /** Il manquait l'écran, puis l'IA : une fois chaque chose réglée, la demande repart toute seule. Sans le faire, personne n'est dérangé. */
+    @Test
+    fun theRequestGoesOnByItself() {
+        fun screen(on: Boolean) = ReflectionHelpers.setStaticField(ControlService::class.java, "instance", if (on) Robolectric.buildService(ControlService::class.java).get() else null)
+        try {
+            val a = launch(MainActivity::class.java)
+            fun back() { controller<MainActivity>().pause().stop(); controller<MainActivity>().restart().resume(); idle() }
+            a.write("pas", "créer un sondage dans mon groupe"); dialog()!!.yes(); back(); assertNull("rien n'est fait, rien n'est redemandé", dialog())
+            a.write("pas", "créer un sondage dans mon groupe"); dialog()!!.yes(); screen(true); back()
+            assertTrue("l'écran est réglé, il manque l'IA", dialog()!!.message().contains("Gemini")); started(); dialog()!!.yes()
+            assertEquals(AiSetupActivity::class.java.name, started().single().component!!.className)
+            Hand.brain = { """{"route":[{"do":"end","say":"Voilà."}]}""" }; prefs.apiKey = "cle"
+            assertFalse(Hand.busy); back(); assertNull(dialog()); assertTrue("la demande repart", Hand.busy)
+        } finally { Hand.stop(); Hand.brain = null; prefs.apiKey = ""; screen(false) }
     }
 
     @Test

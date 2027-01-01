@@ -122,8 +122,8 @@ class AnswerActivity : AppScreen() {
     /** Sans IA, il n'y a que les réponses de secours. */
     private fun offerAi() {
         if (withAi) return
-        para("Avec Gemini, l'IA gratuite de Google, je réponds à toutes tes questions, posées avec tes mots.", 15f)
-        aiSettings("Obtenir Gemini")
+        para(tr("Avec Gemini, l'IA gratuite de Google, je réponds à toutes tes questions, posées avec tes mots."), 15f)
+        aiSettings(IncludedAi.add)
     }
 
     private fun aiSettings(label: String) {
@@ -203,6 +203,7 @@ class AnswerActivity : AppScreen() {
     private fun retry() {
         val failed = talk?.takeIf { it.state == AnswerAi.State.FAILED } ?: return
         if (failed.error == GeminiKey.REFUSED) aiSettings("Créer une nouvelle clé")
+        if (IncludedAi.limited(failed.error)) button(tr("Ajouter ma clé gratuite")) { open(AiSetupActivity.ownKey(this)) }.icon(R.drawable.ic_key).tag = "question:ma_cle"
         button("Redemander à l'IA") { askAgain() }.icon(R.drawable.ic_refresh).tag = "question:redemander"
     }
 
@@ -475,7 +476,7 @@ class AnswerActivity : AppScreen() {
                 AiRouter.isSensitive(this, question) -> AiRouter.BLOCKED
                 withAi -> "Je n'ai pas de réponse écrite pour cette question."
                 else -> "Je n'ai pas de réponse écrite pour cette question. Gemini, l'IA gratuite de Google, peut te répondre."
-            }) { whyNotAi(); retry(); if (!withAi) aiSettings("Obtenir Gemini") }
+            }) { whyNotAi(); retry(); if (!withAi) aiSettings(IncludedAi.add) }
         }
         others()
     }

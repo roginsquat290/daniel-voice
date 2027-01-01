@@ -44,15 +44,19 @@ class SettingsActivity : AppScreen() {
     private fun ai() = section("IA gratuite : Gemini", R.drawable.ic_ai) {
         state("param:ia") {
             when {
-                !prefs.geminiReady -> "Pas encore ajoutée. Les chemins et les réponses les plus courants marchent sans elle" to false
+                !prefs.aiReady -> "Pas encore ajoutée. Les chemins et les réponses les plus courants marchent sans elle" to false
                 !prefs.aiEnabled -> "En pause" to false
+                prefs.geminiReady && IncludedAi.available -> "Prête, avec ta clé" to true
                 else -> "Prête" to true
             }
         }
-        para("Elle trouve les chemins que Guidoigt ne connaît pas par cœur, et répond à tes questions. Il faut un compte Google et avoir 18 ans ou plus.", 15f)
-        val add = button("", primary = true) { open(AiSetupActivity.intent(this)) }.icon(R.drawable.ic_key).apply { tag = "param:ajouter_ia" }
-        refreshers.add { add.text = if (prefs.geminiReady) tr("Changer ou vérifier ma clé") else tr("Ajouter Gemini, pas à pas"); styleButton(add, !prefs.geminiReady); add.icon(R.drawable.ic_key) }
-        onlyIf({ prefs.geminiReady }) { switch("Utiliser Gemini", prefs.aiEnabled) { prefs.aiEnabled = it; refreshAll() }.tag = "param:ia_active" }
+        para("Elle trouve les chemins que Guidoigt ne connaît pas par cœur, et répond à tes questions. " + IncludedAi.needs, 15f)
+        val add = button("", primary = true) { open(AiSetupActivity.intent(this)) }.apply { tag = "param:ajouter_ia" }
+        refreshers.add {
+            add.text = when { prefs.geminiReady -> tr("Changer ou vérifier ma clé"); prefs.aiReady -> tr("Changer d'IA, ou l'arrêter"); IncludedAi.available -> IncludedAi.add; else -> tr("Ajouter Gemini, pas à pas") }
+            styleButton(add, !prefs.aiReady); add.icon(if (prefs.geminiReady || !IncludedAi.available) R.drawable.ic_key else R.drawable.ic_ai)
+        }
+        onlyIf({ prefs.aiReady }) { switch(tr("Utiliser l'IA"), prefs.aiEnabled) { prefs.aiEnabled = it; refreshAll() }.tag = "param:ia_active" }
     }
 
     private fun comfort() = section(tr("Lettres et voix"), R.drawable.ic_text) {

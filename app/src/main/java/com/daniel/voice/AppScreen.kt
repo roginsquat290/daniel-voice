@@ -88,6 +88,7 @@ abstract class AppScreen : Activity() {
     override fun onResume() {
         super.onResume()
         refreshAll()
+        wanted?.let { (asked, settled) -> wanted = null; if (settled()) askHow(asked) }
         tour()?.let { Bubbles.first(this, it) }
     }
 
@@ -169,8 +170,8 @@ abstract class AppScreen : Activity() {
             is Hand.Way.Setting -> if (!Hand.open(this, w.entry)) toast("Impossible d'ouvrir cet écran sur ce téléphone", true)
             Hand.Way.Read -> open(AnswerActivity.intent(this, asked))
             Hand.Way.Steps -> open(AnswerActivity.intent(this, "comment $goal"))
-            Hand.Way.NeedsScreen -> askForScreen("Pour te montrer où toucher")
-            Hand.Way.NeedsAi -> askForAi("Ce chemin-là, je ne le connais pas par cœur. Gemini peut le trouver.")
+            Hand.Way.NeedsScreen -> askForScreen("Pour te montrer où toucher", asked)
+            Hand.Way.NeedsAi -> askForAi("Ce chemin-là, je ne le connais pas par cœur. Gemini peut le trouver.", asked)
             Hand.Way.Private -> say("Je ne peux pas t'aider ici", AiRouter.BLOCKED)
             Hand.Way.Show -> Hand.show(this, goal)
         }
@@ -180,22 +181,25 @@ abstract class AppScreen : Activity() {
         AlertDialog.Builder(this).setTitle(title).setMessage(message).setPositiveButton("D'accord", null).show()
     }
 
-    /** [why] : « Pour te montrer où toucher ». */
-    protected fun askForScreen(why: String) {
+    /** Ce que la personne voulait, et ce qui manquait : à son retour, si c'est réglé, sa demande repart toute seule. */
+    private var wanted: Pair<String, () -> Boolean>? = null
+
+    /** [why] : « Pour te montrer où toucher ». [asked] : la demande à reprendre ensuite. */
+    protected fun askForScreen(why: String, asked: String? = null) {
         AlertDialog.Builder(this)
             .setTitle("Il me faut le contrôle de l'écran")
             .setMessage("$why, je dois lire l'écran. C'est un réglage d'Android, à activer une seule fois.")
-            .setPositiveButton("Ouvrir le réglage") { _, _ -> openAccessibility() }
+            .setPositiveButton("Ouvrir le réglage") { _, _ -> wanted = asked?.let { it to { ControlService.isRunning } }; openAccessibility() }
             .setNegativeButton("Plus tard", null)
             .show()
     }
 
     /** L'IA n'est pas prête : dire ce qu'il faut et y mener, au lieu de laisser la personne chercher dans les paramètres. */
-    protected fun askForAi(why: String) {
+    private fun askForAi(why: String, asked: String) {
         AlertDialog.Builder(this)
             .setTitle("Il me faut une IA pour ça")
-            .setMessage("$why C'est gratuit : il faut un compte Google et avoir 18 ans ou plus. Ce que tu as écrit reste ici.")
-            .setPositiveButton("Obtenir Gemini") { _, _ -> open(AiSetupActivity.intent(this)) }
+            .setMessage(why + " " + IncludedAi.needs)
+            .setPositiveButton(IncludedAi.add) { _, _ -> wanted = asked to { AiRouter.ready(this) }; open(AiSetupActivity.intent(this)) }
             .setNegativeButton("Plus tard", null)
             .show()
     }
