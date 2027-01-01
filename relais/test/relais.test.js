@@ -71,6 +71,15 @@ test("une demande qui passe minuit est comptée le lendemain, sous sa nouvelle e
   assert.equal(await l.take(ID, "192.0.2.1", most), null); assert.equal(await l.take(ID, "192.0.2.1", most), "personne");
 });
 
+test("une écriture ratée au début du jour ne laisse aucune empreinte sans secret", async () => {
+  const s = store(), set = s.set, most = { person: 9, address: 9, day: 9 };
+  let writes = 0;
+  s.set = (k, v) => { if (++writes === 2) throw new Error("écriture ratée"); set(k, v); };
+  const l = ledger(s);
+  await assert.rejects(l.take(ID, "192.0.2.1", most)); assert.equal(await l.take(ID, "192.0.2.1", most), null);
+  assert.match(s.get("secret") ?? "", /^[0-9a-f]{32}$/); assert.equal(l.used(), 1);
+});
+
 test("à minuit, tout s'efface, même si personne ne revient", async (t) => {
   // Le vrai compteur, avec une vraie base SQLite ; seul Cloudflare est remplacé
   registerHooks({ resolve: (name, context, next) => name !== "cloudflare:workers" ? next(name, context)
@@ -112,7 +121,8 @@ test("les réglages mal écrits gardent une limite", () => {
   assert.deepEqual(limits({ PAR_PERSONNE: "beaucoup", PAR_ADRESSE: "-1" }), { person: 60, address: 200, day: 500 });
   assert.equal(limits({ PAR_JOUR: "0" }).day, 0);
   assert.equal(network("192.0.2.1"), "192.0.2.1");
-  for (const [ip, net] of [["2001:db8:1:2:3:4:5:6", "2001:db8:1:00"], ["2001:db8:1:a2ff:a::1", "2001:db8:1:a2"], ["2001:db8:1:a200::", "2001:db8:1:a2"], ["2001:db8::1", "2001:db8:0:00"], ["2001:db8::2:1", "2001:db8:0:00"], ["2001:db8:1::", "2001:db8:1:00"], ["::1", "0:0:0:00"]]) assert.equal(network(ip), net);
+  for (const [ip, net] of [["2001:db8:1:2:3:4:5:6", "2001:db8:1:00"], ["2001:db8:1:a2ff:a::1", "2001:db8:1:a2"], ["2001:db8:1:a200::", "2001:db8:1:a2"], ["2001:db8::1", "2001:db8:0:00"], ["2001:db8::2:1", "2001:db8:0:00"], ["2001:db8:1::", "2001:db8:1:00"], ["::1", "0:0:0:00"],
+    ["::ffff:192.0.2.1", "192.0.2.1"], ["::FFFF:198.51.100.2", "198.51.100.2"]]) assert.equal(network(ip), net);
 });
 
 test("changer de numéro à chaque demande ne dépasse ni la limite de la connexion, ni celle du jour", async () => {

@@ -39,8 +39,9 @@ export function clean(body) {
   return { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts }], generationConfig: config };
 }
 
-/** Une adresse IPv6 change souvent, et une box en reçoit tout un réseau (/56) : ce sont ses 56 premiers bits qui comptent, « :: » déplié. */
-export const network = (ip) => {
+/** Une adresse IPv6 change souvent, et une box en reçoit tout un réseau (/56) : ce sont ses 56 premiers bits qui comptent, « :: » déplié. « ::ffff:192.0.2.1 » est une adresse IPv4. */
+export const network = (given) => {
+  const ip = given.replace(/^::ffff:(?=\d+\.)/i, "");
   if (!ip.includes(":")) return ip;
   const [left, right] = ip.split("::").map((side) => side.split(":").filter(Boolean));
   const zeros = right ? Array(Math.max(0, 8 - left.length - right.length)).fill("0") : [];

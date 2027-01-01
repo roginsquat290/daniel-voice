@@ -25,8 +25,9 @@ export class Ledger {
     const day = this.day();
     if (this.store.get("jour") !== day) {
       this.store.clear();
-      this.store.set("jour", day);
+      // Le jour en dernier : si une écriture rate, tout est refait à la demande suivante, et aucune empreinte ne se fait sans secret
       this.store.set("secret", hex(crypto.getRandomValues(new Uint8Array(16))));
+      this.store.set("jour", day);
     }
   }
 
