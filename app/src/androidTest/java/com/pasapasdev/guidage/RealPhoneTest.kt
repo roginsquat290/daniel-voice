@@ -91,6 +91,27 @@ class RealPhoneTest {
         follow("ouvrir un onglet de navigation privée dans Chrome", "com.android.chrome")
     }
 
+    /** Le contact inventé reste sur le téléphone de Google, effacé après chaque essai. */
+    @Test
+    fun d_guide_pour_ajouter_un_contact() {
+        welcomeScreens("com.google.android.contacts")
+        follow("ajouter un contact", "com.google.android.contacts", write = listOf("Essai", "0100000000"))
+    }
+
+    /** S'arrête devant « Envoyer », sans y toucher : aucun message ne part. */
+    @Test
+    fun e_guide_pour_ecrire_un_sms() {
+        welcomeScreens("com.google.android.apps.messaging")
+        follow("envoyer un SMS", "com.google.android.apps.messaging", write = listOf("0100000000", "Bonjour"), stopAt = "Envoyer") { it.label.filter(Char::isDigit).endsWith("100000000") }
+    }
+
+    /** S'arrête devant « Démarrer » : le téléphone ne dit pas forcément où il est. */
+    @Test
+    fun f_guide_pour_faire_un_itineraire() {
+        welcomeScreens("com.google.android.apps.maps")
+        follow("faire un itinéraire", "com.google.android.apps.maps", write = listOf("Tour Eiffel"), stopAt = "Démarrer") { it.label.contains("Tour Eiffel", true) }
+    }
+
     /** Un téléphone neuf montre d'abord les écrans de bienvenue de l'appli. */
     private fun welcomeScreens(pkg: String) {
         val open = ctx.packageManager.getLaunchIntentForPackage(pkg) ?: return
@@ -108,8 +129,11 @@ class RealPhoneTest {
         }
     }
 
-    /** Suit le guidage jusqu'au bout, en ne touchant que ce qui est entouré. */
-    private fun follow(goal: String, pkg: String) {
+    /**
+     * Suit le guidage jusqu'au bout, en ne touchant que ce qui est entouré. [write] : ce que la personne écrit, dans l'ordre des consignes
+     * « écris ». [choose] : ce qu'elle choisit quand rien n'est entouré. [stopAt] : la consigne qui suffit, sans y toucher.
+     */
+    private fun follow(goal: String, pkg: String, write: List<String> = emptyList(), stopAt: String = "", choose: (Spot) -> Boolean = { false }) {
         assumeTrue("$pkg n'est pas sur ce téléphone", ctx.packageManager.getLaunchIntentForPackage(pkg) != null)
         val steps = Hand.known(ctx, goal)
         assertTrue("« $goal » n'est pas connu sans IA", steps != null)
@@ -125,16 +149,27 @@ class RealPhoneTest {
         var seen: GuideCard? = null
         var since = 0L
         var drawn = false
+        var reached = false
+        val words = ArrayDeque(write)
         while (!answer.isDone && SystemClock.uptimeMillis() < late) {
             SystemClock.sleep(150)
             val card = cardNow() ?: continue
             if (card != seen) { seen = card; since = SystemClock.uptimeMillis(); log("carte : ${card.said} ${card.zone ?: "(pas d'endroit)"}") }
-            val zone = card.zone ?: continue
             // L'endroit est resté le même le temps de le lire ; un endroit déjà touché ne l'est pas une deuxième fois
-            if (card == done || SystemClock.uptimeMillis() - since < 2000) continue
-            drawn = drawn || ui.windows.any { it.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }
+            if (card.text == done?.text && (card.zone == null || card.zone == done?.zone) || SystemClock.uptimeMillis() - since < 2000) continue
+            if (permission()) continue
+            val types = card.said.contains("écris", true)
+            val zone = card.zone ?: when {
+                types && words.isNotEmpty() -> null
+                else -> spots().firstOrNull { it.label.isNotBlank() && !it.editable && choose(it) }?.zone ?: continue
+            }
+            drawn = drawn || card.zone != null && ui.windows.any { it.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }
+            if (stopAt.isNotEmpty() && card.zone != null && card.said.contains(stopAt)) { told.add("${card.said} -> ${nameAt(card.zone!!)} (pas touché)"); reached = true; break }
+            if (zone == null) { told.add("${card.said} -> écrit"); type(words.removeFirst()); done = card; continue }
             told.add("${card.said} -> ${nameAt(zone)}")
             touch(zone.cx.toFloat(), zone.cy.toFloat())
+            // Un seul texte par consigne, même si l'anneau se déplace avec le clavier
+            if (types && card.text != done?.text && words.isNotEmpty()) { SystemClock.sleep(1500); type(words.removeFirst()) }
             done = card
         }
         // Ce qui était à l'écran au moment de s'arrêter : le nom du bouton manqué s'y lit
@@ -144,7 +179,7 @@ class RealPhoneTest {
         log("« $goal » : $told ; fin : $end")
         assertTrue("Rien n'a été entouré pour « $goal ». Dernière carte : ${seen?.said} ; fin : $end", told.isNotEmpty())
         assertTrue("La carte n'est pas affichée par-dessus l'appli", drawn)
-        assertTrue("« $goal » ne va pas au bout. Gestes : $told ; fin : $end ; attendu : $expected ; dernière carte : ${seen?.said} ; à l'écran : $left", end == expected)
+        assertTrue("« $goal » ne va pas au bout. Gestes : $told ; fin : $end ; attendu : $expected ; dernière carte : ${seen?.said} ; à l'écran : $left", reached || end == expected)
     }
 
     /** Ce que le guidage affiche en ce moment. */
@@ -164,6 +199,18 @@ class RealPhoneTest {
     /** Ce que Guidâge lit à l'écran, sans ses propres fenêtres ni le clavier. */
     private fun spots(): List<Spot> = ControlService.instance?.let { GuidePhone(it, AppLauncher(ctx), speak = {}, onButton = {}, onLost = {}).screen().spots }.orEmpty()
 
+    private fun type(text: String) { log("écrit : $text"); shell("input text ${text.replace(" ", "%s")}") }
+
+    /** L'appli demande une autorisation : la personne dit oui. */
+    private fun permission(): Boolean {
+        val root = ui.rootInActiveWindow?.takeIf { it.packageName?.contains("permissioncontroller") == true } ?: return false
+        val yes = ALLOW.firstNotNullOfOrNull { name -> root.findAccessibilityNodeInfosByText(name)?.firstOrNull { it.isClickable && it.text?.toString().equals(name, true) } } ?: return false
+        log("autorisation : ${yes.text}")
+        yes.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        SystemClock.sleep(1000)
+        return true
+    }
+
     private fun touch(x: Float, y: Float) {
         val down = SystemClock.uptimeMillis()
         fun send(action: Int, at: Long) = MotionEvent.obtain(down, at, action, x, y, 0).let { it.source = InputDevice.SOURCE_TOUCHSCREEN; ui.injectInputEvent(it, true); it.recycle() }
@@ -173,9 +220,10 @@ class RealPhoneTest {
     }
 
     private companion object {
+        val ALLOW = listOf("Lorsque vous utilisez l'application", "Lorsque l'appli est utilisée", "Uniquement cette fois-ci", "Autoriser", "While using the app", "Only this time", "Allow")
         val WELCOME = listOf(
             "Utiliser sans compte", "Use without an account", "Rester déconnecté", "Stay signed out", "Accepter et continuer", "Accept & continue",
-            "Non, merci", "No thanks", "Non merci", "J'ai compris", "OK", "Got it", "Plus", "More"
+            "Ignorer", "Skip", "Plus tard", "Non, merci", "No thanks", "Non merci", "J'ai compris", "OK", "Got it", "Plus", "More"
         )
     }
 }
