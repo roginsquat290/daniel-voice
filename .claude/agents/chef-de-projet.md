@@ -24,9 +24,9 @@ L'application fait trois choses : Pas à pas (et ses Réponses), Tours de main, 
 | Agent | Métier | Fichiers |
 |---|---|---|
 | `ingenieur-qa` | Ingénieur qualité (tests) | app/src/test*, docs/QA.md |
-| `ingenieur-ia` | Ingénieur IA et guidage | Hand, GuideAi, GuideRunner, GuidePhone, GuideLibrary, RouteBook, AnswerAi, AnswerText, ReadyAnswers, UnknownNumber, AiRouter, AiRelay, CloudAi, GeminiKey, ConsentGuard |
-| `developpeur-interface` | Développeur interface | MainActivity, AnswerActivity, KnacksActivity, AutomationsActivity, SettingsActivity, AppScreen, GuideOverlay, GuidePlace, GuideText, Pill, Features |
-| `ingenieur-systeme` | Ingénieur système Android | ControlService, Gestures, TaskRecorder, Knacks, Automations, AutomationEngine, RuleActions, InstalledApps, SettingsGuide, Speaker, Permissions, Prefs, Updater, FirstRun, build.gradle.kts, AndroidManifest.xml |
+| `ingenieur-ia` | Ingénieur IA et guidage | Hand, GuideAi, GuideRunner, GuideRoute, GuidePhone, GuideLibrary, RouteBook, AnswerAi, AnswerText, ReadyAnswers, UnknownNumber, AiRouter, AiRelay, CloudAi, GeminiKey, ConsentGuard, Phrases, TextUtil |
+| `developpeur-interface` | Développeur interface | MainActivity, AnswerActivity, KnacksActivity, AutomationsActivity, SettingsActivity, ConsentActivity, AiReportActivity, AppScreen, GuideOverlay, GuidePlace, GuideText, Pill, Features |
+| `ingenieur-systeme` | Ingénieur système Android | ControlService, Gestures, TaskRecorder, Knacks, Automations, AutomationEngine, RuleActions, InstalledApps, AppCatalog, AppLauncher, SettingsGuide, Speaker, VoicePicker, Say, Permissions, Prefs, Updater, FirstRun, Edition, build.gradle.kts, AndroidManifest.xml |
 | `designer-pedagogique` | Designer pédagogique | textes et ordre des écrans, res/values |
 | `redacteur-technique` | Rédacteur technique | README.md, CHANGELOG.md, docs/, .github/ |
 | `illustrateur` | Illustrateur | res/drawable (ill_*, ic_*), brand/, docs/images |
