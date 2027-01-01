@@ -1,0 +1,32 @@
+{
+  "name": "guidoigt-relais",
+  "description": "Le relais de l'IA incluse dans Guidoigt : il garde la clé Gemini et limite les demandes.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "GEMINI_KEY": {
+        "description": "Ta clé Gemini **payante**, créée sur [Google AI Studio](https://aistudio.google.com/apikey). Elle reste ici : l'application ne la voit jamais."
+      },
+      "COMPTEUR": {
+        "description": "Compte les demandes du jour, pour que personne ne vide ton crédit. Rien à changer."
+      },
+      "PAR_PERSONNE": {
+        "description": "Demandes par téléphone et par jour."
+      },
+      "PAR_ADRESSE": {
+        "description": "Demandes par adresse internet et par jour. Plusieurs téléphones peuvent partager la même."
+      },
+      "PAR_JOUR": {
+        "description": "Demandes par jour, tous téléphones réunis : c'est ta protection contre une grosse dépense."
+      }
+    }
+  }
+}

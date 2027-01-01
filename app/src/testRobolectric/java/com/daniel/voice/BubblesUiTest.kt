@@ -32,7 +32,7 @@ class BubblesUiTest : Screens() {
         Say.heard = { said.add(it) }
     }
 
-    @After fun quiet() { Say.heard = null; Gestures.seen = null }
+    @After fun quiet() { Say.heard = null; Gestures.seen = null; IncludedAi.address = BuildConfig.RELAY_URL }
 
     private val Activity.bubble get() = Bubbles.current(this)
     private fun Activity.say() = bubble?.text
@@ -51,7 +51,8 @@ class BubblesUiTest : Screens() {
         check(Tour.KNACKS, launch(KnacksActivity::class.java))
         check(Tour.REFLEXES, launch(AutomationsActivity::class.java))
         check(Tour.SETTINGS, launch(SettingsActivity::class.java))
-        check(Tour.ADD_AI, launch(AiSetupActivity::class.java))
+        check(Tour.ADD_AI, launch(AiSetupActivity::class.java, AiSetupActivity.ownKey(app)))
+        IncludedAi.address = "https://relais.test"; check(Tour.INCLUDED_AI, launch(AiSetupActivity::class.java))
         check(Tour.HELP, launch(HelpActivity::class.java))
         Gestures.seen = Gestures.Seen(emptyList(), false)
         check(Tour.NAMING, launch(KnacksActivity::class.java))

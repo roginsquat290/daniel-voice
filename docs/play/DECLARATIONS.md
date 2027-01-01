@@ -2,7 +2,9 @@
 
 Textes prêts à copier, pour l'**édition Google Play** (`com.daniel.voice`). Tout se remplit dans **Monitor and improve > App content**.
 
-Règle d'or : ce qui est écrit ici, dans la [politique de confidentialité](../CONFIDENTIALITE.md), sur la [fiche](FICHE.md) et dans l'appli doit dire la même chose. Google compare. Les règles citées ont été lues le 22 décembre 2026 : relis-les avant l'envoi.
+Règle d'or : ce qui est écrit ici, dans la [politique de confidentialité](../CONFIDENTIALITE.md), sur la [fiche](FICHE.md) et dans l'appli doit dire la même chose. Google compare. Les règles citées ont été lues le 22 décembre 2026, et celles de la partie 3 le 1er janvier 2027 : relis-les avant l'envoi.
+
+Ces textes valent pour une version qui contient l'IA incluse. Sans elle (`daniel.relayUrl` vide à la compilation), enlève partout les mots « **ou l'IA incluse, qui passe par notre serveur** » et « **or the included AI, which goes through our own server** ».
 
 Pas de micro, de caméra, de contacts, d'appels ni de service au premier plan : ces déclarations-là ne sont pas à faire. Quand l'utilisateur parle, c'est la dictée du téléphone qui écoute : Guidoigt ne reçoit que du texte, et ne déclare donc aucun enregistrement audio.
 
@@ -11,7 +13,7 @@ Pas de micro, de caméra, de contacts, d'appels ni de service au premier plan : 
 | Politique de confidentialité | `https://github.com/roginsquat290/guidoigt/blob/main/docs/CONFIDENTIALITE.md` |
 | Accessibilité | Pas un outil d'accessibilité. Usage déclaré, avec une vidéo ([1](#1-accessibilité-api-accessibilityservice)) |
 | Permissions | Trois, sans déclaration spéciale ([2](#2-permissions)) |
-| Sécurité des données | Des données partent, seulement avec une clé Gemini ([3](#3-sécurité-des-données-data-safety)) |
+| Sécurité des données | Des données partent, seulement si l'utilisateur ajoute l'IA ([3](#3-sécurité-des-données-data-safety)) |
 | Classification du contenu | Appli utilitaire, sans contenu sensible ([4](#4-classification-public-accès)) |
 | Public visé | 18 ans et plus |
 | Annonces, finance, santé, actualités | Non partout |
@@ -22,7 +24,7 @@ Pas de micro, de caméra, de contacts, d'appels ni de service au premier plan : 
 |---|---|
 | L'appli est-elle un outil d'accessibilité (`isAccessibilityTool`) ? | **Non.** Ce statut est réservé aux applis faites d'abord pour les personnes handicapées |
 | Pourquoi l'appli utilise-t-elle cette API ? | **Fonctionnalités de l'appli** (« App functionality »), et rien d'autre |
-| Des données personnelles sont-elles collectées ou partagées par cette API ? | **Oui.** Le nom des boutons, des titres et des personnes affichés peut partir vers Gemini, avec la clé de l'utilisateur |
+| Des données personnelles sont-elles collectées ou partagées par cette API ? | **Oui.** Le nom des boutons, des titres et des personnes affichés peut partir vers Gemini, si l'utilisateur a ajouté l'IA : sa propre clé, ou l'IA incluse, qui passe par notre serveur |
 | Lesquelles ? | Contacts (noms affichés à l'écran), messages (une image de l'écran peut en contenir), applis installées, autre contenu de l'utilisateur, photos (image de l'écran) |
 | Vidéo | Le lien vers la vidéo décrite plus bas |
 
@@ -42,7 +44,7 @@ Guidoigt montre comment se servir de son téléphone. L'API d'accessibilité lui
 - « Tours de main » : l'utilisateur montre une tâche une fois et lui donne un nom. Quand il le demande, Guidoigt refait la même suite de gestes.
 - « Réflexes » : Guidoigt lit les notifications pour suivre les règles écrites par l'utilisateur, comme « quand Paul m'écrit, lis-moi son message ».
 - L'aide d'un proche, coupée au départ : si l'utilisateur l'active, Guidoigt reconnaît une notification de messagerie qui commence par « Guidoigt : » et propose de montrer le geste demandé. Rien ne se fait sans un « oui », et c'est l'utilisateur qui touche.
-- Ajouter Gemini : sur la page de Google où se crée la clé, Guidoigt entoure les boutons. Il ne remplit rien et ne garde rien de la connexion.
+- Ajouter sa propre clé Gemini : sur la page de Google où se crée la clé, Guidoigt entoure les boutons. Il ne remplit rien et ne garde rien de la connexion.
 
 Pourquoi c'est le cœur de l'appli
 Android n'offre à une appli ordinaire aucun autre moyen de savoir où se trouve un bouton dans une autre appli. Sans cette API, « montre-moi où toucher » ne peut pas exister.
@@ -53,10 +55,10 @@ Pourquoi il n'y a pas d'action autonome
 - Un réflexe exécute une action choisie dans une liste fixe. Aucune IA n'intervient dans les tours de main ni dans les réflexes.
 
 Les données
-L'écran est lu sur le téléphone. Si l'utilisateur a ajouté sa propre clé Gemini et demande un pas à pas que l'appli ne connaît pas, cette demande et les noms des boutons, des titres et des personnes affichés partent vers Gemini, sans le texte des messages, ou une image de l'écran quand les boutons n'ont pas de nom. Rien n'est vendu et rien ne sert à la publicité.
+L'écran est lu sur le téléphone. L'utilisateur peut ajouter Gemini, l'IA de Google : sa propre clé, ou l'IA incluse, qui passe par notre serveur. S'il demande alors un pas à pas que l'appli ne connaît pas, cette demande, la marque et la version du téléphone, les noms de ses applis et les noms des boutons, des titres et des personnes affichés partent vers Gemini, sans le texte des messages, ou une image de l'écran quand les boutons n'ont pas de nom. L'appli n'envoie pas ce qu'elle reconnaît comme une banque, une appli de santé ou un mot de passe ; cette protection peut se tromper, et la politique de confidentialité le dit. Rien n'est vendu et rien ne sert à la publicité.
 
 L'accord
-Avant d'ouvrir le réglage d'Android, l'appli affiche l'écran « Avant d'activer ». Il dit ce que Guidoigt lit, pourquoi, et ce qui peut partir. Tant que l'utilisateur n'a pas accepté, le service ne lit rien, même s'il est activé dans les réglages d'Android. L'accord se retire dans Paramètres > Vie privée.
+Avant d'ouvrir le réglage d'Android, l'appli affiche l'écran « Avant d'activer ». Il dit ce que Guidoigt lit, pourquoi, et ce qui peut partir. Tant que l'utilisateur n'a pas accepté, le service ne lit rien, même s'il est activé dans les réglages d'Android. L'accord se retire dans Paramètres > Vie privée. L'IA demande un autre accord, sur une page qui dit ce qui part, où, et combien de temps c'est gardé.
 ```
 
 ### Short text, in English
@@ -73,7 +75,7 @@ What it is used for
 - "Tours de main" (learned tasks): the user shows a task once and names it. When asked, Guidoigt repeats the same steps.
 - "Réflexes" (rules): Guidoigt reads notifications to follow the rules written by the user, such as "when Paul writes to me, read me the message".
 - Help from a relative, off by default: if the user turns it on, Guidoigt recognises a messaging notification that starts with "Guidoigt:" and offers to show the requested steps. Nothing happens without a "yes", and the user does the tapping.
-- Adding Gemini: on Google's page where the key is created, Guidoigt circles the buttons. It fills in nothing and keeps nothing from the sign-in.
+- Adding the user's own Gemini key: on Google's page where the key is created, Guidoigt circles the buttons. It fills in nothing and keeps nothing from the sign-in.
 
 Why it is core to the app
 Android gives a regular app no other way to know where a button is in another app. Without this API, "show me where to tap" cannot exist.
@@ -84,10 +86,10 @@ Why there is no autonomous action
 - A rule runs an action from a fixed list. No AI is involved in learned tasks or rules.
 
 Data
-The screen is read on the phone. If the user has added their own Gemini key and asks for steps the app does not know, that request and the names of the buttons, titles and people on screen are sent to Gemini, not the text of messages, or a screenshot when the buttons have no name. Nothing is sold and nothing is used for advertising.
+The screen is read on the phone. The user can add Gemini, Google's AI: their own key, or the included AI, which goes through our own server. If they then ask for steps the app does not know, that request, the phone's brand and version, the names of their apps and the names of the buttons, titles and people on screen are sent to Gemini, not the text of messages, or a screenshot when the buttons have no name. The app does not send what it recognises as a bank, a health app or a password; this protection can fail, and the privacy policy says so. Nothing is sold and nothing is used for advertising.
 
 Consent
-Before opening the Android setting, the app shows the screen "Avant d'activer" ("Before you turn it on"). It says what Guidoigt reads, why, and what may leave the phone. Until the user accepts, the service reads nothing, even if it is turned on in Android settings. Consent can be withdrawn in Paramètres > Vie privée.
+Before opening the Android setting, the app shows the screen "Avant d'activer" ("Before you turn it on"). It says what Guidoigt reads, why, and what may leave the phone. Until the user accepts, the service reads nothing, even if it is turned on in Android settings. Consent can be withdrawn in Paramètres > Vie privée. The AI asks for a separate consent, on a page that says what is sent, where, and how long it is kept.
 ```
 
 ### La vidéo à filmer
@@ -111,7 +113,7 @@ Un test du projet (`ManifestPlayTest`) échoue si une autre apparaît.
 
 | Permission | En français | In English |
 |---|---|---|
-| `INTERNET`, `ACCESS_NETWORK_STATE` | Joindre Gemini avec la clé de l'utilisateur, et dire quand il n'y a pas d'internet | Reach Gemini with the user's own key, and say when there is no internet |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | Joindre Gemini si l'utilisateur a ajouté l'IA, et dire quand il n'y a pas d'internet | Reach Gemini if the user has added the AI, and say when there is no internet |
 | `ACCESS_NOTIFICATION_POLICY` | Activer « Ne pas déranger » ou le silencieux quand une règle de l'utilisateur le demande | Turn Do Not Disturb or silent mode on when the user's own rule asks for it |
 
 ## 3. Sécurité des données (« Data safety »)
@@ -120,12 +122,12 @@ Google appelle « collectées » les données qui **quittent le téléphone**, m
 
 | Question | Réponse |
 |---|---|
-| L'appli collecte-t-elle ou partage-t-elle des données de la liste ? | **Oui** (vers Gemini, avec la clé de l'utilisateur) |
+| L'appli collecte-t-elle ou partage-t-elle des données de la liste ? | **Oui**, vers Gemini, si l'utilisateur a ajouté l'IA : sa propre clé, ou l'IA incluse, qui passe par notre serveur |
 | Toutes les données sont-elles chiffrées pendant le transfert ? | **Oui** |
 | Comment créer un compte dans l'appli ? | **L'appli ne crée pas de compte** |
-| L'utilisateur peut-il demander que ses données soient effacées ? | **Non** : tu ne détiens rien. Ce qui est sur le téléphone s'efface dans l'appli |
+| L'utilisateur peut-il demander que ses données soient effacées ? | **Oui**, en écrivant à l'adresse de la politique de confidentialité, pour un signalement ou un message. Le reste s'efface seul en moins de 90 jours, ce que Google accepte aussi : 55 jours chez Google, 30 jours au plus pour le compte du jour de l'IA incluse. Ce qui est sur le téléphone s'efface dans l'appli |
 
-Pour chaque ligne : **collecté, oui ; partagé, non ; facultatif ; but : fonctionnalités de l'appli**. Tout le reste : non.
+Pour chaque ligne : **collecté, oui ; partagé, non ; facultatif ; but : fonctionnalités de l'appli**. Pour la dernière ligne, ajoute le but « prévention de la fraude, sécurité et conformité ». Tout le reste : non.
 
 | Type dans la Play Console | Ce que c'est dans Guidoigt |
 |---|---|
@@ -134,8 +136,14 @@ Pour chaque ligne : **collecté, oui ; partagé, non ; facultatif ; but : foncti
 | Contacts | Les noms de personnes affichés à l'écran. Le carnet d'adresses n'est jamais lu |
 | Activité dans l'appli > Applis installées | Les noms des applis, pour un pas à pas |
 | Activité dans l'appli > Autre contenu généré par l'utilisateur | Questions et demandes, les siennes ou celles d'un proche qu'il a acceptées |
+| Identifiants de l'appareil ou autres | Avec l'IA incluse seulement : un numéro tiré au hasard, changé chaque jour, et l'adresse internet. Le relais en garde une empreinte pour compter les demandes du jour, et l'efface chaque nuit |
 
-« Partagé : non », parce que l'utilisateur déclenche lui-même l'envoi, vers un service dont il a collé la clé. Si l'examinateur n'est pas d'accord, réponds « partagé : oui » : c'est plus sévère, mais jamais faux.
+« Partagé : non », pour deux raisons que Google accepte :
+
+- **l'IA incluse** : Cloudflare, qui héberge le relais, et Google, qui écrit la réponse, travaillent pour toi et selon tes instructions. Ce sont des prestataires (« service providers ») ;
+- **sa propre clé** : l'utilisateur déclenche lui-même l'envoi, vers un service dont il a collé la clé, après une page qui le lui explique et un accord.
+
+Si l'examinateur n'est pas d'accord, réponds « partagé : oui » : c'est plus sévère, mais jamais faux.
 
 ## 4. Classification, public, accès
 
@@ -152,5 +160,5 @@ No account, no login, no paid key. The app is in French.
 3. In the box "Comment…", type: ajouter un contact. Guidoigt opens Contacts and circles the button to tap. You do the tapping.
 4. Tap "Montrer une tâche", then "Commencer". Do two taps in any app, tap the pill at the top, name the task, then tap "Refaire maintenant".
 5. In the box "Quand…, alors…", type: quand je branche le chargeur, préviens-moi. Plug in the charger.
-An online AI key (Google Gemini) is optional and is not needed for this test.
+An online AI (Google Gemini) is optional and is not needed for this test.
 ```

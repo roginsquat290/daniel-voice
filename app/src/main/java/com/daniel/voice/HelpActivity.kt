@@ -43,6 +43,7 @@ class HelpActivity : AppScreen() {
     private var letters = true
     private var voice = true
     private var remote = true
+    private var ai = IncludedAi.available
     private var lend = false
 
     private fun phone() = section(tr("Préparer son téléphone"), R.drawable.ic_smartphone) {
@@ -52,7 +53,9 @@ class HelpActivity : AppScreen() {
         switch(tr("De grandes lettres"), letters) { letters = it }.tag = "aider:lettres"
         switch(tr("Les consignes lues à voix haute"), voice) { voice = it }.tag = "aider:voix"
         switch(tr("Je pourrai lui montrer des gestes à distance"), remote) { remote = it }.tag = "aider:distance"
-        if (prefs.geminiReady) {
+        if (IncludedAi.available) switch(tr("L'IA, pour répondre à toutes ses questions"), ai) { ai = it }.tag = "aider:ia"
+        // Sans IA incluse, il ne reste que la clé du proche
+        else if (prefs.geminiReady) {
             switch(tr("Lui prêter ma clé Gemini"), lend) { lend = it }.tag = "aider:cle"
             para(tr("Ta clé sera écrite dans le lien : envoie-le seulement à cette personne. Ses questions compteront dans ta limite gratuite, et tu pourras les voir."), 15f)
         }
@@ -60,7 +63,7 @@ class HelpActivity : AppScreen() {
     }
 
     private fun link() {
-        val l = HelpLink(name?.text?.toString()?.trim().orEmpty().take(40), letters, voice, remote, if (lend) prefs.apiKey else "")
+        val l = HelpLink(name?.text?.toString()?.trim().orEmpty().take(40), letters, voice, remote, ai, if (lend) prefs.apiKey else "")
         if (!l.sets) { toast(tr("Choisis au moins un réglage.")); return }
         share(tr("Voici Guidoigt, l'application qui montre où toucher sur le téléphone. Ouvre ce lien depuis ton téléphone et laisse-toi guider : {0}", l.url()))
     }

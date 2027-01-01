@@ -16,10 +16,14 @@ internal object GeminiKey {
     )
 
     /** À lire avant les étapes : ce que deviennent la clé et les échanges. */
-    val PRIVACY = listOf(
-        "Ta clé reste sur ton téléphone. Ne la donne à personne.",
-        "En France et dans l'Union européenne, tes échanges avec Gemini ne servent pas à améliorer les produits de Google. " +
-            "Ailleurs, l'offre gratuite peut les utiliser et les faire relire par des personnes."
+    val PRIVACY get() = listOf("Ta clé reste sur ton téléphone. Ne la donne à personne.") + EXCHANGES
+
+    /** Ce qui part avec une clé, celle de la personne ou celle qu'un proche lui prête. */
+    val EXCHANGES get() = listOf(
+        IncludedAi.SENT,
+        "Où ça va : directement chez Google, qui écrit la réponse et garde ces échanges 55 jours, pour repérer les abus. Il peut travailler hors d'Europe.",
+        "En France et dans l'Union européenne, Google ne s'en sert pas pour améliorer ses produits. Ailleurs, il le peut avec une clé gratuite, et des personnes peuvent alors les relire.",
+        IncludedAi.SPARED
     )
 
     /** Le geste suivant, une fois dans Google AI Studio. */

@@ -151,6 +151,17 @@ class AnswerAiTest {
         assertEquals(AiSetupActivity::class.java.name, started().single().component!!.className)
     }
 
+    /** L'IA incluse a sa limite du jour : sa propre clé, gratuite, permet de continuer. */
+    @Test
+    fun theLimitOfTheDayHasAWayOut() {
+        ai { _, _, _ -> throw CloudAi.CloudException(IncludedAi.LIMIT) }
+        val a = open("comment scanner un qr code")
+        until("le secours") { a.text("question:echec") != null }
+        assertEquals("L'IA n'a pas répondu : ${IncludedAi.LIMIT}. C'est ma réponse de secours.", a.text("question:echec"))
+        started(); a.touch("question:ma_cle"); val page = started().single()
+        assertEquals(AiSetupActivity::class.java.name, page.component!!.className); assertEquals(AiSetupActivity.ownKey(app).extras!!.keySet(), page.extras!!.keySet())
+    }
+
     /** Elle ne répond ni ne refuse : la réponse de secours la remplace. */
     @Test
     fun aSilentAiIsNotWaitedForever() {

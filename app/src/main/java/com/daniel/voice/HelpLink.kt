@@ -14,16 +14,18 @@ data class HelpLink(
     val voice: Boolean = false,
     /** Le proche pourra proposer un pas à pas par message ([Helper]). */
     val remote: Boolean = false,
+    /** L'IA incluse ([IncludedAi]). */
+    val ai: Boolean = false,
     /** La clé Gemini du proche, s'il a choisi de la prêter. */
     val key: String = "",
     /** Ce qu'il veut montrer : « envoyer une photo sur WhatsApp ». */
     val ask: String = ""
 ) {
     /** Le lien change des réglages, et ne fait pas que proposer un pas à pas. */
-    val sets: Boolean get() = letters || voice || remote || key.isNotEmpty()
+    val sets: Boolean get() = letters || voice || remote || ai || key.isNotEmpty()
 
     fun query(): String = listOfNotNull(
-        "de" to from, "lettres" to if (letters) "1" else "", "voix" to if (voice) "1" else "", "aide" to if (remote) "1" else "", "cle" to key, "pas" to ask
+        "de" to from, "lettres" to if (letters) "1" else "", "voix" to if (voice) "1" else "", "aide" to if (remote) "1" else "", "ia" to if (ai) "1" else "", "cle" to key, "pas" to ask
     ).filter { it.second.isNotEmpty() }.joinToString("&") { (k, v) -> k + "=" + URLEncoder.encode(v, "UTF-8").replace("+", "%20") }
 
     /** À envoyer : une page qui installe Guidoigt s'il le faut, puis l'ouvre avec ces réglages. */
@@ -46,7 +48,7 @@ data class HelpLink(
             }.toMap()
             fun text(k: String, max: Int) = parts[k].orEmpty().take(max).trim()
             val link = HelpLink(
-                text("de", 40), parts["lettres"] == "1", parts["voix"] == "1", parts["aide"] == "1",
+                text("de", 40), parts["lettres"] == "1", parts["voix"] == "1", parts["aide"] == "1", parts["ia"] == "1",
                 text("cle", 300).takeIf { KEY.matches(it) }.orEmpty(), Phrases.goal(text("pas", 160)).orEmpty()
             )
             return link.takeIf { it.sets || it.ask.isNotEmpty() }

@@ -7,7 +7,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Gemini, l'IA gratuite de Google : une question, avec une image facultative, et la réponse donnée pendant qu'elle s'écrit.
+ * Gemini, l'IA de Google : une question, avec une image facultative, et la réponse donnée pendant qu'elle s'écrit.
  * Par HttpURLConnection, sans bibliothèque : l'application reste légère.
  */
 object CloudAi {
@@ -36,15 +36,22 @@ object CloudAi {
 
     /**
      * La réponse est donnée à [onText] pendant qu'elle s'écrit : le début sert sans attendre la fin. Réflexion au minimum.
-     * Bloquant jusqu'au dernier morceau, ou jusqu'à [Call.cancel].
+     * Bloquant jusqu'au dernier morceau, ou jusqu'à [Call.cancel]. Avec la clé de la personne, la demande va droit chez Google ; sinon
+     * elle passe par le relais ([IncludedAi]), qui répond de la même façon.
      */
     fun stream(prefs: Prefs, system: String, prompt: String, jpeg: ByteArray?, call: Call, model: String = prefs.aiModel, json: Boolean = true, onText: (String) -> Unit) {
         val img = jpeg?.let { Base64.encodeToString(it, Base64.NO_WRAP) }
-        val url = "$GEMINI/$model:streamGenerateContent?alt=sse"
-        fun go(fast: Boolean) = events("Gemini", url, mapOf("x-goog-api-key" to prefs.apiKey), geminiBody(system, prompt, img, json, if (fast) model else null), call) { geminiPiece(it)?.let(onText) }
-        try {
+        fun ask(own: Boolean) {
+            val url = if (own) "$google/$model:streamGenerateContent?alt=sse" else IncludedAi.url(model)
+            val who = if (own) mapOf("x-goog-api-key" to prefs.apiKey) else mapOf("x-guidoigt" to prefs.relayId)
+            fun go(fast: Boolean) = events(if (own) "Gemini" else RELAY, url, who, geminiBody(system, prompt, img, json, if (fast) model else null), call) { geminiPiece(it)?.let(onText) }
             // Ce modèle n'accepte pas ce réglage de réflexion : même demande sans lui
             try { go(true) } catch (e: HttpFail) { if (e.code == 400) go(false) else throw e }
+        }
+        try {
+            if (!prefs.geminiReady) ask(own = false)
+            // Sa clé est refusée, ou sa limite gratuite atteinte : l'IA incluse prend la suite, si la personne l'a acceptée
+            else try { ask(own = true) } catch (e: HttpFail) { if ((e.code == 429 || e.cloud.message == GeminiKey.REFUSED) && prefs.includedAi && IncludedAi.available) ask(own = false) else throw e }
         } catch (e: HttpFail) {
             throw e.cloud
         }
@@ -53,7 +60,10 @@ object CloudAi {
     /** Échec HTTP qui garde le code, pour décider d'un nouvel essai. */
     internal class HttpFail(val code: Int, val cloud: CloudException) : RuntimeException(cloud.message)
 
-    private const val GEMINI = "https://generativelanguage.googleapis.com/v1beta/models"
+    private const val RELAY = "relais"
+    internal const val GOOGLE = "https://generativelanguage.googleapis.com/v1beta/models"
+    /** Les tests mettent un serveur à eux. */
+    @Volatile internal var google = GOOGLE
 
     /**
      * Corps generateContent. [fastModel] (nom du modèle)
@@ -143,23 +153,8 @@ object CloudAi {
         conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
     }
 
-    private fun post(url: String, headers: Map<String, String>, body: JSONObject): Pair<Int, String> {
-        val conn = URL(url).openConnection() as HttpURLConnection
-        try {
-            conn.connectTimeout = 20_000
-            conn.readTimeout = 90_000
-            send(conn, headers, body)
-            val code = conn.responseCode
-            // Pas de disconnect() après une réponse lue en entier : la connexion sécurisée resservira à la demande suivante, sans délai
-            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
-            return code to text
-        } catch (e: java.io.IOException) {
-            conn.disconnect()
-            throw CloudException("pas de connexion internet")
-        }
-    }
-
     private fun httpError(name: String, code: Int, text: String): CloudException {
+        if (name == RELAY) return CloudException(IncludedAi.refused(code, text))
         val msg = try {
             JSONObject(text).optJSONObject("error")?.optString("message") ?: text.take(160)
         } catch (_: Exception) {

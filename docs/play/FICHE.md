@@ -6,10 +6,12 @@ Textes à copier dans la Play Console, pour l'**édition Google Play** : **Grow 
 |---|---|---|---|
 | Titre conseillé | 30 | 28 | 30 |
 | Description courte conseillée | 80 | 67 | 73 |
-| Description longue | 4 000 | 3 431 | 3 185 |
+| Description longue | 4 000 | 3 494 | 3 248 |
 | Notes de version | 500 | 331 | 320 |
 
 Limites : [créer et configurer son appli](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) et [préparer une version](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en), lues le 22 décembre 2026.
+
+Sans l'IA incluse (`daniel.relayUrl` vide à la compilation), écris « tu peux ajouter ta propre clé Gemini, l'IA de Google » et « you can add your own key for Gemini, Google's AI ».
 
 ## 1. Titre
 
@@ -62,7 +64,7 @@ Aider tes grands-parents, même de loin
 Envoie-leur un lien qui fait les réglages avec eux, puis un message qui leur montre un geste. C'est une option : ils disent oui à chaque fois, et personne ne voit leur écran.
 
 Une IA, si tu en veux une
-Pour les demandes moins courantes et les questions libres, tu peux ajouter ta propre clé Gemini, l'IA de Google. L'IA explique et montre : elle ne touche jamais l'écran à ta place. Elle peut se tromper, et un bouton te permet de signaler une réponse.
+Pour les demandes moins courantes et les questions libres, tu peux ajouter Gemini, l'IA de Google : ta propre clé, ou l'IA incluse, qui passe par notre serveur. L'IA explique et montre : elle ne touche jamais l'écran à ta place. Elle peut se tromper, et un bouton te permet de signaler une réponse.
 
 Pourquoi Guidoigt demande le service d'accessibilité
 Guidoigt utilise l'API AccessibilityService d'Android pour entourer l'endroit à toucher, pour retenir puis refaire la tâche que tu lui montres, et pour lire les notifications que tes règles attendent ou, si tu l'actives, le message d'un proche qui veut t'aider. L'appli te demande ton accord avant de l'activer, et tu peux le retirer à tout moment. Sans ce service, les réponses et les pages de réglages restent disponibles.
@@ -70,7 +72,7 @@ Guidoigt utilise l'API AccessibilityService d'Android pour entourer l'endroit à
 Ta vie privée
 - Pas de compte, pas de publicité, aucune vente de données.
 - Ni micro, ni appareil photo, ni contacts, ni fichiers. Quand tu parles, c'est la dictée de ton téléphone qui écoute.
-- Ton écran est lu sur ton téléphone. Avec une clé Gemini, ta question et le nom des boutons affichés peuvent partir chez Google. Guidoigt essaie d'écarter les sujets de banque, de santé et de mot de passe.
+- Ton écran est lu sur ton téléphone. Si tu ajoutes l'IA, ta question et les noms affichés à l'écran peuvent partir chez Google. Guidoigt essaie d'écarter la banque, la santé et les mots de passe, mais il peut se tromper.
 - Ce qu'il retient reste sur ton téléphone, et tu peux l'effacer.
 
 Bon à savoir
@@ -121,7 +123,7 @@ Help your grandparents, even from afar
 Send them a link that does the settings with them, then a message that shows them how to do something. It is optional: they say yes every time, and nobody sees their screen.
 
 An AI, if you want one
-For less common requests and open questions, you can add your own key for Gemini, Google's AI. The AI explains and shows: it never touches the screen for you. It can be wrong, and a button lets you report an answer.
+For less common requests and open questions, you can add Gemini, Google's AI: your own key, or the included AI, which goes through our own server. The AI explains and shows: it never touches the screen for you. It can be wrong, and a button lets you report an answer.
 
 Why Guidoigt asks for the accessibility service
 Guidoigt uses Android's AccessibilityService API to circle the spot to tap, to record and repeat the task you show it, and to read the notifications your rules are waiting for or, if you turn it on, the message of a relative who wants to help. The app asks for your consent before you turn it on, and you can withdraw it at any time. Without this service, the answers and the settings pages still work.
@@ -129,7 +131,7 @@ Guidoigt uses Android's AccessibilityService API to circle the spot to tap, to r
 Your privacy
 - No account, no ads, no sale of data.
 - No microphone, camera, contacts or files. When you speak, your phone's own dictation listens.
-- Your screen is read on your phone. With a Gemini key, your question and the names of the buttons on screen may go to Google. Guidoigt tries to leave out banking, health and passwords.
+- Your screen is read on your phone. If you add the AI, your question and the names on your screen may go to Google. Guidoigt tries to leave out banking, health and passwords, but it can be wrong.
 - What it remembers stays on your phone, and you can delete it.
 
 Good to know

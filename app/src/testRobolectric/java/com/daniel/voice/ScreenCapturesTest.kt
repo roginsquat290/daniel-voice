@@ -107,9 +107,21 @@ class ScreenCapturesTest : Screens() {
         if (!Edition.PLAY) shot("reglage-refuse", ScreenSetupActivity::class.java, 980) { it.touch("reglage:grise") }
     }
 
+    /** L'IA incluse, dans les versions qui la proposent. */
+    @Test fun iaIncluse() {
+        IncludedAi.address = "https://relais.test"
+        fun step(name: String, height: Int) = shot(name, WelcomeActivity::class.java, height, WelcomeActivity.intent(app).putExtra("etape", WelcomeActivity.Step.AI.ordinal))
+        try {
+            fresh(); shot("ia-incluse", AiSetupActivity::class.java, 980); shot("ia-incluse-prete", AiSetupActivity::class.java, 720) { it.touch("ia:incluse") }; prefs.includedAi = false
+            fresh(); step("pas-ia", 1100)
+            fresh(); prefs.lentKey = "Claire" to "cle"; step("pas-cle-pretee", 1240); prefs.lentKey = null
+            fresh(); shot("lien-ia", RelativeActivity::class.java, 1100, Intent(Intent.ACTION_VIEW, android.net.Uri.parse("guidoigt://aide?" + HelpLink("Claire", letters = true, voice = true, remote = true, ai = true, ask = "envoyer une photo sur WhatsApp").query())))
+            fresh(); prefs.bigLetters = true; step("pas-ia-grand", 1500)
+        } finally { IncludedAi.address = BuildConfig.RELAY_URL }
+    }
     @Test fun ajouterGemini() { fresh(); shot("ajouter-gemini", AiSetupActivity::class.java, 980) }
     @Test fun aider() = shot("aider", HelpActivity::class.java, 1100) { it.tagged<android.widget.EditText>("aider:prenom")!!.setText("Claire") }
-    @Test fun lienDunProche() { fresh(); shot("lien", RelativeActivity::class.java, 891, Intent(Intent.ACTION_VIEW, android.net.Uri.parse("guidoigt://aide?" + HelpLink("Claire", true, true, true, "", "envoyer une photo sur WhatsApp").query()))) }
+    @Test fun lienDunProche() { fresh(); shot("lien", RelativeActivity::class.java, 891, Intent(Intent.ACTION_VIEW, android.net.Uri.parse("guidoigt://aide?" + HelpLink("Claire", letters = true, voice = true, remote = true, ask = "envoyer une photo sur WhatsApp").query()))) }
 
     @Test fun bulles() {
         fresh()

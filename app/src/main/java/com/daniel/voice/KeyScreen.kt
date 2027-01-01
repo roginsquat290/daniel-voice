@@ -17,6 +17,9 @@ abstract class KeyScreen : AppScreen() {
     /** Une clé est choisie : la montrer, la vérifier. Elle est déjà enregistrée. */
     protected abstract fun onKey(key: String)
 
+    /** Une clé copiée a sa place sur cet écran. */
+    protected open val takesKeys get() = true
+
     /** De retour de chez Google sans clé copiée. */
     protected open fun onNoKey() {}
 
@@ -49,7 +52,7 @@ abstract class KeyScreen : AppScreen() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         // Le presse-papiers n'est lisible qu'une fois la fenêtre au premier plan (Android 10+)
-        if (!hasFocus || looked) return
+        if (!hasFocus || looked || !takesKeys) return
         looked = true
         // Avec une clé déjà en place, seulement au retour de chez Google : la personne vient peut-être d'en créer une nouvelle
         if (prefs.apiKey.isNotBlank() && !sent) return

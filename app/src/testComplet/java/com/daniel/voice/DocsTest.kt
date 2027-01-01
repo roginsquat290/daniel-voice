@@ -15,7 +15,7 @@ class DocsTest {
 
     /** Les pages que lit la personne qui utilise Guidoigt : le gras y désigne toujours un bouton ou une page de l'appli. */
     private val guide = listOf("INSTALLATION", "UTILISATION", "EXEMPLES", "DEPANNAGE").map { "docs/$it.md" }
-    private val pages = listOf("README.md", "CHANGELOG.md", "docs/CONFIDENTIALITE.md", "docs/DEVELOPPEMENT.md", "docs/RELEASING.md") + guide
+    private val pages = listOf("README.md", "CHANGELOG.md", "docs/CONFIDENTIALITE.md", "docs/DEVELOPPEMENT.md", "docs/RELEASING.md", "relais/README.md") + guide
 
     private fun read(path: String) = File(root, path).readText().replace('\u00A0', ' ')
     /** Sans les blocs de code, où rien n'est un lien ni un titre. */
@@ -112,11 +112,12 @@ class DocsTest {
     @Test
     fun theHelpPageMatchesTheApp() {
         val js = read("docs/aide/aide.js")
-        val keys = HelpLink("Claire", true, true, true, "A".repeat(30), "envoyer une photo").query().split('&').map { it.substringBefore('=') }
+        val keys = HelpLink("Claire", letters = true, voice = true, remote = true, ai = true, key = "A".repeat(30), ask = "envoyer une photo").query().split('&').map { it.substringBefore('=') }
         assertEquals("réglages écrits dans le lien", keys, Regex("\\[\"([a-z]+)\", l\\.").findAll(js).map { it.groupValues[1] }.toList())
         assertTrue("l'application à ouvrir", js.contains("const APP = \"${BuildConfig.APPLICATION_ID}\"") && js.contains("\"intent://aide?\"") && js.contains("#Intent;scheme=guidoigt;package=\" + APP"))
         val manifest = read("app/src/main/AndroidManifest.xml")
         assertTrue("le lien que l'application reçoit", manifest.contains("android:host=\"aide\"") && manifest.contains("android:scheme=\"guidoigt\""))
+        if (IncludedAi.available) assertTrue("la page propose l'IA incluse", js.contains("const AI = true;"))
         val apk = Regex("const APK = \"([^\"]+)\"").find(js)!!.groupValues[1]
         for (page in listOf("README.md", "docs/INSTALLATION.md", "docs/aide/index.html")) assertTrue("$page : $apk", read(page).contains(apk))
         assertTrue("la page est à l'adresse connue de l'application", HelpLink.PAGE.endsWith("/guidoigt/aide/") && File(root, "docs/aide/index.html").exists())

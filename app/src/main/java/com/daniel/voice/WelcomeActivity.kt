@@ -71,8 +71,11 @@ class WelcomeActivity : AppScreen() {
     /** De retour d'un réglage : s'il est fait, on passe à la suite. */
     override fun onResume() {
         super.onResume()
-        if (step == Step.SCREEN && ControlService.isRunning || step == Step.AI && AiRouter.ready(this)) next()
+        if (step == Step.SCREEN && ControlService.isRunning || step == Step.AI && aiSettled) next()
     }
+
+    /** Il n'y a plus rien à demander au sujet de l'IA. */
+    private val aiSettled: Boolean get() = AiRouter.ready(this) && prefs.lentKey == null
 
     /** L'étape d'avant, tant qu'il y en a une. */
     private val earlier: Step? get() = if (step.ordinal <= intent.getIntExtra(STEP, 0)) null else Step.entries[step.ordinal - 1]
@@ -98,7 +101,7 @@ class WelcomeActivity : AppScreen() {
     private fun next() {
         var to = Step.entries[step.ordinal + 1]
         if (to == Step.SCREEN && ControlService.isRunning) to = Step.AI
-        if (to == Step.AI && AiRouter.ready(this)) to = Step.READY
+        if (to == Step.AI && aiSettled) to = Step.READY
         go(to)
     }
 
@@ -180,9 +183,27 @@ class WelcomeActivity : AppScreen() {
     }
 
     private fun ai() {
-        headline(tr("Répondre à toutes tes questions"), tr("Je connais déjà les gestes les plus courants. Avec Gemini, l'IA gratuite de Google, je réponds à tout le reste. Il faut un compte Google et avoir 18 ans ou plus."))
-        choice(tr("Ajouter Gemini"), R.drawable.ic_ai, "pas1:ia", true) { open(AiSetupActivity.intent(this)) }
+        prefs.lentKey?.let { (from, key) -> lent(from, key); return }
+        headline(tr("Répondre à toutes tes questions"), tr("Je connais déjà les gestes les plus courants. Avec Gemini, l'IA de Google, je réponds à tout le reste.") + " " + IncludedAi.needs)
+        if (IncludedAi.available) {
+            read(IncludedAi.PRIVACY)
+            choice(tr("Oui, ajouter l'IA"), R.drawable.ic_ai, "pas1:ia", true) { IncludedAi.accept(prefs); next() }
+        } else choice(tr("Ajouter Gemini"), R.drawable.ic_ai, "pas1:ia", true) { open(AiSetupActivity.intent(this)) }
         choice(tr("Plus tard"), R.drawable.ic_close, "pas1:plus_tard", false) { next() }
+        if (IncludedAi.available) policyButton()
+    }
+
+    /** Ce qu'il faut savoir avant de dire oui : écrit, et lu avec le reste de la page. */
+    private fun read(lines: List<String>) { facts(lines, 17f); spoken += lines.joinToString("") { " $it" } }
+
+    /** Un proche prête sa clé Gemini. Sans « oui », elle n'est pas gardée. */
+    private fun lent(from: String, key: String) {
+        val who = from.ifEmpty { tr("Ton proche") }
+        headline(tr("Répondre à toutes tes questions"), tr("{0} te prête sa clé pour Gemini, l'IA de Google. Tes questions passeront par son compte : cette personne pourra les voir. C'est gratuit. Il faut avoir 18 ans ou plus.", who))
+        read((if (prefs.geminiReady) listOf(tr("Elle remplacera la clé que tu as déjà.")) else emptyList()) + GeminiKey.EXCHANGES)
+        choice(tr("Oui, ajouter l'IA"), R.drawable.ic_ai, "pas1:ia", true) { prefs.apiKey = key; prefs.aiEnabled = true; prefs.lentKey = null; next() }
+        choice(tr("Non merci"), R.drawable.ic_close, "pas1:plus_tard", false) { prefs.lentKey = null; next() }
+        policyButton()
     }
 
     private fun ready() {

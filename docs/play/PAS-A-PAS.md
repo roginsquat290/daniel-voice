@@ -26,7 +26,8 @@ Tout le reste est prêt ou peut être préparé pour toi : le fichier de l'appli
    - Dans les réglages du formulaire, ne demande pas l'adresse e-mail et ne limite pas à une réponse par personne.
    - Dans le menu à trois points, choisis « Obtenir le lien prérempli », écris un mot, puis copie le lien.
    - Donne ce lien : les trois lignes `daniel.contact`, `daniel.reportUrl` et `daniel.reportField` sont remplies dans `local.properties`. Ce fichier n'est jamais publié.
-3. **La politique de confidentialité en ligne.** Elle s'ouvre à l'adresse que l'appli utilise dès que la demande de fusion du dépôt est acceptée (branche `main`). Relis-la avant : elle engage ta parole. Elle promet par exemple d'effacer les signalements au bout d'un an.
+3. **L'IA incluse, si tu la veux.** Il faut installer [le relais](../../relais/README.md), qui garde ta clé Gemini payante, puis donner son adresse. Sans lui, chacun doit créer sa propre clé.
+4. **La politique de confidentialité en ligne.** Elle s'ouvre à l'adresse que l'appli utilise dès que la demande de fusion du dépôt est acceptée (branche `main`). Relis-la avant : elle engage ta parole. Elle promet par exemple d'effacer les signalements au bout d'un an.
 
 ## 2. Le compte
 

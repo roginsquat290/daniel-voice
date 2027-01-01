@@ -12,38 +12,79 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * Ajouter Gemini, sur une seule page : un grand bouton ouvre la page de Google, où l'anneau montre quoi toucher ([KeyCoach]) ; au retour, la
- * clé copiée est prise et vérifiée toute seule. Les étapes par écrit et le collage à la main restent là pour qui préfère.
+ * Ajouter l'IA. D'abord celle qui est incluse ([IncludedAi]) : un seul « oui », et c'est prêt. Qui préfère sa propre clé Gemini, gratuite,
+ * la crée sur une seconde page : un grand bouton ouvre la page de Google, où l'anneau montre quoi toucher ([KeyCoach]) ; au retour, la clé
+ * copiée est prise et vérifiée toute seule. Les étapes par écrit et le collage à la main restent là pour qui préfère.
  */
 class AiSetupActivity : KeyScreen() {
 
     companion object {
+        private const val OWN = "ma_cle"
+
         fun intent(ctx: Context): Intent = Intent(ctx, AiSetupActivity::class.java)
+        /** La page de la clé personnelle. */
+        fun ownKey(ctx: Context): Intent = intent(ctx).putExtra(OWN, true)
     }
 
     private var field: EditText? = null
     private lateinit var result: TextView
     private lateinit var over: LinearLayout
-    /** Ce qui ne sert plus une fois la clé acceptée. */
+    /** Ce qui ne sert plus une fois l'IA prête. */
     private lateinit var steps: LinearLayout
 
-    override fun tour() = if (prefs.geminiReady) null else Tour.ADD_AI
+    /** Cette page parle de l'IA incluse, et non de la clé de la personne. */
+    private var included = false
+    override val takesKeys get() = !included
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    override fun tour() = if (prefs.aiReady) null else if (included) Tour.INCLUDED_AI else Tour.ADD_AI
+
+    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); render() }
+
+    private fun render() {
+        included = IncludedAi.available && !prefs.geminiReady && !intent.getBooleanExtra(OWN, false)
+        refreshers.clear()
         setupScreen()
-        topBar(tr("Ajouter Gemini"), tr("L'IA gratuite de Google"), help = true)
-        para(tr("Gemini répond à toutes tes questions, et trouve les chemins que je ne connais pas par cœur."), 18f).setTextColor(INK)
+        if (included) topBar(tr("Ajouter l'IA"), tr("Sans compte et sans clé"), help = true) else topBar(tr("Ajouter Gemini"), tr("L'IA gratuite de Google"), help = true)
+        para(tr("L'IA répond à toutes tes questions, et trouve les chemins que je ne connais pas par cœur."), 18f).setTextColor(INK)
+        result = para("", 17f).apply { visibility = View.GONE; tag = "ia:etat"; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         over = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }.also { page.addView(it, lpFull()) }
         container = over
         button(tr("Continuer"), primary = true) { finish() }.icon(R.drawable.ic_check).apply { big(); tag = "ia:continuer" }
         container = page
-        result = para("", 17f).apply { visibility = View.GONE; tag = "ia:etat"; accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         steps = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }.also { page.addView(it, lpFull()) }
         container = steps
+        if (included) oneYes() else ownSteps()
+        container = page
+        if (included && AiRouter.ready(this)) {
+            ready()
+            ownKeyButton("ia:changer")
+            button(tr("Ne plus utiliser l'IA")) { prefs.includedAi = false; render() }.icon(R.drawable.ic_close).tag = "ia:arreter"
+        }
+    }
+
+    /** L'IA incluse : ce qu'elle reçoit, puis un seul bouton. */
+    private fun oneYes() {
+        section(tr("Avant de dire oui"), R.drawable.ic_shield) {
+            facts(IncludedAi.PRIVACY + IncludedAi.needs)
+            policyButton()
+        }
+        button(tr("Oui, utiliser l'IA"), primary = true) { IncludedAi.accept(prefs); render(); Say.aloud(this, result.text.toString()) }.icon(R.drawable.ic_ai).apply { big(); tag = "ia:incluse" }
+        ownKeyButton("ia:ma_cle")
+    }
+
+    private fun ownKeyButton(tag: String) { button(tr("Plutôt avec ma propre clé Gemini")) { open(ownKey(this)); finish() }.icon(R.drawable.ic_key).tag = tag }
+
+    private fun ready() {
+        result.visibility = View.VISIBLE; result.setTextColor(GREEN); result.text = tr("C'est prêt. Pose-moi toutes tes questions.")
+        over.visibility = View.VISIBLE
+        steps.visibility = View.GONE
+    }
+
+    private fun ownSteps() {
         section(tr("Avant de commencer"), R.drawable.ic_shield) {
             para(tr("Il faut un compte Google, et avoir 18 ans ou plus. C'est gratuit, sans carte bancaire."), 16f)
-            GeminiKey.PRIVACY.forEach { para(it, 16f) }
+            facts(GeminiKey.PRIVACY)
+            policyButton()
         }
         button(tr("Commencer, je t'accompagne"), primary = true) { getKey() }.icon(R.drawable.ic_hand).apply { big(); tag = "ia:commencer" }
         para(tr("La page de Google va s'ouvrir. J'entoure ce qu'il faut toucher, et tu reviens ici à la fin."), 16f)
@@ -61,14 +102,24 @@ class AiSetupActivity : KeyScreen() {
                         val key = GeminiKey.normalize(s.toString())
                         // Le résultat affiché parlait de l'ancienne clé
                         if (key != prefs.apiKey) result.visibility = View.GONE
+                        val had = prefs.geminiReady
                         prefs.apiKey = key
+                        if (had != prefs.geminiReady) refreshAll()
                     }
                 })
             }
             button(tr("Coller ma clé")) { paste() }.icon(R.drawable.ic_copy).tag = "ia:coller"
             button(tr("Vérifier ma clé")) { if (prefs.geminiReady) check() else toast(tr("Il n'y a pas encore de clé.")) }.icon(R.drawable.ic_check).tag = "ia:verifier"
+            onlyIf({ prefs.geminiReady }) { button(tr("Effacer ma clé")) { forget() }.icon(R.drawable.ic_delete).tag = "ia:effacer" }
         }
-        container = page
+    }
+
+    /** Sans clé, Guidoigt revient à l'IA incluse, s'il y en a une. */
+    private fun forget() {
+        field?.setText("")
+        intent.removeExtra(OWN)
+        render()
+        toast(tr("Ta clé est effacée."))
     }
 
     /** « Coller ma clé » : prend le presse-papiers, enlève les espaces, enregistre, puis demande à Google si la clé marche. */
@@ -98,6 +149,7 @@ class AiSetupActivity : KeyScreen() {
             say(it.message, if (it.ok) GREEN else RUST)
             over.visibility = if (it.ok) View.VISIBLE else View.GONE
             steps.visibility = if (it.ok) View.GONE else View.VISIBLE
+            refreshAll()
         }
     }
 }

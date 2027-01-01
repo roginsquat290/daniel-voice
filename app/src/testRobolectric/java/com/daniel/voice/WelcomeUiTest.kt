@@ -30,7 +30,7 @@ class WelcomeUiTest : Screens() {
     private val said = CopyOnWriteArrayList<String>()
 
     @Before fun setUp() { prefs.accessConsent = true; prefs.lastUpdateCheck = System.currentTimeMillis(); Say.heard = { said.add(it) } }
-    @After fun tearDown() { Say.heard = null; service(null) }
+    @After fun tearDown() { Say.heard = null; service(null); IncludedAi.address = BuildConfig.RELAY_URL }
 
     private fun service(s: ControlService?) {
         ReflectionHelpers.setStaticField(ControlService::class.java, "instance", s)
@@ -89,6 +89,16 @@ class WelcomeUiTest : Screens() {
         // Après le lien d'un proche, le retour ne redemande ni les lettres ni la voix
         val b = launch(WelcomeActivity::class.java, WelcomeActivity.screen(app)); assertFalse(b.followsBack)
         b.touch("pas1:ecouter"); assertTrue("même sans la voix, « Écouter » lit la page", said.last().startsWith("Me laisser voir ton écran"))
+    }
+
+    /** L'IA incluse, dès les premiers pas : ce qu'elle reçoit est écrit et lu, puis un seul « oui ». */
+    @Test
+    fun theAiIsOneYesAway() {
+        IncludedAi.address = "https://relais.test"; prefs.speakReplies = true
+        val a = launch(WelcomeActivity::class.java, WelcomeActivity.screen(app)); a.touch("pas1:plus_tard")
+        assertEquals("Répondre à toutes tes questions", a.heading)
+        for (t in IncludedAi.PRIVACY + IncludedAi.needs) { assertTrue(t, a.texts().any { t in it }); assertTrue("lu aussi : $t", t in said.last()) }
+        assertFalse(AiRouter.ready(app)); a.touch("pas1:ia"); assertTrue(AiRouter.ready(app)); assertEquals("C'est prêt !", a.heading)
     }
 
     // ------------------------------------------------------------------ le contrôle de l'écran

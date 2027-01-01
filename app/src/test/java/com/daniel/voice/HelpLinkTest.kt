@@ -13,7 +13,7 @@ class HelpLinkTest {
 
     @Test
     fun aLinkIsReadAsItWasWritten() {
-        val l = HelpLink("Zoé & Léo", letters = true, voice = true, remote = true, key = key, ask = "envoyer une photo à Mamie, sur WhatsApp")
+        val l = HelpLink("Zoé & Léo", letters = true, voice = true, remote = true, ai = true, key = key, ask = "envoyer une photo à Mamie, sur WhatsApp")
         assertEquals(l, HelpLink.of(l.url())); assertEquals(l, HelpLink.of("guidoigt://aide?" + l.query()))
         assertTrue("tout est après le « # » : rien n'arrive au serveur", l.url().startsWith(HelpLink.PAGE + "#"))
         assertFalse("un lien passe dans un SMS sans être coupé", l.url().any { it.isWhitespace() || it == '«' || it == '(' })
@@ -35,6 +35,7 @@ class HelpLinkTest {
         assertEquals("a b", HelpLink.of("guidoigt://aide?lettres=1&de=a%0A%0A%09b")!!.from)
         assertFalse(HelpLink.of("guidoigt://aide?lettres=0&voix=1")!!.letters)
         assertNull("un caractère illisible", HelpLink.of("guidoigt://aide?pas=%ZZ"))
+        assertTrue("l'IA seule suffit", HelpLink.of("guidoigt://aide?ia=1")!!.ai); assertNull(HelpLink.of("guidoigt://aide?ia=oui"))
     }
 
     @Test

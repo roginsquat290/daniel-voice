@@ -10,6 +10,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,26 +24,57 @@ class RelativeUiTest : Screens() {
     private val key = "AQ." + "a1B2c3D4e5".repeat(4)
 
     @Before fun setUp() { prefs.accessConsent = true; prefs.speakReplies = false }
+    @After fun tearDown() { IncludedAi.address = BuildConfig.RELAY_URL }
 
     private fun received(l: String): RelativeActivity = launch(RelativeActivity::class.java, Intent(Intent.ACTION_VIEW, Uri.parse(l)).setClass(app, RelativeActivity::class.java))
     private fun received(l: HelpLink) = received("guidoigt://aide?" + l.query())
     private fun shared(): String = started().single().let { assertEquals(Intent.ACTION_CHOOSER, it.action); @Suppress("DEPRECATION") it.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!.getStringExtra(Intent.EXTRA_TEXT)!! }
 
-    /** Rien ne change avant le « oui » ; ensuite tout est réglé, et il reste ce qu'Android demande à la personne elle-même. */
+    /** Rien ne change avant le « oui » ; ensuite tout est réglé, sauf ce qui demande un accord à part : le contrôle de l'écran, et l'IA. */
     @Test
     fun theLinkSetsEverythingAfterAYes() {
         val a = received(HelpLink("Claire", letters = true, voice = true, remote = true, key = key, ask = "envoyer une photo sur WhatsApp"))
         val t = a.texts()
         assertTrue("$t", "Claire veut t'aider" in t && t.any { "envoyer une photo sur WhatsApp" in it })
-        assertTrue("le proche peut voir les questions", t.any { "Il peut voir les questions" in it })
-        assertFalse(prefs.bigLetters || prefs.speakReplies || prefs.remoteHelp); assertEquals("", prefs.apiKey)
+        assertTrue("l'IA est seulement proposée", t.any { "Je te demanderai ton accord juste après" in it }); assertNotNull(a.tagged<View>("politique"))
+        assertFalse(prefs.bigLetters || prefs.speakReplies || prefs.remoteHelp)
         a.touch("proche:oui")
-        assertTrue(prefs.bigLetters && prefs.speakReplies && prefs.remoteHelp); assertEquals(key, prefs.apiKey)
+        assertTrue(prefs.bigLetters && prefs.speakReplies && prefs.remoteHelp); assertEquals("ce « oui » ne vaut pas pour l'IA", "", prefs.apiKey); assertFalse(AiRouter.ready(app))
         val next = started().single(); assertEquals(WelcomeActivity::class.java.name, next.component!!.className)
+        // L'accord pour l'IA : qui verra les questions, et ce qui part
+        val w = launch(WelcomeActivity::class.java, next); w.touch("pas1:plus_tard")
+        w.texts().let { p -> assertTrue("$p", p.any { "Claire te prête sa clé" in it && "cette personne pourra les voir" in it } && GeminiKey.EXCHANGES.all { it in p }) }; assertNotNull(w.tagged<View>("politique"))
+        assertFalse(AiRouter.ready(app)); w.touch("pas1:ia"); assertEquals(key, prefs.apiKey); assertTrue(AiRouter.ready(app)); assertNull(prefs.lentKey)
         // À la fin des premiers pas, ce que le proche voulait montrer
-        val w = launch(WelcomeActivity::class.java, next)
-        w.touch("pas1:plus_tard"); assertTrue(w.texts().any { it == "Claire veut te montrer : « envoyer une photo sur WhatsApp »." })
+        assertTrue(w.texts().any { it == "Claire veut te montrer : « envoyer une photo sur WhatsApp »." })
         w.touch("pas1:montrer"); assertNull(prefs.pendingAsk)
+    }
+
+    /** « Non merci » à la clé prêtée : elle n'est pas gardée, et l'IA que la personne avait déjà continue. */
+    @Test
+    fun aLentKeyCanBeRefused() {
+        prefs.apiKey = "la-mienne"
+        received(HelpLink("Claire", key = key)).touch("proche:oui")
+        val w = launch(WelcomeActivity::class.java, started().single()); w.touch("pas1:plus_tard")
+        // Revenir d'ailleurs ne saute pas la question, même si l'IA marche déjà
+        controller<WelcomeActivity>().pause().resume(); idle(); assertTrue("Elle remplacera la clé que tu as déjà." in w.texts())
+        w.touch("pas1:plus_tard"); assertEquals("la-mienne", prefs.apiKey); assertNull(prefs.lentKey); assertNotNull(w.tagged<View>("pas1:commencer"))
+    }
+
+    /** Le proche propose l'IA incluse : ce qu'elle reçoit est écrit, et la personne dit oui à part. Une version sans relais n'en parle pas. */
+    @Test
+    fun theLinkCanBringTheAi() {
+        IncludedAi.address = ""
+        assertNotNull("rien d'autre à régler", received(HelpLink(ai = true)).tagged<View>("proche:casse"))
+        received(HelpLink(letters = true, ai = true)).let { assertNull(it.tagged<View>("proche:ia")); it.touch("proche:oui") }; assertFalse(prefs.includedAi)
+        IncludedAi.address = "https://relais.test"
+        val h = launch(HelpActivity::class.java); prefs.apiKey = ""; started(); h.touch("aider:envoyer_lien")
+        val l = HelpLink.of(Regex("https://\\S+").find(shared())!!.value)!!; assertTrue(l.ai)
+        val a = received(l); assertTrue(a.tagged<View>("proche:ia")!!.isShown); a.touch("proche:oui"); assertFalse("ce « oui » ne vaut pas pour l'IA", AiRouter.ready(app))
+        val w = launch(WelcomeActivity::class.java, started().single()); w.touch("pas1:plus_tard")
+        assertTrue(IncludedAi.PRIVACY.all { it in w.texts() }); assertNotNull(w.tagged<View>("politique")); assertFalse(AiRouter.ready(app))
+        w.touch("pas1:ia"); assertTrue(AiRouter.ready(app))
+        prefs.apiKey = key; assertNull("plus besoin de prêter sa clé", launch(HelpActivity::class.java).tagged<View>("aider:cle"))
     }
 
     /** La page d'installation a copié le lien : au premier lancement, Guidoigt le retrouve seul. Une autre fois, il ne regarde rien. */
