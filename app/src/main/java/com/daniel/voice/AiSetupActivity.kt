@@ -57,7 +57,7 @@ class AiSetupActivity : KeyScreen() {
         container = page
         if (included && AiRouter.ready(this)) {
             ready()
-            button(tr("Plutôt avec ma propre clé Gemini")) { open(ownKey(this)); finish() }.icon(R.drawable.ic_key).tag = "ia:changer"
+            ownKeyButton("ia:changer")
             button(tr("Ne plus utiliser l'IA")) { prefs.includedAi = false; render() }.icon(R.drawable.ic_close).tag = "ia:arreter"
         }
     }
@@ -67,9 +67,11 @@ class AiSetupActivity : KeyScreen() {
         section(tr("Avant de dire oui"), R.drawable.ic_shield) {
             (IncludedAi.PRIVACY + IncludedAi.needs).forEach { para(it, 16f) }
         }
-        button(tr("Oui, utiliser l'IA"), primary = true) { IncludedAi.accept(prefs); ready(); Say.aloud(this, result.text.toString()) }.icon(R.drawable.ic_ai).apply { big(); tag = "ia:incluse" }
-        button(tr("Plutôt avec ma propre clé Gemini")) { open(ownKey(this)); finish() }.icon(R.drawable.ic_key).tag = "ia:ma_cle"
+        button(tr("Oui, utiliser l'IA"), primary = true) { IncludedAi.accept(prefs); render(); Say.aloud(this, result.text.toString()) }.icon(R.drawable.ic_ai).apply { big(); tag = "ia:incluse" }
+        ownKeyButton("ia:ma_cle")
     }
+
+    private fun ownKeyButton(tag: String) { button(tr("Plutôt avec ma propre clé Gemini")) { open(ownKey(this)); finish() }.icon(R.drawable.ic_key).tag = tag }
 
     private fun ready() {
         result.visibility = View.VISIBLE; result.setTextColor(GREEN); result.text = tr("C'est prêt. Pose-moi toutes tes questions.")
@@ -98,7 +100,9 @@ class AiSetupActivity : KeyScreen() {
                         val key = GeminiKey.normalize(s.toString())
                         // Le résultat affiché parlait de l'ancienne clé
                         if (key != prefs.apiKey) result.visibility = View.GONE
+                        val had = prefs.geminiReady
                         prefs.apiKey = key
+                        if (had != prefs.geminiReady) refreshAll()
                     }
                 })
             }

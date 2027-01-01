@@ -73,10 +73,10 @@ class Prefs(context: Context) : Tour.Memory {
     val aiReady: Boolean get() = geminiReady || includedAi && IncludedAi.available
 
     /** Un numéro tiré au hasard, qui change chaque jour : le relais compte avec lui les demandes du jour, et ne peut rien en apprendre d'autre. */
-    val relayId: String get() {
+    val relayId: String get() = synchronized(Prefs) {
         val day = java.time.LocalDate.now(java.time.ZoneOffset.UTC).toString()
-        text("relay_id").let { if (it.startsWith("$day ")) return it.substringAfter(' ') }
-        return java.util.UUID.randomUUID().toString().also { sp.edit().putString("relay_id", "$day $it").apply() }
+        text("relay_id").let { if (it.startsWith("$day ")) return@synchronized it.substringAfter(' ') }
+        java.util.UUID.randomUUID().toString().also { sp.edit().putString("relay_id", "$day $it").apply() }
     }
 
     var aiEnabled: Boolean

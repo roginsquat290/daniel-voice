@@ -39,8 +39,13 @@ export function clean(body) {
   return { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts }], generationConfig: config };
 }
 
-/** Une adresse IPv6 change souvent : c'est son réseau qui compte. */
-export const network = (ip) => ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
+/** Une adresse IPv6 change souvent : c'est son réseau (ses quatre premiers groupes, « :: » déplié) qui compte. */
+export const network = (ip) => {
+  if (!ip.includes(":")) return ip;
+  const [left, right] = ip.split("::").map((side) => side.split(":").filter(Boolean));
+  const zeros = right ? Array(Math.max(0, 8 - left.length - right.length)).fill("0") : [];
+  return [...left, ...zeros, ...(right ?? [])].slice(0, 4).join(":");
+};
 
 const limit = (v, otherwise) => { const n = parseInt(v, 10); return n >= 0 ? n : otherwise; };
 export const limits = (env) => ({ person: limit(env.PAR_PERSONNE, 60), address: limit(env.PAR_ADRESSE, 200), day: limit(env.PAR_JOUR, 500) });
@@ -63,10 +68,10 @@ export async function answer(request, env, counter, send = fetch) {
   if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(person)) return fail(400, "demande", "Il manque le numéro du téléphone.");
   if (!env.GEMINI_KEY) return fail(503, "relais", "Le relais n'a pas de clé.");
   if (Number(request.headers.get("content-length")) > MOST_BYTES) return fail(413, "demande", "Demande trop longue.");
-  const raw = await request.text();
-  if (raw.length > MOST_BYTES) return fail(413, "demande", "Demande trop longue.");
+  const raw = await request.arrayBuffer();
+  if (raw.byteLength > MOST_BYTES) return fail(413, "demande", "Demande trop longue.");
   let body = null;
-  try { body = clean(JSON.parse(raw)); } catch { /* ce n'est pas du JSON */ }
+  try { body = clean(JSON.parse(new TextDecoder().decode(raw))); } catch { /* ce n'est pas du JSON */ }
   if (!body) return fail(400, "demande", "Demande illisible.");
 
   const refused = await counter.take(person, network(request.headers.get("cf-connecting-ip") ?? ""), limits(env));
@@ -79,9 +84,10 @@ export async function answer(request, env, counter, send = fetch) {
     return fail(502, "relais", "Google ne répond pas.");
   }
   if (!r.ok) {
-    await r.body?.cancel();
-    // 400 : ce modèle refuse un réglage, l'application réessaie sans lui. Le reste ne regarde que la personne qui tient le relais.
-    return r.status === 400 ? fail(400, "demande", "Gemini refuse cette demande.") : fail(503, "relais", `Gemini n'est pas disponible (${r.status}).`);
+    const why = await r.text().catch(() => "");
+    // Ce modèle refuse un réglage : l'application réessaie sans lui. Le reste, une clé refusée (400 aussi) comprise, ne regarde que la personne qui tient le relais.
+    const ours = r.status === 400 && why.includes("INVALID_ARGUMENT") && !why.includes("API_KEY");
+    return ours ? fail(400, "demande", "Gemini refuse cette demande.") : fail(503, "relais", `Gemini n'est pas disponible (${r.status}).`);
   }
   return new Response(r.body, { headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store" } });
 }

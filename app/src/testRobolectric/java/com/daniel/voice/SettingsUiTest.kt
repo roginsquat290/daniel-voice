@@ -103,6 +103,7 @@ class SettingsUiTest : Screens() {
         assertTrue("${a.texts()}", (IncludedAi.PRIVACY + IncludedAi.needs).all { it in a.texts() }); assertFalse(AiRouter.ready(app))
         a.touch("ia:incluse"); assertTrue(AiRouter.ready(app)); assertEquals("C'est prêt. Pose-moi toutes tes questions.", a.tagged<TextView>("ia:etat")!!.text.toString())
         assertTrue("il ne reste qu'à continuer", a.tagged<View>("ia:continuer")!!.isShown && !a.tagged<View>("ia:incluse")!!.isShown)
+        assertTrue("changer d'avis se fait ici aussi", a.tagged<View>("ia:arreter")!!.isShown && a.tagged<View>("ia:changer")!!.isShown)
         a.touch("ia:continuer"); assertTrue(a.isFinishing)
     }
 
@@ -115,7 +116,7 @@ class SettingsUiTest : Screens() {
         a.touch("ia:changer"); assertTrue(a.isFinishing)
         val own = launch(AiSetupActivity::class.java, started().last()); assertNotNull(own.tagged<View>("ia:commencer")); assertNull(own.tagged<View>("ia:incluse"))
         clip(key); own.touch("ia:coller"); own.waitFor("Clé valide"); assertEquals(key, prefs.apiKey)
-        controller<Activity>().let { launch(SettingsActivity::class.java) }.let { assertEquals("Prête, avec ta clé", it.tagged<TextView>("param:ia")!!.text.toString()) }
+        assertEquals("Prête, avec ta clé", launch(SettingsActivity::class.java).tagged<TextView>("param:ia")!!.text.toString())
         own.touch("ia:effacer"); assertEquals("", prefs.apiKey); assertTrue("l'IA incluse reprend", AiRouter.ready(app))
         own.touch("ia:arreter"); assertFalse(AiRouter.ready(app)); assertTrue(own.tagged<View>("ia:incluse")!!.isShown)
     }
@@ -131,6 +132,10 @@ class SettingsUiTest : Screens() {
         a.tagged<EditText>("ia:cle")!!.setText("$key-2"); idle()
         wait.countDown(); Thread.sleep(50); idle()
         assertFalse(a.tagged<View>("ia:etat")!!.isShown)
+        // « Effacer ma clé » suit ce qui est écrit
+        val clear = a.tagged<View>("ia:effacer")!!.parent as View
+        a.tagged<EditText>("ia:cle")!!.setText(""); idle(); assertEquals(View.GONE, clear.visibility)
+        a.tagged<EditText>("ia:cle")!!.setText(key); idle(); assertEquals(View.VISIBLE, clear.visibility)
     }
 
     @Test

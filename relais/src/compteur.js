@@ -24,11 +24,15 @@ export class Ledger {
 
   /** Compte une demande. Rend null si elle est permise ; sinon la limite atteinte : personne, adresse ou jour. */
   async take(person, address, most) {
-    this.today();
-    const who = await this.mark("personne", person);
-    const from = await this.mark("adresse", address);
-    // À partir d'ici, rien n'attend : deux demandes ne peuvent pas se croiser
-    this.today();
+    let day, who, from;
+    do {
+      this.today();
+      day = this.store.get("jour");
+      who = await this.mark("personne", person);
+      from = await this.mark("adresse", address);
+      // À partir d'ici, rien n'attend : deux demandes ne peuvent pas se croiser. Si minuit vient de passer, les empreintes sont à refaire.
+      this.today();
+    } while (this.store.get("jour") !== day);
     const n = (k) => Number(this.store.get(k) ?? 0);
     if (n("total") >= most.day) return "jour";
     if (n(who) >= most.person) return "personne";
@@ -38,8 +42,8 @@ export class Ledger {
   }
 
   /** L'état de la clé, demandé à Google au plus une fois par minute. */
-  async key() {
-    if (!this.checked || this.now() - this.checked.at > 60_000) this.checked = { at: this.now(), works: await this.probe() };
+  key() {
+    if (!this.checked || this.now() - this.checked.at > 60_000) this.checked = { at: this.now(), works: this.probe() };
     return this.checked.works;
   }
 }

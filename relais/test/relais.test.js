@@ -39,7 +39,7 @@ test("ce qui n'est pas une demande de l'application est refusé, sans être comp
   assert.equal(await status(ask("pas du json")), 400); assert.equal(await status(ask(question(), { id: "moi" })), 400);
   assert.equal(await status(ask(question(), { model: "gemini-3.5-pro" })), 404); assert.equal(await status(ask(null, { method: "GET" })), 405);
   assert.equal(await status(new Request("https://relais.test/autre")), 404); assert.equal(await status(ask(), env({ GEMINI_KEY: "" })), 503);
-  assert.equal(await status(ask("x".repeat(450_001))), 413);
+  assert.equal(await status(ask("x".repeat(450_001))), 413); assert.equal(await status(ask("字".repeat(150_001))), 413);
   assert.equal(calls.length, 0); assert.equal(l.used(), 0);
 });
 
@@ -57,10 +57,18 @@ test("chaque limite arrête, dit laquelle, et repart le lendemain", async () => 
   assert.equal(await go(), "oui"); assert.equal(l.used(), 1); assert.notEqual(s.get("secret"), secret);
 });
 
-test("une panne de Google ne montre rien de la clé", async () => {
-  for (const [code, seen] of [[400, 400], [401, 503], [402, 503], [429, 503], [500, 503]]) {
-    const r = await answer(ask(), env(), ledger(), google([], () => new Response('{"error":{"message":"cle-secrete"}}', { status: code })));
-    assert.equal(r.status, seen); assert.ok(!(await r.text()).includes("cle-secrete"));
+test("une demande qui passe minuit est comptée le lendemain, sous sa nouvelle empreinte", async () => {
+  const before = Date.UTC(2027, 0, 5, 23, 59, 59), after = before + 2_000;
+  let asked = 0;
+  const l = ledger(store(), () => asked++ === 0 ? before : after), most = { person: 1, address: 9, day: 9 };
+  assert.equal(await l.take(ID, "192.0.2.1", most), null); assert.equal(await l.take(ID, "192.0.2.1", most), "personne");
+});
+
+test("une panne de Google ne montre rien de la clé, et seul un réglage refusé regarde l'application", async () => {
+  const error = (status, reason = "") => JSON.stringify({ error: { message: "cle-secrete", status, details: [{ reason }] } });
+  for (const [code, body, seen] of [[400, error("INVALID_ARGUMENT"), 400], [400, error("INVALID_ARGUMENT", "API_KEY_INVALID"), 503], [400, error("FAILED_PRECONDITION"), 503], [401, "", 503], [402, "", 503], [429, "", 503], [500, "", 503]]) {
+    const r = await answer(ask(), env(), ledger(), google([], () => new Response(body, { status: code })));
+    assert.equal(r.status, seen, `${code} ${body}`); assert.ok(!(await r.text()).includes("cle-secrete"));
   }
   assert.equal((await answer(ask(), env(), ledger(), async () => { throw new Error("coupé"); })).status, 502);
 });
@@ -70,10 +78,14 @@ test("la page d'accueil dit si tout est prêt", async () => {
   assert.match(await page(env()), /Tout est prêt/); assert.match(await page(env()), /0 sur 5/);
   assert.match(await page(env({ GEMINI_KEY: undefined })), /Il manque la clé/);
   assert.match(await page(env(), new Ledger(store(), async () => false)), /Google refuse/);
+  let probes = 0;
+  const l = new Ledger(store(), async () => { probes++; return true; });
+  await Promise.all([page(env(), l), page(env(), l), page(env(), l)]); assert.equal(probes, 1, "la clé n'est vérifiée qu'une fois par minute");
 });
 
 test("les réglages mal écrits gardent une limite", () => {
   assert.deepEqual(limits({ PAR_PERSONNE: "beaucoup", PAR_ADRESSE: "-1" }), { person: 60, address: 200, day: 500 });
   assert.equal(limits({ PAR_JOUR: "0" }).day, 0);
-  assert.equal(network("2001:db8:1:2:3:4:5:6"), "2001:db8:1:2"); assert.equal(network("192.0.2.1"), "192.0.2.1");
+  assert.equal(network("192.0.2.1"), "192.0.2.1");
+  for (const [ip, net] of [["2001:db8:1:2:3:4:5:6", "2001:db8:1:2"], ["2001:db8:1:2:a::1", "2001:db8:1:2"], ["2001:db8::1", "2001:db8:0:0"], ["2001:db8::2:1", "2001:db8:0:0"], ["2001:db8:1::", "2001:db8:1:0"], ["::1", "0:0:0:0"]]) assert.equal(network(ip), net);
 });
