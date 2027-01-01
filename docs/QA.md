@@ -6,10 +6,10 @@ Ce qui a été vérifié sur la version 2.1, et ce qui reste à essayer. Rien n'
 
 | Quoi | Résultat |
 | --- | --- |
-| Tests de l'édition complète | 355, aucun échec |
-| Tests de l'édition Google Play | 352, aucun échec |
+| Tests de l'édition complète | 357, aucun échec |
+| Tests de l'édition Google Play | 354, aucun échec |
 | Lint, les deux éditions | aucune erreur |
-| Poids de l'APK | 1,1 Mo |
+| Poids de l'APK | 1.1 Mo |
 | Exemples de la documentation | tous compris, sans IA |
 | Écrans | relus un par un sur des captures, dont les premiers pas, chaque bulle d'aide et les grandes lettres |
 | Page web d'aide | essayée dans Chromium, sur un grand et un petit écran de téléphone et sur un ordinateur |
