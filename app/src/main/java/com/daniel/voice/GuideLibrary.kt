@@ -355,7 +355,7 @@ object GuideLibrary {
             dots, tap("Touche Supprimer les données de navigation.", "Supprimer les données de navigation", "Effacer les données de navigation", "Delete browsing data"),
             tap("Choisis la période, puis touche Supprimer les données.", "Supprimer les données", "Effacer les données", "Delete data", at = "bas droite"), end("Ton historique est effacé."))
         way(Place.CHROME, "(ouvrir|faire|utiliser|activer) (navigation privee|onglet prive|onglet navigation privee|fenetre privee)|naviguer en prive",
-            dots, tap("Touche Nouvel onglet de navigation privée.", "Nouvel onglet de navigation privée", "New Incognito tab"), end("Ce que tu ouvres ici ne reste pas dans l'historique."))
+            dots, tap("Touche Nouvel onglet de navigation privée.", "Nouvel onglet nav. privée", "Nouv. onglet nav. privée", "Nouvel onglet de navigation privée", "New Incognito tab"), end("Ce que tu ouvres ici ne reste pas dans l'historique."))
 
         only(Place.CLOCK, "(mettre|regler|creer|ajouter|programmer) (reveil|alarme)",
             tap("Touche Alarme.", "Alarme", "Alarm", at = "bas"), tap("Touche le bouton plus.", "Ajouter une alarme", "Ajouter", "Add alarm", at = "bas"), end("Règle l'heure, puis touche OK."))

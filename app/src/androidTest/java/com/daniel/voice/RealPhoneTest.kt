@@ -137,12 +137,14 @@ class RealPhoneTest {
             touch(zone.cx.toFloat(), zone.cy.toFloat())
             done = card
         }
+        // Ce qui était à l'écran au moment de s'arrêter : le nom du bouton manqué s'y lit
+        val left = if (answer.isDone) "" else ControlService.instance?.collectElements().orEmpty().filter { it.pkg != ctx.packageName && it.label.isNotBlank() }.map { it.label }.distinct().take(25).toString()
         if (!answer.isDone) Hand.stop()
         val end = try { answer.get(10, TimeUnit.SECONDS) } catch (e: Exception) { "sans fin : $e" } finally { worker.shutdownNow() }
         log("« $goal » : $told ; fin : $end")
         assertTrue("Rien n'a été entouré pour « $goal ». Dernière carte : ${seen?.said} ; fin : $end", told.isNotEmpty())
         assertTrue("La carte n'est pas affichée par-dessus l'appli", drawn)
-        assertTrue("« $goal » ne va pas au bout. Gestes : $told ; fin : $end ; attendu : $expected", end == expected)
+        assertTrue("« $goal » ne va pas au bout. Gestes : $told ; fin : $end ; attendu : $expected ; dernière carte : ${seen?.said} ; à l'écran : $left", end == expected)
     }
 
     /** Ce que le guidage affiche en ce moment. */
