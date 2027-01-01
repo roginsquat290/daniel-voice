@@ -14,7 +14,16 @@ export class Compteur extends DurableObject {
       clear: () => { sql.exec("DELETE FROM c"); }
     }, () => probe(env));
   }
-  take(person, address, most) { return this.ledger.take(person, address, most); }
+  async take(person, address, most) {
+    const refused = await this.ledger.take(person, address, most);
+    // Rien ne reste après minuit, même si personne ne revient
+    if (await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(this.ledger.midnight());
+    return refused;
+  }
+  async alarm() {
+    const next = this.ledger.sweep();
+    if (next) await this.ctx.storage.setAlarm(next);
+  }
   used() { return this.ledger.used(); }
   key() { return this.ledger.key(); }
 }

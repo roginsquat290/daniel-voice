@@ -17,10 +17,16 @@ internal object IncludedAi {
 
     fun url(model: String) = address.trimEnd('/') + "/ia/" + model
 
-    /** À lire avant de dire oui : par où passent les demandes, et ce qui ne part jamais. */
+    /** Ce qui part vers Gemini, avec ou sans relais. Dit la même chose que docs/CONFIDENTIALITE.md. */
+    val SENT get() = tr("Ce que j'envoie : ta question et la marque de ton téléphone. Pour chercher un chemin, j'ajoute ta version d'Android, le nom de tes applis, et celui des boutons, des titres et des personnes affichés à l'écran, sans le texte de tes messages. Si les boutons n'ont pas de nom, j'envoie une image de l'écran.")
+    val SPARED get() = tr("Ce que je n'envoie pas : ce que je reconnais comme une banque, une appli de santé ou un mot de passe. Je peux me tromper.")
+
+    /** À lire avant de dire oui : ce qui part, où ça va, ce qui est gardé. */
     val PRIVACY get() = listOf(
-        tr("Ce que tu demandes passe par le serveur de Guidoigt, puis par Google, qui écrit la réponse. Pour te montrer un chemin, j'envoie aussi le nom des boutons de ton écran, ou une image s'ils n'ont pas de nom."),
-        tr("Le serveur de Guidoigt ne garde rien de tes demandes. Je n'envoie rien quand je reconnais une banque, une appli de santé ou un mot de passe.")
+        SENT,
+        tr("Où ça va : au serveur de Guidoigt, puis chez Google, qui écrit la réponse. Ils peuvent travailler hors d'Europe."),
+        tr("Ce qui est gardé : Google garde ces échanges 55 jours, pour repérer les abus. Le serveur de Guidoigt ne garde pas tes demandes. Il les compte, avec un numéro tiré au hasard et une trace codée de ta connexion, effacés chaque nuit."),
+        SPARED
     )
 
     /** Ce que demande l'IA, avec ou sans relais. */

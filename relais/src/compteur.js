@@ -1,6 +1,7 @@
 /*
  * Les demandes du jour : par téléphone, par connexion, et en tout. Les numéros et les adresses ne sont pas gardés : seulement une
- * empreinte, faite avec un secret tiré au hasard chaque jour. Le lendemain, tout est effacé.
+ * empreinte, faite avec un secret tiré au hasard chaque jour. À minuit (heure universelle), tout est effacé, même si personne ne revient.
+ * Cloudflare garde encore de quoi restaurer cette base pendant 30 jours au plus. Le relais ne s'en sert pas.
  */
 
 const hex = (bytes) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -9,8 +10,19 @@ const hex = (bytes) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padS
 export class Ledger {
   constructor(store, probe, now = Date.now) { this.store = store; this.probe = probe; this.now = now; this.checked = null; }
 
+  day() { return new Date(this.now()).toISOString().slice(0, 10); }
+
+  /** Le prochain minuit. */
+  midnight() { const d = new Date(this.now()); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1); }
+
+  /** Réveillé à minuit : efface ce qui reste de la veille. Rend l'heure du prochain passage, ou null s'il ne reste rien. */
+  sweep() {
+    if (this.store.get("jour") !== this.day()) this.store.clear();
+    return this.store.get("jour") ? this.midnight() : null;
+  }
+
   today() {
-    const day = new Date(this.now()).toISOString().slice(0, 10);
+    const day = this.day();
     if (this.store.get("jour") !== day) {
       this.store.clear();
       this.store.set("jour", day);

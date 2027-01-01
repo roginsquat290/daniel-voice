@@ -100,7 +100,7 @@ class SettingsUiTest : Screens() {
         clip(key)
         val a = launch(AiSetupActivity::class.java); controller<AiSetupActivity>().windowFocusChanged(true); idle()
         assertNull("une clé copiée n'a rien à faire sur cette page", dialog())
-        assertTrue("${a.texts()}", (IncludedAi.PRIVACY + IncludedAi.needs).all { it in a.texts() }); assertFalse(AiRouter.ready(app))
+        assertTrue("${a.texts()}", (IncludedAi.PRIVACY + IncludedAi.needs).all { it in a.texts() }); assertNotNull(a.tagged<View>("politique")); assertFalse(AiRouter.ready(app))
         a.touch("ia:incluse"); assertTrue(AiRouter.ready(app)); assertEquals("C'est prêt. Pose-moi toutes tes questions.", a.tagged<TextView>("ia:etat")!!.text.toString())
         assertTrue("il ne reste qu'à continuer", a.tagged<View>("ia:continuer")!!.isShown && !a.tagged<View>("ia:incluse")!!.isShown)
         assertTrue("changer d'avis se fait ici aussi", a.tagged<View>("ia:arreter")!!.isShown && a.tagged<View>("ia:changer")!!.isShown)

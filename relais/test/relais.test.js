@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { answer, clean, limits, network } from "../src/relais.js";
 import { Ledger } from "../src/compteur.js";
@@ -67,6 +69,24 @@ test("une demande qui passe minuit est comptée le lendemain, sous sa nouvelle e
   let asked = 0;
   const l = ledger(store(), () => asked++ === 0 ? before : after), most = { person: 1, address: 9, day: 9 };
   assert.equal(await l.take(ID, "192.0.2.1", most), null); assert.equal(await l.take(ID, "192.0.2.1", most), "personne");
+});
+
+test("à minuit, tout s'efface, même si personne ne revient", async (t) => {
+  // Le vrai compteur, avec une vraie base SQLite ; seul Cloudflare est remplacé
+  registerHooks({ resolve: (name, context, next) => name !== "cloudflare:workers" ? next(name, context)
+    : { url: "data:text/javascript,export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }", shortCircuit: true } });
+  const { Compteur } = await import("../src/index.js");
+  const db = new DatabaseSync(":memory:"), rows = () => db.prepare("SELECT k, v FROM c").all();
+  let alarm = null;
+  const sql = { exec: (q, ...values) => { const s = db.prepare(q); const found = q.startsWith("SELECT") ? s.all(...values) : (s.run(...values), []); return { toArray: () => found }; } };
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 11, 31, 22, 0) });
+  const c = new Compteur({ storage: { sql, getAlarm: async () => alarm, setAlarm: async (at) => { alarm = at; } } }, env()), most = { person: 9, address: 9, day: 9 };
+  await c.take(ID, "192.0.2.1", most); await c.take(ID, "192.0.2.1", most);
+  assert.equal(alarm, Date.UTC(2027, 0, 1)); assert.equal(c.used(), 2); assert.equal(rows().length, 5, "le jour, le secret, le total et deux empreintes");
+  // Personne n'est revenu : plus rien ne reste, et rien n'est prévu la nuit suivante
+  t.mock.timers.setTime(alarm); alarm = null; await c.alarm(); assert.deepEqual(rows(), []); assert.equal(alarm, null);
+  // Une demande passe juste avant le réveil : c'est déjà le nouveau jour, il s'effacera la nuit suivante
+  await c.take(ID, "192.0.2.1", most); alarm = null; await c.alarm(); assert.equal(c.used(), 1); assert.equal(alarm, Date.UTC(2027, 0, 2));
 });
 
 test("une panne de Google ne montre rien de la clé, et seul un réglage refusé regarde l'application", async () => {

@@ -35,6 +35,11 @@ class Prefs(context: Context) : Tour.Memory {
         get() = text("ask_goal").takeIf { it.isNotEmpty() }?.let { text("ask_from") to it }
         set(v) = sp.edit().putString("ask_from", v?.first).putString("ask_goal", v?.second).apply()
 
+    /** Le prénom d'un proche et la clé Gemini qu'il prête, en attendant que la personne dise oui à l'IA ([WelcomeActivity]). */
+    var lentKey: Pair<String, String>?
+        get() = text("lent_key").takeIf { it.isNotEmpty() }?.let { text("lent_from") to it }
+        set(v) = sp.edit().putString("lent_from", v?.first).putString("lent_key", v?.second).apply()
+
     /** L'écran d'où la personne est partie activer le contrôle de l'écran : [ControlService] l'y ramène. */
     fun comeBack(screen: String) = sp.edit().putString("back_to", screen).putLong("back_at", System.currentTimeMillis()).apply()
     fun takeComeBack(): String? {

@@ -53,15 +53,14 @@ class RelativeActivity : AppScreen() {
     private fun settings(l: HelpLink) {
         topBar(if (l.from.isEmpty()) tr("Un proche veut t'aider") else tr("{0} veut t'aider", l.from))
         section(tr("Ce que ce lien va régler"), R.drawable.ic_settings) {
-            fun does(t: String, name: String) { para(t, 17f).apply { setTextColor(INK); tag = "proche:$name" }.icon(R.drawable.ic_check, GREEN) }
+            fun does(t: String, name: String, icon: Int = R.drawable.ic_check) { para(t, 17f).apply { setTextColor(INK); tag = "proche:$name" }.icon(icon, GREEN) }
             if (l.letters) does(tr("De grandes lettres dans Guidoigt"), "lettres")
             if (l.voice) does(tr("Les consignes lues à voix haute"), "voix")
             if (l.remote) does(tr("Ton proche pourra t'écrire pour te montrer un geste. Je te demanderai à chaque fois."), "aide")
-            if (l.ai) does(tr("L'IA de Google, pour répondre à toutes tes questions. Il faut avoir 18 ans ou plus."), "ia")
-            if (l.key.isNotEmpty()) does(tr("L'IA Gemini, avec la clé que ton proche te prête. Il peut voir les questions que tu lui poses."), "cle")
-            if (l.key.isNotEmpty() && prefs.geminiReady) para(tr("Elle remplacera la clé que tu as déjà."), 16f)
+            // L'IA est seulement proposée : la personne lira ce qui part, et dira oui ou non à part, dans les premiers pas
+            if (l.ai || l.key.isNotEmpty()) does(tr("Ton proche te propose aussi l'IA, pour répondre à toutes tes questions. Je te demanderai ton accord juste après."), "ia", R.drawable.ic_ai)
             if (l.ask.isNotEmpty()) does(tr("Ensuite, je te montrerai : « {0} »", l.ask), "pas")
-            if (l.ai) IncludedAi.PRIVACY.forEach { para(it, 16f) }
+            policyButton()
         }
         para(tr("Dis oui seulement si tu connais la personne qui t'a envoyé ce lien."), 18f).apply { setTextColor(INK) }.icon(R.drawable.ic_people, RUST)
         button(tr("Oui, je la connais"), primary = true) { apply(l) }.icon(R.drawable.ic_check).apply { big(); tag = "proche:oui" }
@@ -72,8 +71,8 @@ class RelativeActivity : AppScreen() {
         if (l.letters) prefs.bigLetters = true
         if (l.voice) prefs.speakReplies = true
         if (l.remote) prefs.remoteHelp = true
-        if (l.ai) IncludedAi.accept(prefs)
-        if (l.key.isNotEmpty()) { prefs.apiKey = l.key; prefs.aiEnabled = true }
+        // Ce « oui » ne vaut pas pour l'IA : rien ne part avant celui des premiers pas
+        prefs.lentKey = l.key.takeIf { it.isNotEmpty() }?.let { l.from to it }
         prefs.pendingAsk = l.ask.takeIf { it.isNotEmpty() }?.let { l.from to it }
         if (prefs.lastVersionCode == 0) FirstRun.tidy(this)
         // Il ne reste que ce qu'Android demande à la personne elle-même

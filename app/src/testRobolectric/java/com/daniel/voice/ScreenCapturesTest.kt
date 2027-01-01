@@ -113,9 +113,10 @@ class ScreenCapturesTest : Screens() {
         fun step(name: String, height: Int) = shot(name, WelcomeActivity::class.java, height, WelcomeActivity.intent(app).putExtra("etape", WelcomeActivity.Step.AI.ordinal))
         try {
             fresh(); shot("ia-incluse", AiSetupActivity::class.java, 980); shot("ia-incluse-prete", AiSetupActivity::class.java, 720) { it.touch("ia:incluse") }; prefs.includedAi = false
-            fresh(); step("pas-ia", 891)
+            fresh(); step("pas-ia", 1100)
+            fresh(); prefs.lentKey = "Claire" to "cle"; step("pas-cle-pretee", 1240); prefs.lentKey = null
             fresh(); shot("lien-ia", RelativeActivity::class.java, 1100, Intent(Intent.ACTION_VIEW, android.net.Uri.parse("guidoigt://aide?" + HelpLink("Claire", letters = true, voice = true, remote = true, ai = true, ask = "envoyer une photo sur WhatsApp").query())))
-            fresh(); prefs.bigLetters = true; step("pas-ia-grand", 1100)
+            fresh(); prefs.bigLetters = true; step("pas-ia-grand", 1500)
         } finally { IncludedAi.address = BuildConfig.RELAY_URL }
     }
     @Test fun ajouterGemini() { fresh(); shot("ajouter-gemini", AiSetupActivity::class.java, 980) }

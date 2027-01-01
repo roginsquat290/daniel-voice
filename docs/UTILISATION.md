@@ -63,7 +63,7 @@ Conditions possibles : un message d'une personne, une notification d'une appli, 
 
 Touche **Aider un proche à distance**, en bas de l'accueil. Pas de Guidoigt sur ton téléphone, ou un iPhone ? [La même chose existe sur une page web](https://roginsquat290.github.io/guidoigt/aide/).
 
-**Préparer son téléphone** : choisis les réglages, puis **Envoyer le lien**. Ton proche l'ouvre, la page l'aide à installer Guidoigt, et il dit oui à tes réglages. Il ne lui reste que le contrôle de l'écran : Android veut que chacun l'active soi-même.
+**Préparer son téléphone** : choisis les réglages, puis **Envoyer le lien**. Ton proche l'ouvre, la page l'aide à installer Guidoigt, et il dit oui à tes réglages. Il ne lui reste que le contrôle de l'écran, qu'Android veut que chacun active soi-même, et le « oui » à l'IA, si tu la lui proposes.
 
 **Lui montrer un geste** : écris ce qu'il veut faire, puis envoie-lui le message, par SMS ou WhatsApp. Il ressemble à « Guidoigt : envoyer une photo sur WhatsApp ». Son Guidoigt lui demande s'il est d'accord, puis entoure chaque endroit à toucher.
 

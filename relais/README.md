@@ -56,7 +56,7 @@ La page du relais affiche le nombre de demandes du jour. Quand une limite est at
 ## Ce que le relais voit et garde
 
 - Il lit la demande pour la vérifier, puis la transmet à Google. **Il ne garde ni la demande, ni la réponse**, et n'écrit aucun journal.
-- Pour compter, il garde une empreinte du numéro envoyé par le téléphone, tiré au hasard et changé chaque jour, et une empreinte de l'adresse internet. Elles sont faites avec un secret du jour. Le lendemain, tout est effacé.
+- Pour compter, il garde une empreinte du numéro envoyé par le téléphone, tiré au hasard et changé chaque jour, et une empreinte de l'adresse internet. Elles sont faites avec un secret du jour. À minuit (heure universelle), tout est effacé. Cloudflare garde encore de quoi restaurer cette petite base pendant [30 jours](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/) au plus ; le relais ne s'en sert pas.
 - Les personnes qui se servent de l'IA incluse te font confiance : si tu modifies le relais pour garder quelque chose, mets à jour la [politique de confidentialité](../docs/CONFIDENTIALITE.md) avant.
 
 ## Changer la clé, ou tout arrêter
@@ -75,7 +75,7 @@ Un seul Worker, sans dépendance, et un objet durable (SQLite) qui compte. `npm 
 | Fichier | Rôle |
 |---|---|
 | `src/relais.js` | vérifie la demande, la refait avec ce qui est permis, l'envoie à Gemini |
-| `src/compteur.js` | les limites du jour |
+| `src/compteur.js` | les limites du jour, et leur effacement à minuit |
 | `src/index.js` | le lien avec Cloudflare |
 
 | Adresse | Réponse |

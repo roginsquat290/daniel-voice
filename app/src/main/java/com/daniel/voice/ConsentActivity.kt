@@ -38,7 +38,7 @@ class ConsentActivity : AppScreen() {
         }
         section("Ce qu'il lit, et où ça va", R.drawable.ic_shield) {
             para("Guidoigt lit le texte affiché à l'écran et les notifications. Tout est traité sur ton téléphone.", 16f)
-            para("Une exception, si tu as ajouté l'IA. Quand tu demandes un pas à pas que Guidoigt ne connaît pas, Gemini, l'IA de Google, reçoit ta demande et le nom des boutons, des titres et des personnes à l'écran, sans le texte de tes messages. Si les boutons n'ont pas de nom, il reçoit une image de l'écran. Rien ne part quand Guidoigt reconnaît une banque, une appli de santé ou un mot de passe.", 16f)
+            para("Une exception, si tu as ajouté l'IA. Quand tu demandes un pas à pas que Guidoigt ne connaît pas, Gemini, l'IA de Google, reçoit ta demande et le nom des boutons, des titres et des personnes à l'écran, sans le texte de tes messages. Si les boutons n'ont pas de nom, il reçoit une image de l'écran. Rien ne part quand Guidoigt reconnaît une banque, une appli de santé ou un mot de passe, mais il peut se tromper.", 16f)
             para("L'IA ne touche jamais l'écran à ta place. Rien n'est vendu.", 16f)
         }
         button("J'accepte, ouvrir le réglage", primary = true) {
@@ -48,7 +48,7 @@ class ConsentActivity : AppScreen() {
             finish()
         }.icon(R.drawable.ic_check).tag = "accord:oui"
         button("Non, continuer sans") { finish() }.icon(R.drawable.ic_close).tag = "accord:non"
-        button("Politique de confidentialité") { open(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) }.icon(R.drawable.ic_web)
+        policyButton()
         para("Tu peux changer d'avis à tout moment dans Paramètres, Vie privée.", 14f)
     }
 }

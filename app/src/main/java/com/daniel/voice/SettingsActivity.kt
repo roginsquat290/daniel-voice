@@ -96,7 +96,7 @@ class SettingsActivity : AppScreen() {
         if (Edition.PLAY) onlyIf({ prefs.accessConsent }) {
             button("Retirer mon accord") { prefs.accessConsent = false; ControlService.instance?.disableSelf(); ui.postDelayed({ refreshAll() }, 500) }.tag = "param:retirer"
         }
-        button("Politique de confidentialité") { open(Intent(Intent.ACTION_VIEW, Uri.parse(ConsentActivity.PRIVACY_URL))) }.icon(R.drawable.ic_web)
+        policyButton()
     }
 
     private fun about() = section("À propos", R.drawable.ic_help) {

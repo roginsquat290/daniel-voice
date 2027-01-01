@@ -10,6 +10,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -17,6 +18,9 @@ import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.text.InputType
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -572,6 +576,17 @@ abstract class AppScreen : Activity() {
         if (Permissions.openFirst(this, Permissions.accessibilityIntents(this))) Say.tell(this, tr("Touche « Guidoigt », puis l'interrupteur, puis « Autoriser »."))
         else toast(tr("Ouvre à la main : {0}", Permissions.accessibilityPath()), true)
     }
+
+    /** Ce qu'il faut savoir avant un accord. Le début de chaque phrase, jusqu'aux deux-points, se repère d'un coup d'œil. */
+    protected fun facts(lines: List<String>, size: Float = 16f) = lines.forEach { line ->
+        para(line, size).text = SpannableString(line).apply {
+            val end = line.indexOf(':').takeIf { it in 1..40 } ?: return@apply
+            setSpan(StyleSpan(Typeface.BOLD), 0, end, 0); setSpan(ForegroundColorSpan(INK), 0, end, 0)
+        }
+    }
+
+    /** La politique de confidentialité, à portée de main partout où un accord est demandé. */
+    protected fun policyButton() = button(tr("Politique de confidentialité")) { open(Intent(Intent.ACTION_VIEW, Uri.parse(ConsentActivity.PRIVACY_URL))) }.icon(R.drawable.ic_web).apply { tag = "politique" }
 
     protected fun open(i: Intent) {
         try {

@@ -65,7 +65,8 @@ class AiSetupActivity : KeyScreen() {
     /** L'IA incluse : ce qu'elle reçoit, puis un seul bouton. */
     private fun oneYes() {
         section(tr("Avant de dire oui"), R.drawable.ic_shield) {
-            (IncludedAi.PRIVACY + IncludedAi.needs).forEach { para(it, 16f) }
+            facts(IncludedAi.PRIVACY + IncludedAi.needs)
+            policyButton()
         }
         button(tr("Oui, utiliser l'IA"), primary = true) { IncludedAi.accept(prefs); render(); Say.aloud(this, result.text.toString()) }.icon(R.drawable.ic_ai).apply { big(); tag = "ia:incluse" }
         ownKeyButton("ia:ma_cle")
@@ -82,7 +83,8 @@ class AiSetupActivity : KeyScreen() {
     private fun ownSteps() {
         section(tr("Avant de commencer"), R.drawable.ic_shield) {
             para(tr("Il faut un compte Google, et avoir 18 ans ou plus. C'est gratuit, sans carte bancaire."), 16f)
-            GeminiKey.PRIVACY.forEach { para(it, 16f) }
+            facts(GeminiKey.PRIVACY)
+            policyButton()
         }
         button(tr("Commencer, je t'accompagne"), primary = true) { getKey() }.icon(R.drawable.ic_hand).apply { big(); tag = "ia:commencer" }
         para(tr("La page de Google va s'ouvrir. J'entoure ce qu'il faut toucher, et tu reviens ici à la fin."), 16f)
