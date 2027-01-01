@@ -12,7 +12,7 @@ import android.os.Bundle
 class ConsentActivity : AppScreen() {
 
     companion object {
-        const val PRIVACY_URL = "https://github.com/roginsquat290/daniel-voice/blob/main/docs/CONFIDENTIALITE.md"
+        const val PRIVACY_URL = "https://github.com/roginsquat290/guidoigt/blob/main/docs/CONFIDENTIALITE.md"
 
         /** L'accord a été donné, ou cette édition ne le demande pas ici. */
         fun given(ctx: Context): Boolean = !Edition.PLAY || Prefs(ctx).accessConsent

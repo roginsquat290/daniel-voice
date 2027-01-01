@@ -10,7 +10,7 @@ C'est une protection d'Android 13 et plus : voici [comment la lever](INSTALLATIO
 
 ## Guidoigt entoure le mauvais bouton, ou ne trouve pas
 
-L'appli a peut-être changé, ou ta marque nomme le bouton autrement. Touche **Arrêter** et redemande avec le nom de l'appli. Si cela recommence, [écris-nous](https://github.com/roginsquat290/daniel-voice/issues/new/choose) avec le nom exact du bouton.
+L'appli a peut-être changé, ou ta marque nomme le bouton autrement. Touche **Arrêter** et redemande avec le nom de l'appli. Si cela recommence, [écris-nous](https://github.com/roginsquat290/guidoigt/issues/new/choose) avec le nom exact du bouton.
 
 ## « Ce chemin-là, je ne le connais pas par cœur »
 
@@ -38,4 +38,4 @@ La version présente sur ton téléphone ne vient pas de cette page. Désinstall
 
 ## Autre problème
 
-[Écris-nous ici](https://github.com/roginsquat290/daniel-voice/issues/new/choose), avec le modèle du téléphone, la version d'Android, celle de Guidoigt (en bas de ses **Paramètres**), ce que tu as demandé et ce qui s'est passé. Les messages sont publics : n'y mets rien de privé.
+[Écris-nous ici](https://github.com/roginsquat290/guidoigt/issues/new/choose), avec le modèle du téléphone, la version d'Android, celle de Guidoigt (en bas de ses **Paramètres**), ce que tu as demandé et ce qui s'est passé. Les messages sont publics : n'y mets rien de privé.

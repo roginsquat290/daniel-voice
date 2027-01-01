@@ -21,9 +21,9 @@ import java.net.URL
  * Édition play : rien de tout cela, c'est le Play Store qui met Guidoigt à jour ([storeIntents]).
  */
 object Updater {
-    const val CHANGELOG_URL = "https://github.com/roginsquat290/daniel-voice/blob/main/CHANGELOG.md"
+    const val CHANGELOG_URL = "https://github.com/roginsquat290/guidoigt/blob/main/CHANGELOG.md"
 
-    const val REPO = "roginsquat290/daniel-voice"
+    const val REPO = "roginsquat290/guidoigt"
     /** Fiche de la dernière version, publiée sur la branche « updates » du dépôt. */
     private const val MANIFEST = "https://raw.githubusercontent.com/$REPO/updates/latest.json"
 

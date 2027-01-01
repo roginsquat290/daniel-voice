@@ -4,8 +4,8 @@ Guidoigt se met à jour tout seul, sans magasin d'applications. La branche `upda
 
 | Fichier | Rôle |
 |---|---|
-| `Daniel.apk` | La dernière version signée. Le nom du fichier ne change pas : les téléphones qui ont encore Daniel le cherchent à cette adresse. C'est elle que [ce lien](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) télécharge. |
-| `latest.json` | Son numéro et son résumé. L'application le lit pour savoir si une mise à jour existe. |
+| `Guidoigt.apk` | La dernière version signée. C'est elle que [ce lien](https://raw.githubusercontent.com/roginsquat290/guidoigt/updates/Guidoigt.apk) télécharge. |
+| `latest.json` | Son numéro, son résumé et l'adresse de l'APK. L'application le lit pour savoir si une mise à jour existe. |
 
 - [1. Préparer](#1-préparer)
 - [2. Tester](#2-tester)
@@ -62,11 +62,11 @@ La page publique du dépôt est la branche `main`. Ouvre une pull request vers `
 La branche `updates` n'a qu'un seul commit, remplacé à chaque version, pour que le dépôt ne grossisse pas de 80 Mo à chaque fois.
 
 ```bash
-git clone --branch updates --single-branch https://github.com/roginsquat290/daniel-voice.git ../daniel-updates
-cp app/build/outputs/apk/complet/release/app-complet-release.apk ../daniel-updates/Daniel.apk
-cd ../daniel-updates
+git clone --branch updates --single-branch https://github.com/roginsquat290/guidoigt.git ../guidoigt-updates
+cp app/build/outputs/apk/complet/release/app-complet-release.apk ../guidoigt-updates/Guidoigt.apk
+cd ../guidoigt-updates
 # modifie latest.json
-git add Daniel.apk latest.json
+git add Guidoigt.apk latest.json
 git commit --amend -m "Guidoigt 2.0"
 git push --force origin updates
 ```
@@ -75,8 +75,8 @@ git push --force origin updates
 {
   "version": "2.0",
   "versionCode": 31,
-  "apk": "https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk",
-  "sizeMb": 2,
+  "apk": "https://raw.githubusercontent.com/roginsquat290/guidoigt/updates/Guidoigt.apk",
+  "sizeMb": 1,
   "notes": "Ce qui change, en moins de 300 caractères."
 }
 ```
@@ -86,6 +86,8 @@ git push --force origin updates
 - `notes` s'affiche dans l'application. Les anciennes versions coupent ce texte à 400 caractères.
 
 L'application cherche une mise à jour quand on l'ouvre, deux fois par jour au plus. **Rechercher une mise à jour**, sur l'accueil, cherche tout de suite.
+
+Le dépôt s'appelait `daniel-voice` jusqu'au 1er janvier 2027. GitHub renvoie l'ancienne adresse vers la nouvelle, et les versions déjà installées s'en servent encore : ne crée jamais un autre dépôt appelé `daniel-voice`.
 
 ## L'édition Google Play
 
