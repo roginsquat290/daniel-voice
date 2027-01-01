@@ -144,10 +144,13 @@ class GuideCardButtonsTest : FakePhone() {
         // Un clavier qui ne nomme pas ses touches de la même façon : son nom et sa place suffisent
         keyboard(key("Rechercher des émojis", 20, h - 700, 200, h - 620), key("Entrée", ring.left, ring.top, ring.right, ring.bottom))
         phone().enterKey().let { assertEquals("Entrée", it?.name); assertEquals(ring, it?.zone) }
-        // Ce qui est écrit dans une touche de suggestion n'est pas la touche
-        keyboard(key("envoyer", w / 2, h * 2 / 3 + 10, w - 20, h * 2 / 3 + 100))
+        // Les mots proposés au-dessus des lettres montrent ce que la personne écrit : ils ne sont même pas lus
+        val read = ArrayList<String>()
+        fun word(s: String, l: Int) = object : CharSequence by s { override fun toString(): String { read.add(s); return s } }.let { name -> key("", l, h * 2 / 3 + 10, l + 300, h * 2 / 3 + 100).apply { text = name } }
+        keyboard(word("envoyer", 20), word("rechercher", 700))
         assertNotNull("le clavier est ouvert", phone().enterKey())
         assertNull("mais sa touche n'est pas sûre", phone().enterKey()!!.zone)
+        assertEquals("rien de ce qui est proposé n'a été lu", emptyList<String>(), read)
         screen(field("Rechercher"))
         assertNull("aucun clavier", phone().enterKey())
     }

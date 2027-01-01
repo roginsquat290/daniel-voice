@@ -271,7 +271,7 @@ class GuideRunner(
         val m = made.lastOrNull()?.takeIf { keyed != made.size } ?: return false
         if (m.step.act != Act.TYPE || s.keyboardTop <= 0) return false
         val field = written(s) ?: return false
-        return field.text.isNotBlank() && !field.password && (GuideSight.searches(field.label) || GuideSight.searches(m.step)) && device.enterKey() != null
+        return field.text.isNotBlank() && !field.password && (GuideSight.searches(field.label) || GuideSight.searches(m.step))
     }
 
     private fun over(end: GuideStep?): Result {
@@ -933,7 +933,8 @@ class GuideRunner(
             // Tant que le clavier est là, rien n'est parti : les mots proposés changent à chaque lettre
             w.before = s
             w.closedAt = 0L
-            if (w.key == null || now - w.keyAt >= 1500) { w.key = device.enterKey(); w.keyAt = now }
+            // Mot de passe, code, banque, santé : le clavier n'est pas regardé, et la consigne reste la même
+            if (w.key == null || now - w.keyAt >= 1500) { w.key = if (field?.password == true || field != null && GuideField.of(field.label) == GuideField.CODE || !planner.canSee(s)) null else device.enterKey(); w.keyAt = now }
             val search = field?.let { GuideSight.searches(it.label) } == true || last?.step?.let { GuideSight.searches(it) } == true || GuideSight.searches(w.step.say)
             val z = w.key?.zone
             val text = GuideText.enter(w.key?.let { GuideSight.key(it.name) }, search)

@@ -75,6 +75,29 @@ class GuideHurdlesTest {
         assertEquals("En bas à droite, touche la loupe du clavier.", phone.cards.first { it.second.zone == KEY }.second.said)
     }
 
+    /** Mot de passe, code, banque, santé : le clavier n'est pas regardé. La consigne reste là, sans anneau. */
+    @Test
+    fun theKeyboardIsNotLookedAtWhenItIsPrivate() {
+        fun run(label: String, secret: Boolean = false, hidden: Boolean = false): Phone {
+            val page = Page(SETTINGS, "Aide", fields = listOf(label)).apply { focus = label; key = "OK" }
+            val looked = ArrayList<String>()
+            val inner = Phone(page).apply { obeys = false; on("Touche la flèche ou la coche du clavier.") { press(); at(300) { go(Page(SETTINGS, "C'est bon", "Suite", "Fin")) } } }
+            val device = object : GuideDevice by inner {
+                override fun enterKey(): EnterKey? { looked.add(label); return inner.enterKey() }
+                override fun screen() = inner.screen().let { s -> if (!secret) s else GuideScreen(s.pkg, s.spots.map { if (it.editable) it.copy(password = true) else it }, s.width, s.height, s.shade, s.keyboardTop) }
+            }
+            val ai = Ai(inner, listOf(GuideStep(Act.ENTER), end("Voilà."))).apply { if (hidden) hides = { true } }
+            val r = GuideRunner("valider", device, ai, acts = true).run(ai.first("valider"))
+            assertEquals("$label ${inner.texts()}", "Voilà.", r.text)
+            assertEquals(label, emptyList<String>(), looked)
+            assertTrue(inner.cards.none { it.second.zone == KEY })
+            return inner
+        }
+        run("Mot de passe", secret = true)
+        run("Code de vérification")
+        run("Montant", hidden = true)
+    }
+
     /** Un message ne se valide pas au clavier : Envoyer est dans l'appli. */
     @Test
     fun aMessageIsNotSentByTheKeyboard() {

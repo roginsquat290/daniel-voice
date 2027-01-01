@@ -270,7 +270,7 @@ class GuidePhone(
             val page = touchable(size)
             val board = Zone(b.left, b.top, b.right, minOf(b.bottom, page.bottom))
             val keys = w.root?.let { keys(it, board) }.orEmpty()
-            val key = keys.firstOrNull { it.third } ?: keys.filter { GuideSight.key(it.first) != null && it.second.cx > board.cx && it.second.cy > board.top + board.height / 2 }.maxByOrNull { it.second.cy * 4 + it.second.cx }
+            val key = keys.firstOrNull { it.third } ?: keys.filter { GuideSight.key(it.first) != null && it.second.cx > board.cx }.maxByOrNull { it.second.cy * 4 + it.second.cx }
             when {
                 key != null -> EnterKey(key.first, key.second)
                 // Avec les gestes, certains claviers ajoutent une rangée sous la dernière : sa place ne serait pas sûre
@@ -282,7 +282,10 @@ class GuidePhone(
         null
     }
 
-    /** Les touches que le clavier décrit : ce qu'il en dit, leur place, et s'il dit lui-même que c'est celle qui valide. Ce qui est écrit n'est pas lu. */
+    /**
+     * Les touches du bas que le clavier décrit : ce qu'il en dit, leur place, et s'il dit lui-même que c'est celle qui valide. Les mots
+     * qu'il propose, au-dessus des lettres, ne sont pas lus : ils montrent ce que la personne écrit.
+     */
     private fun keys(root: AccessibilityNodeInfo, board: Zone): List<Triple<String, Zone, Boolean>> {
         val out = ArrayList<Triple<String, Zone, Boolean>>()
         val b = Rect()
@@ -291,9 +294,11 @@ class GuidePhone(
             if (depth > 20 || ++met > 400 || !n.isVisibleToUser) return
             n.getBoundsInScreen(b)
             val z = Zone(b.left, b.top, b.right, b.bottom)
-            val id = n.viewIdResourceName?.substringAfter('/').orEmpty()
-            val name = (n.contentDescription ?: n.text)?.toString().orEmpty().take(40)
-            if (z.width in 2..board.width / 3 && z.height in 2..board.height / 2 && board.holds(z) && (name.isNotBlank() || ACTION in id)) out.add(Triple(name, z, ACTION in id))
+            if (z.cy > board.top + board.height / 2 && z.width in 2..board.width / 3 && z.height in 2..board.height / 2 && board.holds(z)) {
+                val confirms = ACTION in n.viewIdResourceName?.substringAfter('/').orEmpty()
+                val name = (n.contentDescription ?: n.text)?.toString().orEmpty().take(40)
+                if (name.isNotBlank() || confirms) out.add(Triple(name, z, confirms))
+            }
             for (i in 0 until n.childCount) walk(n.getChild(i) ?: continue, depth + 1)
         }
         walk(root, 0)
