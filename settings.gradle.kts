@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Guidoigt"
+rootProject.name = "guidage"
 include(":app")

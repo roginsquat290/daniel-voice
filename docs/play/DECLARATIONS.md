@@ -1,16 +1,16 @@
-# Déclarations de Guidoigt dans la Play Console
+# Déclarations de Guidâge dans la Play Console
 
-Textes prêts à copier, pour l'**édition Google Play** (`com.daniel.voice`). Tout se remplit dans **Monitor and improve > App content**.
+Textes prêts à copier, pour l'**édition Google Play** (`com.pasapasdev.guidage`). Tout se remplit dans **Monitor and improve > App content**.
 
 Règle d'or : ce qui est écrit ici, dans la [politique de confidentialité](../CONFIDENTIALITE.md), sur la [fiche](FICHE.md) et dans l'appli doit dire la même chose. Google compare. Les règles citées ont été lues le 22 décembre 2026, et celles de la partie 3 le 1er janvier 2027 : relis-les avant l'envoi.
 
-Ces textes valent pour une version qui contient l'IA incluse. Sans elle (`daniel.relayUrl` vide à la compilation), enlève partout les mots « **ou l'IA incluse, qui passe par notre serveur** » et « **or the included AI, which goes through our own server** ».
+Ces textes valent pour une version qui contient l'IA incluse. Sans elle (`guidage.relayUrl` vide à la compilation), enlève partout les mots « **ou l'IA incluse, qui passe par notre serveur** » et « **or the included AI, which goes through our own server** ».
 
-Pas de micro, de caméra, de contacts, d'appels ni de service au premier plan : ces déclarations-là ne sont pas à faire. Quand l'utilisateur parle, c'est la dictée du téléphone qui écoute : Guidoigt ne reçoit que du texte, et ne déclare donc aucun enregistrement audio.
+Pas de micro, de caméra, de contacts, d'appels ni de service au premier plan : ces déclarations-là ne sont pas à faire. Quand l'utilisateur parle, c'est la dictée du téléphone qui écoute : Guidâge ne reçoit que du texte, et ne déclare donc aucun enregistrement audio.
 
 | Formulaire | Réponse en bref |
 |---|---|
-| Politique de confidentialité | `https://github.com/roginsquat290/guidoigt/blob/main/docs/CONFIDENTIALITE.md` |
+| Politique de confidentialité | `https://github.com/roginsquat290/guidage/blob/main/docs/CONFIDENTIALITE.md` |
 | Accessibilité | Pas un outil d'accessibilité. Usage déclaré, avec une vidéo ([1](#1-accessibilité-api-accessibilityservice)) |
 | Permissions | Trois, sans déclaration spéciale ([2](#2-permissions)) |
 | Sécurité des données | Des données partent, seulement si l'utilisateur ajoute l'IA ([3](#3-sécurité-des-données-data-safety)) |
@@ -33,63 +33,65 @@ Source : [utiliser l'API AccessibilityService](https://support.google.com/google
 ### Texte court, en français
 
 ```text
-Guidoigt montre comment se servir de son téléphone. L'API d'accessibilité lui sert à entourer l'endroit à toucher, à refaire une tâche que l'utilisateur lui a montrée, à suivre les règles qu'il a créées et, s'il le choisit, à recevoir l'aide d'un proche. Aucune IA ne fait un geste. L'appli demande un accord clair avant l'activation.
+Guidâge montre comment se servir de son téléphone. L'API d'accessibilité lui sert à entourer l'endroit à toucher, à refaire une tâche que l'utilisateur lui a montrée, à suivre les règles qu'il a créées et, s'il le choisit, à recevoir l'aide d'un proche. Aucune IA ne fait un geste. L'appli demande un accord clair avant l'activation.
 ```
 
 ### Texte complet, en français
 
 ```text
 À quoi elle sert
-- « Pas à pas » : l'utilisateur dit ou écrit ce qu'il veut faire. Guidoigt entoure le bouton à toucher dans l'appli ouverte et attend. C'est toujours l'utilisateur qui touche.
-- « Tours de main » : l'utilisateur montre une tâche une fois et lui donne un nom. Quand il le demande, Guidoigt refait la même suite de gestes.
-- « Réflexes » : Guidoigt lit les notifications pour suivre les règles écrites par l'utilisateur, comme « quand Paul m'écrit, lis-moi son message ».
-- L'aide d'un proche, coupée au départ : si l'utilisateur l'active, Guidoigt reconnaît une notification de messagerie qui commence par « Guidoigt : » et propose de montrer le geste demandé. Rien ne se fait sans un « oui », et c'est l'utilisateur qui touche.
-- Ajouter sa propre clé Gemini : sur la page de Google où se crée la clé, Guidoigt entoure les boutons. Il ne remplit rien et ne garde rien de la connexion.
+- « Pas à pas » : l'utilisateur dit ou écrit ce qu'il veut faire. Guidâge entoure le bouton à toucher dans l'appli ouverte et attend. C'est toujours l'utilisateur qui touche.
+- « Tours de main » : l'utilisateur montre une tâche une fois et lui donne un nom. Quand il le demande, Guidâge refait la même suite de gestes : ouvrir une appli, toucher, écrire, faire défiler, revenir en arrière, ouvrir les réglages rapides, toucher la loupe du clavier.
+- « Réflexes » : Guidâge lit les notifications pour suivre les règles écrites par l'utilisateur, comme « quand Paul m'écrit, lis-moi son message ».
+- L'aide d'un proche, coupée au départ : si l'utilisateur l'active, Guidâge reconnaît une notification de messagerie qui commence par « Guidâge : » et propose de montrer le geste demandé. Rien ne se fait sans un « oui », et c'est l'utilisateur qui touche.
+- Ajouter sa propre clé Gemini : sur la page de Google où se crée la clé, Guidâge entoure les boutons. Il ne remplit rien et ne garde rien de la connexion.
+- Montrer la touche du clavier qui valide : Guidâge lit le nom des touches, jamais les mots que le clavier propose, et jamais devant un mot de passe ou un code.
 
 Pourquoi c'est le cœur de l'appli
 Android n'offre à une appli ordinaire aucun autre moyen de savoir où se trouve un bouton dans une autre appli. Sans cette API, « montre-moi où toucher » ne peut pas exister.
 
 Pourquoi il n'y a pas d'action autonome
-- Pas à pas ne fait que montrer. Pour les demandes courantes, la suite des gestes est écrite d'avance dans l'appli. Pour les autres, Gemini la décrit par du texte. Guidoigt n'ouvre lui-même que l'appli nommée dans la demande, ou la page de réglages demandée.
-- Un tour de main rejoue les mêmes gestes dans le même ordre. Si un bouton a changé, il s'arrête et le dit. Avant d'envoyer, d'appeler, de publier, de payer, de supprimer, d'installer ou d'accorder une autorisation, il demande un « oui ».
+- Pas à pas ne fait que montrer. Pour les demandes courantes, la suite des gestes est écrite d'avance dans l'appli. Pour les autres, Gemini la décrit par du texte. Guidâge n'ouvre lui-même que l'appli nommée dans la demande, ou la page de réglages demandée.
+- Un tour de main rejoue les mêmes gestes dans le même ordre. Si un bouton est introuvable, il rend la main à l'utilisateur, qui le touche lui-même. Un mot de passe, un code ou un numéro de carte n'est jamais retenu : l'utilisateur l'écrit lui-même. Avant d'envoyer, d'appeler, de publier, de payer, de supprimer, d'installer ou d'accorder une autorisation, il demande un « oui ».
 - Un réflexe exécute une action choisie dans une liste fixe. Aucune IA n'intervient dans les tours de main ni dans les réflexes.
 
 Les données
-L'écran est lu sur le téléphone. L'utilisateur peut ajouter Gemini, l'IA de Google : sa propre clé, ou l'IA incluse, qui passe par notre serveur. S'il demande alors un pas à pas que l'appli ne connaît pas, cette demande, la marque et la version du téléphone, les noms de ses applis et les noms des boutons, des titres et des personnes affichés partent vers Gemini, sans le texte des messages, ou une image de l'écran quand les boutons n'ont pas de nom. L'appli n'envoie pas ce qu'elle reconnaît comme une banque, une appli de santé ou un mot de passe ; cette protection peut se tromper, et la politique de confidentialité le dit. Rien n'est vendu et rien ne sert à la publicité.
+L'écran est lu sur le téléphone. L'utilisateur peut ajouter Gemini, l'IA de Google : sa propre clé, ou l'IA incluse, qui passe par notre serveur. S'il demande alors un pas à pas que l'appli ne connaît pas, cette demande, la marque, la langue et la version du téléphone, les noms de ses applis et les noms des boutons, des titres et des personnes affichés partent vers Gemini, sans le texte des messages. S'il manque le nom d'un bouton, même d'un seul, une image de l'écran part aussi. L'appli n'envoie pas ce qu'elle reconnaît comme une banque, une appli de santé ou un mot de passe ; cette protection peut se tromper, et la politique de confidentialité le dit. Rien n'est vendu et rien ne sert à la publicité.
 
 L'accord
-Avant d'ouvrir le réglage d'Android, l'appli affiche l'écran « Avant d'activer ». Il dit ce que Guidoigt lit, pourquoi, et ce qui peut partir. Tant que l'utilisateur n'a pas accepté, le service ne lit rien, même s'il est activé dans les réglages d'Android. L'accord se retire dans Paramètres > Vie privée. L'IA demande un autre accord, sur une page qui dit ce qui part, où, et combien de temps c'est gardé.
+Avant d'ouvrir le réglage d'Android, l'appli affiche l'écran « Avant d'activer ». Il dit ce que Guidâge lit, pourquoi, et ce qui peut partir. Tant que l'utilisateur n'a pas accepté, le service ne lit rien, même s'il est activé dans les réglages d'Android. L'accord se retire dans Paramètres > Vie privée. L'IA demande un autre accord, sur une page qui dit ce qui part, où, et combien de temps c'est gardé.
 ```
 
 ### Short text, in English
 
 ```text
-Guidoigt shows people how to use their phone. The AccessibilityService API lets it circle the spot to tap, repeat a task the user has shown, follow rules the user has created and, if the user chooses so, receive help from a relative. No AI performs any action. The app asks for clear consent before the service is turned on.
+Guidâge shows people how to use their phone. The AccessibilityService API lets it circle the spot to tap, repeat a task the user has shown, follow rules the user has created and, if the user chooses so, receive help from a relative. No AI performs any action. The app asks for clear consent before the service is turned on.
 ```
 
 ### Full text, in English
 
 ```text
 What it is used for
-- "Pas à pas" (step by step): the user says or types what they want to do. Guidoigt circles the button to tap in the current app and waits. The user always does the tapping.
-- "Tours de main" (learned tasks): the user shows a task once and names it. When asked, Guidoigt repeats the same steps.
-- "Réflexes" (rules): Guidoigt reads notifications to follow the rules written by the user, such as "when Paul writes to me, read me the message".
-- Help from a relative, off by default: if the user turns it on, Guidoigt recognises a messaging notification that starts with "Guidoigt:" and offers to show the requested steps. Nothing happens without a "yes", and the user does the tapping.
-- Adding the user's own Gemini key: on Google's page where the key is created, Guidoigt circles the buttons. It fills in nothing and keeps nothing from the sign-in.
+- "Step by step": the user says or types what they want to do. Guidâge circles the button to tap in the current app and waits. The user always does the tapping.
+- "Learned tasks": the user shows a task once and names it. When asked, Guidâge repeats the same steps: opening an app, tapping, typing, scrolling, going back, opening quick settings, tapping the keyboard's search key.
+- "Reflexes": Guidâge reads notifications to follow the rules written by the user, such as "when Paul texts me, read me the message".
+- Help from a relative, off by default: if the user turns it on, Guidâge recognises a messaging notification that starts with "Guidâge:" and offers to show the requested steps. Nothing happens without a "yes", and the user does the tapping.
+- Adding the user's own Gemini key: on Google's page where the key is created, Guidâge circles the buttons. It fills in nothing and keeps nothing from the sign-in.
+- Pointing at the keyboard's confirm key: Guidâge reads the names of the keys, never the words the keyboard suggests, and never while a password or a code is being typed.
 
 Why it is core to the app
 Android gives a regular app no other way to know where a button is in another app. Without this API, "show me where to tap" cannot exist.
 
 Why there is no autonomous action
-- Pas à pas only points. For common requests, the steps are written in the app in advance. For the others, Gemini describes them as text. Guidoigt only opens by itself the app named in the request, or the settings page the user asked for.
-- A learned task replays the same steps in the same order. If a button has changed, it stops and says so. Before sending, calling, publishing, paying, deleting, installing or granting a permission, it asks for a "yes".
-- A rule runs an action from a fixed list. No AI is involved in learned tasks or rules.
+- Step by step only points. For common requests, the steps are written in the app in advance. For the others, Gemini describes them as text. Guidâge only opens by itself the app named in the request, or the settings page the user asked for.
+- A learned task replays the same steps in the same order. If a button cannot be found, it hands over to the user, who taps it. A password, a code or a card number is never recorded: the user types it. Before sending, calling, publishing, paying, deleting, installing or granting a permission, it asks for a "yes".
+- A reflex runs an action from a fixed list. No AI is involved in learned tasks or reflexes.
 
 Data
-The screen is read on the phone. The user can add Gemini, Google's AI: their own key, or the included AI, which goes through our own server. If they then ask for steps the app does not know, that request, the phone's brand and version, the names of their apps and the names of the buttons, titles and people on screen are sent to Gemini, not the text of messages, or a screenshot when the buttons have no name. The app does not send what it recognises as a bank, a health app or a password; this protection can fail, and the privacy policy says so. Nothing is sold and nothing is used for advertising.
+The screen is read on the phone. The user can add Gemini, Google's AI: their own key, or the included AI, which goes through our own server. If they then ask for steps the app does not know, that request, the phone's brand, language and version, the names of their apps and the names of the buttons, titles and people on screen are sent to Gemini, not the text of messages. If the name of a button, even a single one, is missing, a screenshot is sent as well. The app does not send what it recognises as a bank, a health app or a password; this protection can fail, and the privacy policy says so. Nothing is sold and nothing is used for advertising.
 
 Consent
-Before opening the Android setting, the app shows the screen "Avant d'activer" ("Before you turn it on"). It says what Guidoigt reads, why, and what may leave the phone. Until the user accepts, the service reads nothing, even if it is turned on in Android settings. Consent can be withdrawn in Paramètres > Vie privée. The AI asks for a separate consent, on a page that says what is sent, where, and how long it is kept.
+Before opening the Android setting, the app shows the screen "Before you turn it on". It says what Guidâge reads, why, and what may leave the phone. Until the user accepts, the service reads nothing, even if it is turned on in Android settings. Consent can be withdrawn in Settings > Privacy. The AI asks for a separate consent, on a page that says what is sent, where, and how long it is kept.
 ```
 
 ### La vidéo à filmer
@@ -98,12 +100,14 @@ Installe l'édition Google Play, mets Ne pas déranger et retire tout ce qui mon
 
 | Scène | Ce que tu fais | Sous-titre à ajouter |
 |---|---|---|
-| 1. Ouvrir | Touche l'icône de Guidoigt et passe les premiers pas | `Guidoigt shows people how to use their phone, in French` |
+| 1. Ouvrir | Touche l'icône de Guidâge et passe les premiers pas | `Guidâge shows people how to use their phone, in French and in English` |
 | 2. L'écran d'accord | Touche « Faire ce réglage ». Suis le dessin, puis touche « Ouvrir le vrai réglage ». Fais défiler « Avant d'activer » très lentement jusqu'en bas | `The disclosure is shown before the Android setting. It says what is read, why, and what may leave the phone` |
 | 3. Refuser | Touche « Non, continuer sans ». Ouvre « Réponses aux questions fréquentes » : elles marchent. Refais le réglage : l'écran d'accord revient | `If the user declines, the setting is not opened. The app still works` |
-| 4. Accepter | Touche « J'accepte, ouvrir le réglage ». Active Guidoigt, puis reviens | `The user accepts, then turns the service on` |
-| 5. Montrer sans toucher | Écris « ajouter un contact ». Touche « Ouvrir Contacts » si la carte le propose. Guidoigt entoure un endroit. Attends deux secondes, puis touche toi-même | `Guidoigt only points, then waits. The user does the tapping` |
+| 4. Accepter | Touche « J'accepte, ouvrir le réglage ». Active Guidâge, puis reviens | `The user accepts, then turns the service on` |
+| 5. Montrer sans toucher | Écris « ajouter un contact ». Touche « Ouvrir Contacts » si la carte le propose. Guidâge entoure un endroit. Attends deux secondes, puis touche toi-même | `Guidâge only points, then waits. The user does the tapping` |
 | 6. Refaire une tâche | Montre une tâche simple, nomme-la, puis touche « Refaire maintenant » | `The same steps, in the same order, at the user's request` |
+
+L'examinateur lit l'anglais : avant de filmer, choisis l'anglais dans Paramètres > Langue, avec un téléphone réglé en anglais si tu peux. Les noms des boutons sont dans les instructions de la [partie 4](#4-classification-public-accès).
 
 Mets la vidéo sur YouTube en « non répertoriée ». Ne montre jamais ta clé Gemini.
 
@@ -129,9 +133,9 @@ Google appelle « collectées » les données qui **quittent le téléphone**, m
 
 Pour chaque ligne : **collecté, oui ; partagé, non ; facultatif ; but : fonctionnalités de l'appli**. Pour la dernière ligne, ajoute le but « prévention de la fraude, sécurité et conformité ». Tout le reste : non.
 
-| Type dans la Play Console | Ce que c'est dans Guidoigt |
+| Type dans la Play Console | Ce que c'est dans Guidâge |
 |---|---|
-| Photos et vidéos > Photos | L'image de l'écran, quand les boutons n'ont pas de nom |
+| Photos et vidéos > Photos | L'image de l'écran, quand il manque le nom d'un bouton |
 | Messages > SMS ou MMS, E-mails, Autres messages | Cette image peut montrer un message |
 | Contacts | Les noms de personnes affichés à l'écran. Le carnet d'adresses n'est jamais lu |
 | Activité dans l'appli > Applis installées | Les noms des applis, pour un pas à pas |
@@ -154,11 +158,11 @@ Si l'examinateur n'est pas d'accord, réponds « partagé : oui » : c'est plus 
 Instructions pour l'examinateur, à coller :
 
 ```text
-No account, no login, no paid key. The app is in French.
-1. Open Guidoigt. Choose the text size and the voice, then tap "Plus tard" twice and "Commencer". Help bubbles explain each screen: "Passer" closes them. Tap "Réponses aux questions fréquentes", then any question: the answer works without any permission.
-2. Back on the home screen, tap "Faire ce réglage". The drawing is only a rehearsal: tap "Ouvrir le vrai réglage", read the disclosure, tap "J'accepte, ouvrir le réglage", then turn Guidoigt on. The app comes back by itself.
-3. In the box "Comment…", type: ajouter un contact. Guidoigt opens Contacts and circles the button to tap. You do the tapping.
-4. Tap "Montrer une tâche", then "Commencer". Do two taps in any app, tap the pill at the top, name the task, then tap "Refaire maintenant".
-5. In the box "Quand…, alors…", type: quand je branche le chargeur, préviens-moi. Plug in the charger.
+No account, no login, no paid key. The app is in French and in English. It follows the phone's language; to change it, tap "Langue" or "Language" on the first screen.
+1. Open Guidâge. Choose the text size and the voice, then tap "Later" twice and "Start". Help bubbles explain each screen: "Skip" closes them. Tap "Answers to common questions", then any question: the answer works without any permission.
+2. Back on the home screen, tap "Do this setting". The drawing is only a rehearsal: tap "Open the real setting", read the disclosure, tap "I accept, open the setting", then turn Guidâge on. The app comes back by itself.
+3. In the box "How do I…", type: add a contact. Guidâge opens Contacts and circles the button to tap. You do the tapping.
+4. Tap "Show a task", then "Start". Do two taps in any app, tap the pill at the top, name the task, then tap "Do it again now".
+5. In the box "When…, then…", type: when I plug in the charger, let me know. Plug in the charger.
 An online AI (Google Gemini) is optional and is not needed for this test.
 ```

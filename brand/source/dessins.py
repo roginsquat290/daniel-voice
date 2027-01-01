@@ -1,4 +1,4 @@
-"""Dessine l'icône, l'emblème et les illustrations de Guidoigt : une seule source pour l'application (res/drawable) et pour brand/ (SVG).
+"""Dessine l'icône, l'emblème et les illustrations de Guidâge : une seule source pour l'application (res/drawable) et pour brand/ (SVG).
 
     python3 brand/source/dessins.py
 """

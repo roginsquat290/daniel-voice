@@ -1,13 +1,19 @@
 "use strict";
 /*
- * La page d'aide de Guidoigt. Avec un lien préparé par un proche (#de=Claire&lettres=1…), elle installe l'application et lui passe les
+ * La page d'aide de Guidâge. Avec un lien préparé par un proche (#de=Claire&lettres=1…), elle installe l'application et lui passe les
  * réglages ; sans rien après l'adresse, elle prépare ce lien depuis n'importe quel téléphone ou ordinateur. Aucun serveur : tout est dans
  * le lien, lu par HelpLink.kt dans l'application. Ce qui vient du lien n'est jamais écrit que comme du texte.
+ *
+ * Deux pages la partagent : aide/ en français, aide/en/ en anglais. Chaque texte s'écrit t("français", "anglais").
  */
 (() => {
-  const APK = "https://raw.githubusercontent.com/roginsquat290/guidoigt/updates/Guidoigt.apk";
-  const APP = "com.daniel.voice";
-  const HERE = location.origin + location.pathname;
+  const APK = "https://raw.githubusercontent.com/roginsquat290/guidage/updates/Guidage.apk";
+  const APP = "com.pasapasdev.guidage";
+  const ENGLISH = document.documentElement.lang === "en";
+  const t = (fr, en) => ENGLISH ? en : fr;
+  /** La page française. L'anglaise est dans son dossier en/. */
+  const FRENCH = (location.origin + location.pathname).replace(/en\/(?:index\.html)?$/, "");
+  const where = (tongue) => FRENCH + ((tongue ? tongue === "en" : ENGLISH) ? "en/" : "");
   /** La version à télécharger a l'IA incluse : le proche peut la proposer (IncludedAi.kt). */
   const AI = false;
   const ANDROID = /Android/i.test(navigator.userAgent);
@@ -22,7 +28,7 @@
     return e;
   };
   /** « Ouvrir » ne se coupe pas en fin de ligne après le guillemet. */
-  const tidy = (t) => t.replace(/« /g, "«\u00a0").replace(/ ([»:?!])/g, "\u00a0$1");
+  const tidy = (x) => ENGLISH ? x : x.replace(/« /g, "«\u00a0").replace(/ ([»:?!])/g, "\u00a0$1");
 
   // ------------------------------------------------------------------ le lien
 
@@ -33,15 +39,16 @@
     const q = new URLSearchParams(location.hash.slice(1));
     const on = (k) => q.get(k) === "1";
     const cle = clean(q.get("cle"), 300);
-    return { de: clean(q.get("de"), 40), lettres: on("lettres"), voix: on("voix"), aide: on("aide"), ia: on("ia"), cle: KEY.test(cle) ? cle : "", pas: clean(q.get("pas"), 160), installer: on("installer"), absent: on("absent") };
+    return { de: clean(q.get("de"), 40), langue: /^(?:fr|en)$/.test(q.get("langue")) ? q.get("langue") : "", lettres: on("lettres"), voix: on("voix"), aide: on("aide"), ia: on("ia"), cle: KEY.test(cle) ? cle : "", pas: clean(q.get("pas"), 160), installer: on("installer"), absent: on("absent") };
   }
-  const useful = (l) => Boolean(l.lettres || l.voix || l.aide || l.ia || l.cle || l.pas);
-  const query = (l) => [["de", l.de], ["lettres", l.lettres && "1"], ["voix", l.voix && "1"], ["aide", l.aide && "1"], ["ia", l.ia && "1"], ["cle", l.cle], ["pas", l.pas]]
+  const useful = (l) => Boolean(l.langue || l.lettres || l.voix || l.aide || l.ia || l.cle || l.pas);
+  const query = (l) => [["de", l.de], ["langue", l.langue], ["lettres", l.lettres && "1"], ["voix", l.voix && "1"], ["aide", l.aide && "1"], ["ia", l.ia && "1"], ["cle", l.cle], ["pas", l.pas]]
     .filter(([, v]) => v).map(([k, v]) => k + "=" + encodeURIComponent(v).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase())).join("&");
-  const link = (l) => HERE + "#" + query(l);
-  /** Ouvre Guidoigt avec ces réglages. S'il n'est pas installé, le navigateur revient ici. */
-  const open = (l) => "intent://aide?" + (query(l) || "ouvrir=1") + "#Intent;scheme=guidoigt;package=" + APP +
-    ";S.browser_fallback_url=" + encodeURIComponent(HERE + "#" + (useful(l) ? query(l) : "installer=1") + "&absent=1") + ";end";
+  /** Le lien ouvre la page dans la langue choisie pour le proche, ou dans celle-ci. */
+  const link = (l) => where(l.langue) + "#" + query(l);
+  /** Ouvre Guidâge avec ces réglages. S'il n'est pas installé, le navigateur revient ici. */
+  const open = (l) => "intent://aide?" + (query(l) || "ouvrir=1") + "#Intent;scheme=guidage;package=" + APP +
+    ";S.browser_fallback_url=" + encodeURIComponent(where(l.langue) + "#" + (useful(l) ? query(l) : "installer=1") + "&absent=1") + ";end";
 
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch { /* un vieux navigateur */ }
@@ -61,7 +68,7 @@
     if (!canSpeak) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = "fr-FR"; u.rate = 0.95;
+    u.lang = t("fr-FR", "en-US"); u.rate = 0.95;
     speechSynthesis.speak(u);
   }
 
@@ -71,12 +78,14 @@
   const no = (text, kind = "choix") => ({ text, kind });
   /** Ce qu'Android affiche, du téléchargement à l'ouverture. Les mots changent un peu d'un téléphone à l'autre. */
   const SCENES = [
-    { title: "Télécharger Guidoigt.apk ?", note: "Ce fichier peut être dangereux.", say: "Touche « Télécharger quand même ».", lines: [no("Annuler"), hit("Télécharger quand même")] },
-    { title: "Téléchargement terminé", note: "Guidoigt.apk", say: "Touche « Ouvrir ».", lines: [hit("Ouvrir")] },
-    { title: "Pour ta sécurité", note: "Ton téléphone n'est pas autorisé à installer des applications de cette source.", say: "Touche « Paramètres ».", lines: [no("Annuler"), hit("Paramètres")] },
-    { title: "Installer des applis inconnues", say: "Touche l'interrupteur, puis reviens en arrière.", lines: [hit("Autoriser cette source", "interrupteur")] },
-    { title: "Guidoigt", note: "Veux-tu installer cette application ?", say: "Touche « Installer ».", lines: [no("Annuler"), hit("Installer")] },
-    { title: "Guidoigt", note: "Application installée.", say: "Touche « Ouvrir ». C'est tout !", lines: [no("OK"), hit("Ouvrir")] }
+    { title: t("Télécharger Guidage.apk ?", "Download Guidage.apk?"), note: t("Ce fichier peut être dangereux.", "This file might be harmful."), say: t("Touche « Télécharger quand même ».", "Tap “Download anyway”."),
+      lines: [no(t("Annuler", "Cancel")), hit(t("Télécharger quand même", "Download anyway"))] },
+    { title: t("Téléchargement terminé", "Download complete"), note: "Guidage.apk", say: t("Touche « Ouvrir ».", "Tap “Open”."), lines: [hit(t("Ouvrir", "Open"))] },
+    { title: t("Pour ta sécurité", "For your security"), note: t("Ton téléphone n'est pas autorisé à installer des applications de cette source.", "Your phone isn't allowed to install apps from this source."),
+      say: t("Touche « Paramètres ».", "Tap “Settings”."), lines: [no(t("Annuler", "Cancel")), hit(t("Paramètres", "Settings"))] },
+    { title: t("Installer des applis inconnues", "Install unknown apps"), say: t("Touche l'interrupteur, puis reviens en arrière.", "Tap the switch, then go back."), lines: [hit(t("Autoriser cette source", "Allow from this source"), "interrupteur")] },
+    { title: "Guidâge", note: t("Veux-tu installer cette application ?", "Do you want to install this app?"), say: t("Touche « Installer ».", "Tap “Install”."), lines: [no(t("Annuler", "Cancel")), hit(t("Installer", "Install"))] },
+    { title: "Guidâge", note: t("Application installée.", "App installed."), say: t("Touche « Ouvrir ». C'est tout !", "Tap “Open”. That's all!"), lines: [no(t("OK", "Done")), hit(t("Ouvrir", "Open"))] }
   ];
 
   function rehearsal(onDone) {
@@ -86,14 +95,14 @@
     function draw(say) {
       const s = SCENES[at];
       bubble.className = s ? "bulle" : "bulle fini";
-      bubble.textContent = tidy(s ? `${at + 1} sur ${SCENES.length}. ${s.say}` : "Bravo ! Maintenant, fais la même chose pour de vrai.");
+      bubble.textContent = tidy(s ? `${at + 1} ${t("sur", "of")} ${SCENES.length}. ${s.say}` : t("Bravo ! Maintenant, fais la même chose pour de vrai.", "Well done! Now do the same thing for real."));
       screen.replaceChildren(...(s ? [el("strong", {}, s.title), s.note ? el("p", {}, s.note) : "", ...s.lines.map((l) =>
         l.hit ? el("button", { type: "button", className: l.kind, onclick: () => { at++; draw(true); if (at === SCENES.length) onDone(); } }, l.text) : el("span", { className: l.kind }, l.text))].filter(Boolean)
         : [el("div", { className: "coche" }, "✓")]));
       if (say && aloud) speak(bubble.textContent);
     }
     draw(false);
-    return el("section", { className: "essai" }, bubble, screen, el("p", { className: "petit" }, "C'est un dessin pour t'entraîner. Rien ne change sur ton téléphone."));
+    return el("section", { className: "essai" }, bubble, screen, el("p", { className: "petit" }, t("C'est un dessin pour t'entraîner. Rien ne change sur ton téléphone.", "This is a drawing to practice on. Nothing changes on your phone.")));
   }
 
   // ------------------------------------------------------------------ la personne aidée
@@ -103,7 +112,7 @@
   function head(title, text, kids = []) {
     const h = el("h1", { tabIndex: -1 }, title);
     page.replaceChildren(
-      el("div", { className: "haut" }, el("b", {}, `Étape ${step} sur 3`), canSpeak ? el("button", { type: "button", className: "court", onclick: () => { aloud = true; speak(title + " " + text); } }, "Écouter") : ""),
+      el("div", { className: "haut" }, el("b", {}, t(`Étape ${step} sur 3`, `Step ${step} of 3`)), canSpeak ? el("button", { type: "button", className: "court", onclick: () => { aloud = true; speak(title + " " + text); } }, t("Écouter", "Listen")) : ""),
       h, el("p", {}, text), ...kids
     );
     window.scrollTo(0, 0);
@@ -112,7 +121,7 @@
   const go = (l, n) => { step = n; [install1, install2, install3][n - 1](l); };
   const notice = (text) => el("p", { className: "avis" }, text);
   const opener = (l, label, main) => el("a", { className: main ? "bouton principal" : "bouton", href: open(l), id: "ouvrir" }, label);
-  /** Sans cela, Guidoigt ne saurait pas qui l'a installé : au premier lancement, il retrouve le lien copié, puis l'efface. */
+  /** Sans cela, Guidâge ne saurait pas qui l'a installé : au premier lancement, il retrouve le lien copié, puis l'efface. */
   let kept = false;
   const keep = async (l) => { kept = false; kept = useful(l) && await copy(link(l)); };
 
@@ -121,34 +130,46 @@
   }
 
   function install1(l) {
-    const get = download(l, "Télécharger Guidoigt", false);
-    head(l.de ? `${l.de} t'aide à installer Guidoigt` : "Installe Guidoigt",
-      "Guidoigt te montre où toucher sur ton téléphone. C'est gratuit. Entraîne-toi d'abord sur ce dessin : touche ce qui est entouré.", [
-        l.absent ? notice("Guidoigt n'est pas encore sur ce téléphone. Installe-le d'abord.") : "",
-        INSIDE ? notice("Si le téléchargement ne démarre pas, touche les trois points en haut, puis « Ouvrir dans le navigateur ».") : "",
+    const get = download(l, t("Télécharger Guidâge", "Download Guidâge"), false);
+    head(l.de ? t(`${l.de} t'aide à installer Guidâge`, `${l.de} is helping you install Guidâge`) : t("Installe Guidâge", "Install Guidâge"),
+      t("Guidâge te montre où toucher sur ton téléphone. C'est gratuit. Entraîne-toi d'abord sur ce dessin : touche ce qui est entouré.", "Guidâge shows you where to tap on your phone. It's free. Practice on this drawing first: tap what is circled."), [
+        l.absent ? notice(t("Guidâge n'est pas encore sur ce téléphone. Installe-le d'abord.", "Guidâge isn't on this phone yet. Install it first.")) : "",
+        INSIDE ? notice(t("Si le téléchargement ne démarre pas, touche les trois points en haut, puis « Ouvrir dans le navigateur ».", "If the download doesn't start, tap the three dots at the top, then “Open in browser”.")) : "",
         rehearsal(() => get.classList.add("principal")), get,
-        el("p", { className: "petit" }, "Ton téléphone se méfie des fichiers : ces questions sont normales. N'y réponds oui que pour Guidoigt, et seulement depuis cette page."),
-        opener(l, "J'ai déjà Guidoigt", false)
+        el("p", { className: "petit" }, t("Ton téléphone se méfie des fichiers : ces questions sont normales. N'y réponds oui que pour Guidâge, et seulement depuis cette page.", "Your phone is wary of files: these questions are normal. Say yes only for Guidâge, and only from this page.")),
+        opener(l, t("J'ai déjà Guidâge", "I already have Guidâge"), false)
       ]);
   }
 
+  /** « Appli bloquée » : rassurer, et s'arrêter là. Couper Play Protect est ce que demandent les escrocs : cette page ne l'explique jamais. */
+  const blocked = (l) => el("details", { id: "bloquee" }, el("summary", {}, t("Un message dit « Appli bloquée »", "A message says “App blocked”")),
+    el("p", {}, t("Google bloque ainsi les applications qui peuvent voir l'écran et qui ne viennent pas encore du Play Store. Ce n'est pas un virus, et ton téléphone va bien.",
+      "This is how Google blocks apps that can see the screen and don't come from the Play Store yet. It isn't a virus, and your phone is fine.")),
+    el("p", {}, t(`Touche « OK » et arrête-toi là. Sur ce téléphone, il faut attendre Guidâge sur le Play Store. Préviens ${l.de || "ton proche"}.`,
+      `Tap “OK” and stop there. On this phone, you have to wait for Guidâge on the Play Store. Let ${l.de || "your loved one"} know.`)),
+    el("p", {}, el("b", {}, t("Si quelqu'un te demande de couper Play Protect, au téléphone ou par message, refuse : c'est ce que font les escrocs.", "If anyone asks you to turn off Play Protect, over the phone or by message, say no: that is what scammers do."))));
+
   function install2(l) {
-    head("Installe-le", "Le téléchargement a commencé. Voici ce que tu vas toucher, dans l'ordre :", [
-      el("ol", { id: "ordre" }, ...["« Télécharger quand même », si ton téléphone le demande.", "« Ouvrir », quand c'est téléchargé.", "« Paramètres », puis l'interrupteur, puis la flèche de retour.", "« Installer ».", "« Ouvrir ». C'est tout !"].map((x) => el("li", {}, x))),
-      useful(l) ? el("p", { id: "copie" }, kept ? `J'ai copié les réglages de ${l.de || "ton proche"} sur ton téléphone. À sa première ouverture, Guidoigt les retrouve, puis efface la copie.`
-        : `Ensuite, touche « C'est installé » : Guidoigt recevra les réglages de ${l.de || "ton proche"}.`) : "",
-      el("button", { type: "button", className: "principal", id: "installe", onclick: () => go(l, 3) }, "C'est installé"),
-      el("details", {}, el("summary", {}, "Je ne vois pas cela"),
-        el("p", {}, "« Ouvrir » a disparu ? Ouvre l'application « Fichiers » ou « Mes fichiers », puis « Téléchargements », et touche « Guidoigt »."),
-        el("p", {}, "Play Protect affiche un avertissement ? Touche « Plus de détails », puis « Installer quand même »."),
-        download(l, "Télécharger de nouveau", false))
+    const who = l.de || t("ton proche", "your loved one");
+    head(t("Installe-le", "Install it"), t("Le téléchargement a commencé. Voici ce que tu vas toucher, dans l'ordre :", "The download has started. Here is what you are going to tap, in order:"), [
+      el("ol", { id: "ordre" }, ...[t("« Télécharger quand même », si ton téléphone le demande.", "“Download anyway”, if your phone asks."), t("« Ouvrir », quand c'est téléchargé.", "“Open”, once it's downloaded."),
+        t("« Paramètres », puis l'interrupteur, puis la flèche de retour.", "“Settings”, then the switch, then the back arrow."), t("« Installer ».", "“Install”."), t("« Ouvrir ». C'est tout !", "“Open”. That's all!")].map((x) => el("li", {}, x))),
+      useful(l) ? el("p", { id: "copie" }, kept ? t(`J'ai copié les réglages de ${who} sur ton téléphone. À sa première ouverture, Guidâge les retrouve, puis efface la copie.`, `I copied the settings from ${who} to your phone. The first time it opens, Guidâge finds them, then erases the copy.`)
+        : t(`Ensuite, touche « C'est installé » : Guidâge recevra les réglages de ${who}.`, `Then tap “It's installed”: Guidâge will get the settings from ${who}.`)) : "",
+      el("button", { type: "button", className: "principal", id: "installe", onclick: () => go(l, 3) }, t("C'est installé", "It's installed")),
+      el("details", { id: "autre" }, el("summary", {}, t("Je ne vois pas cela", "I don't see that")),
+        el("p", {}, t("« Ouvrir » a disparu ? Ouvre l'application « Fichiers » ou « Mes fichiers », puis « Téléchargements », et touche « Guidage ».", "“Open” is gone? Open the “Files” or “My Files” app, then “Downloads”, and tap “Guidage”.")),
+        el("p", {}, t("Play Protect affiche un avertissement ? Touche « Plus de détails », puis « Installer quand même ».", "Play Protect shows a warning? Tap “More details”, then “Install anyway”.")),
+        download(l, t("Télécharger de nouveau", "Download again"), false)),
+      blocked(l)
     ]);
   }
 
   function install3(l) {
-    head("Ouvre Guidoigt", useful(l) ? "Touche ce bouton. Guidoigt te montre les réglages préparés pour toi : il ne te reste qu'à dire oui." : "Touche ce bouton : Guidoigt s'ouvre et t'accompagne.", [
-      opener(l, "Ouvrir Guidoigt", true),
-      el("button", { type: "button", onclick: () => go(l, 2) }, "Revenir en arrière")
+    head(t("Ouvre Guidâge", "Open Guidâge"), useful(l) ? t("Touche ce bouton. Guidâge te montre les réglages préparés pour toi : il ne te reste qu'à dire oui.", "Tap this button. Guidâge shows you the settings prepared for you: all you have to do is say yes.")
+      : t("Touche ce bouton : Guidâge s'ouvre et t'accompagne.", "Tap this button: Guidâge opens and guides you."), [
+      opener(l, t("Ouvrir Guidâge", "Open Guidâge"), true),
+      el("button", { type: "button", onclick: () => go(l, 2) }, t("Revenir en arrière", "Go back"))
     ]);
   }
 
@@ -156,7 +177,8 @@
 
   /** Le partage du téléphone ou, sur un ordinateur, une copie. */
   function sender(text, out) {
-    const show = async () => out.replaceChildren(el("p", { className: "avis" }, (await copy(text)) ? "C'est copié. Colle-le dans un message pour ton proche :" : "Copie ce texte dans un message pour ton proche :"), el("textarea", { rows: 5, readOnly: true, value: text }));
+    const show = async () => out.replaceChildren(el("p", { className: "avis" }, (await copy(text)) ? t("C'est copié. Colle-le dans un message pour ton proche :", "Copied. Paste it into a message for your loved one:") : t("Copie ce texte dans un message pour ton proche :", "Copy this text into a message for your loved one:")),
+      el("textarea", { rows: 5, readOnly: true, value: text }));
     if (navigator.share) navigator.share({ text }).catch((e) => { if (e.name !== "AbortError") show(); });
     else show();
   }
@@ -167,44 +189,60 @@
     const of = (id) => document.getElementById(id);
     const sent = el("div", { id: "lien" }); sent.setAttribute("aria-live", "polite");
     const told = el("div", { id: "message" }); told.setAttribute("aria-live", "polite");
+    const photo = t("envoyer une photo sur WhatsApp", "send a photo on WhatsApp");
     page.replaceChildren(
-      el("h1", {}, "Aide un proche, même de loin"),
-      el("p", { className: "slogan" }, "Installe-le une fois. Il leur montre mille fois."),
-      el("p", {}, "Tes grands-parents te demandent souvent comment faire ? Guidoigt leur montre où toucher, à ta place. D'ici, prépare le téléphone Android d'un proche, ou montre-lui un geste."),
-      el("section", { className: "carte" }, el("h2", {}, "Préparer son téléphone"), el("p", {}, "Il reçoit un lien. La page l'aide à installer Guidoigt, et les réglages sont déjà faits : il n'a plus qu'à dire oui."),
-        ...text("de", "Ton prénom, pour qu'il te reconnaisse", "", 40), box("lettres", "De grandes lettres"), box("voix", "Les consignes lues à voix haute"), box("aide", "Je pourrai lui montrer des gestes à distance"), AI ? box("ia", "L'IA, pour répondre à toutes ses questions") : "",
-        ...text("pas", "Un geste à lui montrer dès le début, si tu veux", "envoyer une photo sur WhatsApp"),
-        el("details", { hidden: AI }, el("summary", {}, "Lui prêter une clé Gemini, l'IA de Google"),
-          el("p", {}, "Guidoigt répondra alors à toutes ses questions. La clé sera écrite dans le lien : envoie-le seulement à cette personne. Elle sera aussi copiée sur son téléphone, le temps d'installer Guidoigt. Ses questions compteront dans ta limite gratuite, et tu pourras les voir."),
-          el("label", { htmlFor: "cle" }, "Ta clé Gemini"), el("input", { type: "password", id: "cle", maxLength: 300, autocomplete: "off" })),
+      el("h1", {}, t("Aide un proche, même de loin", "Help a loved one, even from afar")),
+      el("p", { className: "slogan" }, t("Installe-le une fois. Il leur montre mille fois.", "Install it once. It shows them a thousand times.")),
+      el("p", {}, t("Réexpliquer sans cesse les mêmes gestes à tes parents et à tes grands-parents prend du temps, surtout quand tu es loin. Guidâge leur montre où toucher, à ta place. D'ici, prépare le téléphone Android d'un proche, ou montre-lui un geste.",
+        "Explaining the same phone steps to your parents and grandparents, again and again, takes time, especially when you are far away. Guidâge shows them where to tap, in your place. From here, set up a loved one's Android phone, or show them how to do something.")),
+      el("section", { className: "carte" }, el("h2", {}, t("Préparer son téléphone", "Set up their phone")), el("p", {}, t("Il reçoit un lien. La page l'aide à installer Guidâge, et les réglages sont déjà faits : il n'a plus qu'à dire oui.", "They receive a link. The page helps them install Guidâge, and the settings are already done: all they have to do is say yes.")),
+        ...text("de", t("Ton prénom, pour qu'il te reconnaisse", "Your first name, so they recognize you"), "", 40),
+        el("label", { htmlFor: "langue_proche" }, t("Sa langue", "Their language")),
+        el("select", { id: "langue_proche" }, el("option", { value: "" }, t("Celle de son téléphone", "The one on their phone")), el("option", { value: "fr" }, "Français"), el("option", { value: "en" }, "English")),
+        box("lettres", t("De grandes lettres", "Large letters")), box("voix", t("Les consignes lues à voix haute", "Instructions read aloud")), box("aide", t("Je pourrai lui montrer des gestes à distance", "I'll be able to show them things from afar")),
+        AI ? box("ia", t("L'IA, pour répondre à toutes ses questions", "The AI, to answer all their questions")) : "",
+        ...text("pas", t("Un geste à lui montrer dès le début, si tu veux", "Something to show them right away, if you like"), photo),
+        el("details", { hidden: AI }, el("summary", {}, t("Lui prêter une clé Gemini, l'IA de Google", "Lend them a key for Gemini, Google's AI")),
+          el("p", {}, t("Guidâge répondra alors à toutes ses questions. La clé sera écrite dans le lien : envoie-le seulement à cette personne. Elle sera aussi copiée sur son téléphone, le temps d'installer Guidâge. Ses questions compteront dans ta limite gratuite, et tu pourras les voir.",
+            "Guidâge will then answer all their questions. The key will be written in the link: send it only to this person. It will also be copied to their phone while Guidâge is being installed. Their questions will count toward your free limit, and you will be able to see them.")),
+          el("label", { htmlFor: "cle" }, t("Ta clé Gemini", "Your Gemini key")), el("input", { type: "password", id: "cle", maxLength: 300, autocomplete: "off" })),
         el("button", { type: "button", className: "principal", id: "envoyer", onclick: () => {
           const key = of("cle").value.replace(/\s/g, "");
-          const l = { de: clean(of("de").value, 40), lettres: of("lettres").checked, voix: of("voix").checked, aide: of("aide").checked, ia: AI && of("ia").checked, cle: key, pas: clean(of("pas").value, 160) };
-          if (key && !KEY.test(key)) { sent.replaceChildren(notice("Cette clé n'est pas entière. Copie-la de nouveau, ou vide le champ.")); return; }
-          if (!useful(l)) { sent.replaceChildren(notice("Choisis au moins un réglage.")); return; }
-          sender(`Voici Guidoigt, l'application qui montre où toucher sur le téléphone. Ouvre ce lien depuis ton téléphone et laisse-toi guider : ${link(l)}`, sent);
-        } }, "Envoyer le lien"), sent),
-      el("section", { className: "carte" }, el("h2", {}, "Lui montrer un geste"),
-        el("p", {}, "Il a déjà Guidoigt ? Écris ce qu'il veut faire. Envoie-lui le message par SMS, WhatsApp ou une autre messagerie : son Guidoigt lui montre où toucher."),
-        ...text("geste", "Que veut-il faire ?", "envoyer une photo sur WhatsApp"),
+          const l = { de: clean(of("de").value, 40), langue: of("langue_proche").value, lettres: of("lettres").checked, voix: of("voix").checked, aide: of("aide").checked, ia: AI && of("ia").checked, cle: key, pas: clean(of("pas").value, 160) };
+          if (key && !KEY.test(key)) { sent.replaceChildren(notice(t("Cette clé n'est pas entière. Copie-la de nouveau, ou vide le champ.", "This key isn't complete. Copy it again, or empty the box."))); return; }
+          if (!useful(l)) { sent.replaceChildren(notice(t("Choisis au moins un réglage.", "Choose at least one setting."))); return; }
+          // Écrit dans la langue de celui qui va le lire
+          sender((l.langue ? l.langue === "en" : ENGLISH) ? `This is Guidâge, the app that shows where to tap on the phone. Open this link on your phone and let it guide you: ${link(l)}`
+            : `Voici Guidâge, l'application qui montre où toucher sur le téléphone. Ouvre ce lien depuis ton téléphone et laisse-toi guider : ${link(l)}`, sent);
+        } }, t("Envoyer le lien", "Send the link")), sent),
+      el("section", { className: "carte" }, el("h2", {}, t("Lui montrer un geste", "Show them how to do something")),
+        el("p", {}, t("Il a déjà Guidâge ? Écris ce qu'il veut faire. Envoie-lui le message par SMS, WhatsApp ou une autre messagerie : son Guidâge lui montre où toucher.", "Do they already have Guidâge? Type what they want to do. Send them the message by text, WhatsApp or another messaging app: their Guidâge shows them where to tap.")),
+        ...text("geste", t("Que veut-il faire ?", "What do they want to do?"), photo),
         el("button", { type: "button", id: "preparer", onclick: () => {
           const goal = clean(of("geste").value, 160).replace(/[.?!\s]+$/, "");
-          if (!goal) { told.replaceChildren(notice("Écris d'abord ce qu'il veut faire.")); return; }
-          sender("Guidoigt : " + goal, told);
-        } }, "Préparer le message"), told,
-        el("p", { className: "petit" }, "Il faut que « Un proche peut me montrer un geste » soit activé dans ses paramètres. Le lien ci-dessus le fait.")),
-      ANDROID ? el("section", { className: "carte" }, el("h2", {}, "Pour toi aussi ?"), el("a", { className: "bouton", href: "#installer=1", id: "pour_moi" }, "Installer Guidoigt ici")) : ""
+          if (!goal) { told.replaceChildren(notice(t("Écris d'abord ce qu'il veut faire.", "First type what they want to do."))); return; }
+          sender(t("Guidâge : ", "Guidâge: ") + goal, told);
+        } }, t("Préparer le message", "Prepare the message")), told,
+        el("p", { className: "petit" }, t("Il faut que « Un proche peut me montrer un geste » soit activé dans ses paramètres. Le lien ci-dessus le fait.", "“A loved one can show me how” must be turned on in their settings. The link above does it."))),
+      ANDROID ? el("section", { className: "carte" }, el("h2", {}, t("Pour toi aussi ?", "For you too?")), el("a", { className: "bouton", href: "#installer=1", id: "pour_moi" }, t("Installer Guidâge ici", "Install Guidâge here"))) : ""
     );
   }
 
   /** Un lien d'installation ouvert sur un iPhone ou un ordinateur. */
   function elsewhere() {
-    page.replaceChildren(el("h1", {}, "Ouvre ce lien sur un téléphone Android"), el("p", {}, "Guidoigt marche sur les téléphones Android, pas sur celui-ci. Si tu prépares le téléphone d'un proche, envoie-lui ce lien."),
-      el("a", { className: "bouton", href: "#" }, "Préparer un autre lien"));
+    page.replaceChildren(el("h1", {}, t("Ouvre ce lien sur un téléphone Android", "Open this link on an Android phone")), el("p", {}, t("Guidâge marche sur les téléphones Android, pas sur celui-ci. Si tu prépares le téléphone d'un proche, envoie-lui ce lien.", "Guidâge works on Android phones, not on this one. If you are setting up a loved one's phone, send them this link.")),
+      el("a", { className: "bouton", href: "#" }, t("Préparer un autre lien", "Prepare another link")));
+  }
+
+  /** La même page dans l'autre langue. Un lien qui règle la langue de Guidâge suit ce choix. */
+  function other() {
+    const to = t("en", "fr");
+    document.getElementById("langue").href = where(to) + location.hash.replace(/(^#|&)langue=\w*/, "$1langue=" + to);
   }
 
   function render() {
     const l = read();
+    other();
     document.documentElement.classList.toggle("grandes", l.lettres);
     aloud = l.voix;
     step = 1;
@@ -212,8 +250,8 @@
   }
 
   document.getElementById("pied").append(
-    el("p", {}, "Guidoigt est gratuit et sans publicité. Cette page ne garde rien et n'envoie rien : tout est écrit dans le lien."),
-    el("p", {}, el("a", { href: "https://github.com/roginsquat290/guidoigt" }, "Le code est public"), " · ", el("a", { href: "https://github.com/roginsquat290/guidoigt/blob/main/docs/CONFIDENTIALITE.md" }, "Vie privée")));
+    el("p", {}, t("Guidâge est gratuit et sans publicité. Cette page ne garde rien et n'envoie rien : tout est écrit dans le lien.", "Guidâge is free and has no ads. This page keeps nothing and sends nothing: everything is written in the link.")),
+    el("p", {}, el("a", { href: "https://github.com/roginsquat290/guidage" }, t("Le code est public", "The code is public")), " · ", el("a", { href: "https://github.com/roginsquat290/guidage/blob/main/docs/CONFIDENTIALITE.md" + t("", "#privacy-policy-of-guidâge-short-version") }, t("Vie privée", "Privacy"))));
   addEventListener("hashchange", render);
   render();
 })();

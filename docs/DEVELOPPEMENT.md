@@ -1,6 +1,6 @@
-# Développer Guidoigt
+# Développer Guidâge
 
-Guidoigt est une application Android native, en Kotlin, sans bibliothèque tierce. Son seul serveur est facultatif : c'est [le relais](../relais/README.md) de l'IA incluse. Elle s'appelait Daniel jusqu'à la version 1.18 : l'identifiant `com.daniel.voice` est resté, pour que la mise à jour s'installe par-dessus.
+Guidâge est une application Android native, en Kotlin, sans bibliothèque tierce. Son seul serveur est facultatif : c'est [le relais](../relais/README.md) de l'IA incluse. Elle parle français et anglais. Son identifiant, `com.pasapasdev.guidage`, ne doit plus jamais changer : une mise à jour ne s'installerait plus par-dessus.
 
 - [Compiler](#compiler)
 - [Les deux éditions](#les-deux-éditions)
@@ -8,7 +8,9 @@ Guidoigt est une application Android native, en Kotlin, sans bibliothèque tierc
 - [Où se trouve quoi](#où-se-trouve-quoi)
 - [Les trajets connus d'avance](#les-trajets-connus-davance)
 - [Les questions fréquentes](#les-questions-fréquentes)
+- [Les langues](#les-langues)
 - [Tester](#tester)
+- [Essai sur un vrai téléphone](#essai-sur-un-vrai-téléphone)
 - [Les images](#les-images)
 - [Règles d'écriture](#règles-décriture)
 - [Identité visuelle](#identité-visuelle)
@@ -23,12 +25,12 @@ echo "sdk.dir=/chemin/vers/android-sdk" > local.properties
 # app/build/outputs/apk/complet/release/app-complet-release.apk
 ```
 
-Sans la clé de publication, l'APK est signé avec la clé de debug : il s'installe, mais ne remplace pas l'APK officiel. Voir [Publier une version](RELEASING.md).
+Sans la clé de publication, l'APK est signé avec la clé de debug : il s'installe, mais ne remplace pas l'APK officiel. Voir [Publier une version](RELEASING.md).
 
 ## Les deux éditions
 
-- **`complet`**, celle de ce dépôt : elle cherche et installe ses mises à jour. Pendant un pas à pas, elle peut ouvrir une appli du trajet et écrire un texte déjà connu dans un champ vide.
-- **`play`**, préparée pour Google Play et pas encore publiée : l'utilisateur fait chaque geste, accepte d'abord la lecture de l'écran dans l'appli, et peut signaler une réponse de l'IA.
+- **`complet`**, celle de ce dépôt : elle cherche et installe ses mises à jour. Pendant un pas à pas, elle peut ouvrir une appli du trajet et écrire un texte déjà connu dans un champ vide.
+- **`play`**, préparée pour Google Play et pas encore publiée : l'utilisateur fait chaque geste, accepte d'abord la lecture de l'écran dans l'appli, et peut signaler une réponse de l'IA.
 
 Ce qui les sépare tient dans l'objet `Edition` (`app/src/complet` et `app/src/play`).
 
@@ -42,6 +44,8 @@ flowchart TD
     B -->|trajet connu| E["GuideLibrary ou RouteBook"]
     B -->|autre demande| F["GuideAi<br>Gemini écrit le trajet"]
     F -->|sujet sensible| G["Refus, rien ne part"]
+    B -->|plusieurs sens possibles| J["Une question,<br>avec de grands boutons"]
+    J --> B
     E --> H["GuideRunner<br>suit les gestes, sans IA"]
     F --> H
     H --> I["GuideOverlay<br>anneau et consigne"]
@@ -49,60 +53,64 @@ flowchart TD
 
 ## Où se trouve quoi
 
-Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com/daniel/voice).
+Le code est dans [`app/src/main/java/com/pasapasdev/guidage`](../app/src/main/java/com/pasapasdev/guidage).
 
 **Pas à pas**
 
-- `Hand` : ce qu'on fait d'une demande
-- `GuideLibrary`, `RouteBook` : les trajets connus d'avance, et ceux déjà montrés
-- `GuideAi` : les autres. L'IA donne tout le chemin en une réponse, lue au fil de l'eau
-- `GuideRunner`, `GuidePhone` : le téléphone suit chaque geste, sans IA
-- `GuideOverlay`, `GuidePlace`, `GuideText` : l'anneau et la consigne, sa place, ses mots
-- `SettingsGuide` : les pages de réglages par leur nom
+- `Hand` : ce qu'on fait d'une demande
+- `GuideLibrary`, `RouteBook` : les trajets connus d'avance, et ceux déjà montrés
+- `GuideAi` : les autres. L'IA donne tout le chemin en une réponse, lue au fil de l'eau
+- `GuideRunner`, `GuidePhone` : le téléphone suit chaque geste, sans IA
+- `GuideSight` : ce qui n'était pas prévu : une fenêtre à fermer, des profils entre lesquels choisir, la touche du clavier qui valide
+- `GuideField` : quoi écrire dans un champ comme « À » ou « Objet »
+- `GuideOverlay`, `GuidePlace`, `GuideText` : l'anneau, la main et la consigne, sa place, ses mots
+- `SettingsGuide` : les pages de réglages par leur nom
 
 **Réponses**
 
-- `AnswerActivity`, `AnswerAi`, `AnswerText` : la page, la question posée à Gemini, la lecture de sa réponse
-- `ReadyAnswers`, `UnknownNumber` : les faits vérifiés, et la réponse sans IA
+- `AnswerActivity`, `AnswerAi`, `AnswerText` : la page, la question posée à Gemini, la lecture de sa réponse
+- `ReadyAnswers`, `UnknownNumber`, `Numbers` : les faits vérifiés, et la réponse sans IA
+- `Demo`, `DemoPainter`, `DemoView` : les gestes dessinés et animés, quand le guidage est impossible : les boutons du téléphone, un ordinateur
 
 **Tours de main**
 
-- `TaskRecorder`, `Gestures` : retenir les gestes, les refaire
-- `Knacks`, `KnacksActivity` : les garder, la page
-- `ConsentGuard`, `Pill` : la question avant un geste qui engage, la pastille en haut de l'écran
+- `TaskRecorder`, `TaskStep` : voir un geste, et ce qu'on en retient. Jamais un mot de passe, un code ou un numéro de carte
+- `Gestures`, `KnackRunner` : refaire la tâche. Un bouton introuvable rend la main à la personne
+- `Knacks`, `KnacksActivity` : les garder, la page
+- `ConsentGuard`, `Pill` : la question avant un geste qui engage, la pastille en haut de l'écran
 
 **Réflexes**
 
-- `Automations`, `AutomationEngine` : la phrase comprise, son déclenchement
-- `RuleActions` : la liste fermée des actions
-- `AutomationsActivity` : la page
+- `Automations`, `Reflexes`, `AutomationEngine` : la phrase comprise, en français et en anglais, puis son déclenchement
+- `RuleActions` : la liste fermée des actions
+- `AutomationsActivity` : la page
 
 **Premiers pas et bulles d'aide**
 
-- `WelcomeActivity` : le premier lancement, une chose par écran
-- `ScreenSetupActivity`, `Rehearsal` : le contrôle de l'écran, et le dessin sur lequel on s'entraîne
-- `AiSetupActivity`, `KeyScreen`, `KeyCoach` : dire oui à l'IA incluse, ou ajouter sa clé : la reprendre une fois copiée, montrer où toucher sur la page de Google
-- `Tour`, `Bubbles` : les bulles de chaque écran. **Un nouvel écran a toujours ses bulles** ; `ToursTest` et `BubblesUiTest` vérifient qu'elles montrent un vrai bouton
-- `Dictation`, `Letters` : la dictée du téléphone, les grandes lettres
+- `WelcomeActivity` : le premier lancement, une chose par écran
+- `ScreenSetupActivity`, `Rehearsal`, `SpeechBubble` : le contrôle de l'écran, et le dessin sur lequel on s'entraîne, messages qui font peur compris
+- `AiSetupActivity`, `KeyScreen`, `KeyCoach` : dire oui à l'IA incluse, ou ajouter sa clé : la reprendre une fois copiée, montrer où toucher sur la page de Google
+- `Tour`, `Bubbles` : les bulles de chaque écran. **Un nouvel écran a toujours ses bulles** ; `ToursTest` et `BubblesUiTest` vérifient qu'elles montrent un vrai bouton
+- `Dictation`, `Letters` : la dictée du téléphone, les grandes lettres
 
 **Aider un proche**
 
-- `HelpActivity` : ce qu'envoie le proche
-- `HelpLink`, `RelativeActivity` : le lien, et la page qui le montre avant de l'appliquer
-- `Helper` : les messages « Guidoigt : … », et ce qui est refusé
+- `HelpActivity` : ce qu'envoie le proche
+- `HelpLink`, `RelativeActivity` : le lien, et la page qui le montre avant de l'appliquer
+- `Helper` : les messages « Guidâge : … », et ce qui est refusé
 - [`docs/aide`](aide) : la page web. Elle est servie par GitHub Pages (réglages du dépôt > Pages > `main`, `/docs`), sans aucun code tiers. Ses liens sont lus par `HelpLink` : change les deux ensemble
 
 **Le reste**
 
-- `ControlService` : service d'accessibilité, lecture de l'écran et gestes
-- `AiRouter`, `CloudAi`, `AiRelay`, `GeminiKey` : ce qui est sensible, l'appel à Gemini et son modèle de secours, la clé
-- `IncludedAi` : l'IA sans clé, par [le relais](../relais/README.md). Elle n'existe que si l'adresse du relais est donnée à la compilation ([Publier une version](RELEASING.md#lia-incluse)). La clé de la personne, si elle en a une, passe toujours avant
-- `AppScreen` : base des écrans, couleurs, cartes, boutons
-- `MainActivity`, `SettingsActivity`, `ConsentActivity`, `AiReportActivity` : les autres écrans
-- `Say`, `Speaker`, `VoicePicker` : ce que dit Guidoigt, et avec quelle voix
-- `tr`, dans `Lang.kt` : tout texte affiché passe par là, pour pouvoir être traduit
-- `InstalledApps`, `AppCatalog`, `AppLauncher` : les applis installées
-- `Prefs`, `Permissions`, `Updater`, `FirstRun` : réglages, accords d'Android, mises à jour, ménage après l'ancienne version
+- `ControlService` : service d'accessibilité, lecture de l'écran et gestes
+- `AiRouter`, `CloudAi`, `AiRelay`, `GeminiKey` : ce qui est sensible, l'appel à Gemini et son modèle de secours, la clé
+- `IncludedAi` : l'IA sans clé, par [le relais](../relais/README.md). Elle n'existe que si l'adresse du relais est donnée à la compilation ([Publier une version](RELEASING.md#lia-incluse)). La clé de la personne, si elle en a une, passe toujours avant
+- `AppScreen` : base des écrans, couleurs, cartes, boutons
+- `MainActivity`, `SettingsActivity`, `ConsentActivity`, `AiReportActivity` : les autres écrans
+- `Say`, `Speaker`, `VoicePicker` : ce que dit Guidâge, et avec quelle voix
+- `InstalledApps`, `AppCatalog`, `AppLauncher` : les applis installées
+- `Prefs`, `Permissions`, `Updater` : réglages, accords d'Android, mises à jour
+- `OldApp` : retrouve l'application d'avant, qui avait un autre nom, pour proposer de l'enlever
 
 ## Les trajets connus d'avance
 
@@ -116,17 +124,19 @@ Pour en ajouter une, écris la demande et ses gestes dans `GuideLibrary`, avec l
 | Messages | [envoyer un SMS](https://support.google.com/messages/answer/6080324?hl=fr), [envoyer une photo](https://support.google.com/messages/answer/6159880?hl=fr), [supprimer](https://support.google.com/messages/answer/7028817?hl=fr), [bloquer](https://support.google.com/messages/answer/7029021?hl=fr) |
 | Contacts | [ajouter](https://support.google.com/contacts/answer/1069522?hl=fr), [modifier ou supprimer](https://support.google.com/contacts/answer/7280886?hl=fr) |
 | Téléphone | [bloquer un numéro](https://support.google.com/phoneapp/answer/6325463?hl=fr) |
-| Google Photos | [partager](https://support.google.com/photos/answer/6131416?hl=fr), [supprimer](https://support.google.com/photos/answer/6128858?hl=fr), [albums](https://support.google.com/photos/answer/6128849?hl=fr) |
+| Google Photos | [partager](https://support.google.com/photos/answer/6131416?hl=fr), [supprimer](https://support.google.com/photos/answer/6128858?hl=fr), [albums](https://support.google.com/photos/answer/6128849?hl=fr), [améliorer une photo](https://support.google.com/photos/answer/9343965?hl=fr) |
+| Google Drive | [remplir un PDF](https://support.google.com/drive/answer/9463834?hl=fr&co=GENIE.Platform%3DAndroid), [écrire dessus](https://support.google.com/drive/answer/13207179?hl=fr) |
 | Play Store | [mises à jour](https://support.google.com/googleplay/answer/113412?hl=fr), [abonnements](https://support.google.com/googleplay/answer/7018481?hl=fr) |
 | Maps | [itinéraire](https://support.google.com/maps/answer/144339?hl=fr), [plans hors connexion](https://support.google.com/maps/answer/6291838?hl=fr) |
 | YouTube | [s'abonner](https://support.google.com/youtube/answer/4489286?hl=fr) |
-| Chrome | [historique](https://support.google.com/chrome/answer/95589?hl=fr) |
+| Chrome | [historique](https://support.google.com/chrome/answer/95589?hl=fr), et les textes de [Chromium](https://github.com/chromium/chromium) pour son menu |
+| Instagram | [supprimer son compte](https://www.blogdumoderateur.com/comment-supprimer-desactiver-compte-instagram/) : un guide en français, à confirmer sur un vrai téléphone |
 | Horloge | [alarmes](https://support.google.com/clock/answer/2840926?hl=fr) |
-| WhatsApp | Des guides en français, faute d'avoir pu lire son centre d'aide : à confirmer sur un vrai téléphone |
+| WhatsApp, Facebook | Des guides en français, faute d'avoir pu lire leurs centres d'aide : à confirmer sur un vrai téléphone |
 
 ## Les questions fréquentes
 
-L'IA répond la première. `AnswerAi` lui envoie la question avec ce que Guidoigt sait de sûr, pour qu'elle n'invente ni bouton ni prix. La voix et la page suivent la même réponse pendant qu'elle s'écrit : une question ne part qu'une fois. Sans IA, ou si Gemini ne répond pas, Guidoigt donne sa réponse de secours et dit pourquoi.
+L'IA répond la première. `AnswerAi` lui envoie la question avec ce que Guidâge sait de sûr, pour qu'elle n'invente ni bouton ni prix. La voix et la page suivent la même réponse pendant qu'elle s'écrit : une question ne part qu'une fois. Sans IA, ou si Gemini ne répond pas, Guidâge donne sa réponse de secours et dit pourquoi.
 
 `ReadyAnswers` contient ce savoir, pour les questions que l'on pose le plus à Google sur son téléphone. Comme pour les trajets, une question n'est reconnue que si chacun de ses mots est compris : « supprimer une photo sur Instagram » n'est pas « supprimer un compte Instagram ». `UnknownNumber` lit les premiers chiffres d'un numéro, et cache celui d'une personne avant qu'une question parte. Les deux sont de la logique pure, sans Android ni réseau.
 
@@ -145,6 +155,16 @@ Pour ajouter une réponse, écris-la dans `ReadyAnswers`, puis des façons de po
 | Origine et prix d'un numéro | [Arcep](https://www.arcep.fr/la-regulation/grands-dossiers-thematiques-transverses/la-numerotation.html), [annuaire des numéros surtaxés](https://www.surmafacture.fr/) |
 | Appels indésirables | Service Public : [signaler un appel](https://www.service-public.gouv.fr/particuliers/vosdroits/F36525/0?idFicheParent=F33267), [démarchage interdit sans accord](https://www.service-public.gouv.fr/particuliers/actualites/A19003). CNIL : [prix du 33700](https://cnil.fr/cnil-direct/question/185) |
 
+## Les langues
+
+Guidâge parle français et anglais, avec les mêmes fonctions et les mêmes protections.
+
+- Le code est écrit en français. Tout texte passe par `tr("…")`, et par `sys("…")` quand c'est un nom écrit par Android. Les consignes données à l'IA passent par `ai(français, anglais)`.
+- L'anglais est dans [`langues/en.txt`](../app/src/main/resources/langues/en.txt), lu par `Book` : les textes, le nom des boutons, les mots des demandes, les réglages, et ce qui doit rester privé. `LanguagesTest` échoue s'il manque une phrase.
+- `Gloss` comprend une demande écrite en anglais, sans IA : chaque expression connue devient les mots français que Guidâge comprend déjà. `Guard` ajoute les mots anglais de ce qui engage ou doit rester privé.
+- `Lang` retient la langue choisie, et celle du téléphone : les boutons des applis gardent la leur. `App` et `LanguageActivity` la posent.
+- Les numéros de téléphone se lisent selon le pays, avec les règles de [libphonenumber](https://github.com/google/libphonenumber) (Google, licence Apache 2.0).
+
 ## Tester
 
 Les tests d'écran tournent sur un téléphone simulé (Robolectric), sans émulateur.
@@ -154,7 +174,7 @@ Les tests d'écran tournent sur un téléphone simulé (Robolectric), sans émul
 ./gradlew -Probolectric=true -PtestForks=3 testCompletDebugUnitTest testPlayDebugUnitTest
 
 # Une seule classe
-./gradlew -Probolectric=true testCompletDebugUnitTest --tests 'com.daniel.voice.HandTest'
+./gradlew -Probolectric=true testCompletDebugUnitTest --tests 'com.pasapasdev.guidage.HandTest'
 
 # Analyse Android
 ./gradlew lintCompletDebug lintPlayDebug
@@ -163,7 +183,7 @@ Les tests d'écran tournent sur un téléphone simulé (Robolectric), sans émul
 cd relais && npm test
 ```
 
-Ce qui a été vérifié, et ce qui reste à essayer sur un vrai téléphone, est dans [QA.md](QA.md). `DocsTest` et `DocsPhrasesTest` relisent cette documentation : version, liens, images, boutons cités, et chaque exemple.
+Ce qui a été vérifié, et ce qui reste à essayer sur un vrai téléphone, est dans [QA.md](QA.md). `DocsTest` et `DocsPhrasesTest` relisent cette documentation : version, liens, images, boutons cités, et chaque exemple.
 
 ## Les images
 
@@ -171,33 +191,41 @@ Les écrans sont ceux de l'application, capturés sur le téléphone simulé ave
 
 ```bash
 ./gradlew -Probolectric=true -Pcaptures=true -PcapturesDir=/tmp/captures \
-  :app:testCompletDebugUnitTest --tests com.daniel.voice.ScreenCapturesTest
+  :app:testCompletDebugUnitTest --tests com.pasapasdev.guidage.ScreenCapturesTest
 
 node docs/images/source/generer.mjs --captures /tmp/captures
 node docs/images/source/generer.mjs --captures /tmp/captures --fiche /tmp/fiche
 ```
+
+Les mêmes en anglais : ajoute `-PcapturesLang=en` à la première commande, avec un autre dossier, puis `--langue en` aux deux autres.
 
 Il faut Node, Playwright avec Chromium et, pour alléger les images, `pngquant` ou Python avec Pillow.
 
 ## Règles d'écriture
 
 - Tutoiement, phrases courtes, mots de tous les jours. Aucun émoji.
-- « Guidoigt » prend toujours une majuscule.
-- L'application fait trois choses. Une fonction qui n'aide pas à savoir « comment faire » n'y entre pas.
+- « Guidâge » prend toujours une majuscule.
+- L'application fait trois choses. Une fonction qui n'aide pas à savoir « comment faire » n'y entre pas.
 - Rien qui engage la personne sans son accord.
-- Dans la documentation, le gras désigne un bouton de Guidoigt.
+- Dans la documentation, le gras désigne un bouton de Guidâge.
 
 ## Identité visuelle
 
-Le nom réunit « guide » et « doigt ». L'emblème est un G dont la barre est un doigt qui touche.
+Le nom réunit « guide » et « âge ». L'emblème est un G dont la barre est un doigt qui touche.
 
 | | |
 |---|---|
-| Slogan, pour ceux qui l'installent | « Installe-le une fois. Il leur montre mille fois. » |
-| Dans l'application, pour ceux qui s'en servent | « Ton téléphone, du bout du doigt. » |
+| Slogan, pour ceux qui l'installent | « Installe-le une fois. Il leur montre mille fois. » |
+| Dans l'application, pour ceux qui s'en servent | « Ton téléphone, du bout du doigt. » |
 | Encre et fond sombre | vert sapin `#12332B` |
 | Boutons | vert `#1B6B50` |
 | Ce qu'il faut toucher | corail `#FF7A45`, et `#B23F14` pour un texte |
 | Papier | crème `#FBF6EC` |
 | Police des images | [Outfit](https://fonts.google.com/specimen/Outfit), licence SIL Open Font |
 | Fichiers | [`brand`](../brand), dessinés par [`dessins.py`](../brand/source/dessins.py) |
+
+## Essai sur un vrai téléphone
+
+`app/src/androidTest` active le contrôle de l'écran, demande un pas à pas et touche chaque endroit entouré. Il faut un appareil : il ne se lance pas avec les autres tests.
+
+`./gradlew :app:assembleCompletDebug :app:assembleCompletDebugAndroidTest` produit les deux fichiers à déposer dans Firebase Test Lab (test d'instrumentation, un téléphone physique, langue française). Aucun compte n'est utilisé sur le téléphone.

@@ -9,9 +9,9 @@ const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
 const env = (more = {}) => ({ GEMINI_KEY: "cle-secrete", PAR_PERSONNE: "2", PAR_ADRESSE: "3", PAR_JOUR: "5", ...more });
 const store = () => { const m = new Map(); return { m, get: (k) => m.get(k), set: (k, v) => m.set(k, v), clear: () => m.clear() }; };
 const ledger = (s = store(), now) => new Ledger(s, "cle-secrete", async () => true, now);
-const question = (more = {}) => ({ systemInstruction: { parts: [{ text: "Tu es Guidoigt." }] }, contents: [{ role: "user", parts: [{ text: "Comment envoyer une photo ?" }] }], generationConfig: { thinkingConfig: { thinkingLevel: "minimal" } }, ...more });
+const question = (more = {}) => ({ systemInstruction: { parts: [{ text: "Tu es Guidâge." }] }, contents: [{ role: "user", parts: [{ text: "Comment envoyer une photo ?" }] }], generationConfig: { thinkingConfig: { thinkingLevel: "minimal" } }, ...more });
 const ask = (body = question(), { model = "gemini-3.5-flash-lite", id = ID, ip = "192.0.2.1", method = "POST" } = {}) =>
-  new Request(`https://relais.test/ia/${model}`, { method, headers: { "x-guidoigt": id, "cf-connecting-ip": ip }, body: method === "POST" ? (typeof body === "string" ? body : JSON.stringify(body)) : undefined });
+  new Request(`https://relais.test/ia/${model}`, { method, headers: { "x-guidage": id, "cf-connecting-ip": ip }, body: method === "POST" ? (typeof body === "string" ? body : JSON.stringify(body)) : undefined });
 const google = (calls, reply = () => new Response('data: {"candidates":[]}\n\n')) => async (url, o) => { calls.push({ url, ...o }); return reply(); };
 const other = (n) => ID.slice(0, -1) + n;
 
@@ -45,7 +45,7 @@ test("ce qui n'est pas une demande de l'application est refusé, sans être comp
   // Sans longueur annoncée, la lecture s'arrête dès que c'est trop : rien ne remplit la mémoire
   let sent = 0, stopped = false;
   const endless = new ReadableStream({ pull(c) { sent++; c.enqueue(new Uint8Array(100_000).fill(120)); }, cancel() { stopped = true; } });
-  assert.equal(await status(new Request("https://relais.test/ia/gemini-3.5-flash-lite", { method: "POST", headers: { "x-guidoigt": ID }, body: endless, duplex: "half" })), 413);
+  assert.equal(await status(new Request("https://relais.test/ia/gemini-3.5-flash-lite", { method: "POST", headers: { "x-guidage": ID }, body: endless, duplex: "half" })), 413);
   assert.ok(stopped && sent < 8, `${sent} morceaux`);
   assert.equal(calls.length, 0); assert.equal(l.used(), 0);
 });

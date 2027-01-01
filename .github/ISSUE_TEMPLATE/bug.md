@@ -1,20 +1,20 @@
 ---
 name: Signaler un problème
-about: Guidoigt ne fait pas ce qu'il devrait
+about: Guidâge ne fait pas ce qu'il devrait
 title: "Problème : "
 labels: bug
 ---
 
 Ce message est public : n'y mets ni nom, ni numéro de téléphone, ni capture d'un message privé.
-As-tu regardé la page [Aide et dépannage](https://github.com/roginsquat290/guidoigt/blob/main/docs/DEPANNAGE.md) ?
+As-tu regardé la page [Aide et dépannage](https://github.com/roginsquat290/guidage/blob/main/docs/DEPANNAGE.md) ?
 
 **Ce que tu as demandé ou touché**
 
 
-**Ce que Guidoigt a fait**
+**Ce que Guidâge a fait**
 
 
-**Le nom exact du bouton, si Guidoigt ne l'a pas trouvé**
+**Le nom exact du bouton, si Guidâge ne l'a pas trouvé**
 
 
 **Ce que tu attendais**
@@ -23,5 +23,5 @@ As-tu regardé la page [Aide et dépannage](https://github.com/roginsquat290/gui
 **Ton téléphone**
 - Modèle :
 - Version d'Android :
-- Version de Guidoigt (en bas de ses paramètres) :
+- Version de Guidâge (en bas de ses paramètres) :
 - Gemini ajouté : oui / non

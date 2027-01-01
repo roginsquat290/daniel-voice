@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /*
- * Refait les images de la documentation de Guidoigt et, avec --fiche, celles de la fiche Google Play.
+ * Refait les images de la documentation de Guidâge et, avec --fiche, celles de la fiche Google Play.
  *
- *   node docs/images/source/generer.mjs --captures DOSSIER [--sortie DOSSIER] [--fiche DOSSIER]
+ *   node docs/images/source/generer.mjs --captures DOSSIER [--langue en] [--sortie DOSSIER] [--fiche DOSSIER]
  *
  *   --captures  écrans produits par ScreenCapturesTest (commande dans docs/DEVELOPPEMENT.md)
- *   --sortie    où écrire les images de la documentation (par défaut : docs/images)
+ *   --langue    en : les mêmes images en anglais, avec des captures faites en anglais
+ *   --sortie    où écrire les images de la documentation (par défaut : docs/images, ou docs/images/en)
  *   --fiche     faire celles de Google Play à la place, dans ce dossier
  *
  * Il faut Node et Playwright (Chromium). Avec pngquant, ou Python et Pillow, les images sont plus légères.
@@ -20,9 +21,11 @@ import { parseArgs } from "node:util";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const ICI = dirname(fileURLToPath(import.meta.url)), DEPOT = resolve(ICI, "../../..");
-const { values: o } = parseArgs({ options: { captures: { type: "string" }, sortie: { type: "string" }, fiche: { type: "string" } } });
-if (!o.captures) { console.error("Usage : node generer.mjs --captures DOSSIER [--sortie DOSSIER] [--fiche DOSSIER]"); process.exit(1); }
-const SORTIE = resolve(o.fiche || o.sortie || join(ICI, ".."));
+const { values: o } = parseArgs({ options: { captures: { type: "string" }, langue: { type: "string", default: "fr" }, sortie: { type: "string" }, fiche: { type: "string" } } });
+if (!o.captures) { console.error("Usage : node generer.mjs --captures DOSSIER [--langue en] [--sortie DOSSIER] [--fiche DOSSIER]"); process.exit(1); }
+const ANGLAIS = o.langue === "en";
+const t = (fr, en) => ANGLAIS ? en : fr;
+const SORTIE = resolve(o.fiche || o.sortie || join(ICI, "..", t("", "en")));
 
 const donnees = (f, type = "image/png") => `data:${type};base64,${readFileSync(f).toString("base64")}`;
 const ecran = (nom, style = "") => {
@@ -65,55 +68,58 @@ const texte = (t, x, y, taille, graisse = 600, couleur = C.encre, l = 0) => `<di
 const dessin = (nom, x, y, l) => `<div class="dessin" style="left:${x}px;top:${y}px;width:${l}px">${marque(nom)}</div>`;
 
 /** La conversation inventée, le bouton entouré par le vrai anneau, et la vraie carte. */
-const guidage = (vide = 0) => `<div class="appli"><header>${icone("ic_arrow_back")}<b>M</b><span>Marie</span></header>
-  <p>Tu me montres ton gâteau ?</p><p class="moi">Oui, je t’envoie une photo</p><p>Super, merci !</p><div style="height:${vide}px"></div>
+const guidage = (vide = 0) => `<div class="appli"><header>${icone("ic_arrow_back")}<b>M</b><span>${t("Marie", "Mary")}</span></header>
+  <p>${t("Tu me montres ton gâteau ?", "Will you show me your cake?")}</p><p class="moi">${t("Oui, je t’envoie une photo", "Yes, I’ll send you a photo")}</p><p>${t("Super, merci !", "Great, thank you!")}</p><div style="height:${vide}px"></div>
   <div style="padding:58px 20px 22px">${ecran("carte", "width:371px")}</div>
-  <nav class="joindre"><div class="vise">${icone("ic_camera")}Photo</div><div>${icone("ic_pdf")}Fichier</div><div>${icone("ic_list")}Contact</div></nav></div>`;
+  <nav class="joindre"><div class="vise">${icone("ic_camera")}Photo</div><div>${icone("ic_pdf")}${t("Fichier", "File")}</div><div>${icone("ic_list")}Contact</div></nav></div>`;
 
 const scene = (l, h, fond, contenu, rayon = 44) => `<div class="scene" style="width:${l}px;height:${h}px;background:${fond};border-radius:${rayon}px">${contenu}</div>`;
 
 /** Pour ceux qui installent : les petits-enfants. Dans l'application, c'est « Ton téléphone, du bout du doigt ». */
-const SLOGAN = "Installe-le une fois.<br>Il leur montre mille fois.";
+const SLOGAN = t("Installe-le une fois.<br>Il leur montre mille fois.", "Install it once. It shows<br>them a thousand times.");
+const POUR_EUX = t("L’appli qui montre à tes grands-parents<br>comment se servir de leur téléphone.", "The app that shows your grandparents<br>how to use their phone.");
+const SIGNATURE = t("Ton téléphone,<br>du bout du doigt.", "Your phone,<br>at your fingertips.");
 
 /** nom : [largeur, hauteur, contenu] */
 const DOCS = {
-  "guidoigt": [1600, 860, scene(1600, 860, C.papier, rond(1265, 470, 390, C.menthe) + dessin("embleme", 100, 70, 160) +
-    texte("Guidoigt", 96, 262, 160) + texte(SLOGAN, 100, 472, 74, 600, "#B23F14") + texte("L’appli qui montre à tes grands-parents<br>comment se servir de leur téléphone.", 102, 672, 42, 400) + telephone(970, 80, 540, 1300, ecran("accueil")))],
-  "telecharger": [660, 168, scene(660, 168, C.sapin, `<div style="left:44px;top:42px;width:84px;color:#fff">${icone("ic_download")}</div>` + texte("Télécharger", 160, 24, 62, 600, "#fff") + texte("Guidoigt, gratuit", 162, 98, 38, 400, "#D5E5DC"), 40)],
-  "pas-a-pas": [1600, 900, scene(1600, 900, C.menthe, dessin("pas-a-pas", 110, 60, 250) + `<div class="dit" style="left:96px;top:380px;font-size:66px">Comment envoyer<br>une photo ?</div>` +
-    texte("Guidoigt entoure,<br>tu touches.", 100, 660, 62, 500) + telephone(930, 58, 560, 900, guidage()))],
-  "tours-de-main": [1600, 820, scene(1600, 820, C.peche, dessin("tours-de-main", 100, 90, 330) + texte("Montre une fois.", 100, 430, 92) + texte("Il refait quand tu veux.", 102, 560, 62, 500) +
+  "guidage": [1600, 860, scene(1600, 860, C.papier, rond(1265, 470, 390, C.menthe) + dessin("embleme", 100, 70, 160) +
+    texte("Guidâge", 96, 262, 160) + texte(SLOGAN, 100, 472, 74, 600, "#B23F14") + texte(POUR_EUX, 102, 672, 42, 400) + telephone(970, 80, 540, 1300, ecran("accueil")))],
+  "telecharger": [660, 168, scene(660, 168, C.sapin, `<div style="left:44px;top:42px;width:84px;color:#fff">${icone("ic_download")}</div>` + texte(t("Télécharger", "Download"), 160, 24, 62, 600, "#fff") + texte(t("Guidâge, gratuit", "Guidâge, free"), 162, 98, 38, 400, "#D5E5DC"), 40)],
+  "pas-a-pas": [1600, 900, scene(1600, 900, C.menthe, dessin("pas-a-pas", 110, 60, 250) + `<div class="dit" style="left:96px;top:380px;font-size:66px">${t("Comment envoyer<br>une photo ?", "How do I send<br>a photo?")}</div>` +
+    texte(t("Guidâge entoure,<br>tu touches.", "Guidâge circles it,<br>you tap."), 100, 660, 62, 500) + telephone(930, 58, 560, 900, guidage()))],
+  "tours-de-main": [1600, 820, scene(1600, 820, C.peche, dessin("tours-de-main", 100, 90, 330) + texte(t("Montre-le une fois.", "Show it once."), 100, 430, 84) + texte(t("Il le refait quand tu veux.", "It does it again, any time."), 102, 555, 58, 500) +
     telephone(930, 70, 560, 1300, ecran("tours")))],
-  "reflexes": [1600, 820, scene(1600, 820, C.menthe, dessin("reflexes", 90, 110, 390) + texte("Quand… alors…", 100, 430, 92) + texte("Et tu n’y penses plus.", 102, 560, 62, 500) +
+  "reflexes": [1600, 820, scene(1600, 820, C.menthe, dessin("reflexes", 90, 110, 390) + texte(t("Quand… alors…", "When… then…"), 100, 430, 92) + texte(t("Et tu n’y penses plus.", "And it’s off your mind."), 102, 560, 62, 500) +
     telephone(930, 70, 560, 1400, ecran("reflexes")))],
-  "aider": [1600, 820, scene(1600, 820, C.peche, `<div style="left:100px;top:96px;width:190px;color:${C.sapin}">${icone("ic_people")}</div>` + texte("Aide tes grands-parents,<br>même de loin.", 100, 330, 68) + texte("Un lien l’installe et le règle.<br>Ils n’ont plus qu’à dire oui.", 102, 530, 54, 500) +
-    telephone(930, 70, 560, 1300, ecran("lien")))],
+  "aider": [1600, 820, scene(1600, 820, C.peche, `<div style="left:100px;top:96px;width:190px;color:${C.sapin}">${icone("ic_people")}</div>` + texte(t("Aide tes grands-parents,<br>même de loin.", "Help your grandparents,<br>even from afar."), 100, 330, 68) +
+    texte(t("Un lien l’installe et le règle.<br>Ils n’ont plus qu’à dire oui.", "One link installs it and sets it up.<br>All they have to do is say yes."), 102, 530, t(54, 48), 500) + telephone(930, 70, 560, 1300, ecran("lien")))],
   // L'aperçu du lien dans une messagerie : c'est le grand-parent qui le voit
-  "../aide/apercu": [1200, 630, scene(1200, 630, C.papier, rond(960, 330, 300, C.menthe) + dessin("embleme", 80, 84, 120) + texte("Guidoigt", 76, 232, 128) + texte("Ton téléphone,<br>du bout du doigt.", 80, 410, 58, 500, "#B23F14") + dessin("pas-a-pas", 740, 110, 400), 0)],
-  ...Object.fromEntries(["accueil", "reglage", "questions", "tours", "aider", "parametres"].map((n) => [`ecrans/${n}`, [520, 0, `<div style="width:520px;border:2px solid #E2D8C4;border-radius:36px;overflow:hidden">${ecran(n, "width:100%")}</div>`]])),
+  [t("../aide/apercu", "../../aide/en/apercu")]: [1200, 630, scene(1200, 630, C.papier, rond(960, 330, 300, C.menthe) + dessin("embleme", 80, 84, 120) + texte("Guidâge", 76, 232, 128) + texte(SIGNATURE, 80, 410, 58, 500, "#B23F14") + dessin("pas-a-pas", 740, 110, 400), 0)],
+  // Les écrans seuls illustrent les guides, qui sont en français
+  ...Object.fromEntries((ANGLAIS ? [] : ["accueil", "reglage", "questions", "tours", "aider", "parametres"]).map((n) => [`ecrans/${n}`, [520, 0, `<div style="width:520px;border:2px solid #E2D8C4;border-radius:36px;overflow:hidden">${ecran(n, "width:100%")}</div>`]])),
 };
 
 const affiche = (titre, fond, contenu, taille = 104) => scene(1080, 1920, fond, `<h1 style="left:40px;right:40px;top:110px;text-align:center;font-size:${taille}px;line-height:1.06;font-weight:600;letter-spacing:-.015em">${titre}</h1>` + telephone(126, 440, 800, 2000, contenu), 0);
 const FICHE = {
   "icone-512": [512, 512, scene(512, 512, C.encre, `<div class="dessin" style="left:0;top:0;width:512px">${marque("icone")}</div>`, 0)],
-  "banniere-1024x500": [1024, 500, scene(1024, 500, C.papier, rond(900, 250, 290, C.menthe) + dessin("embleme", 64, 62, 104) + texte("Guidoigt", 190, 56, 96) + texte(SLOGAN, 64, 212, 52, 600, "#B23F14") + texte("L’appli qui montre à tes grands-parents<br>comment se servir de leur téléphone.", 65, 356, 30, 400) + dessin("pas-a-pas", 690, 50, 370), 0)],
-  "1-pas-a-pas": [1080, 1920, affiche("Il te montre<br>où toucher", C.menthe, guidage(115))],
-  "2-reponses": [1080, 1920, affiche("Les réponses<br>toutes simples", C.papier, ecran("reponse"))],
-  "3-tours-de-main": [1080, 1920, affiche("Montre une fois,<br>il refait", C.peche, ecran("tours"))],
-  "4-reflexes": [1080, 1920, affiche("Quand… alors…<br>tout seul", C.menthe, ecran("reflexes"))],
-  "5-aider": [1080, 1920, affiche("Aide tes proches,<br>même de loin", C.peche, ecran("lien"))],
+  "banniere-1024x500": [1024, 500, scene(1024, 500, C.papier, rond(900, 250, 290, C.menthe) + dessin("embleme", 64, 62, 104) + texte("Guidâge", 190, 56, 96) + texte(SLOGAN, 64, 212, 52, 600, "#B23F14") + texte(POUR_EUX, 65, 356, 30, 400) + dessin("pas-a-pas", 690, 50, 370), 0)],
+  "1-pas-a-pas": [1080, 1920, affiche(t("Il te montre<br>où toucher", "It shows you<br>where to tap"), C.menthe, guidage(115))],
+  "2-reponses": [1080, 1920, affiche(t("Les réponses<br>en images", "Answers<br>you can see"), C.papier, ecran("reponse"))],
+  "3-tours-de-main": [1080, 1920, affiche(t("Montre-le une fois,<br>il le refait", "Show it once,<br>it does it again"), C.peche, ecran("tours"))],
+  "4-reflexes": [1080, 1920, affiche(t("Quand… alors…<br>tout seul", "When… then…<br>on its own"), C.menthe, ecran("reflexes"))],
+  "5-aider": [1080, 1920, affiche(t("Aide tes proches,<br>même de loin", "Help loved ones,<br>even from afar"), C.peche, ecran("lien"))],
 };
 
 const PILLOW = "import sys; from PIL import Image; f = sys.argv[1]; Image.open(f).convert('RGBA').quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(f, optimize=True)";
 const alleger = (f) => { if (spawnSync("pngquant", ["--force", "--ext", ".png", "--quality", "80-98", f]).error) spawnSync("python3", ["-c", PILLOW, f]); };
 
 const IMAGES = o.fiche ? FICHE : DOCS;
-mkdirSync(join(SORTIE, o.fiche ? "." : "ecrans"), { recursive: true });
+mkdirSync(join(SORTIE, o.fiche || ANGLAIS ? "." : "ecrans"), { recursive: true });
 const navigateur = await chromium.launch();
 const page = await navigateur.newPage();
 for (const [nom, [l, h, contenu]] of Object.entries(IMAGES)) {
   await page.setViewportSize({ width: l, height: h || 800 });
-  await page.setContent(`<!doctype html><html lang="fr"><meta charset="utf-8"><style>${STYLE}</style><body>${contenu}</body></html>`);
+  await page.setContent(`<!doctype html><html lang="${o.langue}"><meta charset="utf-8"><style>${STYLE}</style><body>${contenu}</body></html>`);
   await page.evaluate(() => document.fonts.ready);
   const f = join(SORTIE, `${nom}.png`);
   writeFileSync(f, await page.locator("body > *").first().screenshot({ omitBackground: !o.fiche }));

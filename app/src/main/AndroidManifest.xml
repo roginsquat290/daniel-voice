@@ -29,17 +29,18 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
-        <!-- La dictée du téléphone : elle écoute, Guidoigt ne reçoit que le texte -->
+        <!-- La dictée du téléphone : elle écoute, Guidâge ne reçoit que le texte -->
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
     </queries>
 
     <application
+        android:name=".App"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:supportsRtl="true"
+        android:supportsRtl="false"
         android:theme="@style/AppTheme">
 
         <activity
@@ -56,6 +57,10 @@
         <!-- Les premiers pas, et les deux réglages qu'ils accompagnent -->
         <activity
             android:name=".WelcomeActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+        <activity
+            android:name=".LanguageActivity"
             android:exported="false"
             android:launchMode="singleTop" />
         <activity
@@ -78,7 +83,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:host="aide"
-                    android:scheme="guidoigt" />
+                    android:scheme="guidage" />
             </intent-filter>
         </activity>
         <!-- « Aider un proche à distance » -->

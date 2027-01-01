@@ -1,6 +1,6 @@
-# Le relais de Guidoigt
+# Le relais de Guidâge
 
-Le relais permet d'inclure l'IA dans Guidoigt, sans compte ni clé à créer pour la personne qui s'en sert. Son téléphone envoie la demande au relais. Le relais y ajoute ta clé Gemini, et rend la réponse pendant qu'elle s'écrit. Ta clé n'est jamais dans l'application.
+Le relais permet d'inclure l'IA dans Guidâge, sans compte ni clé à créer pour la personne qui s'en sert. Son téléphone envoie la demande au relais. Le relais y ajoute ta clé Gemini, et rend la réponse pendant qu'elle s'écrit. Ta clé n'est jamais dans l'application.
 
 Tu l'installes une seule fois, depuis un téléphone ou un ordinateur. Il tient dans l'offre gratuite de Cloudflare : seule l'IA de Google se paie.
 
@@ -23,7 +23,7 @@ La clé gratuite ne convient pas ici : Google demande une offre payante pour pro
 
 ## 2. Installer le relais
 
-[![Installer le relais sur Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/roginsquat290/guidoigt/tree/main/relais)
+[![Installer le relais sur Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/roginsquat290/guidage/tree/main/relais)
 
 1. Touche ce bouton. Cloudflare te demande de te connecter, ou de créer un compte gratuit, puis de relier ton compte GitHub : il y range une copie du relais.
 2. Colle ta clé dans la case « GEMINI_KEY ». Ne change rien d'autre.
@@ -51,7 +51,7 @@ La limite par téléphone partage l'IA entre les personnes. Ce sont les limites 
 
 Pour changer les trois premières lignes, modifie `wrangler.jsonc` dans ta copie du relais, sur GitHub : Cloudflare réinstalle le relais tout seul. Sur la page « Spend » de Google AI Studio, tu peux aussi fixer une dépense maximale par mois (« Monthly spend cap »).
 
-La page du relais affiche le nombre de demandes du jour. Quand une limite est atteinte, Guidoigt le dit à la personne, lui donne sa réponse de secours, et lui propose d'ajouter sa propre clé gratuite.
+La page du relais affiche le nombre de demandes du jour. Quand une limite est atteinte, Guidâge le dit à la personne, lui donne sa réponse de secours, et lui propose d'ajouter sa propre clé gratuite.
 
 ## Ce que le relais voit et garde
 
@@ -61,10 +61,10 @@ La page du relais affiche le nombre de demandes du jour. Quand une limite est at
 
 ## Changer la clé, ou tout arrêter
 
-Dans [Cloudflare](https://dash.cloudflare.com), ouvre le relais « guidoigt-relais », puis ses réglages (« Settings ») :
+Dans [Cloudflare](https://dash.cloudflare.com), ouvre le relais « guidage-relais », puis ses réglages (« Settings ») :
 
 - **Changer la clé** : remplace « GEMINI_KEY » dans « Variables and Secrets ».
-- **Tout arrêter** : supprime le relais. Guidoigt revient à ce qu'il sait par cœur, et le dit à la personne.
+- **Tout arrêter** : supprime le relais. Guidâge revient à ce qu'il sait par cœur, et le dit à la personne.
 
 Si tu penses que ta clé a été vue, supprime-la d'abord sur Google AI Studio.
 
@@ -81,6 +81,6 @@ Un seul Worker, sans dépendance, et un objet durable (SQLite) qui compte. `npm 
 | Adresse | Réponse |
 |---|---|
 | `GET /` | la page qui dit si la clé marche |
-| `POST /ia/<modèle>` | la réponse de Gemini, morceau par morceau. En-tête `x-guidoigt` : le numéro du jour |
+| `POST /ia/<modèle>` | la réponse de Gemini, morceau par morceau. En-tête `x-guidage` : le numéro du jour |
 
 Un refus porte sa raison dans `error.status` : `personne`, `adresse` ou `jour` (429, une limite), `relais` (502 ou 503, la clé ou Google), `demande` (400, 404, 405 ou 413). `IncludedAi`, dans l'application, les traduit en phrases : change les deux ensemble.

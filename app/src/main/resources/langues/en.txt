@@ -1,0 +1,2969 @@
+# English. Comment lire ce fichier : Book.kt. Ce qui doit y être : LanguagesTest.
+
+[textes]
+Pas à pas
+= Step by step
+Réponses
+= Answers
+Tours de main
+= Learned tasks
+Réflexes
+= Reflexes
+Étape {0} sur {1}
+= Step {0} of {1}
+Bonjour !
+= Hello!
+Je suis Guidâge. Je te montre où toucher sur ton téléphone, un geste après l'autre. Pour commencer, quelles lettres lis-tu le mieux ?
+= I'm Guidâge. I show you where to tap on your phone, one step at a time. To begin, which letters are easiest for you to read?
+Lettres normales
+= Normal letters
+Veux-tu que je lise à voix haute ?
+= Shall I read aloud?
+Je peux te dire chaque consigne, en plus de l'écrire. Tu pourras changer d'avis dans les paramètres.
+= I can say each instruction as well as write it. You can change your mind later in the settings.
+Oui, à voix haute
+= Yes, read aloud
+Non, seulement écrit
+= No, just write
+Le son est coupé
+= The sound is off
+Monte le son avec les boutons sur le côté de ton téléphone, pour m'entendre.
+= Turn the sound up with the buttons on the side of your phone, so that you can hear me.
+Me laisser voir ton écran
+= Let me see your screen
+Pour entourer les boutons à toucher, je dois voir ton écran. C'est un réglage d'Android, à faire une seule fois. Je t'accompagne.
+= To circle the buttons to tap, I need to see your screen. It's an Android setting, and you only do it once. I'll go through it with you.
+Répondre à toutes tes questions
+= Answer all your questions
+Je connais déjà les gestes les plus courants. Avec Gemini, l'IA de Google, je réponds à tout le reste.
+= I already know the most common tasks. With Gemini, Google's AI, I can answer everything else.
+Oui, ajouter l'IA
+= Yes, add the AI
+Ton proche
+= Your loved one
+{0} te prête sa clé pour Gemini, l'IA de Google. Tes questions passeront par son compte : cette personne pourra les voir. C'est gratuit. Il faut avoir 18 ans ou plus.
+= {0} is lending you a key for Gemini, Google's AI. Your questions will go through that account, and that person will be able to see them. It's free. You must be 18 or over.
+Elle remplacera la clé que tu as déjà.
+= It will replace the key you already have.
+C'est prêt !
+= You're all set!
+Touche le grand bouton avec le micro, et dis ce que tu veux faire. Tu peux aussi l'écrire.
+= Tap the big button with the microphone, and say what you want to do. You can also type it.
+Écris ce que tu veux faire, ou touche un exemple.
+= Type what you want to do, or tap an example.
+Ton proche veut te montrer : « {0} ».
+= Your loved one wants to show you: “{0}”.
+{0} veut te montrer : « {1} ».
+= {0} wants to show you: “{1}”.
+Choisis ta langue
+= Choose your language
+Je te parle dans cette langue. Les boutons de tes applis, eux, gardent celle de ton téléphone.
+= I speak to you in this language. The buttons in your apps stay in the language of your phone.
+Envoyer une photo sur WhatsApp
+= Send a photo on WhatsApp
+Faire une capture d'écran
+= Take a screenshot
+Partager ma connexion internet
+= Share my internet connection
+Aider un proche à distance
+= Help a loved one from afar
+Ton téléphone, du bout du doigt
+= Your phone, at your fingertips
+Paramètres
+= Settings
+Android a mis Guidâge en pause
+= Android has paused Guidâge
+Un seul réglage pour commencer
+= Just one setting to begin
+Cela arrive après une mise à jour. Touche le bouton : je te montre comment le relancer.
+= This happens after an update. Tap the button and I'll show you how to start it again.
+Pour entourer le bouton à toucher, Guidâge doit voir ton écran. Touche le bouton : je t'accompagne.
+= To circle the button to tap, Guidâge needs to see your screen. Tap the button and I'll go through it with you.
+Relancer Guidâge
+= Restart Guidâge
+Faire ce réglage
+= Do this setting
+Dis-moi ce que tu veux faire. J'entoure le bouton à toucher, geste après geste.
+= Tell me what you want to do. I circle the button to tap, one step after another.
+Comment…
+= How do I…
+Me montrer comment faire
+= Show me how
+{0} aux questions fréquentes
+= {0} to common questions
+Montre-moi une tâche une fois. Je la refais quand tu veux.
+= Show me a task once. I do it again whenever you like.
+Montrer une tâche
+= Show a task
+Mes tours de main
+= My learned tasks
+Quand il se passe ceci, je fais cela, sans que tu y penses.
+= When this happens, I do that, without you having to think about it.
+Mes réflexes
+= My reflexes
+Guidâge {0}. Les mises à jour arrivent par le Play Store.
+= Guidâge {0}. Updates come through the Play Store.
+Voir Guidâge dans le Play Store
+= See Guidâge in the Play Store
+Le Play Store ne s'ouvre pas sur ce téléphone.
+= The Play Store doesn't open on this phone.
+Toutes les notes de version
+= All the release notes
+Préparation de la mise à jour… Cela peut prendre quelques secondes.
+= Preparing the update… This can take a few seconds.
+Patiente…
+= Please wait…
+Mise à jour téléchargée.\n{0}
+= Update downloaded.\n{0}
+Mise à jour téléchargée.
+= Update downloaded.
+Réessayer l'installation
+= Try installing again
+Installer la mise à jour
+= Install the update
+Téléchargement de la mise à jour… {0} %
+= Downloading the update… {0}%
+Nouvelle version {0} disponible
+= New version {0} available
+Mettre à jour ({0} Mo)
+= Update ({0} MB)
+recherche d'une mise à jour…
+= looking for an update…
+Rechercher une mise à jour
+= Look for an update
+Guidâge est à jour.
+= Guidâge is up to date.
+Impossible de vérifier : {0}
+= Couldn't check: {0}
+Revoir les explications de cet écran
+= See the explanations for this screen again
+La dictée ne s'ouvre pas sur ce téléphone. Écris ta demande.
+= Voice typing doesn't open on this phone. Please type your request.
+Écris d'abord ce que tu veux faire.
+= First, type what you want to do.
+Pour te montrer où toucher
+= To show you where to tap
+Ce chemin-là, je ne le connais pas par cœur. Gemini peut le trouver.
+= I don't know this one by heart. Gemini can find the way.
+Je ne peux pas t'aider ici
+= I can't help you here
+D'accord
+= OK
+Il me faut le contrôle de l'écran
+= I need screen control
+{0}, je dois lire l'écran. C'est un réglage d'Android, à activer une seule fois.
+= {0}, I need to read the screen. It's an Android setting that you turn on just once.
+Ouvrir le réglage
+= Open the setting
+Plus tard
+= Later
+Il me faut une IA pour ça
+= I need an AI for that
+Je n'ai pas compris
+= I didn't understand
+Écris une condition, puis une action, comme :
+= Type a condition, then an action, like this:
+Je ne sais pas faire cela tout seul
+= I can't do that on my own
+J'ai compris la condition, pas l'action « {0} ».
+= I understood the condition, but not the action “{0}”.
+Voici ce que je sais faire :
+= Here is what I can do:
+Quel est son nom dans ton téléphone ?
+= What is the name in your phone?
+Ses messages arrivent avec le nom que tu lui as donné dans tes contacts. Est-ce bien « {0} » ?
+= The messages arrive under the name you gave this person in your contacts. Is it really “{0}”?
+Oui, c'est ce nom
+= Yes, that's the name
+Non, je change le nom
+= No, let me change the name
+Encore un réglage
+= One more setting
+Pour changer la sonnerie ou « {0} », Android demande ton accord. Active Guidâge dans la liste qui s'ouvre.
+= To change the ringer or “{0}”, Android asks for your permission. Turn on Guidâge in the list that opens.
+Ne pas déranger
+= Do Not Disturb
+Ouvrir la liste
+= Open the list
+Ton réflexe est enregistré. Pour qu'il se déclenche
+= Your reflex is saved. For it to work
+C'est noté.
+= Got it.
+Écris d'abord quelques mots.
+= First, type a few words.
+Le dire à voix haute
+= Say it out loud
+Retour
+= Back
+Touche « Guidâge », puis l'interrupteur, puis « {0} ».
+= Tap “Guidâge”, then the switch, then “{0}”.
+Autoriser
+= Allow
+Ouvre à la main : {0}
+= Open it yourself: {0}
+Politique de confidentialité
+= Privacy policy
+Commence par ici. Ce réglage me permet de te montrer où toucher.
+= Start here. This setting lets me show you where to tap.
+Touche ici, puis dis ce que tu veux faire. Par exemple : envoyer une photo.
+= Tap here, then say what you want to do. For example: send a photo.
+Tu peux aussi l'écrire ici, puis toucher la flèche verte.
+= You can also type it here, then tap the green arrow.
+Ou touche un exemple. J'entoure l'endroit à toucher, et c'est toi qui le touches.
+= Or tap an example. I circle the place to tap, and you are the one who taps it.
+Ici, les réponses aux questions que tout le monde se pose.
+= Here are the answers to the questions everyone asks.
+Besoin d'un rappel ? Touche ce point d'interrogation pour revoir ces bulles.
+= Need a reminder? Tap this question mark to see these bubbles again.
+Une tâche que tu fais souvent ? Fais-la une fois devant moi, je la refais quand tu veux.
+= Is there a task you do often? Do it once in front of me, and I'll do it again whenever you like.
+Un réflexe marche tout seul. Par exemple : quand Paul m'écrit, lis-moi son message.
+= A reflex works all by itself. For example: when Paul texts me, read me the message.
+Un proche a du mal avec son téléphone ? Aide-le d'ici, même de loin.
+= Is someone close to you struggling with their phone? Help them from here, even from far away.
+Touche ici, puis pose ta question à voix haute.
+= Tap here, then ask your question out loud.
+Ou touche une question : la réponse s'affiche aussitôt.
+= Or tap a question: the answer appears right away.
+Touche ici : j'ouvre l'application et j'entoure chaque endroit à toucher.
+= Tap here: I open the app and circle each place to tap.
+Touche ici pour que je te lise la réponse.
+= Tap here for me to read you the answer.
+Touche ici, puis fais ta tâche comme d'habitude. Je regarde tes gestes et je les retiens.
+= Tap here, then do your task as usual. I watch your steps and remember them.
+Quand tu as fini, touche le bouton en haut de l'écran, puis donne un nom à ta tâche.
+= When you're done, tap the button at the top of the screen, then give your task a name.
+Donne un nom à ta tâche, puis touche la flèche verte. Par exemple : écrire à Marie.
+= Give your task a name, then tap the green arrow. For example: write to Mary.
+C'est retenu. Touche ici quand tu veux que je refasse cette tâche.
+= I've learned it. Tap here when you want me to do this task again.
+Écris ou dis une phrase : d'abord quand, puis ce que je dois faire.
+= Type or say a sentence: first when, then what I should do.
+Pas d'idée ? Ouvre les exemples, et touche celui qui te plaît.
+= No idea? Open the examples, and tap one you like.
+Ici, tu vois si je peux t'aider à l'écran. Si c'est en rouge, touche le bouton juste dessous.
+= Here you can see whether I can help you on the screen. If it's red, tap the button just below.
+Je parle français et anglais. Choisis ta langue ici.
+= I speak French and English. Choose your language here.
+Des lettres trop petites ? Choisis les grandes ici.
+= Letters too small? Choose the large ones here.
+Ici, tu choisis si je lis les consignes à voix haute.
+= Here you choose whether I read the instructions aloud.
+Avec l'IA, je réponds à toutes tes questions. Je t'aide à l'ajouter.
+= With the AI, I answer all your questions. I'll help you add it.
+Un proche peut t'aider de loin. Active ceci, puis demande-lui de t'écrire.
+= A loved one can help you from far away. Turn this on, then ask them to write to you.
+Touche ta langue : tout Guidâge change aussitôt. Tu peux revenir en choisir une autre quand tu veux.
+= Tap your language: everything in Guidâge changes right away. You can come back and choose another one whenever you like.
+Touche ici. J'ouvre la page de Google et j'entoure chaque bouton à toucher.
+= Tap here. I open Google's page and circle each button to tap.
+Tu as déjà une clé, ou un proche t'en a donné une ? Touche ici pour la coller.
+= Do you already have a key, or did a loved one give you one? Tap here to paste it.
+Lis ce qui est écrit au-dessus, puis touche ici. C'est prêt tout de suite.
+= Read what is written above, then tap here. It's ready right away.
+Tu as un compte Google et tu préfères ta propre clé, gratuite ? C'est par ici.
+= Do you have a Google account and prefer your own free key? Go this way.
+Dis ou écris ce que ton proche veut faire, puis envoie-lui le message.
+= Say or type what your loved one wants to do, then send them the message.
+Il n'a pas encore Guidâge ? Ce lien l'installe et fait les réglages avec lui.
+= They don't have Guidâge yet? This link installs it and does the settings with them.
+J'entoure en orange ce qu'il faut toucher. Touche à l'intérieur de l'anneau, et je passe à la suite.
+= I circle in orange what to tap. Tap inside the ring, and I move on to the next step.
+Écouter
+= Listen
+Passer
+= Skip
+Aide
+= Help
+{0} sur {1}
+= {0} of {1}
+J'ai compris
+= I understand
+Suivant
+= Next
+Un seul réglage
+= Just one setting
+À faire une seule fois
+= You only do this once
+Pour entourer les boutons à toucher, je dois voir ton écran. Android te demande ton accord. Entraîne-toi d'abord sur ce dessin : touche ce qui est entouré.
+= To circle the buttons to tap, I need to see your screen. Android asks for your permission. Practice first on this drawing: tap what is circled.
+Ce n'est pas encore activé
+= It isn't turned on yet
+Ce n'est pas grave. Refais le dessin, puis réessaie.
+= That's all right. Do the drawing again, then try once more.
+Android a refusé ? C'est normal
+= Did Android refuse? That's normal
+Guidâge ne vient pas du Play Store : Android veut ton accord une fois de plus. Entraîne-toi sur ce dessin.
+= Guidâge doesn't come from the Play Store, so Android wants your permission one more time. Practice on this drawing.
+On y retourne
+= Let's go back there
+Maintenant, l'interrupteur devrait marcher.
+= The switch should work now.
+Touche « {0} », « Guidâge », puis l'interrupteur. Coche la petite case, attends, puis touche « {1} ».
+= Tap “{0}”, “Guidâge”, then the switch. Tick the small box, wait, then tap “{1}”.
+Cela arrive après une mise à jour. Dans la page qui s'ouvre, touche « Guidâge », éteins l'interrupteur, puis rallume-le.
+= This happens after an update. On the page that opens, tap “Guidâge”, turn the switch off, then turn it on again.
+Bravo, c'est activé !
+= Well done, it's on!
+Je peux maintenant te montrer où toucher, dans toutes tes applis.
+= I can now show you where to tap, in all your apps.
+Ouvrir le vrai réglage
+= Open the real setting
+Ouvrir les infos de l'appli
+= Open the app info
+Touche les trois points, en haut à droite, puis « {0} ».
+= Tap the three dots at the top right, then “{0}”.
+Android peut demander ton code ou ton empreinte. Ensuite, reviens ici. Si tu ne vois pas les trois points, essaie d'abord d'activer l'interrupteur, même grisé.
+= Android may ask for your code or your fingerprint. Then come back here. If you don't see the three dots, first try turning on the switch, even if it's grayed out.
+Réessayer le réglage
+= Try the setting again
+Dès que c'est activé, je te ramène ici. Sur certains téléphones, il faut attendre quelques secondes avant de pouvoir accepter.
+= As soon as it's on, I bring you back here. On some phones, you have to wait a few seconds before you can accept.
+À la main : {0}
+= By hand: {0}
+L'interrupteur est grisé, ou Android refuse
+= The switch is grayed out, or Android refuses
+Affichage
+= Display
+Audition
+= Audio
+Une autre appli
+= Another app
+Touche l'interrupteur.
+= Tap the switch.
+Utiliser {0}
+= Use {0}
+Raccourci
+= Shortcut
+Autoriser {0} à contrôler ton téléphone ?
+= Allow {0} to have full control of your device?
+Refuser
+= Deny
+Infos sur l'appli
+= App info
+Touche les trois points, en haut à droite.
+= Tap the three dots at the top right.
+Notifications
+= Notifications
+Autorisations
+= Permissions
+C'est un dessin pour t'entraîner. Rien ne change sur ton téléphone.
+= This is a drawing to practice on. Nothing changes on your phone.
+Bravo ! Tu as tout compris. Maintenant, fais la même chose pour de vrai.
+= Well done! You've got it. Now do the same thing for real.
+{0} sur {1}. {2}
+= {0} of {1}. {2}
+Trois points
+= Three dots
+Touche le bouton puis « {0} ».
+= Tap the button, then “{0}”.
+Dans la liste, affiche toutes les applis (menu en haut), touche Guidâge, puis choisis « {0} ».
+= In the list, show all apps (menu at the top), tap Guidâge, then choose “{0}”.
+Ne pas optimiser
+= Don't optimize
+Applications installées
+= Installed apps
+Applications téléchargées
+= Downloaded apps
+Paramètres supplémentaires
+= Additional settings
+Accessibilité
+= Accessibility
+Avant d'activer
+= Before you turn it on
+Ce que Guidâge fait du contrôle de l'écran
+= What Guidâge does with screen control
+À quoi ça sert
+= What it is for
+Guidâge utilise le service d'accessibilité d'Android pour :
+= Guidâge uses Android's accessibility service for:
+- {0} : voir les boutons à l'écran et entourer celui à toucher ;
+= - {0}: seeing the buttons on the screen and circling the one to tap;
+- {0} : retenir les gestes que tu lui montres, et les refaire quand tu le demandes ;
+= - {0}: remembering the steps you show it, and doing them again when you ask;
+- {0} : lire tes notifications pour suivre tes règles, comme « quand Paul m'écrit, lis-moi son message » ;
+= - {0}: reading your notifications to follow your rules, such as “when Paul texts me, read me the message”;
+- l'aide d'un proche, seulement si tu l'actives : reconnaître, parmi tes notifications, son message qui commence par « Guidâge ».
+= - help from a loved one, only if you turn it on: recognizing, among your notifications, their message that starts with “Guidâge”.
+Ce qu'il lit, et où ça va
+= What it reads, and where it goes
+Guidâge lit le texte affiché à l'écran et les notifications. Tout est traité sur ton téléphone.
+= Guidâge reads the text shown on the screen and the notifications. Everything is handled on your phone.
+Une exception, si tu as ajouté l'IA. Quand tu demandes un pas à pas que Guidâge ne connaît pas, Gemini, l'IA de Google, reçoit ta demande et le nom des boutons, des titres et des personnes à l'écran, sans le texte de tes messages. S'il manque le nom d'un bouton, il reçoit aussi une image de l'écran. Rien ne part quand Guidâge reconnaît une banque, une appli de santé ou un mot de passe, mais il peut se tromper.
+= One exception, if you have added the AI. When you ask for a step by step that Guidâge doesn't know, Gemini, Google's AI, receives your request and the names of the buttons, titles and people on the screen, without the text of your messages. If the name of a button is missing, it also receives a picture of the screen. Nothing is sent when Guidâge recognizes a bank, a health app or a password, but it can be wrong.
+L'IA ne touche jamais l'écran à ta place. Rien n'est vendu.
+= The AI never touches the screen for you. Nothing is sold.
+J'accepte, ouvrir le réglage
+= I accept, open the setting
+Non, continuer sans
+= No, continue without it
+Tu peux changer d'avis à tout moment dans Paramètres, Vie privée.
+= You can change your mind at any time in Settings, Privacy.
+Ce que j'envoie : ta question, la marque et la langue de ton téléphone. Pour chercher un chemin, j'ajoute ta version d'Android, le nom de tes applis, et celui des boutons, des titres et des personnes affichés à l'écran, sans le texte de tes messages. S'il manque le nom d'un bouton, j'envoie aussi une image de l'écran.
+= What I send: your question, and the make and language of your phone. To find a way, I add your Android version, the names of your apps, and the names of the buttons, titles and people shown on the screen, without the text of your messages. If the name of a button is missing, I also send a picture of the screen.
+Ce que je n'envoie pas : ce que je reconnais comme une banque, une appli de santé ou un mot de passe. Je peux me tromper.
+= What I don't send: what I recognize as a bank, a health app or a password. I can be wrong.
+Où ça va : au serveur de Guidâge, puis chez Google, qui écrit la réponse. Ils peuvent travailler hors d'Europe.
+= Where it goes: to the Guidâge server, then to Google, which writes the answer. They may work outside Europe.
+Ce qui est gardé : Google garde ces échanges 55 jours, pour repérer les abus. Le serveur de Guidâge ne garde pas tes demandes. Il les compte, avec un numéro tiré au hasard et une trace codée de ta connexion, effacés chaque nuit.
+= What is kept: Google keeps these exchanges for 55 days, to spot abuse. The Guidâge server doesn't keep your requests. It counts them, with a randomly drawn number and a coded trace of your connection, erased every night.
+C'est gratuit, sans compte à créer. Il faut avoir 18 ans ou plus.
+= It's free, with no account to create. You must be 18 or over.
+C'est gratuit : il faut un compte Google et avoir 18 ans ou plus.
+= It's free: you need a Google account and must be 18 or over.
+Obtenir Gemini
+= Get Gemini
+tu as posé beaucoup de questions aujourd'hui, l'IA incluse revient demain
+= you have asked a lot of questions today, the included AI will be back tomorrow
+l'IA incluse a reçu trop de demandes aujourd'hui, elle revient demain
+= the included AI has received too many requests today, it will be back tomorrow
+l'IA incluse ne répond pas pour le moment
+= the included AI isn't answering right now
+Ajouter l'IA
+= Add the AI
+Sans compte et sans clé
+= No account and no key
+Ajouter Gemini
+= Add Gemini
+L'IA gratuite de Google
+= Google's free AI
+L'IA répond à toutes tes questions, et trouve les chemins que je ne connais pas par cœur.
+= The AI answers all your questions, and finds the ways I don't know by heart.
+Continuer
+= Continue
+Ne plus utiliser l'IA
+= Stop using the AI
+Avant de dire oui
+= Before you say yes
+Oui, utiliser l'IA
+= Yes, use the AI
+Plutôt avec ma propre clé Gemini
+= Use my own Gemini key instead
+C'est prêt. Pose-moi toutes tes questions.
+= It's ready. Ask me all your questions.
+Avant de commencer
+= Before you start
+Il faut un compte Google, et avoir 18 ans ou plus. C'est gratuit, sans carte bancaire.
+= You need a Google account, and you must be 18 or over. It's free, with no bank card.
+Commencer, je t'accompagne
+= Start, I'll go with you
+La page de Google va s'ouvrir. J'entoure ce qu'il faut toucher, et tu reviens ici à la fin.
+= Google's page is about to open. I circle what to tap, and you come back here at the end.
+Les étapes par écrit
+= The steps in writing
+Ouvrir Google AI Studio
+= Open Google AI Studio
+J'ai déjà une clé
+= I already have a key
+Ta clé Gemini
+= Your Gemini key
+Coller ma clé
+= Paste my key
+Vérifier ma clé
+= Check my key
+Il n'y a pas encore de clé.
+= There is no key yet.
+Effacer ma clé
+= Erase my key
+Ta clé est effacée.
+= Your key is erased.
+Rien n'est copié. Copie d'abord ta clé sur la page de Google.
+= Nothing is copied. First copy your key on Google's page.
+Je n'ai pas trouvé de clé copiée. Touche « Commencer » pour y retourner : il reste à toucher le bouton qui copie la clé.
+= I didn't find a copied key. Tap “Start” to go back there: you still need to tap the button that copies the key.
+Je vérifie la clé auprès de Google…
+= Checking the key with Google…
+Touche « Ouvrir Google AI Studio » ci-dessous.
+= Tap “Open Google AI Studio” below.
+Connecte-toi avec ton compte Google (le même que pour Gmail ou YouTube). La première fois, accepte les conditions d'utilisation.
+= Sign in with your Google account (the same one as for Gmail or YouTube). The first time, accept the terms of use.
+Touche « Create API key » (« Créer une clé API » si la page est en français). S'il te demande un projet, choisis celui qui est proposé (souvent « Default Gemini Project ») ou crées-en un, peu importe son nom. Pour un nouveau compte, une clé est parfois déjà créée : elle apparaît dans la liste.
+= Tap “Create API key”. If it asks for a project, choose the one it suggests (often “Default Gemini Project”) or create one, whatever its name. For a new account, a key may already exist: it appears in the list.
+Copie la clé entière avec l'icône de copie, à côté. C'est une longue suite de lettres et de chiffres.
+= Copy the whole key with the copy icon next to it. It's a long string of letters and numbers.
+Reviens ici. Guidâge te propose la clé copiée ; sinon, touche « Coller ma clé ».
+= Come back here. Guidâge offers you the copied key; otherwise, tap “Paste my key”.
+Guidâge la vérifie et l'enregistre tout seul. Quand tu lis « Clé valide », c'est fini.
+= Guidâge checks it and saves it by itself. When you read “Valid key”, you're done.
+Ta clé reste sur ton téléphone. Ne la donne à personne.
+= Your key stays on your phone. Don't give it to anyone.
+Où ça va : directement chez Google, qui écrit la réponse et garde ces échanges 55 jours, pour repérer les abus. Il peut travailler hors d'Europe.
+= Where it goes: straight to Google, which writes the answer and keeps these exchanges for 55 days, to spot abuse. It may work outside Europe.
+En France et dans l'Union européenne, Google ne s'en sert pas pour améliorer ses produits. Ailleurs, il le peut avec une clé gratuite, et des personnes peuvent alors les relire.
+= In the European Union, Switzerland and the United Kingdom, Google doesn't use them to improve its products. Elsewhere, it may with a free key, and people may then read them.
+Touche « Create API key », copie la clé, puis reviens dans Guidâge.
+= Tap “Create API key”, copy the key, then come back to Guidâge.
+C'est une clé {0}. Guidâge utilise seulement Gemini, qui est gratuit.
+= This is a {0} key. Guidâge only uses Gemini, which is free.
+Ce que tu as copié n'est pas une clé. Dans Google AI Studio, touche l'icône de copie à côté de la clé.
+= What you copied isn't a key. In Google AI Studio, tap the copy icon next to the key.
+Google refuse ta clé Gemini. Crées-en une nouvelle dans Paramètres, IA gratuite Gemini
+= Google refuses your Gemini key. Create a new one in Settings, Free Gemini AI
+Clé valide, et enregistrée sur ton téléphone. C'est fini.
+= Valid key, saved on your phone. You're done.
+Pas d'internet : vérifie le Wi-Fi ou les données mobiles, puis réessaie.
+= No internet: check the Wi-Fi or mobile data, then try again.
+La clé marche, mais la limite gratuite du moment est atteinte. Elle se remet à zéro, en général le lendemain.
+= The key works, but the free limit has been reached for now. It resets, usually the next day.
+Gemini n'est pas disponible pour ce compte ou ce pays.
+= Gemini isn't available for this account or this country.
+Cette clé n'ouvre pas Gemini. Crée-la dans Google AI Studio plutôt que dans Google Cloud.
+= This key doesn't open Gemini. Create it in Google AI Studio rather than in Google Cloud.
+Google refuse cette clé. Copie-la de nouveau en entier. Si elle date d'avant juin 2026, crées-en une nouvelle : Google a changé ses clés.
+= Google refuses this key. Copy all of it again. If it dates from before June 2026, create a new one: Google has changed its keys.
+Google ne répond pas correctement pour l'instant. Réessaie dans quelques minutes.
+= Google isn't answering properly right now. Try again in a few minutes.
+Google a répondu par une erreur ({0}). Réessaie, ou crée une nouvelle clé.
+= Google answered with an error ({0}). Try again, or create a new key.
+Cette clé est incomplète. Copie-la en entier avec l'icône de copie.
+= This key is incomplete. Copy all of it with the copy icon.
+Utiliser la clé copiée ?
+= Use the copied key?
+Une clé Gemini ({0}) est dans ton presse-papiers. La mettre dans Guidâge ?
+= There is a Gemini key ({0}) in your clipboard. Put it in Guidâge?
+Utiliser
+= Use it
+Non merci
+= No thanks
+C'est copié. Reviens maintenant dans Guidâge.
+= It's copied. Now come back to Guidâge.
+Revenir dans Guidâge
+= Back to Guidâge
+Connecte-toi avec ton compte Google, le même que pour tes mails. Je ne garde ni ton adresse, ni ton mot de passe.
+= Sign in with your Google account, the same one as for your email. I keep neither your address nor your password.
+Quand tu as fini ici, reviens sur la page de Google.
+= When you're done here, go back to Google's page.
+Revenir à la page
+= Back to the page
+Ce sont les conditions de Google. Si tu es d'accord, coche cette case.
+= These are Google's terms. If you agree, tick this box.
+Touche ce bouton pour copier ta clé.
+= Tap this button to copy your key.
+Ta clé est prête. Touche-la pour l'ouvrir.
+= Your key is ready. Tap it to open it.
+La page de Google s'ouvre. Patiente un instant.
+= Google's page is opening. Wait a moment.
+Cherche « Créer une clé API » sur cette page, puis copie la clé.
+= Look for “Create API key” on this page, then copy the key.
+Ce lien est incomplet
+= This link is incomplete
+Il en manque un morceau. Demande à ton proche de te le renvoyer, puis touche-le en entier.
+= A piece of it is missing. Ask your loved one to send it again, then tap all of it.
+Ouvrir Guidâge
+= Open Guidâge
+Attention
+= Be careful
+Ce lien demande quelque chose de risqué : de l'argent, un code, ou la main sur ton téléphone. Je ne le montre pas. Appelle la personne qui te l'a envoyé, pour vérifier que c'est bien elle.
+= This link asks for something risky: money, a code, or control of your phone. I won't show it. Call the person who sent it to you, to check that it's really them.
+Un proche veut t'aider
+= A loved one wants to help you
+{0} veut t'aider
+= {0} wants to help you
+Ce que ce lien va régler
+= What this link will set up
+Guidâge en français
+= Guidâge in English
+De grandes lettres dans Guidâge
+= Large letters in Guidâge
+Ton proche pourra t'écrire pour te montrer un geste. Je te demanderai à chaque fois.
+= Your loved one will be able to write to you to show you how to do something. I'll ask you every time.
+Ton proche te propose aussi l'IA, pour répondre à toutes tes questions. Je te demanderai ton accord juste après.
+= Your loved one also suggests the AI, to answer all your questions. I'll ask for your agreement right after.
+Ensuite, je te montrerai : « {0} »
+= Then I'll show you: “{0}”
+Dis oui seulement si tu connais la personne qui t'a envoyé ce lien.
+= Say yes only if you know the person who sent you this link.
+Oui, je la connais
+= Yes, I know this person
+Un proche veut te montrer un geste
+= A loved one wants to show you something
+{0} veut te montrer un geste
+= {0} wants to show you something
+« {0} »
+= “{0}”
+J'entoure chaque endroit à toucher, et c'est toi qui touches.
+= I circle each place to tap, and you are the one who taps.
+Montre-moi
+= Show me
+Aider un proche
+= Help a loved one
+Même s'il habite loin
+= Even if they live far away
+Installe-le une fois. Il leur montre mille fois.
+= Install it once. It shows them a thousand times.
+Lui montrer un geste
+= Show them how to do something
+Que veut-il faire ? Je prépare le message. Il le reçoit, et son Guidâge lui montre où toucher.
+= What do they want to do? I prepare the message. They receive it, and their Guidâge shows them where to tap.
+Ex. : envoyer une photo sur WhatsApp
+= E.g. send a photo on WhatsApp
+Préparer le message
+= Prepare the message
+Écris ce que ton proche veut faire.
+= Type what your loved one wants to do.
+Je ne peux pas l'envoyer
+= I can't send it
+Guidâge ne montre pas à distance ce qui touche à l'argent, aux codes ou à la main sur le téléphone. C'est ce que demandent les escrocs.
+= From afar, Guidâge doesn't show anything to do with money, codes or control of the phone. That is what scammers ask for.
+Il faut que Guidâge soit sur son téléphone, avec « Un proche peut me montrer un geste » activé dans les paramètres. Le lien ci-dessous le fait pour lui.
+= Guidâge must be on their phone, with “A loved one can show me how” turned on in the settings. The link below does it for them.
+Préparer son téléphone
+= Set up their phone
+Envoie-lui un lien : il installe Guidâge, puis fait les réglages pour lui. Il n'a plus qu'à dire oui.
+= Send them a link: it installs Guidâge, then does the settings for them. All they have to do is say yes.
+Ton prénom, pour qu'il te reconnaisse
+= Your first name, so they recognize you
+Ton prénom
+= Your first name
+Sa langue : {0}
+= Their language: {0}
+Sa langue : celle de son téléphone
+= Their language: the one on their phone
+De grandes lettres
+= Large letters
+Les consignes lues à voix haute
+= Instructions read aloud
+Je pourrai lui montrer des gestes à distance
+= I'll be able to show them things from afar
+L'IA, pour répondre à toutes ses questions
+= The AI, to answer all their questions
+Lui prêter ma clé Gemini
+= Lend them my Gemini key
+Ta clé sera écrite dans le lien : envoie-le seulement à cette personne. Ses questions compteront dans ta limite gratuite, et tu pourras les voir.
+= Your key will be written in the link: send it only to this person. Their questions will count toward your free limit, and you will be able to see them.
+Envoyer le lien
+= Send the link
+Celle de son téléphone
+= The one on their phone
+Sa langue
+= Their language
+Choisis au moins un réglage.
+= Choose at least one setting.
+Voici Guidâge, l'application qui montre où toucher sur le téléphone. Ouvre ce lien depuis ton téléphone et laisse-toi guider : {0}
+= This is Guidâge, the app that shows where to tap on the phone. Open this link on your phone and let it guide you: {0}
+Envoyer à ton proche
+= Send to your loved one
+Un message de {0} demande quelque chose de risqué. Je ne le montre pas. Appelle cette personne pour vérifier que c'est bien elle.
+= A message from {0} asks for something risky. I won't show it. Call this person to check that it's really them.
+{0} te propose de te montrer : « {1} ». Je te montre ?
+= {0} offers to show you: “{1}”. Shall I show you?
+Un message de {0} me demande de te montrer : « {1} ». C'est bien quelqu'un que tu connais ?
+= A message from {0} asks me to show you: “{1}”. Is this really someone you know?
+Contrôle de l'écran
+= Screen control
+Activé
+= On
+Mis en pause par Android : désactive Guidâge, puis réactive-le
+= Paused by Android: turn Guidâge off, then on again
+Désactivé : rien ne peut être montré à l'écran
+= Off: nothing can be shown on the screen
+Guidâge s'arrête tout seul ?
+= Does Guidâge stop on its own?
+Certains téléphones arrêtent les applis pour économiser la batterie. Tes réflexes ne se déclenchent alors plus.
+= Some phones stop apps to save battery. Your reflexes then no longer work.
+Ne pas mettre en veille
+= Don't put it to sleep
+Réglages du fabricant
+= Manufacturer settings
+IA gratuite : Gemini
+= Free AI: Gemini
+Pas encore ajoutée. Les chemins et les réponses les plus courants marchent sans elle
+= Not added yet. The most common tasks and answers work without it
+En pause
+= Paused
+Prête, avec ta clé
+= Ready, with your key
+Prête
+= Ready
+Elle trouve les chemins que Guidâge ne connaît pas par cœur, et répond à tes questions.
+= It finds the ways Guidâge doesn't know by heart, and answers your questions.
+Changer ou vérifier ma clé
+= Change or check my key
+Changer d'IA, ou l'arrêter
+= Change the AI, or stop it
+Ajouter Gemini, pas à pas
+= Add Gemini, step by step
+Utiliser l'IA
+= Use the AI
+Langue, lettres et voix
+= Language, letters and voice
+Langue : {0}
+= Language: {0}
+Grandes lettres
+= Large letters
+Lire les consignes à voix haute
+= Read the instructions aloud
+Choisir la voix et la vitesse
+= Choose the voice and speed
+Un proche m'aide à distance
+= A loved one helps me from afar
+Un proche peut me montrer un geste
+= A loved one can show me how
+Il t'envoie un SMS ou un message WhatsApp qui commence par « Guidâge : ». Par exemple : « {0} ». Je te demande si tu es d'accord, puis je te montre où toucher.
+= They send you a text or a WhatsApp message that starts with “Guidâge:”. For example: “{0}”. I ask you if you agree, then I show you where to tap.
+envoyer une photo sur WhatsApp
+= send a photo on WhatsApp
+Tu as dit connaître ces personnes :
+= You said you know these people:
+Retirer {0}
+= Remove {0}
+Vie privée
+= Privacy
+Aucun compte, aucune publicité, aucune statistique. Quand Guidâge reconnaît une banque, une appli de santé ou un mot de passe, il n'envoie rien à Gemini. Il peut se tromper : ajoute ci-dessous ce qui doit rester chez toi.
+= No account, no ads, no statistics. When Guidâge recognizes a bank, a health app or a password, it sends nothing to Gemini. It can be wrong: add below what must stay with you.
+Gemini peut recevoir une image de l'écran, quand il manque le nom d'un bouton
+= Gemini may receive a picture of the screen when the name of a button is missing
+D'autres applis ou sujets à ne jamais envoyer, séparés par des virgules :
+= Other apps or topics never to send, separated by commas:
+Ex. : ma mutuelle, journal
+= E.g. my insurance, diary
+Applis ou sujets à ne jamais envoyer
+= Apps or topics never to send
+Oublier les chemins retenus
+= Forget the learned ways
+C'est oublié.
+= Forgotten.
+Retirer mon accord
+= Withdraw my consent
+À propos
+= About
+Refaire les premiers pas
+= Do the first steps again
+Revoir toutes les bulles d'aide
+= See all the help bubbles again
+Les nouveautés
+= What's new
+Bonjour, je suis Guidâge. Je te montre où toucher, pas à pas.
+= Hello, I'm Guidâge. I show you where to tap, step by step.
+Recherche des voix installées…
+= Looking for installed voices…
+Vitesse de parole : {0}
+= Speaking speed: {0}
+Installer des voix
+= Install voices
+Écouter : {0}
+= Listen: {0}
+Automatique : meilleure voix masculine
+= Automatic: best male voice
+Automatique : la meilleure voix
+= Automatic: the best voice
+Aucune voix n'est installée pour cette langue : {0}. Touche « Installer des voix », puis télécharge-la.
+= No voice is installed for this language: {0}. Tap “Install voices”, then download it.
+Aucune voix d'homme n'est installée : Guidâge utilise une voix rendue plus grave. Pour une vraie voix masculine, touche « Installer des voix » et télécharge « {0} ». De retour ici, touche le bouton lecture à côté de chaque voix pour les comparer.
+= No male voice is installed: Guidâge uses a voice made deeper. For a real male voice, tap “Install voices” and download “{0}”. Back here, tap the play button next to each voice to compare them.
+Touche le bouton lecture à côté d'une voix pour l'écouter, puis sélectionne celle que tu préfères. Les voix hors ligne répondent le plus vite.
+= Tap the play button next to a voice to hear it, then select the one you prefer. Offline voices answer the fastest.
+Le moteur de synthèse vocale ne répond pas. Touche « Installer des voix ».
+= The speech engine isn't answering. Tap “Install voices”.
+Voix de Guidâge
+= Guidâge's voice
+Enregistrer
+= Save
+Voix enregistrée
+= Voice saved
+Voix masculine
+= Male voice
+Voix féminine
+= Female voice
+Voix
+= Voice
+en ligne
+= online
+hors ligne
+= offline
+très haute qualité
+= very high quality
+haute qualité
+= high quality
+qualité normale
+= normal quality
+qualité basique
+= basic quality
+Impossible d'ouvrir les réglages de voix
+= Couldn't open the voice settings
+Les questions que tout le monde se pose
+= The questions everyone asks
+Des réponses prêtes, même sans IA
+= Ready answers, even without the AI
+Ex. : comment bloquer un numéro ?
+= E.g. how do I block a number?
+Poser cette question
+= Ask this question
+Poser ma question à la voix
+= Ask my question out loud
+Les questions les plus posées
+= The most asked questions
+Avec Gemini, l'IA gratuite de Google, je réponds à toutes tes questions, posées avec tes mots.
+= With Gemini, Google's free AI, I answer all your questions, asked in your own words.
+L'IA n'a pas répondu. C'est ma réponse de secours.
+= The AI didn't answer. This is my backup answer.
+L'IA n'a pas répondu : {0}. C'est ma réponse de secours.
+= The AI didn't answer: {0}. This is my backup answer.
+Créer une nouvelle clé
+= Create a new key
+Ajouter ma clé gratuite
+= Add my free key
+Redemander à l'IA
+= Ask the AI again
+Réponse de Gemini, une IA : elle peut se tromper.
+= Answer from Gemini, an AI: it can be wrong.
+Le numéro ne lui a pas été envoyé.
+= The number was not sent to it.
+La signaler
+= Report it
+Bon à savoir
+= Good to know
+Arrêter la lecture
+= Stop reading
+Écouter la réponse
+= Listen to the answer
+Autres questions
+= Other questions
+Voir la liste
+= See the list
+Impossible d'ouvrir cet écran sur ce téléphone
+= Couldn't open this screen on this phone
+Ouvrir le PDF avec
+= Open the PDF with
+Numéro à appeler
+= Number to call
+Écris d'abord le numéro à appeler.
+= First, type the number to call.
+Préparer l'appel masqué
+= Prepare the hidden call
+L'appli Téléphone s'ouvre, tout est écrit : il ne te reste qu'à appeler.
+= The Phone app opens with everything typed in: you only have to call.
+Je lis ses premiers chiffres, sur ton téléphone
+= I read its first digits, on your phone
+Le numéro qui t'a appelé
+= The number that called you
+Écris-le ici
+= Type it here
+Écris le numéro tel qu'il s'affiche dans tes appels.
+= Type the number as it appears in your calls.
+Coller le numéro copié
+= Paste the copied number
+Aucun numéro n'est copié. Dans tes appels, garde le doigt appuyé sur le numéro puis touche « {0} ».
+= No number is copied. In your calls, press and hold the number, then tap “{0}”.
+Copier
+= Copy
+Savoir d'où il vient
+= Find out where it comes from
+Personne n'a la liste de tous les noms
+= Nobody has the list of all names
+Un numéro n'est dans un annuaire que si son propriétaire l'a demandé. Méfie-toi des sites payants qui promettent le nom de n'importe qui.
+= A number is in a directory only if its owner asked for it. Beware of paid websites that promise anyone's name.
+Appeler
+= Call
+Voir l'annuaire officiel
+= See the official directory
+Le bloquer
+= Block it
+Le signaler au 33700
+= Report it to 33700
+Le chercher sur Internet
+= Look it up on the internet
+Le numéro part alors chez Google. D'autres personnes l'ont peut-être déjà signalé.
+= The number then goes to Google. Other people may have already reported it.
+Numéro
+= Number
+Le numéro est copié. Touche « {0} » et colle-le.
+= The number is copied. Tap “{0}” and paste it.
+Ajouter un numéro
+= Add a number
+Dans l'appli Téléphone, garde le doigt appuyé sur cet appel, puis touche « {0} ».
+= In the Phone app, press and hold this call, then tap “{0}”.
+Bloquer
+= Block
+Pour entourer chaque bouton sur ton écran, il me faut le contrôle de l'écran (accessibilité).
+= To circle each button on your screen, I need screen control (accessibility).
+Voici les étapes, une par une.
+= Here are the steps, one by one.
+Je n'ai pas de réponse écrite pour cette question.
+= I have no written answer for this question.
+Je n'ai pas de réponse écrite pour cette question. Gemini, l'IA gratuite de Google, peut te répondre.
+= I have no written answer for this question. Gemini, Google's free AI, can answer you.
+Je réfléchis…
+= I'm thinking…
+L'IA n'a pas répondu.
+= The AI didn't answer.
+À qui est le {0} ?
+= Whose number is {0}?
+elle met trop de temps
+= it is taking too long
+Dangereuse
+= Dangerous
+Choquante ou insultante
+= Shocking or insulting
+Fausse
+= Wrong
+Autre chose
+= Something else
+Signaler une réponse
+= Report an answer
+L'IA peut se tromper. Dis-nous quand elle dérape
+= The AI can be wrong. Tell us when it goes off track
+Pourquoi ?
+= Why?
+Ce qui sera envoyé
+= What will be sent
+Relis, et efface ce qui est privé. Seul ce texte part, avec la raison et la version de Guidâge.
+= Read it again, and erase what is private. Only this text is sent, with the reason and the version of Guidâge.
+La réponse de l'IA
+= The AI's answer
+Envoyer
+= Send
+Écris ce que tu veux signaler.
+= Type what you want to report.
+Envoi…
+= Sending…
+Merci, c'est envoyé.
+= Thank you, it's sent.
+Guidâge : réponse de l'IA à signaler
+= Guidâge: AI answer to report
+Raison : {0}
+= Reason: {0}
+L'envoi n'a pas marché. Vérifie ta connexion et réessaie.
+= It couldn't be sent. Check your connection and try again.
+Gemini : {0}
+= Gemini: {0}
+Gemini a refusé cette demande
+= Gemini refused this request
+demande abandonnée
+= request canceled
+pas de connexion internet
+= no internet connection
+clé {0} refusée
+= {0} key refused
+crédit {0} épuisé
+= {0} credit used up
+modèle {0} introuvable, change-le dans les réglages
+= {0} model not found, change it in the settings
+quota {0} atteint pour le moment
+= {0} limit reached for now
+{0} est surchargé
+= {0} is overloaded
+{0} : erreur {1} ({2})
+= {0}: error {1} ({2})
+réponse illisible
+= unreadable answer
+Ceci touche à quelque chose de sensible : je ne l'envoie pas à une IA. Cherche plutôt dans l'appli elle-même.
+= This touches on something sensitive: I don't send it to an AI. Look in the app itself instead.
+Montre-le une fois, je le refais ensuite
+= Show it to me once, then I do it again
+Aucun tour de main pour l'instant.
+= No learned tasks yet.
+Refaire maintenant
+= Do it again now
+Pour refaire tes gestes
+= To do your steps again
+Oublier
+= Forget
+Oublier « {0} » ?
+= Forget “{0}”?
+Il faudra me montrer la tâche à nouveau.
+= You will have to show me the task again.
+Montre-moi une tâche
+= Show me a task
+Touche « Commencer », ouvre l'application et fais ta tâche comme d'habitude, puis touche le bouton en haut de l'écran. Je ne retiens ni mot de passe, ni code, ni numéro de carte.
+= Tap “Start”, open the app and do your task as usual, then tap the button at the top of the screen. I don't remember passwords, codes or card numbers.
+Commencer
+= Start
+Pour retenir tes gestes
+= To remember your steps
+J'ai retenu tes gestes
+= I've remembered your steps
+Il manque un geste ? Certaines applications ne me laissent pas tout voir. À cet endroit, je te rendrai la main, puis je continuerai.
+= Is a step missing? Some apps don't let me see everything. At that point I'll let you do it yourself, then I'll carry on.
+Je n'ai pas retenu ce que tu as écrit de secret (mot de passe, code ou numéro de carte) : tu l'écriras toi-même.
+= I didn't remember the secret things you typed (password, code or card number): you will type them yourself.
+Donne-lui un nom, pour le retrouver :
+= Give it a name, to find it again:
+Ex. : écrire à Marie
+= E.g. write to Mary
+Garder ce tour de main
+= Keep this task
+Je ne peux pas garder ces gestes sous ce nom. Essaie un autre nom.
+= I can't keep these steps under this name. Try another name.
+C'est retenu.
+= I've learned it.
+Ne pas le garder
+= Don't keep it
+Je regarde. Touche ici quand c'est fini.
+= I'm watching. Tap here when it's done.
+Un geste retenu. Touche ici quand c'est fini.
+= One step remembered. Tap here when you're done.
+{0} gestes retenus. Touche ici quand c'est fini.
+= {0} steps remembered. Tap here when you're done.
+Je regarde. Ouvre l'application et fais ta tâche normalement, puis touche le bouton en haut de l'écran.
+= I'm watching. Open the app and do your task normally, then tap the button at the top of the screen.
+Je t'ai vu ouvrir {0}, mais cette application ne me laisse pas voir tes gestes. Je ne pourrai pas les refaire.
+= I saw you open {0}, but this app doesn't let me see your steps. I won't be able to do them again.
+Ton téléphone est verrouillé. Déverrouille-le, puis redemande-moi « {0} ».
+= Your phone is locked. Unlock it, then ask me for “{0}” again.
+Je n'ai vu aucun geste. Recommence quand tu veux.
+= I didn't see any steps. Start again whenever you like.
+Je n'ai pas réussi à refaire « {0} ».
+= I couldn't do “{0}” again.
+Il me faut le contrôle de l'écran pour refaire tes gestes.
+= I need screen control to do your steps again.
+{0} : {1} sur {2}. Toucher pour arrêter.
+= {0}: {1} of {2}. Tap to stop.
+D'accord, je m'arrête là, sans le faire.
+= OK, I'll stop here, without doing it.
+Je me suis arrêté : je ne trouve pas « {0} ». L'appli a peut-être changé. Montre-moi la tâche à nouveau.
+= I stopped: I can't find “{0}”. The app may have changed. Show me the task again.
+le bouton suivant
+= the next button
+Je ne trouve plus « {0} » sur ce téléphone.
+= I can't find “{0}” on this phone any more.
+Je me suis arrêté. Redemande-moi quand tu veux.
+= I stopped. Ask me again whenever you like.
+Touche « {0} » toi-même : je ne trouve pas où c'est. Je continue ensuite.
+= Tap “{0}” yourself: I can't find where it is. I'll carry on after that.
+Touche le champ « {0} » toi-même : je ne trouve pas où il est. Je continue ensuite.
+= Tap the “{0}” field yourself: I can't find where it is. I'll carry on after that.
+Touche le champ à remplir toi-même : je ne trouve pas où il est. Je continue ensuite.
+= Tap the field to fill in yourself: I can't find where it is. I'll carry on after that.
+Touche le bouton suivant toi-même : je ne trouve pas où il est. Je continue ensuite.
+= Tap the next button yourself: I can't find where it is. I'll carry on after that.
+Touche le bouton suivant toi-même : il n'a pas de nom. Touche ensuite « C'est fait ».
+= Tap the next button yourself: it has no name. Then tap “It's done”.
+Écris toi-même ton mot de passe ou ton code, puis touche « C'est fait ».
+= Type your password or code yourself, then tap “It's done”.
+Touche le champ, puis la loupe du clavier. Je continue ensuite.
+= Tap the field, then the magnifying glass on the keyboard. I'll carry on after that.
+C'est fait.
+= It's done.
+Arrêté.
+= Stopped.
+ouvrir {0}
+= open {0}
+écrire « {0} »
+= type “{0}”
+garder le doigt sur {0}
+= press and hold {0}
+garder le doigt sur un bouton sans nom
+= press and hold a button with no name
+toucher {0}
+= tap {0}
+toucher un bouton sans nom
+= tap a button with no name
+activer {0}
+= turn on {0}
+désactiver {0}
+= turn off {0}
+activer {0} dans les réglages rapides
+= turn on {0} in quick settings
+désactiver {0} dans les réglages rapides
+= turn off {0} in quick settings
+toucher {0} dans les réglages rapides
+= tap {0} in quick settings
+revenir en arrière
+= go back
+un geste que tu feras toi-même
+= a step you will do yourself
+ton mot de passe ou ton code, que tu écriras toi-même
+= your password or code, which you will type yourself
+Non
+= No
+Oui
+= Yes
+Sans réponse, je ne fais rien.
+= If you don't answer, I do nothing.
+Il me faut le contrôle de l'écran pour te montrer. Active-le, puis redemande-moi.
+= I need screen control to show you. Turn it on, then ask me again.
+Fond d'écran
+= Wallpaper
+Voici {0}.
+= Here you are: {0}.
+Je n'ai pas pu te montrer : {0}.
+= I couldn't show you: {0}.
+erreur inconnue
+= unknown error
+Je n'ai pas pu chercher le chemin : {0}.
+= I couldn't look for the way: {0}.
+Je n'ai pas pu faire : {0}.
+= I couldn't do it: {0}.
+cette appli
+= this app
+Dans {0}, je valide.
+= In {0}, I confirm.
+Dans {0}, je touche « {1} ».
+= In {0}, I tap “{1}”.
+C'est d'accord ?
+= Is that OK?
+J'envoie à « {0} », dans {1} : « {2} ».
+= I send to “{0}”, in {1}: “{2}”.
+J'envoie à « {0} », dans {1}.
+= I send to “{0}”, in {1}.
+Dans {0}, j'envoie : « {1} ».
+= In {0}, I send: “{1}”.
+Dans {0}, j'envoie.
+= In {0}, I send.
+Je ne vois pas à qui : vérifie en haut de l'écran.
+= I can't see who it's for: check at the top of the screen.
+Dans {0}, je publie : « {1} ».
+= In {0}, I publish: “{1}”.
+Je publie ?
+= Shall I publish it?
+Dans {0}, je valide pour appeler.
+= In {0}, I confirm to call.
+Dans {0}, je touche « {1} » pour appeler.
+= In {0}, I tap “{1}” to call.
+Dans {0}, je valide, pour {1}.
+= In {0}, I confirm, for {1}.
+Dans {0}, je touche « {1} », pour {2}.
+= In {0}, I tap “{1}”, for {2}.
+C'est un paiement : tu es d'accord ?
+= This is a payment: do you agree?
+{0} demande : « {1} » Je confirme ?
+= {0} asks: “{1}” Shall I confirm?
+Je supprime vraiment ?
+= Shall I really delete it?
+Le téléphone demande : « {0} » J'accepte ?
+= The phone asks: “{0}” Shall I accept?
+J'installe cette application depuis {0}.
+= I install this app from {0}.
+J'installe « {0} » depuis {1}.
+= I install “{0}” from {1}.
+J'accorde cette autorisation ?
+= Shall I grant this permission?
+Quand il se passe ceci, fais cela
+= When this happens, do that
+Écris une condition, puis une action.
+= Type a condition, then an action.
+Quand…, alors…
+= When…, then…
+Créer ce réflexe
+= Create this reflex
+Des exemples
+= Examples
+Tout ce que je sais faire
+= Everything I can do
+Aucun réflexe pour l'instant.
+= No reflexes yet.
+Tes réflexes sont à l'arrêt
+= Your reflexes are stopped
+Ils se déclenchent seulement quand le contrôle de l'écran est activé.
+= They only work when screen control is on.
+Activer le contrôle de l'écran
+= Turn on screen control
+Je ne sais pas, ou plus, faire cette action. Supprime ce réflexe et écris-le autrement.
+= I can't do this action, or no longer can. Delete this reflex and write it another way.
+Android n'a pas encore donné son accord pour changer la sonnerie.
+= Android hasn't given its permission to change the ringer yet.
+Donner l'accord
+= Give permission
+Actif
+= On
+Supprimer
+= Delete
+Supprimer ce réflexe ?
+= Delete this reflex?
+Annuler
+= Cancel
+Quand la batterie est pleine, préviens-moi
+= When the battery is full, let me know
+Quand Paul m'écrit, lis-moi son message
+= When Paul texts me, read me the message
+Quand je branche mon casque, mets de la musique
+= When I plug in my headphones, play music
+Tous les jours à 22 h, active Ne pas déranger
+= Every day at 10 pm, turn on Do Not Disturb
+Quand la batterie est pleine
+= When the battery is full
+Quand la batterie passe sous {0} %
+= When the battery drops below {0}%
+Quand tu branches le téléphone
+= When you plug in the phone
+Quand tu débranches le téléphone
+= When you unplug the phone
+Quand tu branches un casque ou des écouteurs
+= When you plug in headphones or earphones
+Quand un appareil Bluetooth audio se connecte (ta voiture, par exemple)
+= When a Bluetooth audio device connects (your car, for example)
+Quand {0} t'écrit
+= When {0} texts you
+Quand tu reçois une notification de {0}
+= When you get a notification from {0}
+Quand le téléphone se connecte au Wi-Fi
+= When the phone connects to Wi-Fi
+Quand le téléphone perd le Wi-Fi
+= When the phone loses the Wi-Fi
+Tous les jours à {0}
+= Every day at {0}
+{0}, je te préviens.
+= {0}, I let you know.
+{0}, je te lis le message.
+= {0}, I read you the message.
+{0}, je fais : « {1} ».
+= {0}, I do: “{1}”.
+Ta batterie est pleine.
+= Your battery is full.
+Ta batterie est passée sous {0} pour cent.
+= Your battery has dropped below {0} percent.
+Le téléphone est branché.
+= The phone is charging.
+Le téléphone est débranché.
+= The phone is unplugged.
+Ton casque est branché.
+= Your headphones are plugged in.
+Un appareil Bluetooth est connecté.
+= A Bluetooth device is connected.
+{0} t'a écrit.
+= {0} texted you.
+Nouvelle notification de {0}.
+= New notification from {0}.
+Tu es connecté au Wi-Fi.
+= You are connected to Wi-Fi.
+Tu as perdu le Wi-Fi.
+= You have lost the Wi-Fi.
+Il est {0}.
+= It's {0}.
+préviens-moi, lis-moi le message
+= let me know, read me the message
+dis-moi l'heure, la date ou la batterie
+= tell me the time, the date or the battery level
+dis-moi de prendre mon parapluie (ta phrase)
+= tell me to take my umbrella (your sentence)
+ouvre Spotify (le nom d'une appli)
+= open Spotify (the name of an app)
+mets de la musique, coupe la musique
+= play music, stop the music
+mets le silencieux, le vibreur, remets le son
+= turn on silent mode, turn on vibrate, turn the sound back on
+active ou désactive Ne pas déranger
+= turn Do Not Disturb on or off
+mets le volume à 30
+= set the volume to 30
+allume ou éteins la lampe
+= turn the flashlight on or off
+fais (le nom d'un tour de main)
+= do (the name of a learned task)
+Nous sommes : {0}.
+= Today is {0}.
+Batterie à {0} pour cent.
+= Battery at {0} percent.
+Je n'ai pas trouvé comment faire.
+= I didn't find how to do it.
+Étape {0}
+= Step {0}
+L'application {0} n'est pas installée.
+= The {0} app isn't installed.
+Ouvre {0}.
+= Open {0}.
+Ouvrir {0}
+= Open {0}
+J'ouvre {0}.
+= I'm opening {0}.
+Je n'arrive pas à ouvrir {0}.
+= I can't open {0}.
+J'écris « {0} ».
+= I'm typing “{0}”.
+Pour continuer, reviens dans {0}.
+= To continue, go back to {0}.
+Fais défiler vers le bas, jusqu'à « {0} ».
+= Scroll down to “{0}”.
+Fais défiler vers le haut, jusqu'à « {0} ».
+= Scroll up to “{0}”.
+Je ne vois pas « {0} » ici. Cherche-le : je reprends dès qu'il est à l'écran.
+= I can't see “{0}” here. Look for it: I continue as soon as it's on the screen.
+Je te montre.
+= Let me show you.
+Je cherche le chemin le plus simple.
+= I'm looking for the easiest way.
+Ce chemin-là, je ne le connais pas encore. Pour le trouver, il me faut Gemini, l'IA gratuite de Google.
+= I don't know this one yet. To find the way, I need Gemini, Google's free AI.
+D'accord, j'arrête de te montrer.
+= OK, I'll stop showing you.
+Je m'arrête là. Redemande-moi quand tu veux que je te montre.
+= I'll stop here. Ask me again whenever you want me to show you.
+Je ne retrouve pas la suite sur cet écran. Redemande-moi depuis l'écran où tu es.
+= I can't find the next step on this screen. Ask me again from the screen you are on.
+Voilà, tu connais le chemin.
+= There you go, now you know the way.
+Je regarde où c'est.
+= I'm looking for where it is.
+Revoir la consigne d'avant
+= See the previous step again
+J'ai ouvert {0}, mais je n'ai pas pu chercher la suite : {1}.
+= I opened {0}, but I couldn't look for the rest: {1}.
+J'ai ouvert {0}, mais je n'ai pas trouvé la suite. Redemande-moi avec d'autres mots.
+= I opened {0}, but I couldn't find the rest. Ask me again with other words.
+Je n'ai pas bien compris. Redemande-moi avec d'autres mots, par exemple : envoyer une photo à Marie.
+= I didn't quite understand. Ask me again with other words, for example: send a photo to Mary.
+Que veux-tu faire exactement ?
+= What exactly do you want to do?
+Avec quelle application ?
+= With which app?
+Plusieurs lignes portent ce nom. Touche la bonne.
+= Several lines have this name. Tap the right one.
+Touche le compte que tu veux utiliser.
+= Tap the account you want to use.
+Touche ton profil : celui qui porte ton nom ou ta photo.
+= Tap your profile: the one with your name or your picture.
+Une fenêtre s'est ouverte. Ferme-la avec la croix.
+= A window has opened. Close it with the cross.
+Une fenêtre s'est ouverte. Pour continuer, touche « {0} ».
+= A window has opened. To carry on, tap “{0}”.
+{0} S'il n'y est pas, touche la loupe du clavier.
+= {0} If you can't see it, tap the magnifying glass on the keyboard.
+Touche ce champ : le clavier revient.
+= Tap this box: the keyboard comes back.
+Touche la loupe du clavier.
+= Tap the magnifying glass on the keyboard.
+Touche la flèche du clavier pour envoyer.
+= Tap the arrow on the keyboard to send.
+Touche la flèche du clavier pour passer à la suite.
+= Tap the arrow on the keyboard to go to the next box.
+Touche la coche du clavier.
+= Tap the tick on the keyboard.
+Touche la loupe ou la flèche du clavier.
+= Tap the magnifying glass or the arrow on the keyboard.
+Touche la flèche ou la coche du clavier.
+= Tap the arrow or the tick on the keyboard.
+Touche la flèche du clavier.
+= Tap the arrow on the keyboard.
+Quand tu as fini d'écrire, {0}
+= When you have finished typing, {0}
+Touche ici, puis {0}
+= Tap here, then {0}
+Touche celui que tu veux.
+= Tap the one you want.
+Écris ton texte ici.
+= Type your text here.
+Écris ici ce qui est demandé : « {0} ».
+= Type here what is asked for: “{0}”.
+Écran privé : je ne l'envoie pas. Continue, je reprends juste après.
+= Private screen: I'm not sending it. Carry on, I continue right after.
+À toi de choisir.
+= It's your choice.
+Continue à faire défiler.
+= Keep scrolling.
+Reviens en arrière jusqu'à la liste des discussions.
+= Go back to the list of chats.
+Parle, puis relâche pour envoyer.
+= Speak, then let go to send.
+Garde le doigt posé sur le micro tant que tu parles.
+= Keep your finger on the microphone while you speak.
+Touche Envoyer quand tu as fini de parler.
+= Tap Send when you have finished speaking.
+S'il le faut : {0}
+= If needed: {0}
+Ouvre l'application.
+= Open the app.
+Touche « {0} ».
+= Tap “{0}”.
+Touche l'endroit entouré.
+= Tap the circled place.
+Touche ce que tu veux.
+= Tap whatever you want.
+Garde le doigt appuyé sur « {0} ».
+= Press and hold “{0}”.
+Garde le doigt appuyé sur l'endroit entouré.
+= Press and hold the circled place.
+Garde le doigt appuyé sur ce que tu veux.
+= Press and hold whatever you want.
+Écris ton mot de passe.
+= Type your password.
+Écris le nom ou l'adresse e-mail de la personne.
+= Type the person's name or email address.
+C'est pour envoyer le même mail à quelqu'un d'autre. Tu peux laisser vide.
+= This sends the same email to someone else. You can leave it empty.
+Écris en deux ou trois mots de quoi parle ton mail. Par exemple : Des nouvelles.
+= Say in two or three words what your email is about. For example: Some news.
+Écris ton message, comme une lettre.
+= Type your message, like a letter.
+Écris ton message. Par exemple : Bonjour, comment vas-tu ?
+= Type your message. For example: Hello, how are you?
+Écris un petit mot pour accompagner la photo. Tu peux laisser vide.
+= Type a few words to go with the photo. You can leave it empty.
+Écris le prénom.
+= Type the first name.
+Écris le nom de famille.
+= Type the last name.
+Écris le prénom et le nom.
+= Type the first and last name.
+Écris le numéro de téléphone.
+= Type the phone number.
+Écris l'adresse e-mail. Par exemple : marie@exemple.fr.
+= Type the email address. For example: mary@example.com.
+Écris ton identifiant. C'est souvent ton adresse e-mail.
+= Type your username. It is often your email address.
+Écris le code que tu viens de recevoir. Ne le donne à personne.
+= Type the code you have just received. Don't give it to anyone.
+Écris le code postal de la ville.
+= Type the postcode of the town.
+Écris le nom de la ville.
+= Type the name of the town.
+Écris l'adresse : le numéro, puis le nom de la rue.
+= Type the address: the number, then the name of the street.
+Écris la date de naissance : le jour, le mois, puis l'année.
+= Type the date of birth: day, month and year.
+Écris d'où tu pars : une ville, une gare ou une adresse.
+= Type where you are leaving from: a town, a station or an address.
+Écris où tu vas : une ville, une gare ou une adresse.
+= Type where you are going: a town, a station or an address.
+Écris le nom du groupe. Par exemple : Famille.
+= Type the name of the group. For example: Family.
+Écris un titre court, pour t'y retrouver.
+= Type a short title, so you can find it again.
+Écris ce que tu veux dire.
+= Type what you want to say.
+Écris ce que tu cherches, avec tes mots.
+= Type what you're looking for, in your own words.
+Écris un ou deux mots de ce que tu cherches.
+= Type one or two words of what you're looking for.
+Écris « {0} ».
+= Type “{0}”.
+Fais défiler vers le haut.
+= Scroll up.
+Fais défiler vers le haut jusqu'à « {0} ».
+= Scroll up to “{0}”.
+Fais défiler vers la gauche.
+= Scroll to the left.
+Fais défiler vers la gauche jusqu'à « {0} ».
+= Scroll left to “{0}”.
+Fais défiler vers la droite.
+= Scroll to the right.
+Fais défiler vers la droite jusqu'à « {0} ».
+= Scroll right to “{0}”.
+Fais défiler vers le bas.
+= Scroll down.
+Fais défiler vers le bas jusqu'à « {0} ».
+= Scroll down to “{0}”.
+Fais glisser ton doigt vers le haut.
+= Swipe up with your finger.
+Fais glisser ton doigt vers le bas.
+= Swipe down with your finger.
+Fais glisser ton doigt vers la gauche.
+= Swipe left with your finger.
+Fais glisser ton doigt vers la droite.
+= Swipe right with your finger.
+Fais glisser ton doigt sur l'écran.
+= Swipe your finger across the screen.
+Reviens en arrière, avec le geste ou le bouton retour.
+= Go back, with the back gesture or button.
+Va sur l'écran d'accueil.
+= Go to the home screen.
+Ouvre la liste des applications récentes.
+= Open the list of recent apps.
+Fais glisser le haut de l'écran vers le bas pour voir tes notifications.
+= Swipe down from the top of the screen to see your notifications.
+Fais glisser le haut de l'écran vers le bas, avec deux doigts, pour ouvrir les réglages rapides.
+= Swipe down from the top of the screen with two fingers to open the quick settings.
+C'est fini.
+= All done.
+Attention, ça part tout de suite.
+= Careful, it is sent right away.
+Attention, l'appel part tout de suite.
+= Careful, the call starts right away.
+Attention, ce sera visible par les autres.
+= Careful, others will be able to see it.
+Attention, c'est un paiement.
+= Careful, this is a payment.
+Attention, ce bouton supprime.
+= Careful, this button deletes.
+Juste au-dessus du clavier
+= Just above the keyboard
+C'est fait
+= It's done
+Arrêter
+= Stop
+Guidâge te montre
+= Guidâge shows you
+l'application
+= the app
+Touche le trombone.
+= Tap the paper clip.
+Choisis ta photo.
+= Choose your photo.
+Touche « {0} », la photo part.
+= Tap “{0}” and the photo is sent.
+Ta photo est partie.
+= Your photo is sent.
+Touche la discussion avec {0}.
+= Tap the chat with {0}.
+Fais défiler jusqu'à « {0} ».
+= Scroll until you see “{0}”.
+{0} Sur ton téléphone : « {1} ».
+= {0} On your phone: “{1}”.
+aucune version publiée pour l'instant
+= no version published yet
+le serveur a répondu {0}
+= the server answered {0}
+Guidâge {0}
+= Guidâge {0}
+Mise à jour de Guidâge
+= Guidâge update
+Autorise Guidâge à installer ses mises à jour, puis reviens.
+= Allow Guidâge to install its updates, then come back.
+Le fichier de la mise à jour est introuvable. Télécharge-la de nouveau.
+= The update file can't be found. Download it again.
+Pas assez de place pour installer la mise à jour. Libère de l'espace sur le téléphone, puis réessaie.
+= Not enough space to install the update. Free up some space on the phone, then try again.
+Android a refusé l'installation. Vérifie que Guidâge a le droit d'installer des applis, puis réessaie.
+= Android refused the installation. Check that Guidâge is allowed to install apps, then try again.
+Impossible de préparer la mise à jour (erreur de lecture ou d'écriture). Réessaie, ou télécharge-la de nouveau.
+= Couldn't prepare the update (read or write error). Try again, or download it again.
+La mise à jour n'a pas pu être préparée. Réessaie plus tard.
+= The update couldn't be prepared. Try again later.
+Mise à jour non installée. {0}
+= Update not installed. {0}
+Il n'a pas laissé de message ? Ne le rappelle pas : si c'est important, on te recontactera.
+= They didn't leave a message? Don't call back: if it's important, they will contact you again.
+Le numéro affiché peut être faux. Ta banque ou une administration ne te demandera jamais un code au téléphone.
+= The number shown may be fake. Your bank or a public office will never ask you for a code over the phone.
+Ne le rappelle pas si tu ne sais pas qui c'est.
+= Don't call back if you don't know who it is.
+Vérifie son prix avant d'appeler.
+= Check the price before you call.
+L'annuaire officiel dit à quel service il appartient.
+= The official directory says which service it belongs to.
+C'est celui d'une entreprise ou d'une administration.
+= It belongs to a company or a public office.
+Un numéro surtaxé
+= A premium-rate number
+Aucun annuaire ne donne le nom de tous les propriétaires.
+= No directory gives the names of all owners.
+C'est {0}
+= It's {0}
+Ce numéro est dans tes contacts.
+= This number is in your contacts.
+L'appel est gratuit.
+= The call is free.
+Un numéro d'urgence
+= An emergency number
+Un numéro gratuit
+= A free number
+L'appeler coûte plus cher qu'un appel normal.
+= Calling it costs more than a normal call.
+Un numéro de service
+= A service number
+L'appeler peut coûter plus cher qu'un appel normal.
+= Calling it may cost more than a normal call.
+Un téléphone portable
+= A cell phone
+Un numéro court, celui d'un service
+= A short number, used by a service
+L'appeler ou lui répondre peut être payant.
+= Calling it or replying to it may cost money.
+Un numéro de ton pays
+= A number from your country
+Sans doute du démarchage
+= Probably a sales call
+Les numéros qui commencent par {0} sont réservés aux appels automatiques : publicité, sondage, service client.
+= Numbers that start with {0} are reserved for automated calls: advertising, surveys, customer service.
+Tu peux l'ignorer et le bloquer.
+= You can ignore it and block it.
+Depuis août 2026, le démarchage par téléphone est interdit si tu n'as pas donné ton accord.
+= Since August 2026, sales calls have been banned in France if you haven't given your consent.
+Un téléphone portable : {0}
+= A cell phone: {0}
+Un téléphone fixe : {0}
+= A landline: {0}
+Ça se voit à ses premiers chiffres, {0}.
+= You can tell from its first digits, {0}.
+Un objet connecté
+= A connected device
+Les numéros qui commencent par 07 00 servent aux machines : alarme, voiture, compteur.
+= Numbers that start with 07 00 are used by machines: alarms, cars, meters.
+Un téléphone portable français
+= A French cell phone
+Aucun annuaire ne donne le nom de tous les portables : un numéro n'y est que si son propriétaire l'a demandé.
+= No directory gives the names of all cell phones: a number is listed only if its owner asked for it.
+Une box internet ou une entreprise
+= An internet box or a company
+Les numéros en 09 ne sont rattachés à aucune région.
+= Numbers in 09 are not linked to any region.
+Un téléphone fixe
+= A landline
+Les numéros en {0} viennent à l'origine {1}, mais servent partout en France depuis 2023.
+= Numbers in {0} originally come {1}, but have been used all over France since 2023.
+Un numéro vert, gratuit
+= A toll-free number
+Un numéro de service, au prix d'un appel normal
+= A service number, at the price of a normal call
+Les numéros de 08 06 à 08 09 ne sont pas surtaxés.
+= Numbers from 08 06 to 08 09 cost nothing extra.
+L'appeler coûte jusqu'à 6 centimes la minute ou 15 centimes l'appel, en plus du prix de l'appel.
+= Calling it costs up to 6 cents a minute or 15 cents a call, on top of the price of the call.
+L'appeler coûte jusqu'à 20 centimes la minute ou 50 centimes l'appel, en plus du prix de l'appel.
+= Calling it costs up to 20 cents a minute or 50 cents a call, on top of the price of the call.
+Les numéros en 08 sont ceux d'entreprises ou d'administrations.
+= Numbers in 08 belong to companies or public offices.
+Un numéro surtaxé, parmi les plus chers
+= A premium-rate number, among the most expensive
+L'appeler coûte jusqu'à 80 centimes la minute ou 3 euros l'appel, en plus du prix de l'appel.
+= Calling it costs up to 80 cents a minute or 3 euros a call, on top of the price of the call.
+Un numéro court, gratuit
+= A short number, free
+Les numéros en 30 et en 31 sont ceux de services gratuits.
+= Numbers in 30 and 31 belong to free services.
+L'appeler peut coûter jusqu'à 80 centimes la minute ou 3 euros l'appel.
+= Calling it can cost up to 80 cents a minute or 3 euros a call.
+Le service client d'un opérateur
+= The customer service of a phone company
+Les numéros en 10 sont ceux des opérateurs de téléphone.
+= Numbers in 10 belong to phone companies.
+Un service de renseignements
+= A directory service
+Le service qui reçoit les signalements
+= The service that receives reports
+C'est au 33700 que l'on signale les SMS et les appels indésirables.
+= 33700 is the number for reporting unwanted texts and calls in France.
+Un numéro court pour SMS
+= A short number for texts
+Des entreprises s'en servent pour leurs messages : code, livraison, alerte.
+= Companies use it for their messages: codes, deliveries, alerts.
+Y répondre peut être payant.
+= Replying to it may cost money.
+Je ne reconnais pas ce numéro
+= I don't recognize this number
+Vérifie qu'il ne manque pas un chiffre : un numéro français en compte dix.
+= Check that no digit is missing: a French number has ten.
+Vérifie qu'il ne manque pas un chiffre.
+= Check that no digit is missing.
+Tu n'attends pas d'appel de là-bas ? Ne rappelle pas : l'appel peut coûter cher.
+= You're not expecting a call from there? Don't call back: the call can be expensive.
+Un numéro international
+= An international number
+Son indicatif, {0}, n'est celui d'aucun pays en particulier.
+= Its country code, {0}, doesn't belong to any particular country.
+Un numéro étranger : {0}
+= A foreign number: {0}
+Ça se voit à son indicatif, {0}.
+= You can tell from its country code, {0}.
+États-Unis, Canada ou Caraïbes
+= United States, Canada or the Caribbean
+Russie ou Kazakhstan
+= Russia or Kazakhstan
+Touche la discussion de ton choix.
+= Tap the chat of your choice.
+Garde le doigt appuyé sur le micro et parle.
+= Press and hold the microphone and speak.
+Ton message vocal est parti.
+= Your voice message is sent.
+Touche Galerie.
+= Tap Gallery.
+Touche Envoyer, la photo part.
+= Tap Send and the photo is sent.
+Choisis ta vidéo.
+= Choose your video.
+Touche Envoyer, la vidéo part.
+= Tap Send and the video is sent.
+Ta vidéo est partie.
+= Your video is sent.
+Touche l'appareil photo.
+= Tap the camera.
+Prends ta photo avec le bouton rond.
+= Take your photo with the round button.
+Touche Document.
+= Tap Document.
+Choisis ton document.
+= Choose your document.
+Touche Envoyer, le document part.
+= Tap Send and the document is sent.
+Ton document est parti.
+= Your document is sent.
+Touche Localisation.
+= Tap Location.
+Touche cette ligne pour envoyer ta position.
+= Tap this line to send your location.
+Ta position est partie.
+= Your location is sent.
+Touche Contact.
+= Tap Contact.
+Choisis le contact, puis touche la flèche.
+= Choose the contact, then tap the arrow.
+Touche Envoyer, le contact part.
+= Tap Send and the contact is sent.
+Le contact est parti.
+= The contact is sent.
+Touche ici, puis écris ton message.
+= Tap here, then type your message.
+Touche Envoyer, ton message part.
+= Tap Send and your message is sent.
+Ton message est parti.
+= Your message is sent.
+Touche la caméra, l'appel part.
+= Tap the camera and the call starts.
+Confirme, l'appel part.
+= Confirm and the call starts.
+Ça sonne.
+= It's ringing.
+Touche le téléphone, l'appel part.
+= Tap the phone and the call starts.
+Garde le doigt appuyé sur le message.
+= Press and hold the message.
+Touche la corbeille pour supprimer.
+= Tap the trash can to delete.
+Choisis de le supprimer pour tout le monde, ou pour toi.
+= Choose to delete it for everyone, or for you.
+Le message est supprimé.
+= The message is deleted.
+Touche la flèche Transférer.
+= Tap the Forward arrow.
+Choisis à qui l'envoyer.
+= Choose who to send it to.
+Touche Envoyer, le message part.
+= Tap Send and the message is sent.
+Le message est transféré.
+= The message is forwarded.
+Garde le doigt appuyé sur la discussion.
+= Press and hold the chat.
+Confirme pour supprimer.
+= Confirm to delete.
+La discussion est supprimée.
+= The chat is deleted.
+Touche la boîte avec une flèche.
+= Tap the box with an arrow.
+La discussion est archivée.
+= The chat is archived.
+Touche la punaise.
+= Tap the pin.
+La discussion reste en haut de la liste.
+= The chat stays at the top of the list.
+Ouvre la photo ou la vidéo.
+= Open the photo or the video.
+Touche les trois points.
+= Tap the three dots.
+Touche Enregistrer.
+= Tap Save.
+Elle est dans ta galerie.
+= It's in your gallery.
+Touche le nom, tout en haut.
+= Tap the name, at the very top.
+Touche Messages éphémères.
+= Tap Disappearing messages.
+Choisis au bout de combien de temps ils s'effacent.
+= Choose how long before they are erased.
+Touche le bouton des nouvelles discussions.
+= Tap the new chat button.
+Touche Nouveau groupe.
+= Tap New group.
+Choisis une première personne.
+= Choose a first person.
+Choisis les autres, puis touche la flèche.
+= Choose the others, then tap the arrow.
+Touche cette ligne, puis écris le nom du groupe, par exemple Famille.
+= Tap this line, then type the name of the group, for example Family.
+Touche la coche, le groupe est créé.
+= Tap the check mark and the group is created.
+Ton groupe est créé.
+= Your group is created.
+Touche Ajouter des membres.
+= Tap Add members.
+Choisis les autres, puis touche la coche.
+= Choose the others, then tap the check mark.
+C'est fait, le groupe s'agrandit.
+= Done, the group is growing.
+Touche Quitter le groupe.
+= Tap Exit group.
+Confirme pour quitter le groupe.
+= Confirm to leave the group.
+Tu as quitté le groupe.
+= You have left the group.
+Touche Plus.
+= Tap More.
+Touche Bloquer.
+= Tap Block.
+Confirme pour bloquer.
+= Confirm to block.
+Cette personne ne peut plus t'écrire ni t'appeler.
+= This person can no longer write to you or call you.
+Touche Nouveau contact.
+= Tap New contact.
+Touche cette ligne, puis écris son prénom et son nom.
+= Tap this line, then type their first and last name.
+Touche cette ligne, puis écris son numéro de téléphone.
+= Tap this line, then type their phone number.
+Ton contact est enregistré.
+= Your contact is saved.
+Touche Paramètres.
+= Tap Settings.
+Touche ton nom, tout en haut.
+= Tap your name, at the very top.
+Touche Modifier.
+= Tap Edit.
+Choisis ta photo, puis valide : c'est fini.
+= Choose your photo, then confirm: you're done.
+Touche Confidentialité.
+= Tap Privacy.
+Touche Confirmations de lecture.
+= Tap Read receipts.
+Personne ne voit plus quand tu as lu, et toi non plus.
+= Nobody can see when you've read a message anymore, and neither can you.
+Touche Discussions.
+= Tap Chats.
+Touche Sauvegarde des discussions.
+= Tap Chat backup.
+Touche Sauvegarder.
+= Tap Back up.
+La sauvegarde commence.
+= The backup is starting.
+Touche Taille de la police.
+= Tap Font size.
+Choisis Grande : le texte des discussions grossit.
+= Choose Large: the text of your chats gets bigger.
+Touche Appareils connectés.
+= Tap Linked devices.
+Touche Connecter un appareil.
+= Tap Link a device.
+Sur l'ordinateur, ouvre web.whatsapp.com, puis vise le carré affiché.
+= On the computer, open web.whatsapp.com, then point at the square shown.
+Touche Démarrer une discussion.
+= Tap Start chat.
+Écris le nom ou le numéro de la personne.
+= Type the person's name or number.
+Touche la bonne personne dans la liste.
+= Tap the right person in the list.
+Touche l'icône de l'image.
+= Tap the picture icon.
+Garde le doigt appuyé sur la conversation.
+= Press and hold the conversation.
+La conversation est supprimée.
+= The conversation is deleted.
+Ce numéro ne peut plus t'écrire.
+= This number can no longer text you.
+Touche le bouton plus.
+= Tap the plus button.
+Touche le contact.
+= Tap the contact.
+Touche le crayon.
+= Tap the pencil.
+Change ce que tu veux, puis touche Enregistrer.
+= Change what you want, then tap Save.
+Le contact est à jour.
+= The contact is up to date.
+Touche Supprimer.
+= Tap Delete.
+Le contact est supprimé.
+= The contact is deleted.
+Touche Récents.
+= Tap Recents.
+Garde le doigt appuyé sur l'appel à bloquer.
+= Press and hold the call to block.
+Ce numéro ne peut plus t'appeler.
+= This number can no longer call you.
+Touche la photo à partager.
+= Tap the photo to share.
+Touche Partager.
+= Tap Share.
+Choisis maintenant la personne ou l'application.
+= Now choose the person or the app.
+Touche la photo à supprimer.
+= Tap the photo to delete.
+Elle reste quelques semaines dans la corbeille de Photos.
+= It stays in the Photos trash for a few weeks.
+Garde le doigt appuyé sur une première photo.
+= Press and hold a first photo.
+Choisis les autres, puis touche Ajouter à l'album.
+= Choose the others, then tap Add to album.
+Choisis Album, écris son titre, puis touche OK.
+= Choose Album, type its title, then tap OK.
+Touche Collections.
+= Tap Collections.
+Touche Corbeille.
+= Tap Trash.
+Touche Vider la corbeille.
+= Tap Empty trash.
+Confirme pour tout supprimer.
+= Confirm to delete everything.
+La corbeille est vide.
+= The trash is empty.
+Touche Nouveau message.
+= Tap Compose.
+Écris sur la ligne « À » le nom ou l'adresse e-mail de la personne.
+= Type the person's name or email address on the “To” line.
+Touche cette ligne, puis écris en deux ou trois mots de quoi parle ton mail.
+= Tap this line, then say in two or three words what your email is about.
+Touche Envoyer, le mail part.
+= Tap Send and the email is sent.
+Ton mail est parti.
+= Your email is sent.
+Touche Photos pour une photo, ou Fichiers pour un document.
+= Tap Photos for a photo, or Files for a document.
+Choisis ce que tu veux joindre, puis touche Envoyer.
+= Choose what you want to attach, then tap Send.
+Garde le doigt appuyé sur le mail.
+= Press and hold the email.
+Le mail est dans la corbeille.
+= The email is in the trash.
+Touche les trois traits.
+= Tap the three lines.
+Touche ton adresse e-mail.
+= Tap your email address.
+Touche Signature mobile.
+= Tap Mobile Signature.
+Écris ce qui doit finir chaque mail : ton nom, par exemple.
+= Type what every email should end with: your name, for example.
+Touche OK.
+= Tap OK.
+Ta signature s'ajoutera à tes mails.
+= Your signature will be added to your emails.
+Touche ton image de profil.
+= Tap your profile picture.
+Touche Gérer les applis et l'appareil.
+= Tap Manage apps & device.
+Touche Tout mettre à jour. Sans ce bouton, tout est à jour.
+= Tap Update all. If this button isn't there, everything is up to date.
+Tes applications se mettent à jour.
+= Your apps are updating.
+Touche Rechercher.
+= Tap Search.
+Écris le nom de l'application.
+= Type the name of the app.
+Touche la bonne application.
+= Tap the right app.
+Touche Installer.
+= Tap Install.
+Elle s'installe.
+= It's installing.
+Touche Paiements et abonnements.
+= Tap Payments & subscriptions.
+Touche Abonnements.
+= Tap Subscriptions.
+Touche l'abonnement à arrêter.
+= Tap the subscription to stop.
+Touche Résilier ou Annuler l'abonnement.
+= Tap Cancel subscription.
+Réponds aux questions, puis confirme. Il s'arrête à la fin de la période payée.
+= Answer the questions, then confirm. It stops at the end of the period you paid for.
+Touche ici, puis écris où tu vas : une ville ou une adresse.
+= Tap here, then type where you are going: a town or an address.
+Touche la bonne adresse dans la liste.
+= Tap the right address in the list.
+Touche Itinéraire.
+= Tap Directions.
+Touche Démarrer.
+= Tap Start.
+Laisse-toi guider.
+= Let it guide you.
+Touche Plans hors connexion.
+= Tap Offline maps.
+Touche ce bouton pour choisir ta région.
+= Tap this button to choose your area.
+Cadre ta région, puis touche Télécharger.
+= Frame your area, then tap Download.
+Cette carte marchera sans internet.
+= This map will work without internet.
+Touche la loupe.
+= Tap the magnifying glass.
+Écris ce que tu cherches : un titre ou un chanteur, par exemple.
+= Type what you're looking for: a title or a singer, for example.
+Touche la vidéo de ton choix.
+= Tap the video of your choice.
+Ouvre une vidéo de la chaîne.
+= Open a video from the channel.
+Touche S'abonner.
+= Tap Subscribe.
+Tu es abonné à cette chaîne.
+= You are subscribed to this channel.
+Touche Supprimer les données de navigation.
+= Tap Delete browsing data.
+Choisis la période, puis touche Supprimer les données.
+= Choose the period, then tap Delete data.
+Ton historique est effacé.
+= Your history is erased.
+Touche Nouvel onglet de navigation privée.
+= Tap New Incognito tab.
+Ce que tu ouvres ici ne reste pas dans l'historique.
+= What you open here doesn't stay in the history.
+Touche Alarme.
+= Tap Alarm.
+Règle l'heure, puis touche OK.
+= Set the time, then tap OK.
+Appuie en même temps sur le bouton Marche et sur Volume moins.
+= Press the Power and Volume down buttons at the same time.
+Juste au-dessus du clavier, à gauche
+= Just above the keyboard, on the left
+Juste au-dessus du clavier, à droite
+= Just above the keyboard, on the right
+Au milieu de l'écran
+= In the middle of the screen
+À gauche
+= On the left
+À droite
+= On the right
+En haut
+= At the top
+En haut de l'écran
+= At the top of the screen
+En haut à gauche
+= At the top left
+En haut à droite
+= At the top right
+En haut au milieu
+= At the top, in the middle
+En bas
+= At the bottom
+En bas de l'écran
+= At the bottom of the screen
+En bas à gauche
+= At the bottom left
+En bas à droite
+= At the bottom right
+En bas au milieu
+= At the bottom, in the middle
+{0} C'est {1}.
+= {0} It's {1}.
+le DNS privé
+= private DNS
+Il se trouve dans Réseau et internet ; sur Xiaomi, dans Connexion et partage.
+= It's in Network & internet; on Xiaomi, in Connection & sharing.
+l'affichage par-dessus les autres applis
+= display over other apps
+l'accès aux notifications
+= notification access
+l'accès aux données d'utilisation
+= usage data access
+l'installation d'applis inconnues
+= installing unknown apps
+l'assistant et la saisie vocale
+= the assistant and voice input
+l'impression
+= printing
+le son et les vibrations
+= sound and vibration
+l'économiseur de données
+= the data saver
+le partage de connexion
+= the hotspot, to share your connection
+Active le point d'accès. Sur l'autre appareil, choisis ce réseau Wi-Fi et écris le mot de passe affiché ici.
+= Turn on the hotspot. On the other device, choose this Wi-Fi network and type the password shown here.
+l'économiseur de batterie
+= the battery saver
+la consommation de la batterie par application
+= battery use by app
+le VPN
+= the VPN
+la consommation de données
+= data usage
+l'itinérance des données
+= data roaming
+les applications par défaut
+= default apps
+le clavier
+= the keyboard
+l'éclairage nocturne
+= the night light
+le thème sombre
+= the dark theme
+la mise en veille de l'écran
+= the screen timeout
+la diffusion de l'écran
+= screen casting
+la mise à jour du système
+= the system update
+les comptes et la synchronisation
+= accounts and syncing
+les options pour les développeurs
+= developer options
+Si elles ne sont pas visibles, touche sept fois le numéro de version dans « À propos du téléphone ».
+= If you can't see them, tap the build number seven times in “About phone”.
+les informations du téléphone
+= the information about your phone
+le fond d'écran
+= the wallpaper
+la confidentialité
+= privacy
+le verrouillage de l'écran
+= the screen lock
+le mode Ne pas déranger
+= Do Not Disturb
+la sonnerie
+= the ringtone
+les notifications
+= notifications
+le Wi-Fi
+= Wi-Fi
+le Bluetooth
+= Bluetooth
+la localisation
+= location
+le stockage
+= storage
+les applications
+= your apps
+l'accessibilité
+= accessibility
+la langue
+= the language
+la date et l'heure
+= the date and time
+le NFC et le paiement sans contact
+= NFC and contactless payment
+l'affichage
+= the display
+le son
+= the sound
+la batterie
+= the battery
+le réseau mobile
+= the mobile network
+le mode avion
+= airplane mode
+la sécurité
+= security
+la taille du texte
+= the text size
+Le réglage s'appelle « Taille de la police » ou « Taille du texte ».
+= The setting is called “Font size” or “Text size”.
+Un numéro d'urgence : le SAMU
+= An emergency number: medical emergencies (SAMU)
+Un numéro d'urgence : la police
+= An emergency number: the police
+Un numéro d'urgence : les pompiers
+= An emergency number: the fire department
+Un numéro d'urgence : les secours
+= An emergency number: the emergency services
+Un numéro d'urgence : les secours par SMS
+= An emergency number: the emergency services by text
+Un numéro d'urgence : le SAMU social
+= An emergency number: help for homeless people
+Un numéro d'urgence : l'enfance en danger
+= An emergency number: children in danger
+Un numéro d'urgence : les secours en avion
+= An emergency number: air rescue
+Un numéro d'urgence : les secours en mer
+= An emergency number: sea rescue
+d'Île-de-France
+= from the Paris region
+du Nord-Ouest
+= from the North-West
+du Nord-Est
+= from the North-East
+du Sud-Est
+= from the South-East
+du Sud-Ouest
+= from the South-West
+Autoriser les paramètres restreints
+= Allow restricted settings
+À qui est ce numéro ?
+= Whose number is this?
+Comment faire une capture d'écran ?
+= How do I take a screenshot?
+Appuie en même temps sur le bouton Marche et sur Volume moins. Sur un Xiaomi, tu peux aussi glisser trois doigts vers le bas.
+= Press the Power and Volume down buttons at the same time. On a Xiaomi, you can also swipe down with three fingers.
+Avec les boutons
+= With the buttons
+Affiche ce que tu veux garder.
+= Show what you want to keep.
+Appuie en même temps sur le bouton Marche et sur Volume moins, une seconde environ.
+= Press the Power and Volume down buttons at the same time, for about one second.
+Relâche. Un aperçu apparaît au bord de l'écran : c'est fait.
+= Let go. A preview appears at the edge of the screen: it's done.
+Avec trois doigts
+= With three fingers
+Fais glisser trois doigts vers le bas, au milieu de l'écran.
+= Swipe down with three fingers, in the middle of the screen.
+Rien ne se passe ? Active ce geste : Paramètres, Paramètres supplémentaires, Raccourcis gestuels, Prendre une capture d'écran.
+= Nothing happens? Turn this gesture on: Settings, Additional settings, Gesture shortcuts, Take a screenshot.
+Une page plus longue que l'écran
+= A page longer than the screen
+Fais la capture.
+= Take the screenshot.
+Touche l'aperçu, puis « Faire défiler ».
+= Tap the preview, then “Scroll”.
+Elle est rangée avec tes photos, dans l'album Captures d'écran.
+= It's stored with your photos, in the Screenshots album.
+Les applis des banques et la navigation privée l'interdisent souvent.
+= Banking apps and private browsing often don't allow it.
+Voir mes photos
+= See my photos
+Et sur un ordinateur ?
+= What about on a computer?
+Comment faire une capture d'écran sur un ordinateur ?
+= How do I take a screenshot on a computer?
+Sous Windows, appuie en même temps sur les touches Windows, Maj et S, puis entoure ce que tu veux garder.
+= On Windows, press the Windows, Shift and S keys at the same time, then draw around what you want to keep.
+Windows : une partie de l'écran
+= Windows: part of the screen
+Appuie en même temps sur les touches Windows, Maj et S.
+= Press the Windows, Shift and S keys at the same time.
+Entoure ce que tu veux garder avec la souris.
+= Draw around what you want to keep with the mouse.
+Colle l'image où tu veux avec Ctrl et V.
+= Paste the picture where you want with Ctrl and V.
+Windows : tout l'écran
+= Windows: the whole screen
+Appuie sur la touche Impr. écran.
+= Press the Print Screen key.
+Mac
+= Mac
+Tout l'écran : appuie en même temps sur Majuscule, Commande et 3.
+= The whole screen: press Shift, Command and 3 at the same time.
+Une partie : appuie sur Majuscule, Commande et 4, puis entoure-la.
+= Part of it: press Shift, Command and 4, then draw around it.
+L'image arrive sur le bureau.
+= The picture appears on the desktop.
+Sous Windows, l'outil Capture d'écran garde aussi l'image dans le dossier Images, puis Captures d'écran.
+= On Windows, the Snipping Tool also keeps the picture in the Pictures folder, then Screenshots.
+Et sur mon téléphone ?
+= What about on my phone?
+Comment supprimer un compte Instagram ?
+= How do I delete an Instagram account?
+Ouvre la page de suppression d'Instagram, choisis une raison, écris ton mot de passe et valide. Tu as trente jours pour changer d'avis.
+= Open Instagram's deletion page, choose a reason, type your password and confirm. You have thirty days to change your mind.
+Sur la page d'Instagram
+= On Instagram's page
+Garde d'abord tes photos : demande une copie de tes informations avant de supprimer.
+= Keep your photos first: ask for a copy of your information before deleting.
+Touche « Ouvrir la page d'Instagram » et connecte-toi au compte à supprimer.
+= Tap “Open Instagram's page” and sign in to the account to delete.
+Choisis une raison dans la liste.
+= Choose a reason from the list.
+Écris ton mot de passe, puis touche Supprimer.
+= Type your password, then tap Delete.
+Ou dans l'appli
+= Or in the app
+Ouvre ton profil, puis le menu, en haut à droite.
+= Open your profile, then the menu, at the top right.
+Touche Espace Comptes, puis Informations personnelles.
+= Tap Accounts Center, then Personal details.
+Touche Propriété et contrôle du compte, puis Désactivation ou suppression.
+= Tap Account ownership and control, then Deactivation or deletion.
+Supprimer l'appli de ton téléphone ne ferme pas le compte.
+= Deleting the app from your phone doesn't close the account.
+Reconnecte-toi avant trente jours et la suppression s'annule. Tout effacer peut prendre quatre-vingt-dix jours.
+= If you sign in again within thirty days, the deletion is canceled. Erasing everything can take ninety days.
+Pour une simple pause, choisis « Désactiver » : le compte est caché et revient quand tu te reconnectes.
+= For a simple break, choose “Deactivate”: the account is hidden and comes back when you sign in again.
+Ouvrir la page d'Instagram
+= Open Instagram's page
+Comment garder une copie
+= How to keep a copy
+Comment appeler en masqué ?
+= How do I hide my number when I call?
+Compose {0}, puis le numéro. Le tien ne s'affiche pas, pour cet appel seulement.
+= Dial {0}, then the number. Yours isn't shown, for this call only.
+Toi-même, dans l'appli Téléphone
+= By yourself, in the Phone app
+Ouvre le clavier de l'appli Téléphone.
+= Open the keypad in the Phone app.
+Écris {0} puis le numéro, sans espace.
+= Type {0} then the number, with no space.
+Appelle.
+= Call.
+Pour tous tes appels
+= For all your calls
+Dans l'appli Téléphone, ouvre le menu, puis Paramètres.
+= In the Phone app, open the menu, then Settings.
+Touche Comptes d'appel, ta carte SIM, puis Autres paramètres.
+= Tap Calling accounts, your SIM card, then Additional settings.
+Touche Numéro de l'appelant, puis Masquer le numéro.
+= Tap Caller ID, then Hide number.
+C'est gratuit, chez tous les opérateurs français.
+= It's free, with all French phone companies.
+Le 15, le 17, le 18 et le 112 voient quand même ton numéro.
+= 15, 17, 18 and 112 still see your number.
+Ça ne marche pas pour les SMS, et certaines personnes refusent les appels masqués.
+= It doesn't work for texts, and some people refuse hidden calls.
+Comment savoir si on m'a bloqué sur WhatsApp ?
+= How do I know if someone blocked me on WhatsApp?
+WhatsApp ne le dit jamais. Mais quatre signes réunis le laissent penser : plus de « en ligne », plus de photo, une seule coche, et des appels qui ne passent pas.
+= WhatsApp never tells you. But four signs together suggest it: no more “online”, no more photo, a single check mark, and calls that don't go through.
+Les quatre signes
+= The four signs
+Tu ne vois plus « en ligne », ni l'heure de sa dernière connexion.
+= You no longer see “online”, or when they were last seen.
+Sa photo de profil a disparu, ou ne change plus.
+= Their profile photo has disappeared, or no longer changes.
+Tes messages gardent une seule coche grise : envoyés, jamais reçus.
+= Your messages keep a single gray check mark: sent, never received.
+Tes appels WhatsApp n'aboutissent pas.
+= Your WhatsApp calls don't go through.
+Un signe seul ne prouve rien : un téléphone éteint, sans réseau, ou des réglages de confidentialité font la même chose.
+= One sign alone proves nothing: a phone that is off or has no network, or privacy settings, do the same thing.
+Aucune appli ne peut te donner une réponse sûre. Méfie-toi de celles qui le promettent.
+= No app can give you a sure answer. Beware of those that promise it.
+Ouvrir WhatsApp
+= Open WhatsApp
+Comment partager ma connexion internet ?
+= How do I share my internet connection?
+Comment scanner un QR code ?
+= How do I scan a QR code?
+Ouvre l'appareil photo, vise le code et touche le lien qui s'affiche.
+= Open the camera, point it at the code and tap the link that appears.
+Avec l'appareil photo
+= With the camera
+Ouvre l'appareil photo de ton téléphone.
+= Open your phone's camera.
+Vise le code, sans prendre de photo.
+= Point it at the code, without taking a photo.
+Touche le lien qui s'affiche.
+= Tap the link that appears.
+Lis l'adresse avant d'ouvrir le lien : un faux code collé sur une affiche ou un parcmètre peut mener à un site piégé.
+= Read the address before you open the link: a fake code stuck on a poster or a parking meter can lead to a trap.
+Comment supprimer un compte Facebook ?
+= How do I delete a Facebook account?
+Ouvre la page de suppression de Facebook, choisis « Supprimer le compte » et écris ton mot de passe. Tu as trente jours pour changer d'avis.
+= Open Facebook's deletion page, choose “Delete account” and type your password. You have thirty days to change your mind.
+Sur la page de Facebook
+= On Facebook's page
+Touche « Ouvrir la page de Facebook » et connecte-toi au compte à supprimer.
+= Tap “Open Facebook's page” and sign in to the account to delete.
+Choisis Supprimer le compte, puis Continuer.
+= Choose Delete account, then Continue.
+Écris ton mot de passe et confirme.
+= Type your password and confirm.
+Touche Menu, puis Paramètres et confidentialité, puis Paramètres.
+= Tap Menu, then Settings & privacy, then Settings.
+Messenger s'arrête aussi. Si tu veux le garder, choisis « Désactiver » au lieu de « Supprimer ».
+= Messenger stops too. If you want to keep it, choose “Deactivate” instead of “Delete”.
+Ouvrir la page de Facebook
+= Open Facebook's page
+Comment créer une adresse mail ?
+= How do I create an email address?
+Le plus simple est une adresse Gmail, gratuite. Touche « Créer mon adresse » et suis les étapes.
+= The easiest is a Gmail address, which is free. Tap “Create my address” and follow the steps.
+Les étapes
+= The steps
+Touche « Créer mon adresse », puis « Créer un compte » et « Pour mon usage personnel ».
+= Tap “Create my address”, then “Create account” and “For my personal use”.
+Écris ton prénom, puis ta date de naissance.
+= Type your first name, then your date of birth.
+Choisis une adresse proposée, ou écris celle que tu veux.
+= Choose a suggested address, or type the one you want.
+Choisis un mot de passe que tu n'utilises nulle part ailleurs, et garde-le en lieu sûr.
+= Choose a password that you don't use anywhere else, and keep it in a safe place.
+Lis les conditions, puis accepte.
+= Read the terms, then accept.
+Si l'adresse est déjà prise, ajoute un mot ou un chiffre.
+= If the address is already taken, add a word or a number.
+Google peut demander ton numéro de téléphone : il sert à retrouver ton compte si tu perds le mot de passe.
+= Google may ask for your phone number: it is used to recover your account if you lose the password.
+Créer mon adresse
+= Create my address
+Comment modifier un PDF ?
+= How do I edit a PDF?
+Ouvre-le avec Google Drive et touche « Modifier » : tu peux le remplir, y écrire à la main et surligner. Pour changer le texte lui-même, il faut un ordinateur.
+= Open it with Google Drive and tap “Edit”: you can fill it in, write on it by hand and highlight. To change the text itself, you need a computer.
+Remplir, signer ou surligner, sur ton téléphone
+= Fill in, sign or highlight, on your phone
+Touche « Choisir un PDF » et prends ton fichier.
+= Tap “Choose a PDF” and pick your file.
+Ouvre-le avec Google Drive.
+= Open it with Google Drive.
+Touche « Modifier », en bas à droite, puis le formulaire, le stylo ou le surligneur.
+= Tap “Edit”, at the bottom right, then the form, the pen or the highlighter.
+Touche « Enregistrer ».
+= Tap “Save”.
+Changer le texte, sur un ordinateur
+= Change the text, on a computer
+Ouvre le PDF avec Word : il en fait un document que tu peux changer.
+= Open the PDF with Word: it turns it into a document you can change.
+Enregistre-le en PDF quand tu as fini.
+= Save it as a PDF when you're done.
+Dans Word, la mise en page peut bouger un peu.
+= In Word, the layout may shift a little.
+Évite les sites inconnus qui demandent ton fichier : il contient peut-être des informations privées.
+= Avoid unknown websites that ask for your file: it may contain private information.
+Choisir un PDF
+= Choose a PDF
+Où sont mes captures d'écran ?
+= Where are my screenshots?
+Elles sont avec tes photos, dans l'album Captures d'écran.
+= They are with your photos, in the Screenshots album.
+Dans Google Photos
+= In Google Photos
+Ouvre Photos.
+= Open Photos.
+Touche Collections, en bas de l'écran.
+= Tap Collections, at the bottom of the screen.
+Sous « Sur cet appareil », ouvre Captures d'écran.
+= Under “On this device”, open Screenshots.
+Avec une autre appli de photos, cherche l'onglet Albums.
+= With another photo app, look for the Albums tab.
+Appuie en même temps sur le bouton Marche et sur Volume moins. Sur un Samsung, tu peux aussi passer la tranche de la main sur l'écran.
+= Press the Power and Volume down buttons at the same time. On a Samsung, you can also swipe the edge of your hand across the screen.
+Avec la main
+= With your hand
+Passe la tranche de la main sur l'écran, d'un bord à l'autre.
+= Swipe the edge of your hand across the screen, from one side to the other.
+Rien ne se passe ? Active ce geste : Paramètres, Fonctions avancées, Mouvements et gestes, Balayer pour capturer.
+= Nothing happens? Turn this gesture on: Settings, Advanced features, Motions and gestures, Palm swipe to capture.
+Dans la barre qui s'affiche, touche l'icône aux deux flèches vers le bas.
+= In the bar that appears, tap the icon with two arrows pointing down.
+Dans l'appli Téléphone, touche les trois points, puis Paramètres.
+= In the Phone app, tap the three dots, then Settings.
+Touche Services supplémentaires, puis « Affichage de votre ID appelant ».
+= Tap Supplementary services, then “Show your caller ID”.
+Choisis Jamais.
+= Choose Never.
+Touche « Capturer plus », sous l'aperçu. Il faut Android 12 ou plus récent.
+= Tap “Capture more”, under the preview. You need Android 12 or later.
+Les secours voient quand même ton numéro.
+= The emergency services still see your number.
+Sur un Mac, appuie en même temps sur Majuscule, Commande et 4, puis entoure ce que tu veux garder. Avec 3 au lieu de 4, tu prends tout l'écran.
+= On a Mac, press Shift, Command and 4 at the same time, then draw around what you want to keep. With 3 instead of 4, you capture the whole screen.
+Me montrer pas à pas
+= Show me step by step
+Voici ce que tu feras ensuite :
+= Here is what you will do next:
+Volume plus
+= Volume up
+Volume moins
+= Volume down
+Marche
+= Power
+Appuie en même temps sur Marche et Volume moins, une seconde.
+= Press Power and Volume down at the same time, for one second.
+Ou glisse trois doigts vers le bas, au milieu de l'écran.
+= Or slide three fingers down, in the middle of the screen.
+Ou passe la tranche de la main sur l'écran, d'un bord à l'autre.
+= Or slide the edge of your hand across the screen, from one side to the other.
+Ouvre ton appli de photos.
+= Open your photo app.
+Touche Collections ou Albums, en bas.
+= Tap Collections or Albums, at the bottom.
+Touche Captures d'écran.
+= Tap Screenshots.
+Captures d'écran
+= Screenshots
+Sur le clavier, appuie en même temps sur ces trois touches.
+= On the keyboard, press these three keys at the same time.
+Maj
+= Shift
+Commande
+= Command
+Avec la souris, entoure ce que tu veux garder. L'image arrive sur le bureau.
+= With the mouse, draw around what you want to keep. The picture appears on the desktop.
+Avec la souris, entoure ce que tu veux garder.
+= With the mouse, draw around what you want to keep.
+Ouvre ton mail ou ton document, puis appuie sur ces deux touches : l'image se colle.
+= Open your email or your document, then press these two keys: the picture is pasted in.
+Appareil photo
+= Camera
+Dans l'appli Téléphone, écris {0}, puis le numéro.
+= In the Phone app, type {0}, then the number.
+Ouvre sa discussion. Sous son nom, tu ne vois plus « en ligne ».
+= Open the chat with this person. Under their name, you no longer see “online”.
+Sa photo a disparu, ou ne change plus.
+= Their photo is gone, or no longer changes.
+Tes messages gardent une seule coche grise.
+= Your messages keep a single grey tick.
+Tes appels n'aboutissent pas.
+= Your calls don't go through.
+Touche Supprimer le compte.
+= Tap Delete account.
+Supprimer le compte
+= Delete account
+Touche Continuer.
+= Tap Continue.
+Écris ton mot de passe, puis confirme.
+= Type your password, then confirm.
+Touche Modifier, en bas à droite.
+= Tap Edit, at the bottom right.
+Modifier
+= Edit
+Choisis le formulaire, le stylo ou le surligneur.
+= Choose the form, the pen or the highlighter.
+Touche Enregistrer, en haut à droite.
+= Tap Save, at the top right.
+Touche Créer un compte.
+= Tap Create account.
+Créer un compte
+= Create account
+Touche Pour mon usage personnel.
+= Tap For my personal use.
+Pour mon usage personnel
+= For my personal use
+Écris ton prénom.
+= Type your first name.
+Prénom
+= First name
+Choisis une adresse proposée.
+= Choose one of the suggested addresses.
+Écris un mot de passe.
+= Type a password.
+Ouvrir le lien
+= Open the link
+Son nom
+= Their name
+envoyé
+= sent
+reçu
+= received
+Appel
+= Calling
+Précédent
+= Previous
+Revoir
+= Watch again
+Voir une autre façon
+= See another way
+Regarde bien cet endroit.
+= Look closely at this spot.
+Le dessin montre le geste. Touche ici pour le suivant, ou pour le revoir.
+= The drawing shows what to do. Tap here for the next one, or to see it again.
+Ouvrir l'appareil photo
+= Open the camera
+Touche Sur cet appareil.
+= Tap On this device.
+Voici tes captures d'écran.
+= Here are your screenshots.
+Touche Albums.
+= Tap Albums.
+Touche Espace Comptes.
+= Tap Accounts Center.
+Touche Informations personnelles.
+= Tap Personal details.
+Touche Propriété et contrôle du compte.
+= Tap Account ownership and control.
+Touche Désactivation ou suppression.
+= Tap Deactivation or deletion.
+Touche le compte à supprimer.
+= Tap the account you want to delete.
+Choisis Supprimer le compte, puis Continuer. Tu as trente jours pour changer d'avis.
+= Choose Delete account, then Continue. You have thirty days to change your mind.
+Touche la discussion avec cette personne.
+= Tap the chat with this person.
+Regarde tout en haut : plus de « en ligne », plus de photo ?
+= Look at the very top: no more “online”, no more photo?
+Regarde tes messages : une seule coche grise à chacun ?
+= Look at your messages: only one grey tick on each?
+Les deux à la fois ? Tu es peut-être bloqué. Un seul signe ne prouve rien.
+= Both at once? You may be blocked. One sign alone proves nothing.
+Touche Paramètres et confidentialité.
+= Tap Settings & privacy.
+Choisis le formulaire, le stylo ou le surligneur. À la fin, touche Enregistrer.
+= Choose the form, the pen or the highlighter. When you have finished, tap Save.
+Touche ici, puis écris ton prénom.
+= Tap here, then type your first name.
+Touche Suivant.
+= Tap Next.
+Continue page par page : ta date de naissance, ton adresse, puis un mot de passe.
+= Go on page by page: your date of birth, your address, then a password.
+Danger
+= Danger
+« Accessibilité » est une permission très sensible.
+= “Accessibility” is a very sensitive permission.
+Je suis conscient des risques possibles et j'assume volontairement toutes les conséquences possibles.
+= I am aware of the possible risks and voluntarily assume all possible consequences.
+Pas de panique : ton téléphone le dit pour toutes les applis qui voient l'écran. Touche la petite case.
+= Don't worry: your phone says this for every app that can see the screen. Tap the small box.
+Attends la fin du compte à rebours, puis touche « {0} ».
+= Wait for the countdown to end, then tap “{0}”.
+Paramètre restreint
+= Restricted setting
+Ce message n'est pas grave : Android demande une étape de plus. Touche « {0} ».
+= This message is nothing serious: Android wants one more step. Tap “{0}”.
+Pour votre sécurité, ce paramètre est actuellement indisponible.
+= For your security, this setting is currently unavailable.
+Ces messages te font peur ?
+= Do these messages worry you?
+C'est normal. Ton téléphone prévient de la même façon pour toutes les applis qui voient l'écran.
+= That's normal. Your phone gives the same warning for every app that can see the screen.
+Guidâge s'en sert pour te montrer où toucher, refaire les tâches que tu lui apprends et suivre tes réflexes. Tu peux couper cet accès quand tu veux, au même endroit.
+= Guidâge uses it to show you where to tap, repeat the tasks you teach it and follow your reflexes. You can turn this access off whenever you like, in the same place.
+Une seule règle : ne dis jamais oui à une appli que quelqu'un te demande d'installer au téléphone ou par message.
+= Just one rule: never say yes to an app that someone asks you to install over the phone or by message.
+Enlève l'ancienne application
+= Remove the old app
+Guidâge remplace « {0} », qui est encore sur ton téléphone. Enlève-la : elle garde son accès à ton écran, et ne sera plus mise à jour.
+= Guidâge replaces “{0}”, which is still on your phone. Remove it: it can still see your screen, and it will no longer be updated.
+Enlever « {0} »
+= Remove “{0}”
+Touche « {0} », puis « {1} ».
+= Tap “{0}”, then “{1}”.
+Désinstaller
+= Uninstall
+
+[boutons]
+Message vocal = Voice message | Record voice message
+Joindre = Attach
+Galerie = Gallery
+Envoyer = Send
+Appareil photo = Camera
+Document = Document
+Localisation = Location
+Envoyer votre localisation actuelle = Send your current location
+Contact = Contact
+Message = Message
+Appel vidéo = Video call
+Appeler = Call
+Appel vocal = Voice call
+Supprimer = Delete
+Transférer = Forward
+Supprimer la discussion = Delete chat
+Archiver la discussion = Archive chat
+Épingler la discussion = Pin chat
+Plus d'options = More options
+Enregistrer = Save
+Messages éphémères = Disappearing messages
+Nouvelle discussion = New chat
+Nouveau groupe = New group
+Suivant = Next
+Nom du groupe = Group name
+Créer = Create
+Ajouter des membres = Add members | Add participants
+OK = OK | Done
+Quitter le groupe = Exit group | Leave group
+Plus = More
+Bloquer = Block
+Nouveau contact = New contact
+Prénom = First name
+Téléphone = Phone | Phone number
+Paramètres = Settings
+Modifier = Edit
+Confidentialité = Privacy
+Confirmations de lecture = Read receipts
+Discussions = Chats
+Sauvegarde des discussions = Chat backup
+Sauvegarder = Back up
+Taille de la police = Font size
+Appareils connectés = Linked devices
+Connecter un appareil = Link a device
+Démarrer une discussion = Start chat
+Message texte = Text message | Message
+Image = Image | Show gallery | Gallery
+Créer un contact = Create contact | Add contact
+Ajouter = Add
+Modifier le contact = Edit contact
+Placer dans la corbeille = Move to trash | Move to bin
+Récents = Recents | Calls
+Bloquer/Signaler comme spam = Block/report spam | Block
+Partager = Share
+Ajouter à l'album = Add to album | Add to
+Collections = Collections | Library
+Corbeille = Trash | Bin
+Vider la corbeille = Empty trash | Empty bin
+Supprimer définitivement = Delete permanently | Delete
+Nouveau message = Compose
+Objet = Subject
+Rédigez un e-mail = Compose email
+Joindre un fichier = Attach file
+Ouvrir le panneau de navigation = Open navigation drawer
+Vider la corbeille maintenant = Empty trash now | Empty bin now
+Vider = Empty
+Signature mobile = Mobile Signature
+Compte et paramètres = Account and settings | Signed in as
+Gérer les applis et l'appareil = Manage apps & device
+Tout mettre à jour = Update all
+Rechercher = Search
+Rechercher des applis et des jeux = Search apps & games
+Installer = Install
+Paiements et abonnements = Payments & subscriptions
+Abonnements = Subscriptions
+Annuler l'abonnement = Cancel subscription
+Rechercher ici = Search here
+Itinéraire = Directions
+Démarrer = Start
+Plans hors connexion = Offline maps
+Sélectionner votre propre plan = Select your own map
+Télécharger = Download
+S'abonner = Subscribe
+Personnaliser et contrôler Google Chrome = Customize and control Google Chrome | More options
+Supprimer les données de navigation = Delete browsing data | Clear browsing data
+Supprimer les données = Delete data | Clear data
+Nouvel onglet de navigation privée = New Incognito tab
+Alarme = Alarm | Alarms
+Ajouter une alarme = Add alarm
+Sur cet appareil = On this device
+Captures d'écran = Screenshots
+Albums = Albums
+Espace Comptes = Accounts Center
+Informations personnelles = Personal details
+Propriété et contrôle du compte = Account ownership and control
+Désactivation ou suppression = Deactivation or deletion
+Profil = Profile
+Options = Options
+Menu = Menu
+Paramètres et confidentialité = Settings & privacy
+Créer un compte = Create account
+Pour mon usage personnel = For my personal use
+Envoyé = Sent
+Distribué = Delivered
+Lu = Read
+
+[mots]
+- = a | an | the | my | your | his | her | its | their | our | some | this | that | these | those | one | of | please | thanks | thank you | now | quickly | easily | just | again | also | so | me | i | i m | i am | you | it | them | us | its | is | are | was | were | be | been | has | have | had | do | does | did | can | could | will | would | should | and | at | new | then | there | want | want to | i want to | i would like to | i d like to | like to | need to | help | help me | try to | trying to | new | free | hi | hello | guidage | show me | phone s | s | t | re | ll | ve | d
+> = to | for | me to
+>@ = with | from
+@ = on | in | using | via | through | by | inside | into | over
+? = how do i | how do you | how do we | how does one | how can i | how can you | how can we | how to | how should i | how would i | how could i | how | show me how to | show me how | tell me how to | teach me how to | teach me to | explain how to | what is the way to | what s the way to | best way to | ways to
+envoyer = send*
+partager = share* | sharing
+faire = make | makes | making
+prendre = take* | taking
+capture = screenshot* | screen shot* | screen capture* | screen grab* | screengrab* | print screen | picture of my screen | picture of the screen | photo of my screen | photo of the screen
+prendre capture = capture my screen | capture the screen | capture my whole screen
+ecrire = write* | writing | type | typing | texts me | text me | texting me | messages me | message me | writes to me | write to me
+vocal = voice message* | voice note* | audio message* | audio note* | voice memo* | voice recording* | recorded message*
+photo = photo* | picture* | pic | pics | image* | snapshot* | snap
+selfie = selfie*
+video = video* | clip | clips | movie
+document = document* | doc | docs | file* | paper*
+pdf = pdf | pdfs
+piece jointe = attachment* | attached file*
+joindre = attach | attaches | attaching
+position = location | position | where i am | my whereabouts | live location
+donner = give | gives
+contact = contact | contacts | contact card | contact s
+numero = number | numbers | phone number | phone numbers | telephone number | telephone numbers | cell number | mobile number | caller id
+message = message | messages
+sms = text | texts | text message | text messages | sms | mms
+envoyer photo mail = email a photo | email a picture | email photos | email pictures | email my photos
+mail = email | emails | e mail | e mails | mail | mails | email message
+appeler = call | calls | calling | called | ring | rings | dial | phone call | voice call | audio call | make a call | make a phone call | make a voice call | start a call | start a voice call | place a call | give a call
+faire appel video = video call | video calls | video chat | video calling | make a video call | make video calls | start a video call | place a video call | have a video call | do a video call | facetime | videocall
+supprimer = delete* | deleting | remove* | removing | erase* | erasing | clear | clearing | get rid of | unsend
+transferer = forward* | pass on
+discussion = chat | chats | conversation* | thread | threads | discussion*
+archiver = archive* | archiving
+epingler = pin | pins | pinning
+mettre discussion haut = put a chat at the top | keep a chat at the top | move a chat to the top
+enregistrer = save* | saving | store | record | recording
+garder = keep*
+telecharger = download*
+recue = received | i received | i got | sent to me
+galerie = gallery | camera roll
+message ephemere = disappearing message* | vanishing message* | temporary message* | self destructing message*
+activer = turn on | switch on | turn … on | switch … on | activate* | enable* | set up | start using
+desactiver = turn off | switch off | turn … off | switch … off | deactivate* | disable* | off
+creer = create* | creating | start | starting | sign up for
+groupe = group | groups | group chat* | group conversation*
+ajouter = add | adds | adding
+inviter = invite*
+quelqu = someone | somebody | anyone | anybody | my daughter | my son | my wife | my husband | my mother | my father | my mom | my mum | my dad | my sister | my brother | my granddaughter | my grandson | my grandma | my grandpa | my friend | my partner | my neighbor | my neighbour | my doctor | my boss | a friend | a relative | a family member | a loved one | my great grandson | my great granddaughter | my grandchild | my grandchildren | my grandkids | my grandkid | my children | my kids | my kid | my child | my niece | my nephew | my cousin | my aunt | my uncle | my daughter in law | my son in law | my grandmother | my grandfather | my stepson | my stepdaughter | my nurse | my caregiver
+personne = person | people
+membre = member* | participant*
+quitter = leave | leaves | leaving | exit | exits | quit
+bloquer = block | blocks | blocking | blocked | stop receiving
+bloquer numero = block calls | block a call | block a caller | block callers | block the caller | stop calls from
+bloquer sms = block a text | block texts | block text messages
+bloquer si = blocked me | blocks me | has blocked me | am i blocked | did someone block me | has someone blocked me | has anyone blocked me | have blocked me | i m blocked | i am blocked | been blocked | i was blocked | got blocked
+savoir = know | knows | find out | tell if | see if | check if | know if | know whether | find out if
+inconnu = unknown | unrecognized | strange | stranger | i don t know | suspicious | weird
+modifier = edit* | editing | modify | correct | fix
+changer = change* | changing | replace
+photo profil = profile picture* | profile photo* | profile pic | profile image | avatar | display picture
+confirmation lecture = read receipt* | read confirmation* | blue tick* | two blue ticks | double blue tick* | blue check* | blue check mark* | blue checkmark* | double blue check*
+masquer = hide | hides | hiding
+masque = hidden | private | anonymous | anonymously | withheld | without showing my number
+sauvegarder = back up | back … up | backup | backing up
+faire sauvegarde = make a backup | do a backup | create a backup | back up my whatsapp | back up whatsapp
+agrandir = make bigger | enlarge | bigger | larger
+agrandir texte = make the text bigger | make text bigger | bigger text | larger text | make the text larger | make text larger | enlarge the text | enlarge text | increase the text size | increase the font size | change the text size | change the font size | change the size of the text | make the letters bigger | make letters bigger | bigger letters | larger letters | make the writing bigger | make the font bigger | bigger font | larger font | increase the size of the text
+utiliser = use | uses | using
+web = web
+installer = install | installs | installing | get the app
+ouvrir = open | opens | opening | launch | launches
+connecter = connect | connects | connected | connecting | link | pair | pairs | paired
+ordinateur = computer* | pc | pcs | laptop* | desktop | windows | my computer
+mac = mac | macbook | imac
+tablette = tablet | tablets | ipad
+expediteur = sender
+nom = name | names
+album = album | albums | photo album*
+corbeille = trash | bin | trash can | recycle bin | recycling bin
+vider corbeille = empty the trash | empty trash | empty my trash | empty the bin | empty bin | empty my bin | empty the trash can | empty the recycle bin | empty the recycling bin | clear the trash
+vider = empty
+rediger = compose | draft
+signature = signature*
+mettre = put | puts | putting
+mettre a jour = update | updates | updating | upgrade | upgrading
+toute = all | every one of
+application = app | apps | application | applications
+jeu = game | games
+annuler = cancel* 
+arreter = stop | stops | stopping | end | ends | pause
+abonnement = subscription*
+faire itineraire = get directions | directions | find directions | find the way | find my way | plan a route | plan a trip | plan my route | get a route | navigate | route | find a route | see the route
+carte = map | maps
+hors ligne = offline | for offline use | without internet | without the internet | without a connection
+chercher = search | search for | look for | searching for | look up
+trouver = find | finds | finding | get back
+chanson = song | songs
+musique = music | some music | tunes
+abonner = subscribe | subscribing
+chaine = channel | channels
+historique = history | browsing history | search history | internet history | browser history
+donnee navigation = browsing data | browser data
+cookie = cookie*
+nettoyer = clean | clean up
+navigation privee = private browsing | incognito | incognito mode | incognito tab | incognito window | private tab | private window | private mode
+ouvrir navigation privee = browse privately | browse in private | go incognito | open incognito | open an incognito tab | open a private tab | open a private window | browse in incognito
+reveil = alarm | alarms | alarm clock | wake up alarm
+regler = set | sets | setting up | adjust
+programmer = schedule
+ou = where | where is | where are | where s | where do | where can i find | where to find | where did
+voir = see | view | look at | check | checking
+dossier = folder
+qrcode = qr code* | qr | barcode* | bar code*
+scanner = scan | scans | scanning
+lire = read | reads | read me | read out | read aloud | read it to me | read it | read to me
+compte = account | accounts | profile
+fermer = close | closing
+adressemail = email address* | e mail address* | mail address* | email account* | e mail account* | gmail account* | gmail address* | gmail | mailbox | google account
+remplir = fill in | fill out | fill … in | fill … out | complete | fill
+signer = sign | signing
+surligner = highlight
+partage = hotspot | hot spot | personal hotspot | mobile hotspot | tethering | tether
+partager connexion = share my internet connection | share my internet | share my connection | share the internet | share internet | share my wifi | share my wi fi | share wifi | share my mobile data | share my data
+connexion = internet connection | connection | internet
+qui = who | whose | who s | who is | who are | belongs to | belong to | belongs | belong
+appeler qui = who called me | who called | who just called me | who is calling me | who is calling | who s calling me | who keeps calling me
+appel = missed call
+telephone = phone | phones | cell phone | cellphone | smartphone | mobile phone | mobile | cell | phone call from
+arnaque = scam* | spam | fraud | fraudulent | scammer* | dangerous | safe | telemarketer* | telemarketing
+pays = country | what country | which country
+connaitre = recognize | identify | recognise
+gratuit = toll free | free call
+prix = price | cost | costs | expensive | how much
+recevoir = receive | receives | get | gets | got | getting | receiving
+avoir = have a
+dire = tell | tells | say | says | tell me | tell me to | tell me that | say that | say to me | announce
+rappeler = remind me | remind me to | remind me that | remind
+donner heure = give me the time
+quand = when | whenever | if | as soon as | once | each time | every time | while
+tous jour = every day | each day | daily | everyday | every single day
+tous matin = every morning | each morning
+tous soir = every evening | every night | each evening | each night | nightly
+heure = o clock | time | hour
+matin = am | a m | in the morning
+soir = pm | p m | in the evening | at night
+midi = noon | midday
+minuit = midnight
+batterie = battery | batteries | battery level | charge level
+pleine = full | fully charged | charged | fully | done charging | finished charging | charged up
+faible = low | running low | almost empty | nearly empty | weak | runs low
+sous = below | under | drops below | falls below | goes below | gets below | is below | drops under | less than | drops to
+charge = charging | on charge | starts charging
+brancher = plug in | plug … in | plugged in | plugs in | plug | plugged | plugging in
+debrancher = unplug* | disconnect* | take off the charger
+chargeur = charger | power cable | charging cable
+casque = headphone* | earphone* | earbud* | headset* | airpods
+voiture = car | my car
+bluetooth = bluetooth
+monter voiture = get in the car | get in my car | get into the car | get into my car | i m in the car | i am in the car | in the car
+entrer = enter | enters
+arriver = arrive* | arriving | come | comes | reach
+arriver maison = get home | gets home | come home | comes home | arrive home | arrive at home | got home | i m home | i am home | back home
+maison = home | house
+wifi = wifi | wi fi
+perdre = lose | loses | lost | losing
+repondre = reply | replies | answer | answers
+notification = notification* | alert | alerts
+jouer = play | plays | playing
+lancer = run
+silencieux = silent mode | silent | silence | mute | on silent | quiet mode
+vibreur = vibrate | vibration | vibrate mode | vibrating
+son = sound | sounds | ringer | ringing
+remettre son = turn the sound back on | turn sound back on | turn the sound on again | unmute | turn the ringer back on | put the sound back on
+deranger = do not disturb | don t disturb | disturb
+lampe = flashlight | torch | light
+arreter musique = stop the music | stop music | pause the music | turn off the music | turn the music off
+date = date | what day it is | day
+niveau = level
+volume = volume
+augmenter = raise | increase | turn up | turn … up | louder
+baisser = lower | decrease | turn down | turn … down | quieter
+prevenir = let me know | warn me | alert me | notify me | give me a warning | inform me
+refaire = do again | redo | repeat
+faire tache = do
+gerer = manage | managing
+aller = go to | go | take me to
+reglage = settings | setting | options | option | preferences | configuration
+mode = mode
+si = if
+raccourci = shortcut
+page = page | website | site
+payer = pay
+
+[reglages]
+dns = private dns | dns | dns server
+overlay = display over other apps | draw over other apps | appear on top | show over other apps | floating windows
+notiflistener = notification access | access to notifications
+usageaccess = usage access | usage data access
+unknown = unknown apps | unknown sources | install unknown apps | installing unknown apps
+assistant = assistant | voice assistant | default assistant | voice input | voice control
+print = printing | print | printer | printers
+vibration = vibration | vibrations | haptic feedback | touch sounds | vibrate
+dataSaver = data saver | data saving | data saver mode
+tether = hotspot | hot spot | personal hotspot | mobile hotspot | wifi hotspot | wi fi hotspot | tethering | share my internet connection | share my internet | share my connection | share internet | share my wifi | share my wi fi | share my mobile data | share my data
+saver = battery saver | battery saving | battery saving mode | power saving | power saving mode | power saver | low power mode | save battery
+usage = battery usage | battery use | what uses my battery | what is using my battery | what drains my battery
+vpn = vpn
+data = data usage | data use | data limit | data plan | how much data i use
+roaming = roaming | data roaming | data abroad
+default = default apps | default app | default browser | default applications
+keyboard = keyboard | keyboards | autocorrect | spell checker | spelling correction | voice typing
+night = night light | blue light | blue light filter | eye comfort | reading mode | eye comfort shield
+dark = dark mode | dark theme | night mode | black theme
+timeout = screen timeout | screen time out | screen sleep | time before the screen turns off | screen turns off | keep the screen on longer
+cast = cast | cast to the tv | cast my screen to the tv | cast … to the tv | show my screen on the tv | put my screen on the tv | screen cast | cast my screen | cast the screen | screen mirroring | mirror my screen | smart view | my screen on the tv | screen on the tv | show my phone on the tv | chromecast
+update = system update | system updates | software update | software updates | android update | android version | update android | update my phone | update the phone | phone update
+accounts = account | accounts | sync | synchronization
+accounts2 = my accounts | google account | my google account | account sync
+dev = developer options | developer mode | developer settings
+about = about phone | about my phone | about the phone | phone info | phone information | phone model | model of my phone | my phone model | what phone i have
+wallpaper = wallpaper | wallpapers | background picture | background | background image | home screen picture
+privacy = privacy | privacy settings | permission manager | app permissions | permissions
+lock = screen lock | lock screen | pin code | pin | fingerprint | fingerprints | face recognition | face unlock | unlock pattern | unlock code | passcode
+dnd = do not disturb | do not disturb mode | focus mode
+ringtone = ringtone | ringtones | ring tone | notification sound | notification sounds | my ringtone
+notifs = notifications | notification
+wifi = wifi | wi fi | wifi network | wi fi network | wireless | wifi password | wi fi password
+bluetooth = bluetooth | connected devices
+location = location | gps | location services
+storage = storage | storage space | memory | space on my phone
+apps = apps | applications | my apps | app management
+accessibility = accessibility
+language = language | languages | phone language | language of the phone | the language of my phone
+date = date | time | date and time | time zone | clock
+nfc = nfc | contactless payment | contactless payments | contactless | tap to pay
+display = display | screen | screen size | display size | brightness | screen brightness
+sound = sound | sounds | volume | audio
+battery = battery | power
+network = network | networks | mobile network | mobile networks | mobile data | cellular data | data | internet | sim card | sim | 4g | 5g
+airplane = airplane mode | flight mode | airplane | aeroplane mode
+security = security
+textsize = text size | font size | size of the text | size of the letters | letter size | bigger text | larger text | make the text bigger | make text bigger | make the text larger | make the letters bigger | bigger letters | larger letters | bigger font | larger font | make the font bigger | change the text size | change the font size | increase the text size | increase the font size
+
+[garde]
+relacher = release | let go | lift your finger | then release | then let go | now release
+non = cancel | no | back | close | later | not now | deny | dismiss | keep | don t allow | no thanks | skip | maybe later | decline | reject
+tout effacer = clear all | dismiss all
+effacer = clear | clear all
+effacer sans risque = clear text | clear search | clear filters | clear the text | clear the search
+supprimer = delete | erase | uninstall | empty trash | empty bin | reset | format | remove account | close account | leave group | exit group | move to trash | move to bin | block | terminate
+payer = pay | buy | order now | place order | place your order | checkout | check out | subscribe | start trial | start free trial | book now | reserve | donate | bid | place bid | send money | transfer money | purchase | confirm payment | complete purchase
+payer si prix = subscribe | reserve | transfer
+publier = publish | post | post now | tweet | go live | share now
+repondre = reply | comment
+partager = share
+envoyer = send | resend | send now
+envoyer plus tard = send a | send an | send via | send with | send later | send feedback | send money | schedule send
+appeler = call | voice call | video call | audio call | dial
+installer = install | install anyway
+autoriser = allow | always allow | allow only while using the app | while using the app | only this time | grant
+ok = ok | yes | confirm | accept | i agree | agree | proceed | i accept
+continuer = continue | done | next | save | apply | finish
+dit supprimer = delete* | erase* | uninstall* | remove* | trash | reset
+dit installer = install*
+dit envoyer = send*
+dit payer = total | payment* | amount | order | purchase* | pay | subscription* | price
+dit appeler = call*
+dit publier = publish* | post*
+dit autoriser = allow* | permission*
+attention = are you sure | will be | cannot be undone | can t be undone | permanently | do you want | would you like | irreversible
+chercher = search* | find | look for | address bar | url | where to
+ecrire = message | reply | comment* | write | text message | type a message | what s on your mind | compose
+pas un nom = back | navigate up | close | menu | more | options | search | call | video | voice | audio | photo | online | offline | active | last seen | typing | today | yesterday | messages | chats | new message | send | camera | emoji | attach | pinned | mute | unmute | info | details
+pas une appli = sponsored | ad | ads | contains ads | in app purchases | reviews | downloads | free | install | open | update | editors choice | rated for
+total = total | amount | amount due | to pay | grand total
+arnaque = anydesk | remote access | remote control | control my phone | take control | share my screen | share the screen | share screen | screen sharing | show my screen to | bank transfer* | wire transfer* | transfer money | send money | wire money | pay | payment* | paypal | venmo | zelle | cash app | western union | moneygram | gift card* | prepaid card* | bank card* | credit card* | debit card* | card number* | bitcoin* | crypto* | money | verification code* | security code* | confirmation code* | code by text | code by sms | code from the text | code from the message | text code | sms code | otp | google play card* | play card* | steam card* | dollar* | secret code | pin code | pin number | my pin | one time code | password* | unknown source* | unknown app* | apk | play protect | antivirus | bank | banking | social security number | refund* | lottery | inheritance
+prive = password* | pin code | secret code | passcode | verification code | security code | confirmation code | one time code | one time password | card number | credit card | debit card | bank card | bank account | account number | sort code | routing number | account balance | available balance | wire transfer | bank transfer | bank statement | social security | social security number | national insurance number | health insurance | medical record* | medical result* | test results | prescription* | diagnosis | medication | dosage | tablets a day | illness | online banking | passport number | tax return
+creer la cle = create api key | create key | create api key in new project | create api key in existing project | get api key | generate api key | create an api key
+copier la cle = copy | copy key | copy api key | copy the key
+conditions = terms | terms of service | terms and conditions | i agree | i accept | consent
+se connecter = sign in | log in | choose an account | verify it s you
+adresse google = email or phone | enter your password | email address
+accepter = accept | i accept | agree | i agree | accept all | agree and continue | accept and continue | get started | continue
+mot de passe = password | passcode | passphrase
+code = code | pin | cvv | cvc | otp | verification | confirmation code | security code | digits | digit
+code postal = postal code | zip | zip code | postcode
