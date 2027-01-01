@@ -39,12 +39,13 @@ export function clean(body) {
   return { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts }], generationConfig: config };
 }
 
-/** Une adresse IPv6 change souvent : c'est son réseau (ses quatre premiers groupes, « :: » déplié) qui compte. */
+/** Une adresse IPv6 change souvent, et une box en reçoit tout un réseau (/56) : ce sont ses 56 premiers bits qui comptent, « :: » déplié. */
 export const network = (ip) => {
   if (!ip.includes(":")) return ip;
   const [left, right] = ip.split("::").map((side) => side.split(":").filter(Boolean));
   const zeros = right ? Array(Math.max(0, 8 - left.length - right.length)).fill("0") : [];
-  return [...left, ...zeros, ...(right ?? [])].slice(0, 4).join(":");
+  const groups = [...left, ...zeros, ...(right ?? [])];
+  return [...groups.slice(0, 3), (groups[3] ?? "").padStart(4, "0").slice(0, 2)].join(":");
 };
 
 /** Le texte de la demande. Null s'il dépasse [MOST_BYTES] octets : la lecture s'arrête là, même si la longueur annoncée manque ou ment. */
@@ -85,6 +86,8 @@ export async function answer(request, env, counter, send = fetch) {
   try { body = clean(JSON.parse(raw)); } catch { /* ce n'est pas du JSON */ }
   if (!body) return fail(400, "demande", "Demande illisible.");
 
+  // Le numéro est tiré au hasard par le téléphone, pour ne rien dire de lui : il partage l'IA entre les personnes, mais n'arrête pas un abus.
+  // C'est le rôle des deux autres limites : la connexion, que donne Cloudflare et que l'on ne choisit pas, et le total du jour.
   const refused = await counter.take(person, network(request.headers.get("cf-connecting-ip") ?? ""), limits(env));
   if (refused) return fail(429, refused, SAYS[refused]);
 

@@ -92,5 +92,16 @@ test("les réglages mal écrits gardent une limite", () => {
   assert.deepEqual(limits({ PAR_PERSONNE: "beaucoup", PAR_ADRESSE: "-1" }), { person: 60, address: 200, day: 500 });
   assert.equal(limits({ PAR_JOUR: "0" }).day, 0);
   assert.equal(network("192.0.2.1"), "192.0.2.1");
-  for (const [ip, net] of [["2001:db8:1:2:3:4:5:6", "2001:db8:1:2"], ["2001:db8:1:2:a::1", "2001:db8:1:2"], ["2001:db8::1", "2001:db8:0:0"], ["2001:db8::2:1", "2001:db8:0:0"], ["2001:db8:1::", "2001:db8:1:0"], ["::1", "0:0:0:0"]]) assert.equal(network(ip), net);
+  for (const [ip, net] of [["2001:db8:1:2:3:4:5:6", "2001:db8:1:00"], ["2001:db8:1:a2ff:a::1", "2001:db8:1:a2"], ["2001:db8:1:a200::", "2001:db8:1:a2"], ["2001:db8::1", "2001:db8:0:00"], ["2001:db8::2:1", "2001:db8:0:00"], ["2001:db8:1::", "2001:db8:1:00"], ["::1", "0:0:0:00"]]) assert.equal(network(ip), net);
+});
+
+test("changer de numéro à chaque demande ne dépasse ni la limite de la connexion, ni celle du jour", async () => {
+  const l = ledger(), calls = [];
+  // Un nouveau numéro à chaque fois, et une autre adresse de la même box
+  const go = async (i, ip) => { const r = await answer(ask(question(), { id: crypto.randomUUID(), ip: ip(i) }), env({ PAR_JOUR: "8" }), l, google(calls)); return r.ok ? "oui" : (await r.json()).error.status; };
+  const box = [], far = [];
+  for (let i = 0; i < 20; i++) box.push(await go(i, (n) => `2001:db8:1:${(0x4200 + n).toString(16)}::${n + 1}`));
+  assert.deepEqual([...new Set(box.slice(3))], ["adresse"]); assert.equal(calls.length, 3);
+  for (let i = 0; i < 20; i++) far.push(await go(i, (n) => `198.51.100.${n}`));
+  assert.deepEqual([...new Set(far.slice(5))], ["jour"]); assert.equal(calls.length, 8);
 });

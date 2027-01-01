@@ -47,6 +47,8 @@ Une demande envoie un millier de mots au plus, et en reçoit cent à deux cents.
 | Longueur d'une réponse | 2 000 jetons au plus |
 | Ton crédit chez Google | s'arrête à zéro, si tu n'as pas activé la recharge |
 
+La limite par téléphone partage l'IA entre les personnes. Ce sont les limites par connexion et par jour, et ton crédit, qui arrêtent un abus.
+
 Pour changer les trois premières lignes, modifie `wrangler.jsonc` dans ta copie du relais, sur GitHub : Cloudflare réinstalle le relais tout seul. Sur la page « Spend » de Google AI Studio, tu peux aussi fixer une dépense maximale par mois (« Monthly spend cap »).
 
 La page du relais affiche le nombre de demandes du jour. Quand une limite est atteinte, Guidoigt le dit à la personne, lui donne sa réponse de secours, et lui propose d'ajouter sa propre clé gratuite.
