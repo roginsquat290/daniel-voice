@@ -99,7 +99,8 @@ class TaskRecorder(private val ownPackage: String, private val launchers: Set<St
             if (PASSWORD_FIELD.containsMatchIn(field)) return true
             val digits = s.text.count { it.isDigit() }
             if (CODE_FIELD.containsMatchIn(field)) return digits > 0
-            return field.isBlank() && digits in 1..8 && s.text.all { it.isDigit() || it == ' ' || it == '-' }
+            // Sans nom de champ : un nombre court, ou des chiffres mêlés de majuscules (« G-48291 »)
+            return field.isBlank() && digits in 1..8 && s.text.length <= 12 && s.text.all { it.isDigit() || it == ' ' || it == '-' || digits >= 2 && it.isUpperCase() }
         }
 
         /**

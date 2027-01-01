@@ -54,9 +54,12 @@ class AiStreamTest {
             try {
                 s.accept().use { c ->
                     val r = c.getInputStream().bufferedReader()
-                    val length = generateSequence { r.readLine() }.takeWhile { it.isNotEmpty() }.firstNotNullOfOrNull { l -> l.takeIf { it.startsWith("Content-Length:", ignoreCase = true) }?.substringAfter(':')?.trim()?.toInt() }
-                    while (length != null && r.ready().not()) Thread.sleep(5)
-                    val body = CharArray(4096).let { b -> String(b, 0, r.read(b).coerceAtLeast(0)) }.substringAfter("\r\n\r\n")
+                    // Toutes les lignes d'en-tête, puis le corps entier : il arrive parfois après elles
+                    val head = generateSequence { r.readLine() }.takeWhile { it.isNotEmpty() }.toList()
+                    val length = head.firstOrNull { it.startsWith("Content-Length:", ignoreCase = true) }?.substringAfter(':')?.trim()?.toInt() ?: 0
+                    val sent = StringBuilder()
+                    while (sent.toString().toByteArray().size < length) { val ch = r.read(); if (ch < 0) break; sent.append(ch.toChar()) }
+                    val body = sent.toString()
                     val out = c.getOutputStream()
                     out.write("HTTP/1.1 $status\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n".toByteArray()); out.flush()
                     handle(body, out); out.flush()

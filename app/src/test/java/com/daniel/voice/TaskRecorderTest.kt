@@ -34,12 +34,12 @@ class TaskRecorderTest {
         // Numéros d'essai publics, jamais ceux d'une personne
         for (x in listOf(
             s("type", "Numéro", "4111 1111 1111 1111"), s("type", "Compte", "FR14 2004 1010 0505 0001 3M02 606"), s("type", "Compte", "fr1420041010050500013m02606"),
-            s("type", "Code de vérification", "482913"), s("type", "CVV", "123"), s("type", "Code SMS", "G-48291"), s("type", "", "482 913"), s("type", "Chiffre 1 sur 6", "4"),
+            s("type", "Code de vérification", "482913"), s("type", "CVV", "123"), s("type", "Code SMS", "G-48291"), s("type", "", "482 913"), s("type", "", "G-48291"), s("type", "", "7KX2P9"), s("type", "Chiffre 1 sur 6", "4"),
             s("type", "Mot de passe", "Soleil!bleu-de-juin"), s("type", "Password", "abcdefghijklmnop"), s("type", "Code de secours", "4829 1038 5521"),
             s("type", "Montant", "50", "com.boursorama.android.clients"), s("tap", "7", pkg = "com.boursorama.android.clients")
         )) assertTrue("à écarter : $x", TaskRecorder.secret(x))
         for (x in listOf(
-            s("type", "Rechercher", "pizza"), s("type", "", "bonjour Marie"), s("type", "Code postal", "75001"), s("type", "Message", "rendez-vous à 15 h"),
+            s("type", "Rechercher", "pizza"), s("type", "", "bonjour Marie"), s("type", "", "iphone 15"), s("type", "Code postal", "75001"), s("type", "Message", "rendez-vous à 15 h"),
             s("type", "Quantité", "3"), s("tap", "7", pkg = "com.android.calculator2"), s("tap", "Virements", pkg = "com.boursorama.android.clients")
         )) assertTrue("à garder : $x", !TaskRecorder.secret(x))
     }
