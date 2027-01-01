@@ -101,7 +101,7 @@ Tout est rangé dans l'espace privé de Guidoigt, que les autres applis ne peuve
 |---|---|
 | Tes réglages et ta clé Gemini | Paramètres |
 | Le nom des proches que tu as dit connaître, tel que ton téléphone l'affiche | Paramètres > « Retirer » |
-| Tes tours de main, avec les textes que tu as écrits en les montrant, jamais les mots de passe | Tours de main > « Oublier » |
+| Tes tours de main, avec les textes que tu as écrits en les montrant. Guidoigt écarte les mots de passe et, à partir de la version 2.2, les codes et les numéros de carte qu'il reconnaît | Tours de main > « Oublier » |
 | Tes réflexes | Réflexes > « Supprimer » |
 | Les chemins déjà montrés : ta demande et le nom des boutons. Rien si cela touche à un sujet sensible | Paramètres > « Oublier les chemins retenus » |
 

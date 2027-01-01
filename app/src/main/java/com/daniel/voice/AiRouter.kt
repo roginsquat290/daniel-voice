@@ -38,7 +38,7 @@ object AiRouter {
     /** Boîte ou notice de médicament : dosage (500 mg, 5 ml), comprimés, gélules, posologie. */
     private val MEDICATION = Regex("""\b\d+(?:[.,]\d+)?\s?(?:mg|µg|mcg|ui)\b|\b(?:comprimés?|comprimes?|gélules?|gelules?|posologie|médicaments?|medicaments?|notice d'utilisation)\b""")
 
-    private val IBAN = Regex("""\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}\b""")
+    private val IBAN = Regex("""\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}(?:[ ]?[A-Z0-9]{1,3})?\b""")
     /** Suite de 13 à 19 chiffres, groupés ou non par espaces ou tirets ; validée ensuite par Luhn. */
     private val CARD = Regex("""(?<![\d-])\d(?:[ -]?\d){12,18}(?![\d-])""")
     private val CARD_EXCLUDED_PREFIX = Regex("""(?i)\b(?:isbn(?:-1[03])?|ean(?:-?13|-?8)?|gtin)\s*[:#n°.]*\s*$""")
@@ -47,13 +47,18 @@ object AiRouter {
     fun isSensitive(ctx: Context, goal: String, pkg: String = "", screenText: String = "", passwordField: Boolean = false): Boolean {
         if (passwordField) return true
         val extra = Prefs(ctx).sensitiveExtra.split(',', ';').map { it.trim().lowercase() }.filter { it.length >= 3 }
-        val p = pkg.lowercase()
-        if (p.isNotEmpty() && (SENSITIVE_PACKAGES.any { p.contains(it) && it.length >= 3 && wordish(p, it) } || extra.any { p.contains(it) })) return true
+        if (privateApp(pkg) || pkg.isNotEmpty() && extra.any { pkg.lowercase().contains(it) }) return true
         val text = (goal + "\n" + screenText).lowercase()
         if (SENSITIVE_WORDS.any { containsWord(text, it) } || extra.any { containsWord(text, it) }) return true
         val raw = goal + "\n" + screenText
-        return IBAN.containsMatchIn(raw) || containsCardNumber(raw) || MEDICATION.containsMatchIn(text)
+        return bankNumber(raw) || MEDICATION.containsMatchIn(text)
     }
+
+    /** Une appli de banque, de santé, d'identité ou de mots de passe, d'après son nom de paquet. */
+    fun privateApp(pkg: String): Boolean = pkg.lowercase().let { p -> SENSITIVE_PACKAGES.any { p.contains(it) && wordish(p, it) } }
+
+    /** Un IBAN ou un numéro de carte. */
+    fun bankNumber(raw: String): Boolean = IBAN.containsMatchIn(raw) || containsCardNumber(raw)
 
     /** Un numéro de carte : 13 à 19 chiffres, somme de Luhn valide, pas précédé de « ISBN » ou « EAN ». */
     private fun containsCardNumber(raw: String): Boolean = CARD.findAll(raw).any { m ->
