@@ -223,6 +223,11 @@ object Demo {
             Scene(tr("Écris ton mot de passe, puis confirme."), Move.TYPE)
         )
         ReadyAnswers.PDF -> listOf(
+            Scene(tr("Touche l'icône avec un crayon."), Move.TAP, at = "haut droite"),
+            Scene(tr("Accepte de convertir le PDF."), Move.TAP, listOf(tr("Convertir")), "bas droite"),
+            Scene(tr("Touche le texte et change-le."), Move.TYPE)
+        )
+        ReadyAnswers.PDF_FILL -> listOf(
             Scene(tr("Touche Modifier, en bas à droite."), Move.TAP, listOf(tr("Modifier")), "bas droite"),
             Scene(tr("Choisis le formulaire, le stylo ou le surligneur."), Move.PICK),
             Scene(tr("Touche Enregistrer, en haut à droite."), Move.TAP, listOf(tr("Enregistrer")), "haut droite")

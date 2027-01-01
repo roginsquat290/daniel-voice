@@ -1307,6 +1307,10 @@ Une fenêtre s'est ouverte. Ferme-la avec la croix.
 = A window has opened. Close it with the cross.
 Une fenêtre s'est ouverte. Pour continuer, touche « {0} ».
 = A window has opened. To carry on, tap “{0}”.
+Ton téléphone vérifie que c'est bien toi. Pose ton doigt sur le capteur, ou écris ton code. Je reprends juste après.
+= Your phone is checking that it's really you. Put your finger on the sensor, or type your code. I'll carry on right after.
+La page s'ouvre. Si ton téléphone demande ton empreinte ou ton code, réponds-lui : je reprends juste après.
+= The page is opening. If your phone asks for your fingerprint or your code, answer it: I'll carry on right after.
 {0} S'il n'y est pas, touche la loupe du clavier.
 = {0} If you can't see it, tap the magnifying glass on the keyboard.
 Touche ce champ : le clavier revient.
@@ -2321,8 +2325,10 @@ Le plus simple est une adresse Gmail, gratuite. Touche « Créer mon adresse » 
 = The easiest is a Gmail address, which is free. Tap “Create my address” and follow the steps.
 Les étapes
 = The steps
-Touche « Créer mon adresse », puis « Créer un compte » et « Pour mon usage personnel ».
-= Tap “Create my address”, then “Create account” and “For my personal use”.
+Touche « Créer mon adresse ». Si ton téléphone demande ton empreinte ou ton code, réponds-lui : il vérifie que c'est bien toi.
+= Tap “Create my address”. If your phone asks for your fingerprint or your code, answer it: it's checking that it's really you.
+Touche « Créer un compte », puis « Pour mon usage personnel ».
+= Tap “Create account”, then “For my personal use”.
 Écris ton prénom, puis ta date de naissance.
 = Type your first name, then your date of birth.
 Choisis une adresse proposée, ou écris celle que tu veux.
@@ -2331,6 +2337,8 @@ Choisis un mot de passe que tu n'utilises nulle part ailleurs, et garde-le en li
 = Choose a password that you don't use anywhere else, and keep it in a safe place.
 Lis les conditions, puis accepte.
 = Read the terms, then accept.
+Un compte Google est déjà sur ton téléphone ? Tu as sans doute déjà une adresse Gmail : ouvre Gmail et touche ta photo, en haut à droite, pour la voir.
+= Is a Google account already on your phone? You probably already have a Gmail address: open Gmail and tap your picture, at the top right, to see it.
 Si l'adresse est déjà prise, ajoute un mot ou un chiffre.
 = If the address is already taken, add a word or a number.
 Google peut demander ton numéro de téléphone : il sert à retrouver ton compte si tu perds le mot de passe.
@@ -2339,8 +2347,40 @@ Créer mon adresse
 = Create my address
 Comment modifier un PDF ?
 = How do I edit a PDF?
-Ouvre-le avec Google Drive et touche « Modifier » : tu peux le remplir, y écrire à la main et surligner. Pour changer le texte lui-même, il faut un ordinateur.
-= Open it with Google Drive and tap “Edit”: you can fill it in, write on it by hand and highlight. To change the text itself, you need a computer.
+Ouvre-le avec l'appli Word : elle en fait un document, et tu changes le texte comme tu veux. Google Drive, lui, sait seulement remplir et surligner.
+= Open it with the Word app: it turns it into a document, and you change the text as you like. Google Drive can only fill in and highlight.
+Changer le texte, sur ton téléphone
+= Change the text, on your phone
+Installe l'appli Microsoft Word si tu ne l'as pas.
+= Install the Microsoft Word app if you don't have it.
+Touche « Changer le texte » et prends ton fichier : il s'ouvre dans Word.
+= Tap “Change the text” and pick your file: it opens in Word.
+Touche l'icône avec un crayon, puis accepte de convertir le PDF.
+= Tap the icon with a pencil, then agree to convert the PDF.
+Touche le texte et change-le.
+= Tap the text and change it.
+Word peut demander un compte Microsoft, et parfois un abonnement. Sur un ordinateur, Google Docs fait la même chose gratuitement.
+= Word may ask for a Microsoft account, and sometimes a subscription. On a computer, Google Docs does the same thing for free.
+Changer le texte
+= Change the text
+Le remplir ou le signer
+= Fill it in or sign it
+Touche l'icône avec un crayon.
+= Tap the icon with a pencil.
+Accepte de convertir le PDF.
+= Tap to convert the PDF.
+Convertir
+= Convert
+Touche le texte et change-le. À la fin, enregistre-le en PDF.
+= Tap the text and change it. At the end, save it as a PDF.
+Installe Word, puis reviens ici et touche à nouveau « Changer le texte ».
+= Install Word, then come back here and tap “Change the text” again.
+Je n'ai pas pu ouvrir tes fichiers sur ce téléphone.
+= I couldn't open your files on this phone.
+Comment remplir ou signer un PDF ?
+= How do I fill in or sign a PDF?
+Ouvre-le avec Google Drive et touche « Modifier » : tu peux le remplir, y écrire à la main et surligner.
+= Open it with Google Drive and tap “Edit”: you can fill it in, write on it by hand and highlight.
 Remplir, signer ou surligner, sur ton téléphone
 = Fill in, sign or highlight, on your phone
 Touche « Choisir un PDF » et prends ton fichier.
@@ -2351,10 +2391,6 @@ Touche « Modifier », en bas à droite, puis le formulaire, le stylo ou le surl
 = Tap “Edit”, at the bottom right, then the form, the pen or the highlighter.
 Touche « Enregistrer ».
 = Tap “Save”.
-Changer le texte, sur un ordinateur
-= Change the text, on a computer
-Ouvre le PDF avec Word : il en fait un document que tu peux changer.
-= Open the PDF with Word: it turns it into a document you can change.
 Enregistre-le en PDF quand tu as fini.
 = Save it as a PDF when you're done.
 Dans Word, la mise en page peut bouger un peu.
@@ -2698,6 +2734,7 @@ selfie = selfie*
 video = video* | clip | clips | movie
 document = document* | doc | docs | file* | paper*
 pdf = pdf | pdfs
+texte = the text of | the text in | the words in
 piece jointe = attachment* | attached file*
 joindre = attach | attaches | attaching
 position = location | position | where i am | my whereabouts | live location

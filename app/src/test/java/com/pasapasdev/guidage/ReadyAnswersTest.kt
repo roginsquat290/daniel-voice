@@ -68,7 +68,11 @@ class ReadyAnswersTest {
         )
         known(
             ReadyAnswers.PDF,
-            "comment modifier un pdf", "modifier un pdf", "modifier un fichier pdf", "comment remplir un pdf", "comment signer un pdf", "comment écrire sur un pdf", "modifier un document pdf gratuitement", "comment modifier un pdf en ligne", "comment éditer un pdf", "comment remplir un formulaire pdf sur mon téléphone"
+            "comment modifier un pdf", "modifier un pdf", "modifier un fichier pdf", "modifier un document pdf gratuitement", "comment modifier un pdf en ligne", "comment éditer un pdf", "changer le texte d'un pdf", "corriger un pdf sur mon téléphone"
+        )
+        known(
+            ReadyAnswers.PDF_FILL,
+            "comment remplir un pdf", "comment signer un pdf", "comment écrire sur un pdf", "comment remplir un formulaire pdf sur mon téléphone", "surligner un pdf", "modifier un pdf pour le signer"
         )
         known(
             ReadyAnswers.MAIL,

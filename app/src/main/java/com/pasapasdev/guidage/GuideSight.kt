@@ -68,6 +68,26 @@ object GuideSight {
         return Who(zone, (group.ifEmpty { all }).map { it.head }, Regex("compte|account").containsMatchIn(words(title.label)))
     }
 
+    // ------------------------------------------------------------------ le téléphone vérifie qui est là
+
+    /** Ce qui demande l'empreinte, le code ou le schéma : Android lui-même, jamais une autre appli. */
+    private val KEEPERS = setOf("com.android.systemui", "com.android.settings", "com.google.android.gms", "com.miui.securitycenter", "com.samsung.android.biometrics.app.setting", "com.android.credentialmanager")
+    private const val SECRET = "identite|empreinte|schema|code|mot de passe|visage|verrouillage|identity|fingerprint|pattern|pin|passcode|password|face|screen lock"
+    private val CHECKS = Regex(
+        "\\b(?:confirme[rz]?|verifie[rz]?|verification|confirm|verify|verifying) .{0,40}\\b(?:$SECRET|c est (?:bien )?(?:vous|toi)|it s (?:really )?you|you re you)\\b|" +
+            "\\b(?:saisi[rs]|saisissez|entre[rz]?|dessine[rz]?|tracez|trace|utilise[rz]?|enter|draw|use) (?:(?:le|la|l|votre|ton|your|the|device|un|a) )*(?:$SECRET)\\b"
+    )
+    private val SENSOR = Regex("\\b(?:capteur|empreinte|lecteur d empreintes?|fingerprint|sensor|face unlock|reconnaissance faciale)\\b")
+
+    /**
+     * Android demande l'empreinte ou le code avant d'aller plus loin : ajouter un compte, voir un mot de passe. Une page de réglages en parle
+     * aussi, mais elle propose bien plus de choses à toucher.
+     */
+    fun lock(s: GuideScreen): Boolean {
+        if (s.pkg !in KEEPERS || s.spots.count { it.touch() && it.head.length > 2 } > 6) return false
+        return s.spots.any { b -> words(b.label).let { CHECKS.containsMatchIn(it) || s.shade && SENSOR.containsMatchIn(it) } }
+    }
+
     // ------------------------------------------------------------------ ce qui se lit
 
     /** Ce qu'il y a à regarder ([Act.LOOK]) : le plus récent de ceux qui portent ce nom, donc le plus bas ; sans nom, le haut de la discussion. */

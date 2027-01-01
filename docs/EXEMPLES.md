@@ -71,6 +71,7 @@ La bonne page s'ouvre, sans étape à suivre.
 - « Comment supprimer un compte Facebook ? »
 - « Comment créer une adresse mail ? »
 - « Comment modifier un PDF ? »
+- « Comment remplir ou signer un PDF ? »
 
 ## Réflexes
 

@@ -30,6 +30,10 @@ object GuideText {
     val UNCLEAR: String get() = tr("Je n'ai pas bien compris. Redemande-moi avec d'autres mots, par exemple : envoyer une photo à Marie.")
     /** Plusieurs éléments portent le nom cherché : « Marie » deux fois dans la liste. */
     val SEVERAL: String get() = tr("Plusieurs lignes portent ce nom. Touche la bonne.")
+    /** Android demande l'empreinte ou le code : la personne répond, et le guidage attend. */
+    val LOCK: String get() = tr("Ton téléphone vérifie que c'est bien toi. Pose ton doigt sur le capteur, ou écris ton code. Je reprends juste après.")
+    /** La page tarde, et rien ne s'y lit : Android cache parfois cette vérification. */
+    val OPENING: String get() = tr("La page s'ouvre. Si ton téléphone demande ton empreinte ou ton code, réponds-lui : je reprends juste après.")
     /** La page demande qui est là. */
     fun who(w: GuideSight.Who): String = if (w.account) tr("Touche le compte que tu veux utiliser.") else tr("Touche ton profil : celui qui porte ton nom ou ta photo.")
     /** Une fenêtre s'est ouverte d'elle-même. */

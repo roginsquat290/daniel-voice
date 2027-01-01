@@ -503,8 +503,13 @@ object GuideLibrary {
             ReadyAnswers.FACEBOOK to listOf(Shown(Place.FACEBOOK, listOf(
                 tap("Touche les trois traits.", "Menu", at = "haut droite"), scroll("Paramètres et confidentialité", "Settings & privacy"),
                 tap("Touche Paramètres et confidentialité.", "Paramètres et confidentialité", "Settings & privacy"), tap("Touche Paramètres.", "Paramètres", "Settings")) + account)),
-            // Le PDF vient de s'ouvrir dans Google Drive
+            // Le PDF vient de s'ouvrir dans Word, qui en fait un document
             ReadyAnswers.PDF to listOf(Shown(null, listOf(
+                tap("Touche l'icône avec un crayon.", "Modifier", "Convertir en Word", "Convertir", "Edit", "Convert to Word"),
+                maybe(tap("Accepte de convertir le PDF.", "Convertir", "Accepter", "Continuer", "OK", "Convert")),
+                end("Touche le texte et change-le. À la fin, enregistre-le en PDF.")))),
+            // Celui-ci, dans Google Drive
+            ReadyAnswers.PDF_FILL to listOf(Shown(null, listOf(
                 tap("Touche Modifier.", "Modifier", "Annoter", "Edit", "Annotate", at = "bas droite"), end("Choisis le formulaire, le stylo ou le surligneur. À la fin, touche Enregistrer.")))),
             // La page de Google où se crée une adresse. La suite demande un mot de passe : la personne la fait seule
             ReadyAnswers.MAIL to listOf(Shown(null, listOf(
