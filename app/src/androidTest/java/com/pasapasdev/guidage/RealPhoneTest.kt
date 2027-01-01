@@ -75,7 +75,7 @@ class RealPhoneTest {
         ctx.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         var names = emptyList<String>()
         until(15_000) {
-            names = ControlService.instance!!.collectElements().filter { it.pkg != ctx.packageName }.map { it.label }.filter { it.isNotBlank() }
+            names = spots().map { it.label }.filter { it.isNotBlank() }
             names.size >= 6
         }
         log("lu dans les Paramètres : ${names.take(20)}")
@@ -138,7 +138,7 @@ class RealPhoneTest {
             done = card
         }
         // Ce qui était à l'écran au moment de s'arrêter : le nom du bouton manqué s'y lit
-        val left = if (answer.isDone) "" else ControlService.instance?.collectElements().orEmpty().filter { it.pkg != ctx.packageName && it.label.isNotBlank() }.map { it.label }.distinct().take(25).toString()
+        val left = if (answer.isDone) "" else spots().map { it.label }.filter { it.isNotBlank() }.distinct().take(25).toString()
         if (!answer.isDone) Hand.stop()
         val end = try { answer.get(10, TimeUnit.SECONDS) } catch (e: Exception) { "sans fin : $e" } finally { worker.shutdownNow() }
         log("« $goal » : $told ; fin : $end")
@@ -158,9 +158,11 @@ class RealPhoneTest {
     private fun read(from: Any, field: String): Any? = from.javaClass.getDeclaredField(field).apply { isAccessible = true }.get(from)
 
     /** Ce qui se trouve vraiment sous l'endroit entouré, pour repérer un anneau mal placé. */
-    private fun nameAt(z: Zone): String = ControlService.instance?.collectElements().orEmpty()
-        .filter { it.pkg != ctx.packageName && it.bounds.contains(z.cx, z.cy) && it.label.isNotBlank() }
-        .minByOrNull { it.bounds.width().toLong() * it.bounds.height() }?.label ?: "sans nom"
+    private fun nameAt(z: Zone): String = spots().filter { it.label.isNotBlank() && z.cx in it.zone.left..it.zone.right && z.cy in it.zone.top..it.zone.bottom }
+        .minByOrNull { it.zone.width.toLong() * it.zone.height }?.label ?: "sans nom"
+
+    /** Ce que Guidâge lit à l'écran, sans ses propres fenêtres ni le clavier. */
+    private fun spots(): List<Spot> = ControlService.instance?.let { GuidePhone(it, AppLauncher(ctx), speak = {}, onButton = {}, onLost = {}).screen().spots }.orEmpty()
 
     private fun touch(x: Float, y: Float) {
         val down = SystemClock.uptimeMillis()
