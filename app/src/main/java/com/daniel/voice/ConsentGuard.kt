@@ -276,8 +276,9 @@ object ConsentGuard {
         }
         val price = if (kind == Kind.PAY) amount(label, s.items) else ""
         val to = if (kind == Kind.SEND) recipient(s) else ""
+        // Une question affichée ne vaut que si elle parle de ce geste : « Tu viens ce soir ? » est un message
         val asked = if (system && dialog.any { it.contains('?') }) short(dialog.joinToString(". ") { it.trimEnd('.') }, 200)
-            else s.items.firstOrNull { !it.editable && !it.clickable && it.label.contains('?') && it.label.length <= 160 }?.label?.trim()
+            else s.items.firstOrNull { !it.editable && !it.clickable && it.label.contains('?') && it.label.length <= 160 && VERBS[kind]?.containsMatchIn(words(it.label)) == true }?.label?.trim()
         val q = when (kind) {
             // Dire à qui, ou dire qu'on ne le voit pas : celui qui écoute ne lit pas toujours le haut de l'écran
             Kind.SEND -> (if (to.isNotEmpty()) "J'envoie à « $to », dans $app" else "Dans $app, j'envoie") +

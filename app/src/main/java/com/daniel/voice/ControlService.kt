@@ -297,17 +297,17 @@ class ControlService : AccessibilityService() {
         return dispatchGesture(g, null, null)
     }
 
-    private fun focusedEditable(): AccessibilityNodeInfo? {
+    private fun focusedEditable(pkg: String): AccessibilityNodeInfo? {
         for (r in roots()) {
-            val f = r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-            if (f != null && f.isEditable) return f
+            val f = try { r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) } catch (_: IllegalStateException) { null }
+            if (f != null && f.isEditable && (pkg.isEmpty() || f.packageName?.toString() == pkg)) return f
         }
-        return collectElements().firstOrNull { it.editable && it.pkg != packageName }?.node
+        return collectElements().firstOrNull { it.editable && it.pkg != packageName && (pkg.isEmpty() || it.pkg == pkg) }?.node
     }
 
-    /** Remplit ce champ, ou celui qui a le curseur. */
-    fun setText(node: AccessibilityNodeInfo?, text: String): Boolean {
-        val target = node ?: focusedEditable() ?: return false
+    /** Remplit ce champ, ou celui qui a le curseur ; avec [pkg], seulement dans cette appli. */
+    fun setText(node: AccessibilityNodeInfo?, text: String, pkg: String = ""): Boolean {
+        val target = node ?: focusedEditable(pkg) ?: return false
         if (!target.isFocused) target.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
         return target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) })
     }

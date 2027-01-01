@@ -62,7 +62,8 @@ class GuideAi(private val context: Context, private val prefs: Prefs, private va
 
     override fun drop(route: Route) { races.remove(route)?.abandon() }
 
-    fun cancelAll() { races.keys.toList().forEach { drop(it) } }
+    // Sans copie : une réponse peut finir, et se retirer, pendant ce temps
+    fun cancelAll() { for (route in races.keys) drop(route) }
 
     override fun canSee(screen: GuideScreen): Boolean = brain != null || !secret && !sensitive(screen)
 

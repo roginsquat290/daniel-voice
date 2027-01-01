@@ -12,7 +12,7 @@
  * Les écrans et la carte de guidage sont les vrais ; l'appli de messages est inventée et dessinée ici, sans marque.
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,7 +25,11 @@ if (!o.captures) { console.error("Usage : node generer.mjs --captures DOSSIER [-
 const SORTIE = resolve(o.fiche || o.sortie || join(ICI, ".."));
 
 const donnees = (f, type = "image/png") => `data:${type};base64,${readFileSync(f).toString("base64")}`;
-const ecran = (nom, style = "") => `<img src="${donnees(join(resolve(o.captures), `${nom}.png`))}" style="${style}">`;
+const ecran = (nom, style = "") => {
+  const f = join(resolve(o.captures), `${nom}.png`);
+  if (!existsSync(f)) throw new Error(`Il manque ${f} : relance ScreenCapturesTest (commande dans docs/DEVELOPPEMENT.md).`);
+  return `<img src="${donnees(f)}" style="${style}">`;
+};
 const marque = (nom) => readFileSync(join(DEPOT, `brand/${nom}.svg`), "utf8").replace(/<\?xml.*?\?>/, "");
 const icone = (nom) => `<svg viewBox="0 0 24 24" fill="currentColor">${[...readFileSync(join(DEPOT, `app/src/main/res/drawable/${nom}.xml`), "utf8").matchAll(/android:pathData="([^"]+)"/g)].map((t) => `<path d="${t[1]}"/>`).join("")}</svg>`;
 

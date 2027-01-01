@@ -81,7 +81,7 @@ class TaskRecorder(private val ownPackage: String, private val launchers: Set<St
             for (s in steps) a.put(
                 when (s.type) {
                     "open_app" -> JSONObject().put("type", "open_app").put("name", s.label)
-                    "type" -> JSONObject().put("type", "type").put("text", s.text).apply { if (s.label.isNotBlank()) put("label", s.label) }
+                    "type" -> JSONObject().put("type", "type").put("text", s.text).apply { if (s.label.isNotBlank()) put("label", s.label); if (s.pkg.isNotBlank()) put("pkg", s.pkg) }
                     else -> JSONObject().put("type", s.type).put("label", s.label)
                 }
             )

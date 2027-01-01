@@ -60,6 +60,15 @@ class ConsentGuardTest {
         assertNull("croix du champ de recherche", kind("Effacer", other.with(field("vélo", "Rechercher"))))
     }
 
+    /** La question citée est celle qui parle du geste, pas un message de la conversation. */
+    @Test
+    fun anUnrelatedQuestionIsNotQuoted() {
+        val chat = whatsapp.with(text("Paul Martin"), text("Tu viens ce soir ?"), button("Supprimer"))
+        val q = ConsentGuard.check("tap", "Supprimer", chat)!!.question
+        assertFalse(q, "ce soir" in q)
+        assertTrue(ConsentGuard.check("tap", "Supprimer", other.with(text("Tu viens ?"), text("Supprimer ce message ?"), button("Supprimer")))!!.question.contains("« Supprimer ce message ? »"))
+    }
+
     @Test
     fun genericButtonsDependOnWhatTheScreenSays() {
         val trash = other.with(text("Supprimer ces 3 photos ?"), text("Elles seront supprimées définitivement."), button("Annuler"), button("OK"))

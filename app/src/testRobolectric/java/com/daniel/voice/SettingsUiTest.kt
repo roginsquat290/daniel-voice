@@ -54,6 +54,19 @@ class SettingsUiTest : Screens() {
         a.touch("param:ia_active"); assertFalse(AiRouter.ready(app)); assertEquals("En pause", a.tagged<TextView>("param:ia")!!.text.toString())
     }
 
+    /** La clé change pendant la vérification : rien ne reste écrit sur l'ancienne. */
+    @Test
+    fun changingTheKeyClearsTheOldResult() {
+        val wait = java.util.concurrent.CountDownLatch(1)
+        GeminiKey.check = { wait.await(); GeminiKey.interpret(200, "") }
+        prefs.apiKey = key
+        val a = launch(SettingsActivity::class.java)
+        a.touch("param_verifier"); assertTrue(a.texts().any { it.startsWith("Je vérifie la clé") })
+        a.tagged<EditText>("param:cle")!!.setText("$key-2"); idle()
+        wait.countDown(); Thread.sleep(50); idle()
+        assertFalse(a.tagged<View>("param_cle_etat")!!.isShown)
+    }
+
     @Test
     fun choicesAreKept() {
         val a = launch(SettingsActivity::class.java)

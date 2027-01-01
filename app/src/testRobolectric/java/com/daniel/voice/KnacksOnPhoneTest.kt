@@ -90,6 +90,28 @@ class KnacksOnPhoneTest : FakePhone() {
         assertEquals(listOf("écrit J'arrive", "touche Envoyer"), done)
     }
 
+    /** Le champ montré n'est plus là : le texte ne part pas dans un autre champ. */
+    @Test
+    fun aMissingFieldIsNotReplacedByAnother() {
+        screen(text("Paul Martin"), field("Rechercher"), button("Envoyer"))
+        replay(act("type" to "type", "label" to "Adresse de livraison", "text" to "12 rue des Lilas"), tapOn("Envoyer"))
+        until("il s'arrête") { said.lastOrNull()?.startsWith("Je me suis arrêté") == true }
+        assertEquals(emptyList<String>(), done.toList())
+    }
+
+    /** Une autre appli est passée devant : le texte montré dans Amazon ne s'écrit pas dans WhatsApp. */
+    @Test
+    fun aTextStaysInItsApp() {
+        for (label in listOf("Message", "")) {
+            said.clear(); chat()
+            replay(act("type" to "type", "label" to label, "text" to "12 rue des Lilas", "pkg" to AMAZON))
+            until("il s'arrête") { said.lastOrNull()?.startsWith("Je me suis arrêté") == true }
+        }
+        assertEquals(emptyList<String>(), done.toList())
+        said.clear(); replay(act("type" to "type", "label" to "", "text" to "J'arrive", "pkg" to WHATSAPP)); until("fait") { said.lastOrNull() == "C'est fait." }
+        assertEquals(listOf("écrit J'arrive"), done)
+    }
+
     @Test
     fun noMeansNoAndSilenceToo() {
         chat()

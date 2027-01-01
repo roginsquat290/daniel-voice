@@ -83,7 +83,10 @@ object Gestures {
                 "open_app" -> launcher.find(a.optString("name"))?.let { launcher.launch(it) } == true
                 "type" -> {
                     val e = if (label.isNotBlank()) acc.waitFor(label, editableOnly = true) else null
-                    acc.setText(e?.node, a.optString("text"))
+                    // Jamais dans un autre champ, ni dans une autre appli, que ce qui a été montré. Les tâches d'avant la 2.0 ne disent pas l'appli.
+                    val pkg = a.optString("pkg")
+                    if (label.isBlank()) acc.setText(null, a.optString("text"), pkg)
+                    else e != null && (pkg.isEmpty() || e.pkg == pkg) && acc.setText(e.node, a.optString("text"))
                 }
                 else -> {
                     val long = a.optString("type") == "long_press"

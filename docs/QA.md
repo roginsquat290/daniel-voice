@@ -6,8 +6,8 @@ Ce qui a été vérifié sur la version 2.0, et ce qui reste à essayer. Rien n'
 
 | Quoi | Résultat |
 | --- | --- |
-| Tests de l'édition complète | 300, aucun échec |
-| Tests de l'édition Google Play | 298, aucun échec |
+| Tests de l'édition complète | 304, aucun échec |
+| Tests de l'édition Google Play | 302, aucun échec |
 | Lint, les deux éditions | aucune erreur |
 | Poids de l'APK | 1 Mo |
 | Exemples de la documentation | tous compris, sans IA |

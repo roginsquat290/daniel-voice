@@ -68,7 +68,12 @@ class SettingsActivity : AppScreen() {
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun afterTextChanged(s: Editable) { prefs.apiKey = GeminiKey.normalize(s.toString()); refreshStatusLater() }
+                override fun afterTextChanged(s: Editable) {
+                    val key = GeminiKey.normalize(s.toString())
+                    // Le résultat affiché parlait de l'ancienne clé
+                    if (key != prefs.apiKey) geminiResult?.visibility = View.GONE
+                    prefs.apiKey = key; refreshStatusLater()
+                }
             })
         }
         button("Coller ma clé") { pasteGeminiKey() }.icon(R.drawable.ic_copy).tag = "param_coller"
