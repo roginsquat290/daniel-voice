@@ -55,11 +55,11 @@ Installe l'APK sur un vrai téléphone, par-dessus la version précédente, avan
 
 ## 4. Mettre la documentation en ligne
 
-La page publique du dépôt est la branche `main`. Ouvre une pull request vers `main` et fusionne-la une fois les tests passés, à chaque version : le bouton « Toutes les notes de version » et la politique de confidentialité de l'application mènent à cette branche.
+La page publique du dépôt est la branche `main`. Ouvre une pull request vers `main` et fusionne-la une fois les tests passés, à chaque version : le bouton « Toutes les notes de version », la politique de confidentialité et la page d'aide (`docs/aide`, servie par GitHub Pages) viennent de cette branche.
 
 ## 5. Envoyer la mise à jour
 
-La branche `updates` n'a qu'un seul commit, remplacé à chaque version, pour que le dépôt ne grossisse pas de 80 Mo à chaque fois.
+La branche `updates` n'a qu'un seul commit, remplacé à chaque version, pour que le dépôt ne grossisse pas à chaque fois.
 
 ```bash
 git clone --branch updates --single-branch https://github.com/roginsquat290/guidoigt.git ../guidoigt-updates
@@ -67,14 +67,14 @@ cp app/build/outputs/apk/complet/release/app-complet-release.apk ../guidoigt-upd
 cd ../guidoigt-updates
 # modifie latest.json
 git add Guidoigt.apk latest.json
-git commit --amend -m "Guidoigt 2.0"
+git commit --amend -m "Guidoigt 2.1"
 git push --force origin updates
 ```
 
 ```json
 {
-  "version": "2.0",
-  "versionCode": 31,
+  "version": "2.1",
+  "versionCode": 32,
   "apk": "https://raw.githubusercontent.com/roginsquat290/guidoigt/updates/Guidoigt.apk",
   "sizeMb": 1,
   "notes": "Ce qui change, en moins de 300 caractères."

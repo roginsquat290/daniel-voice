@@ -33,6 +33,12 @@ abstract class Screens {
     protected val prefs get() = Prefs(app)
     private val open = mutableListOf<ActivityController<out Activity>>()
 
+    /** L'application a déjà servi : ni premiers pas, ni bulles d'aide. */
+    @Before fun alreadyKnown() {
+        prefs.lastVersionCode = BuildConfig.VERSION_CODE; prefs.welcomed = true
+        Tour.ALL.forEach { prefs.setSeen(it.key, true) }
+    }
+
     @After fun closeAll() { open.forEach { try { it.pause().stop().destroy() } catch (_: Exception) {} }; ShadowLooper.idleMainLooper() }
 
     protected fun idle(ms: Long = 300) = ShadowLooper.idleMainLooper(ms, TimeUnit.MILLISECONDS)

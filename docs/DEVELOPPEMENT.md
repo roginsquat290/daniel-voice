@@ -1,6 +1,6 @@
 # Développer Guidoigt
 
-Guidoigt est une application Android native, en Kotlin, sans serveur et sans bibliothèque tierce. Elle s'appelait Daniel jusqu'à la version 1.18 : l'identifiant `com.daniel.voice` et le nom du dépôt sont restés, pour que la mise à jour s'installe par-dessus.
+Guidoigt est une application Android native, en Kotlin, sans serveur et sans bibliothèque tierce. Elle s'appelait Daniel jusqu'à la version 1.18 : l'identifiant `com.daniel.voice` est resté, pour que la mise à jour s'installe par-dessus.
 
 - [Compiler](#compiler)
 - [Les deux éditions](#les-deux-éditions)
@@ -36,7 +36,7 @@ Ce qui les sépare tient dans l'objet `Edition` (`app/src/complet` et `app/src/p
 
 ```mermaid
 flowchart TD
-    A["Demande écrite"] --> B["Hand.way"]
+    A["Demande dite, écrite<br>ou envoyée par un proche"] --> B["Hand.way"]
     B -->|réglage du téléphone| C["SettingsGuide<br>ouvre la page"]
     B -->|question connue| D["AnswerActivity<br>Gemini, sinon la réponse prête"]
     B -->|trajet connu| E["GuideLibrary ou RouteBook"]
@@ -77,6 +77,21 @@ Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com
 - `RuleActions` : la liste fermée des actions
 - `AutomationsActivity` : la page
 
+**Premiers pas et bulles d'aide**
+
+- `WelcomeActivity` : le premier lancement, une chose par écran
+- `ScreenSetupActivity`, `Rehearsal` : le contrôle de l'écran, et le dessin sur lequel on s'entraîne
+- `AiSetupActivity`, `KeyScreen`, `KeyCoach` : ajouter Gemini, reprendre la clé copiée, montrer où toucher sur la page de Google
+- `Tour`, `Bubbles` : les bulles de chaque écran. **Un nouvel écran a toujours ses bulles** ; `ToursTest` et `BubblesUiTest` vérifient qu'elles montrent un vrai bouton
+- `Dictation`, `Letters` : la dictée du téléphone, les grandes lettres
+
+**Aider un proche**
+
+- `HelpActivity` : ce qu'envoie le proche
+- `HelpLink`, `RelativeActivity` : le lien, et la page qui le montre avant de l'appliquer
+- `Helper` : les messages « Guidoigt : … », et ce qui est refusé
+- [`docs/aide`](aide) : la page web. Elle est servie par GitHub Pages (réglages du dépôt > Pages > `main`, `/docs`), sans aucun code tiers. Ses liens sont lus par `HelpLink` : change les deux ensemble
+
 **Le reste**
 
 - `ControlService` : service d'accessibilité, lecture de l'écran et gestes
@@ -84,6 +99,7 @@ Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com
 - `AppScreen` : base des écrans, couleurs, cartes, boutons
 - `MainActivity`, `SettingsActivity`, `ConsentActivity`, `AiReportActivity` : les autres écrans
 - `Say`, `Speaker`, `VoicePicker` : ce que dit Guidoigt, et avec quelle voix
+- `tr`, dans `Lang.kt` : tout texte affiché passe par là, pour pouvoir être traduit
 - `InstalledApps`, `AppCatalog`, `AppLauncher` : les applis installées
 - `Prefs`, `Permissions`, `Updater`, `FirstRun` : réglages, accords d'Android, mises à jour, ménage après l'ancienne version
 
@@ -157,7 +173,7 @@ node docs/images/source/generer.mjs --captures /tmp/captures
 node docs/images/source/generer.mjs --captures /tmp/captures --fiche /tmp/fiche
 ```
 
-Il faut Node, Playwright avec Chromium et, pour alléger les images, `pngquant`.
+Il faut Node, Playwright avec Chromium et, pour alléger les images, `pngquant` ou Python avec Pillow.
 
 ## Règles d'écriture
 
@@ -173,7 +189,8 @@ Le nom réunit « guide » et « doigt ». L'emblème est un G dont la barre est
 
 | | |
 |---|---|
-| Signature | « Ton téléphone, du bout du doigt. » |
+| Slogan, pour ceux qui l'installent | « Installe-le une fois. Il leur montre mille fois. » |
+| Dans l'application, pour ceux qui s'en servent | « Ton téléphone, du bout du doigt. » |
 | Encre et fond sombre | vert sapin `#12332B` |
 | Boutons | vert `#1B6B50` |
 | Ce qu'il faut toucher | corail `#FF7A45`, et `#B23F14` pour un texte |

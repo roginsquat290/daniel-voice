@@ -1,0 +1,52 @@
+@font-face { font-family: Outfit; font-weight: 100 900; font-display: swap; src: url(../images/source/police/Outfit-latin.woff2) format("woff2"); }
+:root { --papier: #FBF6EC; --champ: #F4EDDF; --trait: #E2D8C4; --encre: #12332B; --doux: #4A6159; --sapin: #1B6B50; --corail: #FF7A45; --rouille: #B23F14; font-size: 20px; }
+:root.grandes { font-size: 25px; }
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 34rem; padding: 1rem 1.1rem 2rem; background: var(--papier); color: var(--encre); font: 1rem/1.45 system-ui, sans-serif; overflow-wrap: break-word; }
+header { display: flex; align-items: center; gap: .7rem; font-size: 1.15rem; }
+header img { border-radius: 14px; }
+h1, h2, header { font-family: Outfit, system-ui, sans-serif; line-height: 1.15; }
+h1 { font-size: 1.75rem; font-weight: 600; margin: 1.2rem 0 .6rem; outline: none; }
+h2 { font-size: 1.25rem; font-weight: 600; margin: 0 0 .5rem; }
+p { margin: 0 0 .9rem; }
+.slogan { font: 600 1.3rem/1.25 Outfit, system-ui, sans-serif; color: var(--rouille); }
+.petit { font-size: .85rem; color: var(--doux); }
+a { color: var(--sapin); }
+
+.haut { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
+.haut { flex-wrap: wrap; } .haut b { color: var(--rouille); white-space: nowrap; }
+.bouton, button { font: 600 1.1rem/1.25 system-ui, sans-serif; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 3.4rem; padding: .7rem 1.1rem; margin: .8rem 0; border: 2px solid var(--trait); border-radius: 1.1rem; background: #fff; color: var(--encre); text-align: center; text-decoration: none; cursor: pointer; }
+.principal { background: var(--sapin); border-color: var(--sapin); color: #fff; }
+.calme { background: var(--champ); }
+.court { width: auto; min-height: 2.7rem; margin: 0; padding: .4rem 1rem; font-size: .95rem; }
+:focus-visible { outline: 4px solid var(--corail); outline-offset: 3px; }
+
+/* La bulle, sa pointe, et l'écran dessiné : les mêmes que dans l'application. */
+.essai { margin: 1rem 0 1.2rem; } .essai .petit { margin-top: .7rem; text-align: center; }
+.bulle { position: relative; margin: 0 0 1.3rem; padding: .8rem 1rem; border: 2px solid var(--corail); border-radius: 1.1rem; background: var(--encre); color: #fff; font-weight: 700; font-size: 1.1rem; }
+.bulle::after { content: ""; position: absolute; left: 50%; bottom: -16px; margin-left: -14px; border: 14px solid transparent; border-top-color: var(--corail); border-bottom-width: 0; }
+.bulle.fini::after { display: none; }
+.dessin { margin: 0 .9rem; padding: .9rem; border: 3px solid var(--encre); border-radius: 1.5rem; background: #fff; display: flex; flex-wrap: wrap; gap: .6rem; }
+.dessin > * { flex: 1 1 100%; margin: 0; padding: .6rem .8rem; border-radius: .9rem; }
+.dessin strong { padding: .2rem .4rem 0; font-size: 1.05rem; }
+.dessin p { padding: 0 .4rem; color: var(--doux); font-size: .95rem; }
+.dessin span, .dessin button { min-height: 2.8rem; display: flex; align-items: center; font-size: .95rem; background: var(--champ); color: var(--doux); }
+.dessin .choix { flex: 1 1 40%; justify-content: center; text-align: center; }
+.dessin button { border: 4px solid var(--corail); background: #FFF3EC; color: var(--encre); font-weight: 700; }
+.dessin button.interrupteur, .dessin span.interrupteur { justify-content: space-between; text-align: left; }
+.interrupteur::after { content: ""; flex: none; width: 2.6rem; height: 1.5rem; margin-left: .8rem; border-radius: 1rem; background: radial-gradient(circle at .75rem 50%, #fff .5rem, transparent .54rem) #8A9A94; }
+.dessin .coche { font-size: 2.6rem; text-align: center; color: var(--sapin); }
+
+ol { margin: 0 0 1rem; padding: 0; list-style: none; counter-reset: n; }
+ol li { position: relative; counter-increment: n; margin-bottom: .6rem; padding: .7rem .8rem .7rem 3.4rem; border: 2px solid var(--trait); border-radius: 1.1rem; background: #fff; }
+ol li::before { content: counter(n); position: absolute; left: .7rem; top: .55rem; width: 2rem; height: 2rem; border-radius: 50%; background: var(--encre); color: #fff; font-weight: 700; display: grid; place-items: center; }
+
+.carte { margin: 1.1rem 0; padding: 1.1rem; border: 2px solid var(--trait); border-radius: 1.4rem; background: #fff; }
+.avis { margin: 1rem 0; padding: .8rem 1rem; border-left: 6px solid var(--corail); border-radius: .6rem; background: #fff; }
+label { display: block; font-weight: 600; margin: .9rem 0 .3rem; }
+input[type=text], input[type=password], textarea { width: 100%; min-height: 3rem; padding: .6rem .8rem; border: 2px solid var(--trait); border-radius: .9rem; background: var(--champ); color: var(--encre); font: 1rem/1.4 system-ui, sans-serif; }
+label.choix { display: flex; align-items: center; gap: .8rem; min-height: 3rem; margin: .4rem 0; font-weight: 400; cursor: pointer; }
+label.choix input { flex: none; width: 1.6rem; height: 1.6rem; accent-color: var(--sapin); }
+details { margin: .9rem 0; } summary { min-height: 2.6rem; padding: .5rem 0; font-weight: 600; cursor: pointer; color: var(--sapin); }
+.cache { position: fixed; left: -99rem; }
+footer { margin-top: 2rem; padding-top: 1rem; border-top: 2px solid var(--trait); font-size: .8rem; color: var(--doux); }

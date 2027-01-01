@@ -43,7 +43,9 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
     enum class Button { DONE, STOP, ACTION }
 
     private val main = Handler(Looper.getMainLooper())
+    /** La fenêtre appartient au service ; ce qu'elle contient suit le choix des grandes lettres. */
     private val wm = ctx.getSystemService(WindowManager::class.java)
+    private val look = Letters.on(ctx)
     private var ring: Ring? = null
     private var card: View? = null
     private var params: WindowManager.LayoutParams? = null
@@ -190,7 +192,7 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
     @SuppressLint("ClickableViewAccessibility")
     internal fun build(): View {
         fun rect(color: Int, radius: Int, stroke: Int? = null) = GradientDrawable().apply { cornerRadius = dp(radius).toFloat(); setColor(color); if (stroke != null) setStroke(dp(1), stroke) }
-        fun button(label: String, primary: Boolean, tag: String, what: Button) = android.widget.Button(ctx).apply {
+        fun button(label: String, primary: Boolean, tag: String, what: Button) = android.widget.Button(look).apply {
             text = label; isAllCaps = false; textSize = 16f; setTextColor(Color.WHITE); stateListAnimator = null; maxLines = 1
             this.tag = tag
             minHeight = dp(48); minimumHeight = dp(48); minWidth = 0; minimumWidth = 0
@@ -202,24 +204,27 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
             )
             setOnClickListener { onButton(what) }
         }
-        message = TextView(ctx).apply {
-            setTextColor(Color.WHITE); textSize = 18f; setTypeface(typeface, Typeface.BOLD); setLineSpacing(0f, 1.1f); maxLines = 6; ellipsize = TextUtils.TruncateAt.END; tag = "guide:consigne"
+        message = TextView(look).apply {
+            setTextColor(Color.WHITE); textSize = 18f; setTypeface(typeface, Typeface.BOLD); setLineSpacing(0f, 1.1f); maxLines = if (look === ctx) 6 else 9; ellipsize = TextUtils.TruncateAt.END; tag = "guide:consigne"
         }
-        counter = TextView(ctx).apply {
+        counter = TextView(look).apply {
             setTextColor(AppScreen.PEACH); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER_VERTICAL; maxLines = 1; tag = "guide:compteur"
             // Avec une grande écriture, il rétrécit plutôt que d'être coupé
             setAutoSizeTextTypeUniformWithConfiguration(8, 14, 1, TypedValue.COMPLEX_UNIT_SP)
         }
         action = button("", true, "guide:ouvrir", Button.ACTION).apply { visibility = View.GONE }
         next = button("C'est fait", false, "guide:fait", Button.DONE)
-        val row = LinearLayout(ctx).apply {
+        val stop = button("Arrêter", false, "guide:arreter", Button.STOP)
+        // En grandes lettres, les deux boutons ont leur propre ligne : aucun mot n'est coupé
+        val large = look.resources.configuration.fontScale > 1.25f
+        fun side(first: Boolean) = LinearLayout.LayoutParams(if (large) 0 else ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, if (large) 1f else 0f).apply { if (!first) marginStart = dp(8) }
+        val row = LinearLayout(look).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_emblem) }, LinearLayout.LayoutParams(dp(24), dp(24)))
-            addView(counter, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(8); marginEnd = dp(8) })
-            addView(button("Arrêter", false, "guide:arreter", Button.STOP), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(next, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) })
+            addView(ImageView(look).apply { setImageResource(R.drawable.ic_emblem) }, LinearLayout.LayoutParams(dp(24), dp(24)))
+            addView(counter, LinearLayout.LayoutParams(0, if (large) dp(28) else ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(8); marginEnd = dp(8) })
+            if (!large) { addView(stop, side(true)); addView(next, side(false)) }
         }
-        return LinearLayout(ctx).apply {
+        return LinearLayout(look).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(14), dp(14), dp(12))
             background = rect(AppScreen.NIGHT, 20, AppScreen.CORAL)
@@ -227,6 +232,7 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
             addView(message)
             addView(action, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
             addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+            if (large) addView(LinearLayout(look).apply { addView(stop, side(true)); addView(next, side(false)) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
             setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) { onTouch(e.eventTime.takeIf { it > 0 } ?: SystemClock.uptimeMillis()); false } else drag(e) }
         }
     }

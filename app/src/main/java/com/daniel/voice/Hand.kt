@@ -2,8 +2,11 @@ package com.daniel.voice
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * « Pas à pas » : montre où toucher, geste après geste. Une demande courante est connue d'avance ([GuideLibrary]) ; un trajet déjà montré
@@ -16,10 +19,12 @@ object Hand {
     /** Tests : tient le rôle de l'IA. */
     internal var brain: ((String) -> String)? = null
 
+    /** Au-delà, la bulle d'explication laisse la place au premier geste. */
+    private const val READ_MS = 40_000
     private val worker = Executors.newSingleThreadExecutor()
     @Volatile private var runner: GuideRunner? = null
     /** Une carte de guidage est à l'écran. */
-    internal val guiding: Boolean get() = runner != null
+    internal val guiding: Boolean get() = runner != null || coach != null
     /** Chaque demande annule la précédente. */
     @Volatile private var turn = 0
 
@@ -27,7 +32,7 @@ object Hand {
     @Volatile internal var busy = false
         private set
 
-    fun stop() { turn++; busy = false; runner?.stop() }
+    fun stop() { turn++; busy = false; runner?.stop(); coach?.stop = true; wakePhone?.invoke() }
 
     /** Les gestes de cette demande, s'ils sont connus sans IA. */
     fun known(ctx: Context, goal: String, here: String = ""): List<GuideStep>? = GuideLibrary.find(goal, InstalledApps.of(ctx).all(), here)?.steps ?: RouteBook(ctx).find(goal)?.steps
@@ -83,22 +88,72 @@ object Hand {
         }
     }
 
+    /** Ouvre la page de Google où se crée la clé Gemini et y montre où toucher ([KeyCoach]), puis ramène à l'écran [back]. Faux : le contrôle de l'écran est coupé. */
+    fun key(ctx: Context, back: Intent): Boolean {
+        val acc = ControlService.instance ?: return false
+        stop()
+        val mine = turn
+        busy = true
+        fun page() = try { acc.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(GeminiKey.URL)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) { }
+        page()
+        worker.execute {
+            val buttons = KeyCoach.Buttons()
+            val phone = GuidePhone(acc, AppLauncher(acc), speak = { Say.aloud(acc, it) }, onButton = { b ->
+                when (b) {
+                    GuideOverlay.Button.DONE -> buttons.done = true
+                    GuideOverlay.Button.STOP -> buttons.stop = true
+                    GuideOverlay.Button.ACTION -> buttons.action = true
+                }
+                wakePhone?.invoke()
+            }, onLost = { buttons.stop = true })
+            wakePhone = phone::wake
+            phone.start()
+            try {
+                // Une autre demande a pris la place : la bulle se range
+                coach = buttons
+                if (mine != turn) buttons.stop = true
+                if (KeyCoach.run(phone, acc.packageName, buttons, ::page) == KeyCoach.End.BACK)
+                    try { acc.startActivity(Intent(back).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)) } catch (_: Exception) { }
+            } finally {
+                coach = null; wakePhone = null
+                phone.close()
+                if (mine == turn) busy = false
+            }
+        }
+        return true
+    }
+
+    @Volatile private var coach: KeyCoach.Buttons? = null
+    @Volatile private var wakePhone: (() -> Unit)? = null
+
     /** Montre le trajet jusqu'au bout. Renvoie la phrase de fin, vide s'il n'y a rien à dire. */
     internal fun guide(ctx: Context, goal: String, cancelled: () -> Boolean = { false }): String {
         val acc = ControlService.instance ?: return NO_SCREEN
         val prefs = Prefs(ctx)
         val index = InstalledApps.of(ctx)
+        // La toute première fois, une bulle explique l'anneau avant que l'appli s'ouvre
+        val read = CountDownLatch(if (prefs.seen(Tour.GUIDE.key)) 0 else 1)
+        var quit = false
         val phone = GuidePhone(acc, AppLauncher(ctx), speak = { Say.aloud(ctx, it) }, onButton = { b ->
             when (b) {
                 GuideOverlay.Button.DONE -> runner?.next()
-                GuideOverlay.Button.STOP -> runner?.stop()
+                GuideOverlay.Button.STOP -> { quit = true; runner?.stop() }
                 GuideOverlay.Button.ACTION -> runner?.press()
             }
-        }, onLost = { runner?.stop() })
+            read.countDown()
+        }, onLost = { quit = true; read.countDown(); runner?.stop() })
         val ai = GuideAi(ctx, prefs, brain)
         val book = RouteBook(ctx)
         phone.start()
         try {
+            if (read.count > 0) {
+                val t = Tour.GUIDE.steps.first().text
+                phone.show(GuideCard(t, button = tr("J'ai compris"))); phone.say(t)
+                var waited = 0
+                while (!read.await(200, TimeUnit.MILLISECONDS) && !cancelled() && waited++ < READ_MS / 200) {}
+                if (quit || cancelled()) return GuideText.STOPPED
+                prefs.setSeen(Tour.GUIDE.key, true)
+            }
             val here = phone.screen()
             val byHeart = GuideLibrary.find(goal, index.all(), here.pkg)?.steps
             val known = book.find(goal)?.takeIf { !it.old || byHeart == null }

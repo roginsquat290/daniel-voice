@@ -1,5 +1,17 @@
 # Nouveautés
 
+## 2.1 (1er janvier 2027)
+
+**Plus simple pour qui n'est pas à l'aise avec son téléphone.** Et de quoi aider un proche de loin.
+
+- **À la voix.** Un grand bouton avec un micro, sur l'accueil et dans les réponses. Écrire marche toujours.
+- **De grandes lettres et des consignes lues**, si tu le choisis, dès le premier lancement.
+- **Des premiers pas**, une seule chose par écran. Pour le réglage d'Android, tu t'entraînes d'abord sur un dessin. Une fois le vrai réglage fait, Guidoigt te ramène chez lui.
+- **Des bulles d'aide** : la première fois, chaque page montre ses boutons l'un après l'autre. Le point d'interrogation, en haut, les fait revenir.
+- **Ajouter Gemini sans se perdre** : Guidoigt entoure les boutons sur la page de Google, puis prend et vérifie la clé copiée.
+- **Aider un proche** : un lien installe Guidoigt sur son téléphone et fait les réglages avec lui. Un message « Guidoigt : envoyer une photo sur WhatsApp » lui montre un geste. C'est une option, et il dit oui à chaque fois.
+- Une nouvelle [page d'installation](https://roginsquat290.github.io/guidoigt/aide/#installer=1) montre chaque bouton à toucher.
+
 ## 2.0 (1er janvier 2027)
 
 **Daniel devient Guidoigt.** L'application ne fait plus qu'une chose : te montrer comment faire. Nouveau nom, nouvelle icône, nouvelles illustrations, nouvelles couleurs.

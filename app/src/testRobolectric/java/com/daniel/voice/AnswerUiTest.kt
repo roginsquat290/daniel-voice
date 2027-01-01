@@ -199,7 +199,7 @@ class AnswerUiTest {
         val a = open("comment recoudre un bouton ?")
         assertTrue("${a.all()}", a.all().any { it.startsWith("Je n'ai pas de réponse écrite") })
         started(); a.touch("question:ia")
-        assertEquals(SettingsActivity::class.java.name, started().single().component!!.className)
+        assertEquals(AiSetupActivity::class.java.name, started().single().component!!.className)
         assertTrue(open("quel est le solde de mon compte bancaire ?").all().contains(AiRouter.BLOCKED))
     }
 }

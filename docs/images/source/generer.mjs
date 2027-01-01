@@ -8,7 +8,7 @@
  *   --sortie    où écrire les images de la documentation (par défaut : docs/images)
  *   --fiche     faire celles de Google Play à la place, dans ce dossier
  *
- * Il faut Node et Playwright (Chromium). Avec pngquant, les images sont plus légères.
+ * Il faut Node et Playwright (Chromium). Avec pngquant, ou Python et Pillow, les images sont plus légères.
  * Les écrans et la carte de guidage sont les vrais ; l'appli de messages est inventée et dessinée ici, sans marque.
  */
 import { spawnSync } from "node:child_process";
@@ -72,10 +72,13 @@ const guidage = (vide = 0) => `<div class="appli"><header>${icone("ic_arrow_back
 
 const scene = (l, h, fond, contenu, rayon = 44) => `<div class="scene" style="width:${l}px;height:${h}px;background:${fond};border-radius:${rayon}px">${contenu}</div>`;
 
+/** Pour ceux qui installent : les petits-enfants. Dans l'application, c'est « Ton téléphone, du bout du doigt ». */
+const SLOGAN = "Installe-le une fois.<br>Il leur montre mille fois.";
+
 /** nom : [largeur, hauteur, contenu] */
 const DOCS = {
-  "guidoigt": [1600, 860, scene(1600, 860, C.papier, rond(1230, 470, 420, C.menthe) + dessin("embleme", 100, 96, 190) +
-    texte("Guidoigt", 96, 330, 170) + texte("Ton téléphone,<br>du bout du doigt.", 100, 548, 76, 500, "#B23F14") + telephone(950, 80, 540, 1300, ecran("accueil")))],
+  "guidoigt": [1600, 860, scene(1600, 860, C.papier, rond(1265, 470, 390, C.menthe) + dessin("embleme", 100, 70, 160) +
+    texte("Guidoigt", 96, 262, 160) + texte(SLOGAN, 100, 472, 74, 600, "#B23F14") + texte("L’appli qui montre à tes grands-parents<br>comment se servir de leur téléphone.", 102, 672, 42, 400) + telephone(970, 80, 540, 1300, ecran("accueil")))],
   "telecharger": [660, 168, scene(660, 168, C.sapin, `<div style="left:44px;top:42px;width:84px;color:#fff">${icone("ic_download")}</div>` + texte("Télécharger", 160, 24, 62, 600, "#fff") + texte("Guidoigt, gratuit", 162, 98, 38, 400, "#D5E5DC"), 40)],
   "pas-a-pas": [1600, 900, scene(1600, 900, C.menthe, dessin("pas-a-pas", 110, 60, 250) + `<div class="dit" style="left:96px;top:380px;font-size:66px">Comment envoyer<br>une photo ?</div>` +
     texte("Guidoigt entoure,<br>tu touches.", 100, 660, 62, 500) + telephone(930, 58, 560, 900, guidage()))],
@@ -83,18 +86,26 @@ const DOCS = {
     telephone(930, 70, 560, 1300, ecran("tours")))],
   "reflexes": [1600, 820, scene(1600, 820, C.menthe, dessin("reflexes", 90, 110, 390) + texte("Quand… alors…", 100, 430, 92) + texte("Et tu n’y penses plus.", 102, 560, 62, 500) +
     telephone(930, 70, 560, 1400, ecran("reflexes")))],
-  ...Object.fromEntries(["accueil", "premier-lancement", "questions", "tours", "parametres"].map((n) => [`ecrans/${n}`, [520, 0, `<div style="width:520px;border:2px solid #E2D8C4;border-radius:36px;overflow:hidden">${ecran(n, "width:100%")}</div>`]])),
+  "aider": [1600, 820, scene(1600, 820, C.peche, `<div style="left:100px;top:96px;width:190px;color:${C.sapin}">${icone("ic_people")}</div>` + texte("Aide tes grands-parents,<br>même de loin.", 100, 330, 68) + texte("Un lien l’installe et le règle.<br>Ils n’ont plus qu’à dire oui.", 102, 530, 54, 500) +
+    telephone(930, 70, 560, 1300, ecran("lien")))],
+  // L'aperçu du lien dans une messagerie : c'est le grand-parent qui le voit
+  "../aide/apercu": [1200, 630, scene(1200, 630, C.papier, rond(960, 330, 300, C.menthe) + dessin("embleme", 80, 84, 120) + texte("Guidoigt", 76, 232, 128) + texte("Ton téléphone,<br>du bout du doigt.", 80, 410, 58, 500, "#B23F14") + dessin("pas-a-pas", 740, 110, 400), 0)],
+  ...Object.fromEntries(["accueil", "reglage", "questions", "tours", "aider", "parametres"].map((n) => [`ecrans/${n}`, [520, 0, `<div style="width:520px;border:2px solid #E2D8C4;border-radius:36px;overflow:hidden">${ecran(n, "width:100%")}</div>`]])),
 };
 
-const affiche = (titre, fond, contenu) => scene(1080, 1920, fond, `<h1 style="left:60px;right:60px;top:110px;text-align:center;font-size:104px;line-height:1.06;font-weight:600;letter-spacing:-.015em">${titre}</h1>` + telephone(126, 440, 800, 2000, contenu), 0);
+const affiche = (titre, fond, contenu, taille = 104) => scene(1080, 1920, fond, `<h1 style="left:40px;right:40px;top:110px;text-align:center;font-size:${taille}px;line-height:1.06;font-weight:600;letter-spacing:-.015em">${titre}</h1>` + telephone(126, 440, 800, 2000, contenu), 0);
 const FICHE = {
   "icone-512": [512, 512, scene(512, 512, C.encre, `<div class="dessin" style="left:0;top:0;width:512px">${marque("icone")}</div>`, 0)],
-  "banniere-1024x500": [1024, 500, scene(1024, 500, C.papier, rond(900, 250, 300, C.menthe) + dessin("embleme", 70, 60, 120) + texte("Guidoigt", 66, 206, 112) + texte("Ton téléphone,<br>du bout du doigt.", 70, 342, 46, 500, "#B23F14") + dessin("pas-a-pas", 690, 50, 370), 0)],
+  "banniere-1024x500": [1024, 500, scene(1024, 500, C.papier, rond(900, 250, 290, C.menthe) + dessin("embleme", 64, 62, 104) + texte("Guidoigt", 190, 56, 96) + texte(SLOGAN, 64, 212, 52, 600, "#B23F14") + texte("L’appli qui montre à tes grands-parents<br>comment se servir de leur téléphone.", 65, 356, 30, 400) + dessin("pas-a-pas", 690, 50, 370), 0)],
   "1-pas-a-pas": [1080, 1920, affiche("Il te montre<br>où toucher", C.menthe, guidage(115))],
   "2-reponses": [1080, 1920, affiche("Les réponses<br>toutes simples", C.papier, ecran("reponse"))],
   "3-tours-de-main": [1080, 1920, affiche("Montre une fois,<br>il refait", C.peche, ecran("tours"))],
   "4-reflexes": [1080, 1920, affiche("Quand… alors…<br>tout seul", C.menthe, ecran("reflexes"))],
+  "5-aider": [1080, 1920, affiche("Aide tes proches,<br>même de loin", C.peche, ecran("lien"))],
 };
+
+const PILLOW = "import sys; from PIL import Image; f = sys.argv[1]; Image.open(f).convert('RGBA').quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(f, optimize=True)";
+const alleger = (f) => { if (spawnSync("pngquant", ["--force", "--ext", ".png", "--quality", "80-98", f]).error) spawnSync("python3", ["-c", PILLOW, f]); };
 
 const IMAGES = o.fiche ? FICHE : DOCS;
 mkdirSync(join(SORTIE, o.fiche ? "." : "ecrans"), { recursive: true });
@@ -106,7 +117,8 @@ for (const [nom, [l, h, contenu]] of Object.entries(IMAGES)) {
   await page.evaluate(() => document.fonts.ready);
   const f = join(SORTIE, `${nom}.png`);
   writeFileSync(f, await page.locator("body > *").first().screenshot({ omitBackground: !o.fiche }));
-  spawnSync("pngquant", ["--force", "--ext", ".png", "--quality", "80-98", f]);
+  // Google Play veut des images en couleurs vraies : seules celles de la documentation sont allégées
+  if (!o.fiche) alleger(f);
   console.log(f);
 }
 await navigateur.close();

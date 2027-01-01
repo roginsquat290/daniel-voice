@@ -2,6 +2,8 @@ package com.daniel.voice
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.app.Notification
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Path
 import android.graphics.Rect
@@ -63,6 +65,18 @@ class ControlService : AccessibilityService() {
         InstalledApps.of(this).warmUp()
         reflexes?.stop()
         reflexes = AutomationEngine(this) { r, text -> fire(r, text) }.also { it.start() }
+        comeBack()
+    }
+
+    /** La personne vient d'activer Guidoigt depuis un de ses écrans : elle y retourne sans avoir à le chercher. */
+    private fun comeBack() {
+        val to = Prefs(this).takeComeBack() ?: return
+        Handler(Looper.getMainLooper()).postDelayed({
+            try {
+                startActivity(Intent().setClassName(packageName, to).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            } catch (_: Exception) {
+            }
+        }, 700)
     }
 
     private fun fire(r: Automations.Rule, text: String?) {
@@ -110,25 +124,26 @@ class ControlService : AccessibilityService() {
         }
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.toString()?.let { if (it != packageName) currentPackage = it }
+            Helper.offer(this)
         }
         if (event != null) recorder?.onEvent(event)
         if (event?.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
             val pkg = event.packageName?.toString().orEmpty()
             if (pkg.isNotEmpty() && pkg != packageName) {
-                val n = event.parcelableData as? android.app.Notification
-                val extras = n?.extras
-                val text = listOfNotNull(
-                    extras?.getCharSequence(android.app.Notification.EXTRA_TITLE),
-                    extras?.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT) ?: extras?.getCharSequence(android.app.Notification.EXTRA_TEXT)
-                ).joinToString(" : ").ifBlank { event.text.joinToString(" ") }
+                val n = event.parcelableData as? Notification
+                val title = n?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+                val body = (n?.extras?.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: n?.extras?.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
+                val text = listOf(title, body).filter { it.isNotEmpty() }.joinToString(" : ").ifBlank { event.text.joinToString(" ") }
                 if (text.isNotBlank()) reflexes?.notification(pkg, text, InstalledApps.of(this).byPackage(pkg)?.label)
+                // Un message d'une seule personne : dans un groupe, n'importe qui écrit
+                if (n != null && n.flags and Notification.FLAG_GROUP_SUMMARY == 0 && !n.extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION)) Helper.onMessage(this, pkg, title, body, n.`when`)
             }
         }
     }
 
     override fun onInterrupt() {}
 
-    override fun onUnbind(intent: android.content.Intent?): Boolean { close(); return super.onUnbind(intent) }
+    override fun onUnbind(intent: Intent?): Boolean { close(); return super.onUnbind(intent) }
 
     override fun onDestroy() { close(); super.onDestroy() }
 

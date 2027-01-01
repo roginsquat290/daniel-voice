@@ -2,6 +2,7 @@ package com.daniel.voice
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -61,6 +62,8 @@ abstract class AppScreen : Activity() {
         /** Le corail des textes sur fond sombre. */
         const val PEACH = 0xFFFFA27C.toInt()
         private const val RIPPLE = 0x22125F47
+        private const val DICTATE = 4200
+        private const val DICTATING = "micro"
     }
 
     protected lateinit var prefs: Prefs
@@ -71,14 +74,78 @@ abstract class AppScreen : Activity() {
     protected val refreshers = mutableListOf<() -> Unit>()
     protected val ui = Handler(Looper.getMainLooper())
 
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        Letters.override(base)?.let { applyOverrideConfiguration(it) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        dictating = savedInstanceState?.getString(DICTATING)
     }
 
     override fun onResume() {
         super.onResume()
         refreshAll()
+        tour()?.let { Bubbles.first(this, it) }
+    }
+
+    /** Les bulles d'aide de cet écran, tel qu'il est maintenant. */
+    protected open fun tour(): Tour? = null
+
+    /** Le point d'interrogation : revoir les bulles de cet écran. */
+    protected fun helpButton(again: () -> Tour? = ::tour) = iconButton(R.drawable.ic_help, tr("Revoir les explications de cet écran")) { again()?.let { Bubbles.show(this, it) } }.apply { tag = "aide" }
+
+    /** L'accueil, sans en ouvrir un second s'il est déjà dessous. */
+    protected fun goHome() { open(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)); finish() }
+
+    protected fun clipboardText(): String = try {
+        val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString() ?: ""
+    } catch (_: Exception) { "" }
+
+    // ---------------------------------------------------------------- à la voix
+
+    /** Ce que fait chaque micro de l'écran, d'après son nom : l'écran peut être recréé pendant que la personne parle. */
+    private val mics = HashMap<String, (String) -> Unit>()
+    private var dictating: String? = null
+    protected val canDictate by lazy { Dictation.ready(this) }
+
+    /** Ouvre la dictée du téléphone ; [heard] reçoit le texte. */
+    private fun dictate(tag: String, hint: String) {
+        Say.hush()
+        dictating = tag
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(Dictation.intent(this, hint), DICTATE)
+        } catch (_: Exception) {
+            toast(tr("La dictée ne s'ouvre pas sur ce téléphone. Écris ta demande."), true)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(DICTATING, dictating)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != DICTATE) return
+        val heard = mics[dictating.orEmpty()]
+        dictating = null
+        if (resultCode == RESULT_OK) Dictation.text(data)?.let { heard?.invoke(it) }
+    }
+
+    /** Un grand bouton pour parler au lieu d'écrire. Absent si le téléphone n'a pas de dictée. */
+    protected fun micButton(label: String, hint: String, tag: String, heard: (String) -> Unit) {
+        if (!canDictate) return
+        mics[tag] = heard
+        button(label, primary = true) { dictate(tag, hint) }.icon(R.drawable.ic_mic).apply {
+            this.tag = tag; big()
+        }
     }
 
     protected fun refreshAll() = refreshers.toList().forEach { it() }
@@ -128,7 +195,7 @@ abstract class AppScreen : Activity() {
         AlertDialog.Builder(this)
             .setTitle("Il me faut une IA pour ça")
             .setMessage("$why C'est gratuit : il faut un compte Google et avoir 18 ans ou plus. Ce que tu as écrit reste ici.")
-            .setPositiveButton("Obtenir Gemini") { _, _ -> open(SettingsActivity.gemini(this)) }
+            .setPositiveButton("Obtenir Gemini") { _, _ -> open(AiSetupActivity.intent(this)) }
             .setNegativeButton("Plus tard", null)
             .show()
     }
@@ -163,9 +230,9 @@ abstract class AppScreen : Activity() {
 
     /**
      * Champ + bouton « envoyer » sur une ligne. [tag] identifie la ligne (le champ porte « tag:champ », le bouton « tag:envoyer »).
-     * [submit] : ce qu'on fait du texte ; s'il rend vrai, le champ se vide.
+     * [submit] : ce qu'on fait du texte ; s'il rend vrai, le champ se vide. [mic] : le nom d'un grand bouton, au-dessus, pour le dire à voix haute ; sinon le champ a un petit micro.
      */
-    protected fun sendRow(hint: String, sendLabel: String, tag: String, parent: LinearLayout = container, submit: (String) -> Boolean): EditText {
+    protected fun sendRow(hint: String, sendLabel: String, tag: String, mic: String = "", submit: (String) -> Boolean): EditText {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             this.tag = tag
@@ -186,18 +253,21 @@ abstract class AppScreen : Activity() {
         }
         f.setOnEditorActionListener { _, _, _ -> send(); true }
         row.addView(f, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val b = ImageView(this).apply {
-            setImageResource(R.drawable.ic_send)
-            imageTintList = ColorStateList.valueOf(Color.WHITE)
+        fun key(res: Int, label: String, name: String, primary: Boolean, onClick: () -> Unit) = row.addView(ImageView(this).apply {
+            setImageResource(res)
+            imageTintList = ColorStateList.valueOf(if (primary) Color.WHITE else RUST)
             scaleType = ImageView.ScaleType.CENTER
-            contentDescription = sendLabel
-            this.tag = "$tag:envoyer"
-            background = RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), round(GREEN, dp(24)), null)
+            contentDescription = label
+            this.tag = "$tag:$name"
+            background = RippleDrawable(ColorStateList.valueOf(if (primary) 0x40FFFFFF else RIPPLE), if (primary) round(GREEN, dp(24)) else round(FIELD, dp(24), STROKE), null)
             isClickable = true; isFocusable = true
-            setOnClickListener { send() }
-        }
-        row.addView(b, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(8) })
-        parent.addView(row, lpFull(dp(6)))
+            setOnClickListener { onClick() }
+        }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(8) })
+        val heard = { said: String -> f.setText(said); f.setSelection(f.length()); send() }
+        if (mic.isNotEmpty()) micButton(mic, hint, "$tag:micro", heard)
+        else if (canDictate) { mics["$tag:micro"] = heard; key(R.drawable.ic_mic, tr("Le dire à voix haute"), "micro", false) { dictate("$tag:micro", hint) } }
+        key(R.drawable.ic_send, sendLabel, "envoyer", true) { send() }
+        container.addView(row, lpFull(dp(6)))
         return f
     }
 
@@ -236,7 +306,7 @@ abstract class AppScreen : Activity() {
     }
 
     /** Barre du haut des pages secondaires : retour + titre. */
-    protected fun topBar(t: String, subtitle: String? = null) {
+    protected fun topBar(t: String, subtitle: String? = null, help: Boolean = false) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(4), 0, dp(8))
@@ -248,6 +318,7 @@ abstract class AppScreen : Activity() {
         })
         if (subtitle != null) col.addView(TextView(this).apply { text = subtitle; textSize = 14f; setTextColor(SOFT) })
         row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (help) row.addView(helpButton(), LinearLayout.LayoutParams(dp(48), dp(48)))
         page.addView(row)
     }
 
@@ -311,11 +382,11 @@ abstract class AppScreen : Activity() {
     }
 
     /** Bloc repliable (réglages avancés). */
-    protected fun collapsible(label: String, body: () -> Unit) {
+    protected fun collapsible(label: String, tag: String? = null, body: () -> Unit) {
         val parent = container
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         val head = TextView(this).apply {
-            text = label; textSize = 15f; setTextColor(RUST); setTypeface(typeface, Typeface.BOLD)
+            text = label; textSize = 15f; setTextColor(RUST); setTypeface(typeface, Typeface.BOLD); this.tag = tag
             setPadding(0, dp(12), 0, dp(12))
             setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, getDrawable(R.drawable.ic_expand), null)
             compoundDrawableTintList = ColorStateList.valueOf(RUST)
@@ -395,6 +466,9 @@ abstract class AppScreen : Activity() {
             null
         )
     }
+
+    /** Un bouton qui se voit de loin : l'action principale de la page. */
+    protected fun Button.big() { textSize = 18f; minHeight = dp(60); minimumHeight = dp(60) }
 
     protected fun newButton(t: String, primary: Boolean = false) = Button(this).apply {
         text = t; styleButton(this, primary)
@@ -481,14 +555,18 @@ abstract class AppScreen : Activity() {
     protected fun ignoringBattery(): Boolean =
         (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
 
-    /** Ouvre le réglage d'accessibilité, en essayant plusieurs écrans selon le téléphone (Xiaomi compris). */
-    protected fun openAccessibility() {
+    /** Mène à la page qui accompagne ce réglage ([ScreenSetupActivity]). */
+    protected fun openAccessibility() = open(ScreenSetupActivity.intent(this))
+
+    /**
+     * Ouvre le réglage d'Android, en essayant plusieurs écrans selon le téléphone (Xiaomi compris). Une fois le réglage fait, Guidoigt ramène
+     * la personne à l'écran [back] ([ControlService]) : elle n'a pas à retrouver son chemin.
+     */
+    protected fun openSetting(back: Class<*>?) {
+        if (back != null) prefs.comeBack(back.name)
         if (!ConsentActivity.given(this)) { ConsentActivity.open(this); return }
-        if (Permissions.openFirst(this, Permissions.accessibilityIntents(this))) {
-            toast("Touche « Guidoigt » et active-le, puis reviens", true)
-        } else {
-            toast("Ouvre à la main : ${Permissions.accessibilityPath()}", true)
-        }
+        if (Permissions.openFirst(this, Permissions.accessibilityIntents(this))) Say.tell(this, tr("Touche « Guidoigt », puis l'interrupteur, puis « Autoriser »."))
+        else toast(tr("Ouvre à la main : {0}", Permissions.accessibilityPath()), true)
     }
 
     protected fun open(i: Intent) {

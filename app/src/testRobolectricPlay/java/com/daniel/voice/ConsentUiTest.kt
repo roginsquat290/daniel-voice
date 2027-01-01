@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.app.Application
 import android.content.DialogInterface
 import android.content.Intent
+import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
@@ -37,6 +38,7 @@ class ConsentUiTest : Screens() {
     @Test
     fun screenAccessWaitsForConsent() {
         prefs.accessConsent = false
+        setting(Permissions.component(app).flattenToString())
         Automations.add(app, Automations.parse("quand paul m ecrit, previens moi")!!)
         val said = mutableListOf<String>(); Say.heard = { said += it }
         val service = Robolectric.buildService(ControlService::class.java).create().get()
@@ -49,17 +51,27 @@ class ConsentUiTest : Screens() {
         val refused = launch(ConsentActivity::class.java); refused.touch("accord:non")
         assertFalse(prefs.accessConsent); assertTrue(refused.isFinishing)
         launch(ConsentActivity::class.java).touch("accord:oui")
-        assertTrue(prefs.accessConsent)
+        assertTrue(prefs.accessConsent); assertEquals("déjà activé : Android n'est pas rouvert", emptyList<Intent>(), started())
         service.onAccessibilityEvent(e); idle()
         assertNotNull(ControlService.instance); assertEquals(listOf("Paul t'a écrit."), said)
         service.onDestroy(); Say.heard = null
     }
 
+    private fun setting(on: String) = Settings.Secure.putString(app.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, on)
+
+    /** De l'accueil au réglage d'Android : le dessin, puis l'accord, puis le réglage. Une fois activé, retour à la page du dessin. */
     @Test
     fun consentComesBeforeTheAndroidSetting() {
-        prefs.accessConsent = false; prefs.lastUpdateCheck = System.currentTimeMillis()
+        prefs.accessConsent = false; prefs.lastUpdateCheck = System.currentTimeMillis(); setting("")
         val a = launch(MainActivity::class.java); started(); a.touch("accueil:activer")
+        assertEquals(ScreenSetupActivity::class.java.name, started().single().component!!.className)
+        val b = launch(ScreenSetupActivity::class.java)
+        assertNull("rien n'est refusé à une appli du Play Store", b.tagged<View>("reglage:grise"))
+        b.touch("reglage:ouvrir")
         assertEquals(ConsentActivity::class.java.name, started().single().component!!.className)
+        launch(ConsentActivity::class.java).touch("accord:oui")
+        assertTrue(prefs.accessConsent); assertEquals(1, started().size)
+        assertEquals(ScreenSetupActivity::class.java.name, prefs.takeComeBack())
     }
 
     @Test

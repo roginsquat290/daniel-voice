@@ -33,7 +33,8 @@ class ConsentActivity : AppScreen() {
             para("Guidoigt utilise le service d'accessibilité d'Android pour :", 16f)
             para("- ${Features.STEPS} : voir les boutons à l'écran et entourer celui à toucher ;", 16f)
             para("- ${Features.KNACKS} : retenir les gestes que tu lui montres, et les refaire quand tu le demandes ;", 16f)
-            para("- ${Features.REFLEXES} : lire tes notifications pour suivre tes règles, comme « quand Paul m'écrit, lis-moi son message ».", 16f)
+            para("- ${Features.REFLEXES} : lire tes notifications pour suivre tes règles, comme « quand Paul m'écrit, lis-moi son message » ;", 16f)
+            para("- l'aide d'un proche, seulement si tu l'actives : reconnaître, parmi tes notifications, son message qui commence par « Guidoigt ».", 16f)
         }
         section("Ce qu'il lit, et où ça va", R.drawable.ic_shield) {
             para("Guidoigt lit le texte affiché à l'écran et les notifications. Tout est traité sur ton téléphone.", 16f)
@@ -42,7 +43,8 @@ class ConsentActivity : AppScreen() {
         }
         button("J'accepte, ouvrir le réglage", primary = true) {
             prefs.accessConsent = true
-            if (!ControlService.isRunning) openAccessibility()
+            // Déjà activé dans les réglages d'Android, il n'attendait que cet accord : ne pas y renvoyer la personne
+            if (Permissions.accessibilityState(this) == Permissions.AccState.OFF) openSetting(back = null)
             finish()
         }.icon(R.drawable.ic_check).tag = "accord:oui"
         button("Non, continuer sans") { finish() }.icon(R.drawable.ic_close).tag = "accord:non"

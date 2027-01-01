@@ -41,7 +41,7 @@ abstract class FakePhone {
     @Before
     fun setUp() {
         FakeApps(app).run { install("WhatsApp", WHATSAPP); install("Amazon", AMAZON); chrome() }
-        Prefs(app).apply { apiKey = "cle-de-test"; aiEnabled = true; aiUseScreenshots = false; accessConsent = true }
+        Prefs(app).apply { apiKey = "cle-de-test"; aiEnabled = true; aiUseScreenshots = false; accessConsent = true; setSeen(Tour.GUIDE.key, true) }
         service = Robolectric.buildService(ControlService::class.java).create()
         ControlService::class.java.getDeclaredMethod("onServiceConnected").apply { isAccessible = true }.invoke(service.get())
         Say.heard = { if (it.isNotBlank()) said.add(it) }

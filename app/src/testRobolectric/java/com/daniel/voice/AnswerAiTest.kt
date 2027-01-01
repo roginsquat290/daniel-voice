@@ -148,7 +148,7 @@ class AnswerAiTest {
         until("le secours") { a.text("question:echec") != null }
         assertTrue(a.text("question:echec")!!.contains("Google refuse ta clé Gemini"))
         started(); a.touch("question:ia")
-        assertEquals(SettingsActivity::class.java.name, started().single().component!!.className)
+        assertEquals(AiSetupActivity::class.java.name, started().single().component!!.className)
     }
 
     /** Elle ne répond ni ne refuse : la réponse de secours la remplace. */
@@ -169,7 +169,7 @@ class AnswerAiTest {
         val a = open("comment scanner un qr code ?")
         assertNull(a.text("question:echec")); assertNull(a.tagged<View>("question:redemander"))
         a.touch("question:ia")
-        started().single().let { assertEquals(SettingsActivity::class.java.name, it.component!!.className); assertTrue(it.getBooleanExtra("gemini_guide", false)) }
+        assertEquals(AiSetupActivity::class.java.name, started().single().component!!.className)
         // De retour, une IA est choisie : elle répond
         ai { _, _, write -> write("Vise le code.") }
         screens.last().pause(); Prefs(app).apiKey = "cle-d-essai"; screens.last().resume()

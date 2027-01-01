@@ -29,6 +29,10 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <!-- La dictée du téléphone : elle écoute, Guidoigt ne reçoit que le texte -->
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
     </queries>
 
     <application
@@ -48,6 +52,40 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Les premiers pas, et les deux réglages qu'ils accompagnent -->
+        <activity
+            android:name=".WelcomeActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+        <activity
+            android:name=".ScreenSetupActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+        <activity
+            android:name=".AiSetupActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- Le lien envoyé par un proche : la page dit ce qu'il propose, et attend un « oui » -->
+        <activity
+            android:name=".RelativeActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="aide"
+                    android:scheme="guidoigt" />
+            </intent-filter>
+        </activity>
+        <!-- « Aider un proche à distance » -->
+        <activity
+            android:name=".HelpActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- « Réponses » -->
         <activity
