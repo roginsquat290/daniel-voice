@@ -44,6 +44,7 @@ class KnacksOnPhoneTest : FakePhone() {
         event(AccessibilityEvent.TYPE_VIEW_CLICKED, app.packageName) { contentDescription = "Guidoigt ne se regarde pas" }
         event(AccessibilityEvent.TYPE_VIEW_CLICKED, AMAZON) { contentDescription = "Mes commandes" }
         event(AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED, AMAZON) { isPassword = true; text.add("secret123") }
+        event(AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED, AMAZON) { contentDescription = "Code de vérification"; text.add("482913") }
         while (shadowOf(app).nextStartedActivity != null) Unit
         onCard<View>("pastille")!!.performClick()
         until("la page s'ouvre") { shadowOf(app).peekNextStartedActivity() != null }
@@ -55,6 +56,7 @@ class KnacksOnPhoneTest : FakePhone() {
         val k = Knacks(app).all().single()
         assertEquals("Voir mes commandes", k.name); assertEquals("Menu › Mes commandes", k.summary)
         assertFalse("jamais un mot de passe", app.getSharedPreferences("shortcuts", 0).all.toString().contains("secret"))
+        assertFalse("ni un code reçu", app.getSharedPreferences("shortcuts", 0).all.toString().contains("482913"))
         assertNull(Gestures.seen); assertNotNull(v<View>("tour:refaire:Voir mes commandes"))
         c.pause().stop().destroy()
     }

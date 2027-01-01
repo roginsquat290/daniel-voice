@@ -64,14 +64,14 @@ class KnacksActivity : AppScreen() {
     }
 
     private fun teach() = section("Montre-moi une tâche", R.drawable.ic_eye) {
-        para("Touche le bouton, fais la tâche comme d'habitude, puis touche « C'est fini » en haut de l'écran. Je ne retiens jamais un mot de passe.", 15f)
+        para("Touche le bouton, fais la tâche comme d'habitude, puis touche « C'est fini » en haut de l'écran. Je ne retiens ni mot de passe, ni code, ni numéro de carte.", 15f)
         button("Commencer", primary = true) { if (!Gestures.watch(this)) askForScreen("Pour retenir tes gestes") }.icon(R.drawable.ic_hand).tag = "tour:montrer"
     }
 
     private fun name(seen: Gestures.Seen) = section("J'ai retenu tes gestes", R.drawable.ic_check) {
         container.tag = "tour:nommer"
         para("J'ai vu : ${TaskRecorder.summary(seen.steps)}.", 15f)
-        if (seen.password) para("Je n'ai pas retenu le mot de passe : tu l'écriras toi-même.", 14f).apply { setTextColor(RUST) }.icon(R.drawable.ic_warning, RUST)
+        if (seen.password) para("Je n'ai pas retenu ce que tu as écrit de secret (mot de passe, code ou numéro de carte) : tu l'écriras toi-même.", 14f).apply { setTextColor(RUST) }.icon(R.drawable.ic_warning, RUST)
         para("Donne-lui un nom, pour le retrouver :", 15f)
         sendRow("Ex. : écrire à Marie", "Garder ce tour de main", "tour:nom") { n ->
             if (!Knacks(this).keep(n, TaskRecorder.toActions(seen.steps))) { toast("Je ne peux pas garder ces gestes sous ce nom. Essaie un autre nom.", true); return@sendRow false }
