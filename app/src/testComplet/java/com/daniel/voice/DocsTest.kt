@@ -7,15 +7,15 @@ import java.io.File
 
 /**
  * La documentation (README.md et docs/) suit l'application : version, liens, images, boutons cités, fonctions retirées.
- * Les phrases à dire sont essayées par DocsPhrasesTest.
+ * Les exemples sont essayés par DocsPhrasesTest.
  */
 class DocsTest {
 
     private val root: File = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "CHANGELOG.md").exists() }
 
-    /** Les pages que lit la personne qui utilise Daniel : le gras y désigne toujours un bouton ou une page de l'appli. */
-    private val guide = listOf("INSTALLATION", "UTILISATION", "COMMANDES", "IA", "DEPANNAGE").map { "docs/$it.md" }
-    private val pages = listOf("README.md", "CHANGELOG.md", "docs/README.md", "docs/CONFIDENTIALITE.md", "docs/DEVELOPPEMENT.md", "docs/RELEASING.md") + guide
+    /** Les pages que lit la personne qui utilise Guidoigt : le gras y désigne toujours un bouton ou une page de l'appli. */
+    private val guide = listOf("INSTALLATION", "UTILISATION", "EXEMPLES", "DEPANNAGE").map { "docs/$it.md" }
+    private val pages = listOf("README.md", "CHANGELOG.md", "docs/CONFIDENTIALITE.md", "docs/DEVELOPPEMENT.md", "docs/RELEASING.md") + guide
 
     private fun read(path: String) = File(root, path).readText().replace('\u00A0', ' ')
     /** Sans les blocs de code, où rien n'est un lien ni un titre. */
@@ -28,8 +28,8 @@ class DocsTest {
         val known = pages + listOf("docs/QA.md", "docs/RETOURS-UTILISATEURS.md")
         val there = File(root, "docs").listFiles { f -> f.extension == "md" }!!.map { "docs/${it.name}" }
         assertEquals("page inconnue de ce test", emptyList<String>(), there - known.toSet())
-        val index = read("docs/README.md")
-        assertEquals("page absente de docs/README.md", emptyList<String>(), there.filter { it != "docs/README.md" && !index.contains("(${File(it).name})") })
+        val home = read("README.md")
+        assertEquals("page absente de README.md", emptyList<String>(), guide.filter { it !in home })
     }
 
     @Test
@@ -103,7 +103,7 @@ class DocsTest {
     @Test
     fun everyQuotedButtonExists() {
         val missing = guide.flatMap { page ->
-            Regex("\\*\\*([^*]+)\\*\\*").findAll(prose(page)).map { it.groupValues[1] }.filter { !it.startsWith("[") && !sources.contains(it) }.map { "$page : $it" }
+            Regex("\\*\\*([^*]+)\\*\\*").findAll(prose(page)).map { it.groupValues[1] }.filter { !it.startsWith("[") && !sources.contains(it.replace(Features.ANSWERS, "\${Features.ANSWERS}")) && !sources.contains(it) }.map { "$page : $it" }
         }
         assertEquals(emptyList<String>(), missing)
     }
@@ -111,7 +111,7 @@ class DocsTest {
     /** Une fonction retirée ne revient pas dans les explications (les notes de version, elles, gardent leur histoire). */
     @Test
     fun removedFunctionsStayOut() {
-        val removed = Regex("cligne|clin d.œil|clins d.œil|clavier des yeux|au regard|plein écran|traduction en direct|visionneuse|yeux de Daniel|optimiser le système", RegexOption.IGNORE_CASE)
+        val removed = Regex("assistant vocal|mot d.activation|traduction|visionneuse|antivirus|corbeille(?! de Daniel)|\\bmissions?\\b(?! *\\))|scanner un document", RegexOption.IGNORE_CASE)
         val found = (pages - "CHANGELOG.md").flatMap { page -> read(page).lines().filter { removed.containsMatchIn(it) }.map { "$page : $it" } }
         assertEquals(emptyList<String>(), found)
     }
@@ -132,7 +132,7 @@ class DocsTest {
     fun theDeveloperPageNamesRealClasses() {
         val code = File(root, "app/src").walk().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
         val missing = Regex("`([A-Z][A-Za-z]+[a-z][A-Za-z]*)`").findAll(prose("docs/DEVELOPPEMENT.md")).map { it.groupValues[1] }.distinct()
-            .filter { it != "SpeechRecognizer" && !Regex("(class|object|interface) $it\\b").containsMatchIn(code) }.toList()
+            .filter { !Regex("(class|object|interface) $it\\b").containsMatchIn(code) }.toList()
         assertEquals(emptyList<String>(), missing)
     }
 }

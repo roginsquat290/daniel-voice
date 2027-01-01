@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * « Montre-moi comment » sur un téléphone simulé, qui a sa propre horloge : l'utilisateur touche ce que Daniel entoure, l'écran change
+ * « Montre-moi comment » sur un téléphone simulé, qui a sa propre horloge : l'utilisateur touche ce que Guidoigt entoure, l'écran change
  * un peu après, et la réponse de l'IA arrive geste par geste.
  */
 class GuideRunnerTest {
@@ -45,7 +45,7 @@ class GuideRunnerTest {
         override val homes = setOf(HOME)
         val cards = mutableListOf<Pair<Long, GuideCard>>()
         val spoken = mutableListOf<String>()
-        /** Ce que l'on entend, à quelle heure ; "" : Daniel se tait. */
+        /** Ce que l'on entend, à quelle heure ; "" : Guidoigt se tait. */
         val voice = mutableListOf<Pair<Long, String>>()
         val opened = mutableListOf<String>()
         val touches = mutableListOf<Pair<Long, String>>()
@@ -154,7 +154,7 @@ class GuideRunnerTest {
         watch()
     }
 
-    /** « Garde le doigt appuyé sur le message de ton choix » : rien n'est entouré, et Daniel suit quand même. */
+    /** « Garde le doigt appuyé sur le message de ton choix » : rien n'est entouré, et Guidoigt suit quand même. */
     @Test
     fun aGestureOfTheUsersChoiceIsFollowed() {
         for (signals in listOf(Signals.CLICK, Signals.TOUCH)) {
@@ -233,7 +233,7 @@ class GuideRunnerTest {
         val ai = Ai(phone, listOf(tap("Affichage"), tap("Thème sombre"), end("C'est là.")))
         val t0 = phone.clock
         val r = GuideRunner("activer le thème sombre", phone, ai, acts = true).run(ai.first())
-        assertEquals("dernier geste jamais vu : Daniel attend, puis s'arrête", GuideRunner.End.IDLE, r.end)
+        assertEquals("dernier geste jamais vu : Guidoigt attend, puis s'arrête", GuideRunner.End.IDLE, r.end)
         val second = phone.rings.first { it.second.text == "Touche « Thème sombre »." }.first
         assertTrue("${second - t0}", second - t0 < 5000)
     }
@@ -279,7 +279,7 @@ class GuideRunnerTest {
 
     private fun long(say: String, vararg on: String) = GuideStep(Act.LONG, on.toList(), say = say)
 
-    /** « Garde ton doigt appuyé sur le micro » : Daniel attend que l'on ait parlé, sans un mot qui serait enregistré. */
+    /** « Garde ton doigt appuyé sur le micro » : Guidoigt attend que l'on ait parlé, sans un mot qui serait enregistré. */
     @Test
     fun aVoiceMessageLastsUntilTheFingerIsLifted() {
         for (signals in listOf(Signals.CLICK, Signals.TOUCH)) for (last in listOf(null, tap("Envoyer", say = "Touche Envoyer."), long("Relâche pour envoyer."))) {
@@ -290,7 +290,7 @@ class GuideRunnerTest {
             assertEquals("$cards", "Ton message est parti.", r.text)
             assertEquals("En bas à droite, garde ton doigt appuyé sur le micro pour enregistrer.", v.phone.spoken.first())
             assertEquals("rien n'est dit pendant l'enregistrement", emptyList<Pair<Long, String>>(), v.heard())
-            assertTrue("Daniel s'est tu dès que le doigt s'est posé", v.phone.voice.any { it.second.isEmpty() && it.first - v.from < 200 })
+            assertTrue("Guidoigt s'est tu dès que le doigt s'est posé", v.phone.voice.any { it.second.isEmpty() && it.first - v.from < 200 })
             val talk = cards.first { it.second.text == GuideText.TALK }
             assertTrue("il l'a vu aussitôt : ${talk.first - v.from}", talk.first - v.from < 500)
             assertTrue("et a compris que c'était parti : ${v.phone.clock - v.to}", v.phone.clock - v.to < 1200)
@@ -318,7 +318,7 @@ class GuideRunnerTest {
         }
     }
 
-    /** Un appui trop court n'enregistre rien : Daniel le voit, et dit ce qui a manqué au lieu de croire que c'est fait. */
+    /** Un appui trop court n'enregistre rien : Guidoigt le voit, et dit ce qui a manqué au lieu de croire que c'est fait. */
     @Test
     fun aTouchTooShortIsExplained() {
         for (first in listOf(long("Garde ton doigt appuyé sur le micro.", "Message vocal"), tap("Message vocal", say = "Touche le micro."))) {
@@ -349,7 +349,7 @@ class GuideRunnerTest {
 
     // ------------------------------------------------------------------ les demandes courantes, connues d'avance
 
-    /** WhatsApp, sa liste et ses discussions : ce que Daniel sait montrer sans IA ([GuideLibrary]). */
+    /** WhatsApp, sa liste et ses discussions : ce que Guidoigt sait montrer sans IA ([GuideLibrary]). */
     private inner class Chats(signals: Signals = Signals.TOUCH, home: Boolean = true) {
         private val bar = listOf("Émoji", "Message", "Joindre", "Appareil photo", "Message vocal")
         private fun Page.barred() = apply {
@@ -439,9 +439,9 @@ class GuideRunnerTest {
         assertEquals(0, c.ai.asked.size)
     }
 
-    /** L'utilisateur s'est trompé de discussion et revient à la liste : Daniel redemande laquelle, sans chercher plus loin. */
+    /** L'utilisateur s'est trompé de discussion et revient à la liste : Guidoigt redemande laquelle, sans chercher plus loin. */
     @Test
-    fun backToTheListDanielAsksAgain() {
+    fun backToTheListGuidoigtAsksAgain() {
         val c = Chats()
         c.on("Touche la discussion de ton choix.") {
             c.phone.touch("Paul – Message vocal – 12:30")
@@ -455,7 +455,7 @@ class GuideRunnerTest {
         assertEquals(0, c.ai.asked.size)
     }
 
-    /** WhatsApp demande parfois de confirmer un appel, parfois non : dans les deux cas, Daniel suit. */
+    /** WhatsApp demande parfois de confirmer un appel, parfois non : dans les deux cas, Guidoigt suit. */
     @Test
     fun aConfirmationMayOrMayNotAppear() {
         for (signals in listOf(Signals.CLICK, Signals.TOUCH)) for (asks in listOf(true, false)) {
@@ -556,12 +556,12 @@ class GuideRunnerTest {
         val r = GuideRunner("faire un virement", phone, ai, acts = true).run(ai.first())
         assertEquals(1, ai.asked.size)
         assertTrue(phone.cards.any { it.second.text == GuideText.PRIVATE })
-        assertEquals("Daniel reprend dès que la suite est là", "Tu y es.", r.text)
+        assertEquals("Guidoigt reprend dès que la suite est là", "Tu y es.", r.text)
         assertEquals("rien n'est retenu", emptyList<GuideStep>(), r.steps)
     }
 
     @Test
-    fun withoutHelpTheUserLooksAndDanielResumes() {
+    fun withoutHelpTheUserLooksAndGuidoigtResumes() {
         val list = Page(SETTINGS, "Connexions", "Applications")
         val page = Page(SETTINGS, "Notifications")
         val phone = Phone(list)
@@ -588,7 +588,7 @@ class GuideRunnerTest {
         val phone = Phone(chat).apply { obeys = false }
         val ai = Ai(phone, listOf(tap("Joindre"), tap("Envoyer"), end("Parti.")), null)
         GuideRunner("envoyer une photo", phone, ai, acts = true).run(ai.first())
-        assertFalse("Daniel n'entoure pas Envoyer à la place du trombone", phone.rings.any { it.second.zone == chat.zone("Envoyer") })
+        assertFalse("Guidoigt n'entoure pas Envoyer à la place du trombone", phone.rings.any { it.second.zone == chat.zone("Envoyer") })
     }
 
     @Test
@@ -620,7 +620,7 @@ class GuideRunnerTest {
     }
 
     @Test
-    fun backOnTheHomeScreenDanielOffersInsteadOfForcing() {
+    fun backOnTheHomeScreenGuidoigtOffersInsteadOfForcing() {
         val chats = Page(WHATSAPP, "Paul", "Paramètres")
         val settings = Page(WHATSAPP, "Confidentialité", "Compte")
         val home = Page(HOME, "WhatsApp", "Chrome")
@@ -669,7 +669,7 @@ class GuideRunnerTest {
     }
 
     @Test
-    fun writingThenSendingWithoutWaitingForDaniel() {
+    fun writingThenSendingWithoutWaitingForGuidoigt() {
         val chat = Page(WHATSAPP, "Joindre", "Envoyer", fields = listOf("Message"))
         val sent = Page(WHATSAPP, "Joindre", "Micro", "#Envoyé", "#19:02", fields = listOf("Message"))
         val phone = Phone(chat).apply { link(chat, "Envoyer", sent) }
@@ -733,7 +733,7 @@ class GuideRunnerTest {
         phone.at(7000) { runner.next() }
         val r = runner.run(ai.first())
         assertEquals(listOf("En haut de l'écran, touche Wi-Fi.", "En haut de l'écran, touche Wi-Fi.", "En haut de l'écran, touche Bluetooth."), phone.spoken)
-        assertEquals("Daniel n'a rien vu : il ne prétend pas que c'est fait", GuideText.OVER, r.text)
+        assertEquals("Guidoigt n'a rien vu : il ne prétend pas que c'est fait", GuideText.OVER, r.text)
         assertEquals(emptyList<GuideStep>(), r.steps)
 
         val other = Phone(page).apply { obeys = false }

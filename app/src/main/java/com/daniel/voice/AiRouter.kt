@@ -2,71 +2,16 @@ package com.daniel.voice
 
 import android.content.Context
 
-/**
- * Aiguillage des IA (mode mixte).
- *  - Sensible (banque, santé, mots de passe, codes…) : IA du téléphone uniquement, rien ne sort du téléphone.
- *  - Le reste : Gemini (gratuit et rapide), l'IA payante en renfort si Gemini échoue, puis l'IA du téléphone.
- *  - Mode « IA payante » : l'IA payante d'abord, puis Gemini, puis l'IA du téléphone.
- */
+/** Quand demander à Gemini, et quand se taire : ce qui est sensible (banque, santé, mots de passe, codes) ne part jamais sur internet. */
 object AiRouter {
 
-    /** Moteur : "local", "gemini", ou un fournisseur payant ("claude", "openai", "mistral"). */
-    data class Engine(val id: String) {
-        val local get() = id == "local"
-        val paid get() = id in CloudAi.PAID
-        /** Clé pour les statistiques de durée par étape. */
-        val statKey get() = if (paid) "paid" else id
-        val label get() = if (local) "IA du téléphone" else CloudAi.label(id)
-    }
+    /** Gemini est prêt. */
+    fun ready(ctx: Context): Boolean = Prefs(ctx).run { aiEnabled && geminiReady }
 
-    val LOCAL = Engine("local")
+    /** Gemini peut répondre à cette demande. */
+    fun may(ctx: Context, sensitive: Boolean): Boolean = ready(ctx) && !sensitive
 
-    fun modeLabel(mode: String) = when (mode) {
-        "local" -> "IA du téléphone seulement"
-        "gemini" -> "Gemini seulement"
-        "paid" -> "IA payante d'abord"
-        else -> "Automatique (conseillé)"
-    }
-
-    val MODES = listOf("auto", "local", "gemini", "paid")
-
-    /** Usages réglables séparément dans les paramètres. */
-    val USAGES = listOf(
-        "tasks" to if (Edition.AUTONOMOUS_AI) "Actions sur l'écran" else "Te montrer où toucher",
-        "vision" to "Caméra (décrire, lire, chercher)",
-        "pdf" to "Scan vers PDF (mise en forme des notes)",
-        "chat" to "Questions et réponses"
-    )
-
-    /** Au moins une IA utilisable ? */
-    fun anyReady(ctx: Context, usage: String = "tasks"): Boolean = order(ctx, false, false, usage).isNotEmpty()
-
-    /**
-     * IA à essayer, dans l'ordre. Liste vide = aucune IA possible (par exemple, tâche sensible sans IA du téléphone).
-     */
-    fun order(ctx: Context, sensitive: Boolean, needVision: Boolean, usage: String = "tasks"): List<Engine> {
-        val prefs = Prefs(ctx)
-        if (!prefs.aiEnabled) return emptyList()
-        val inst = LocalAi.installed(ctx)
-        val localOk = inst != null && (!needVision || inst.vision)
-        val gemini = if (prefs.geminiReady) Engine("gemini") else null
-        val paid = if (prefs.paidReady) Engine(prefs.paidProvider) else null
-        val local = if (localOk) LOCAL else null
-
-        val mode = prefs.aiModeFor(usage)
-        if (sensitive && prefs.protectSensitive && mode != "local") return listOfNotNull(local)
-        return when (mode) {
-            "local" -> listOfNotNull(local)
-            "gemini" -> listOfNotNull(gemini, local)
-            "paid" -> listOfNotNull(paid, gemini, local)
-            else -> listOfNotNull(gemini, paid, local)
-        }
-    }
-
-    fun sensitiveBlockedMessage(ctx: Context): String =
-        if (LocalAi.installed(ctx) == null)
-            "Ceci touche des données sensibles : je ne les envoie pas sur internet. Installe l'IA du téléphone pour que je le fasse ici, ou utilise une commande précise."
-        else "Ceci touche des données sensibles et l'IA du téléphone ne peut pas le faire seule. Utilise une commande précise."
+    const val BLOCKED = "Ceci touche à quelque chose de sensible : je ne l'envoie pas à une IA. Cherche plutôt dans l'appli elle-même."
 
     // ------------------------------------------------------------------ détection du sensible
 

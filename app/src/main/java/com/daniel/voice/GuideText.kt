@@ -1,18 +1,14 @@
 package com.daniel.voice
 
 /**
- * Les mots de Daniel pendant qu'il montre : la consigne de chaque geste, et l'endroit où il se fait. L'IA dit quoi toucher et à quoi ça
+ * Les mots de Guidoigt pendant qu'il montre : la consigne de chaque geste, et l'endroit où il se fait. L'IA dit quoi toucher et à quoi ça
  * sert. Où c'est, seul le téléphone le sait : il voit l'écran. Logique pure, sans Android ni réseau (GuideTextTest).
  */
 object GuideText {
     const val START = "Je te montre."
     const val SEARCHING = "Je cherche le chemin le plus simple."
-    /** L'IA du téléphone met parfois plusieurs secondes : le bouton propose mieux, une fois pour toutes. */
-    const val SEARCHING_LOCAL = "L'IA du téléphone cherche le chemin. Avec Gemini, gratuit, c'est bien plus rapide."
-    const val FASTER = "Obtenir Gemini"
-    const val TO_KEY = "Suis les étapes : il faut deux minutes, une seule fois."
     /** Ni connu d'avance, ni déjà montré, et aucune IA pour le trouver. */
-    const val NEEDS_AI = "Ce chemin-là, je ne le connais pas encore. Pour le trouver, il me faut une IA : Gemini gratuit ou l'IA du téléphone."
+    const val NEEDS_AI = "Ce chemin-là, je ne le connais pas encore. Pour le trouver, il me faut Gemini, l'IA gratuite de Google."
     const val STOPPED = "D'accord, j'arrête de te montrer."
     const val IDLE = "Je m'arrête là. Redemande-moi quand tu veux que je te montre."
     const val LOST = "Je ne retrouve pas la suite sur cet écran. Redemande-moi depuis l'écran où tu es."
@@ -23,7 +19,7 @@ object GuideText {
     const val MORE = "Continue à faire défiler."
     /** Une autre discussion est ouverte. */
     const val GO_BACK = "Reviens en arrière jusqu'à la liste des discussions."
-    /** Pendant que l'utilisateur garde le doigt sur le micro. Affiché, jamais dit : la voix de Daniel serait enregistrée. */
+    /** Pendant que l'utilisateur garde le doigt sur le micro. Affiché, jamais dit : la voix de Guidoigt serait enregistrée. */
     const val TALK = "Parle, puis relâche pour envoyer."
     /** Un appui trop court n'enregistre rien. */
     const val HOLD = "Garde le doigt posé sur le micro tant que tu parles."

@@ -13,7 +13,6 @@ class ReadyAnswersTest {
     private fun known(key: String, vararg questions: String) {
         for (q in questions) {
             assertEquals("« $q »", key, ReadyAnswers.key(q))
-            assertNull("« $q » est une question, pas un ordre", ReadyAnswers.order(q))
         }
     }
 
@@ -28,7 +27,7 @@ class ReadyAnswersTest {
             "je n'arrive pas à faire une capture d'écran", "peux-tu m'expliquer comment faire une capture d'écran", "montre-moi comment faire une capture d'écran", "est-ce que tu peux me montrer comment faire une capture d'écran ?",
             "comment faire une capture d'écran samsung a15", "capture d'écran xiaomi", "comment faire une capture d'écran sur un samsung galaxy s24", "faire une capture d'écran redmi note 13 pro", "capture d'écran android",
             "comment faire une capture d'écran longue", "comment faire une capture d'écran qui défile", "quelle est la technique pour faire une capture d'écran", "comment faire une photo d'écran", "comment faire un print screen",
-            "comment faire une capture d'écran sans les boutons", "comment faire une capture d'écran sur whatsapp", "Daniel, comment je fais une capture d'écran s'il te plaît", "c'est quoi les touches pour faire une capture d'écran"
+            "comment faire une capture d'écran sans les boutons", "comment faire une capture d'écran sur whatsapp", "Guidoigt, comment je fais une capture d'écran s'il te plaît", "c'est quoi les touches pour faire une capture d'écran"
         )
         known(
             ReadyAnswers.COMPUTER,
@@ -94,14 +93,11 @@ class ReadyAnswersTest {
         )
     }
 
+    /** Écrit comme un ordre : Guidoigt n'agit pas, il explique. */
     @Test
-    fun anOrderIsDoneNotExplained() {
-        for (o in listOf("capture d'écran", "fais une capture d'écran", "Fais-moi une capture d'écran s'il te plaît", "prends une capture d'écran", "screenshot", "fais un screenshot", "tu peux faire une capture ?", "fais une copie d'écran", "peux-tu faire une capture d'écran"))
-            assertEquals(o, ReadyAnswers.CAPTURE, ReadyAnswers.order(o))
-        for (o in listOf("scanne ce QR code", "scanne le qr code", "scanner un QR code", "lis le code QR", "flashe ce qr code", "ouvre le QR code", "tu peux scanner ce qr code ?"))
-            assertEquals(o, ReadyAnswers.QR, ReadyAnswers.order(o))
-        for (o in listOf("fais une capture d'écran", "scanner un QR code")) assertNull(o, ReadyAnswers.find(o, Brand.OTHER))
-        for (o in listOf("supprime les captures", "comment faire une capture", "où est ma capture", "montre les captures")) assertNull(o, ReadyAnswers.order(o))
+    fun anOrderIsExplainedToo() {
+        for (o in listOf("capture d'écran", "fais une capture d'écran", "screenshot", "tu peux faire une capture ?")) assertEquals(o, ReadyAnswers.CAPTURE, ReadyAnswers.find(o, Brand.OTHER)?.key)
+        for (o in listOf("scanne ce QR code", "scanner un QR code")) assertEquals(o, ReadyAnswers.QR, ReadyAnswers.find(o, Brand.OTHER)?.key)
     }
 
     /** Les gestes sont ceux du téléphone de l'utilisateur, ou de celui que sa question nomme. */

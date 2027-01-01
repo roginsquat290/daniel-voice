@@ -1,0 +1,12 @@
+<!-- Produit par brand/source/dessins.py -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp" android:viewportWidth="96" android:viewportHeight="96">
+    <path android:pathData="M30,2 H66 a28,28 0 0 1 28,28 V66 a28,28 0 0 1 -28,28 H30 a28,28 0 0 1 -28,-28 V30 a28,28 0 0 1 28,-28 Z" android:fillColor="#12332B" />
+    <path android:pathData="M64.68,23.32 A25,25 0 1 0 72,41 H59.50" android:strokeColor="#FF7A45" android:strokeWidth="8.5" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <group android:translateX="45" android:translateY="40" android:scaleX="0.84" android:scaleY="0.84" android:rotation="0">
+        <path android:pathData="M-5.6,5.6 a5.6,5.6 0 0 1 11.2,0 V21 H20 a8,8 0 0 1 8,8 V39 a15,15 0 0 1 -15,15 H6 C-1,54 -6,51 -9.5,45.5 L-17.5,33 a4.9,4.9 0 0 1 7.8,-5.9 L-5.6,31.5 Z" android:fillColor="#FFF3E6" android:strokeColor="#12332B" android:strokeWidth="4.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+    <group android:translateX="45" android:translateY="40" android:scaleX="0.84" android:scaleY="0.84" android:rotation="0">
+        <path android:pathData="M5.6,21 V30 M13,22 V30 M20.4,22 V30" android:strokeColor="#12332B" android:strokeWidth="3.45" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+</vector>

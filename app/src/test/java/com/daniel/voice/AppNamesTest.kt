@@ -112,7 +112,7 @@ class AppNamesTest {
         ).forEach { assertEquals("« $it » ne doit rien ouvrir", AppMatch.None, match(it).let { m -> if (m is AppMatch.Empty) AppMatch.None else m }) }
     }
 
-    /** « ouvre France » : un mot du nom suffit s'il ne désigne que quelques applis, et Daniel demande laquelle. */
+    /** « ouvre France » : un mot du nom suffit s'il ne désigne que quelques applis, et Guidoigt demande laquelle. */
     @Test
     fun oneWordOfTheName() {
         assertEquals(listOf("France Télévisions", "Météo-France"), (match("france") as AppMatch.Several).apps.map { it.label })
@@ -150,7 +150,7 @@ class AppNamesTest {
         val apps = phone + app("PayPal", "com.paypal.android.p2pmobile", -1, AppRole.MAIL)
         assertEquals("Gmail", (match("mes mails", apps) as AppMatch.One).app.label)
         assertEquals(listOf("Gmail"), AppFamily.named("mails")!!.of(apps).map { it.label })
-        // Deux vraies messageries : Daniel demande
+        // Deux vraies messageries : Guidoigt demande
         assertEquals(2, (match("mes mails", apps + app("Spark", "com.readdle.spark", -1, AppRole.MAIL)) as AppMatch.Several).apps.size)
     }
 
@@ -206,93 +206,6 @@ class AppNamesTest {
         assertEquals("Ma Banque", f("ma").first())   // celles qui commencent ainsi d'abord
         assertEquals(emptyList<String>(), f("zzz"))
         assertEquals(emptyList<String>(), f("???"))
-    }
-
-    @Test
-    fun howToSearchInside() {
-        fun by(label: String) = phone.first { it.label == label }.searchBy
-        listOf("YouTube", "leboncoin", "Deezer", "Google Maps", "Chrome", "Google", "Play Store").forEach { assertEquals(it, SearchBy.DIRECT, by(it)) }
-        listOf("Facebook", "Instagram", "WhatsApp", "Amazon Shopping", "TF1+").forEach { assertEquals(it, SearchBy.MAGNIFIER, by(it)) }
-        listOf("Calculatrice", "Horloge", "Ma Banque", "Météo", "Paramètres").forEach { assertEquals(it, SearchBy.NONE, by(it)) }
-    }
-
-    // ------------------------------------------------------------------ invite de l'IA
-
-    @Test
-    fun promptListsNamesOnly() {
-        val b = InstalledApps.promptBlock(phone)
-        assertTrue(b, b.startsWith("Applications installées : "))
-        assertTrue(b, b.contains("YouTube") && b.contains("leboncoin") && b.contains("Calculatrice"))
-        assertFalse(b, b.contains("com.") || b.contains("fr."))
-        assertTrue(b, b.contains("plutôt que le site"))
-        assertTrue(b, b.length <= 900)
-        // Une banque en dit trop sur la personne : pas citée sans raison
-        assertFalse(b, b.contains("BNP") || b.contains("Ma Banque"))
-    }
-
-    @Test
-    fun promptPutsTheRequestFirst() {
-        val b = InstalledApps.promptBlock(phone, "ouvre Ma Banque et regarde aussi le bon coin puis Vinted")
-        val list = b.substringAfter("Applications installées : ").substringBefore(".\n").split(", ")
-        assertEquals(setOf("Ma Banque", "leboncoin"), list.take(2).toSet())
-        assertTrue(b, b.contains("Pas installé : Vinted."))
-    }
-
-    @Test
-    fun promptRespectsTheLimit() {
-        val many = (1..300).map { app("Appli numéro $it", "com.exemple.a$it") } + phone
-        for (max in listOf(0, 50, 200, 250, 300, 400, 900, 3000, 20_000)) {
-            val b = InstalledApps.promptBlock(many, "cherche un vélo sur leboncoin", max)
-            assertTrue("$max : ${b.length}", b.length <= max)
-            if (max in 300..3000) assertTrue(b, b.contains("leboncoin") && b.contains("liste incomplète"))
-            if (max == 20_000) assertFalse(b.contains("liste incomplète"))
-        }
-        assertTrue(InstalledApps.promptBlock(emptyList()).contains("plutôt que le site"))
-    }
-
-    @Test
-    fun privateAppsNeedToBeNamed() {
-        val apps = listOf(app("Tinder", "com.tinder"), app("Doctolib", "fr.doctolib.www"), app("Ameli", "fr.cnamts.it.activity"), app("Radio France", "com.radiofrance"))
-        assertFalse(InstalledApps.promptBlock(apps, "mets la radio").let { it.contains("Tinder") || it.contains("Doctolib") || it.contains("Ameli") })
-        assertTrue(InstalledApps.promptBlock(apps, "ouvre doctolib et prends rendez-vous").contains("Doctolib"))
-    }
-
-    // ------------------------------------------------------------------ questions
-
-    @Test
-    fun questionsAboutApps() {
-        fun q(s: String) = AppQuestion.parse(s)
-        listOf("combien d'applis j'ai ?", "combien d'applications sont installées sur mon téléphone", "j'ai combien d'applis", "combien ai-je d'applications").forEach {
-            assertEquals(it, AppQuestion.Q.Count, q(it))
-        }
-        listOf(
-            "quelles applis sont installées ?", "quelles sont mes applications", "montre-moi mes applis", "liste des applis installées", "liste mes applications",
-            "affiche la liste des applications", "mes applis", "quelles applications j'ai sur mon téléphone", "ouvre mes applications"
-        ).forEach { assertEquals(it, AppQuestion.Q.All, q(it)) }
-        mapOf(
-            "j'ai quoi comme applis de musique ?" to "musique", "quelles applis de musique j'ai ?" to "musique", "combien d'applis de banque j'ai" to "banque",
-            "est-ce que j'ai une appli de météo" to "météo", "montre-moi mes applis de photos" to "photos", "j'ai quoi comme jeux" to "jeux", "quels jeux j'ai sur mon téléphone" to "jeux",
-            "est-ce que j'ai des jeux" to "jeux", "est-ce que j'ai un navigateur" to "navigateur"
-        ).forEach { (s, f) -> assertEquals(s, AppQuestion.Q.Of(f), q(s)) }
-        mapOf(
-            "est-ce que j'ai Leboncoin ?" to ("Leboncoin" to false), "j'ai WhatsApp ?" to ("WhatsApp" to false), "est-ce que j'ai l'appli SNCF Connect" to ("SNCF Connect" to true),
-            "est-ce que Vinted est installé" to ("Vinted" to true), "Facebook est-il installé ?" to ("Facebook" to true),
-            "est-ce que j'ai Deezer sur mon téléphone" to ("Deezer" to false), "est-ce que l'application Météo-France est installée ?" to ("Météo-France" to true),
-            "est-ce que tu as Facebook" to ("Facebook" to false), "j'ai Facebook ou pas ?" to ("Facebook" to false), "Daniel, est-ce que tu vois Deezer" to ("Deezer" to false)
-        ).forEach { (s, e) -> assertEquals(s, AppQuestion.Q.Has(e.first, e.second), q(s)) }
-    }
-
-    @Test
-    fun notQuestionsAboutApps() {
-        listOf(
-            "est-ce que j'ai des messages", "est-ce que j'ai un rendez-vous demain", "combien j'ai de batterie", "combien d'applis sont ouvertes", "ferme mes applis",
-            "quelles applis sont ouvertes", "j'ai mal à la tête mais ça va mieux depuis que j'ai pris mon médicament ce matin", "quel temps fait-il", "applis",
-            "application", "mes messages", "j'ai quoi comme messages", "ouvre l'appli photo", "supprime l'appli Vinted", ""
-        ).forEach { s ->
-            val q = AppQuestion.parse(s)
-            // « applis » tout court est la liste
-            if (s == "applis") assertEquals(AppQuestion.Q.All, q) else assertNull("$s -> $q", q)
-        }
     }
 
     @Test

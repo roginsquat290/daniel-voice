@@ -14,7 +14,7 @@ class Click(val at: Long, val label: String, place: () -> Zone?, val long: Boole
 
 /** Ce qui vient de se passer à l'écran : l'heure du dernier événement de chaque sorte (0 : aucun). */
 class Marks {
-    /** Un doigt posé en dehors des fenêtres de Daniel. Toutes les applis, même celles qui ne signalent pas leurs appuis. */
+    /** Un doigt posé en dehors des fenêtres de Guidoigt. Toutes les applis, même celles qui ne signalent pas leurs appuis. */
     @Volatile var touch = 0L
     /** Un autre écran, une fenêtre, une autre appli. */
     @Volatile var window = 0L
@@ -86,7 +86,7 @@ interface GuideDevice {
     fun packageOf(app: String): String?
     fun appName(pkg: String): String
     fun open(pkg: String): Boolean
-    /** Daniel écrit dans ce champ (jamais dans l'édition play). */
+    /** Guidoigt écrit dans ce champ (jamais dans l'édition play). */
     fun write(field: Spot, text: String): Boolean
     /** Présent dans la page mais hors de l'écran : 1 plus bas, -1 plus haut, 0 s'il n'y est pas. */
     fun hidden(names: List<String>): Int
@@ -109,15 +109,14 @@ interface GuidePlanner {
 
 class GuideRunner(
     private val goal: String, private val device: GuideDevice, private val planner: GuidePlanner,
-    /** Daniel ouvre lui-même les applis du trajet et écrit les textes connus. Sinon (édition play), l'utilisateur fait tout. */
+    /** Guidoigt ouvre lui-même les applis du trajet et écrit les textes connus. Sinon (édition play), l'utilisateur fait tout. */
     private val acts: Boolean,
-    /** L'appli que Daniel peut ouvrir même sans [acts] : celle que l'utilisateur a nommée (docs/play/DECLARATIONS.md le promet). */
+    /** L'appli que Guidoigt peut ouvrir même sans [acts] : celle que l'utilisateur a nommée (docs/play/DECLARATIONS.md le promet). */
     private val free: Set<String> = emptySet(),
     /** Ce qui s'affiche tant que l'IA n'a pas donné le premier geste. */
     private val searching: GuideCard = GuideCard(GuideText.SEARCHING)
 ) {
-    /** [FASTER] : pendant l'attente, l'utilisateur a choisi une IA plus rapide. */
-    enum class End { DONE, ANSWER, STOPPED, IDLE, FAILED, FASTER }
+    enum class End { DONE, ANSWER, STOPPED, IDLE, FAILED }
 
     /** [steps] : le trajet vraiment suivi, avec les noms lus à l'écran ; vide s'il n'est pas à retenir. [lost] : l'endroit cherché n'était nulle part. */
     class Result(val end: End, val text: String, val steps: List<GuideStep> = emptyList(), val lost: Boolean = false)
@@ -160,7 +159,7 @@ class GuideRunner(
         private set
     private var showing = false
 
-    /** L'utilisateur enregistre un message vocal : Daniel se tait, sa voix y serait. */
+    /** L'utilisateur enregistre un message vocal : Guidoigt se tait, sa voix y serait. */
     @Volatile var recording = false
         private set
 
@@ -198,8 +197,7 @@ class GuideRunner(
         }
     }
 
-    private fun stopped() = if (faster) Result(End.FASTER, GuideText.TO_KEY) else Result(End.STOPPED, GuideText.STOPPED)
-    private var faster = false
+    private fun stopped() = Result(End.STOPPED, GuideText.STOPPED)
 
     /** Le geste à montrer, dès qu'il est arrivé. Null : il n'y en a plus. */
     private fun arrive(): GuideStep? {
@@ -207,7 +205,6 @@ class GuideRunner(
         while (!stop) {
             route[i]?.let { return it }
             if (route.closed || device.now() - from > ANSWER_MS) return null
-            if (pressed && searching.button.isNotEmpty() && shown?.button == searching.button) { faster = true; stop = true; return null }
             // L'appli est ouverte, l'IA réfléchit encore
             if (device.now() - from > 700) if (made.any { it.step.act != Act.OPEN }) card(GuideText.LOOKING) else card(searching)
             device.await(200)
@@ -382,7 +379,7 @@ class GuideRunner(
                 if (next) { next = false; return Next.Skipped }
                 if (repeat) { repeat = false; say(w, shown?.said ?: GuideText.of(step)) }
                 if (pressed) { pressed = false; last?.pkg?.let { device.open(it) } }
-                // Un doigt se pose sur le micro : Daniel se tait avant même de relire l'écran, sa voix serait enregistrée
+                // Un doigt se pose sur le micro : Guidoigt se tait avant même de relire l'écran, sa voix serait enregistrée
                 if (w.seenAt != 0L && marks.touch > maxOf(w.seenAt, w.hushedAt) && speaks(w)) { w.hushedAt = marks.touch; device.hush() }
 
                 // L'appui est signalé par l'appli : inutile de relire l'écran, le geste suivant s'affiche aussitôt
@@ -423,7 +420,7 @@ class GuideRunner(
                 }
                 if (!w.told && needed == true && (!step.located || now - w.t0 >= SPEAK_MS)) { w.told = true; say(w, shown?.said ?: GuideText.of(step)) }
 
-                // Personne ne touche rien : Daniel répète une fois, puis s'arrête
+                // Personne ne touche rien : Guidoigt répète une fois, puis s'arrête
                 val still = now - maxOf(w.t0, w.spokenAt, marks.user)
                 if (still >= IDLE_MS) return Next.Over(Result(End.IDLE, GuideText.IDLE, lost = step.located && w.seenAt == 0L))
                 if (still >= REMIND_MS && !w.reminded) { w.reminded = true; say(w, shown?.said ?: GuideText.of(step)) }
@@ -607,7 +604,7 @@ class GuideRunner(
         val ending = ending()
         val calm = when {
             maxOf(marks.content, marks.window) > w.tapAt -> if (ending || w.step.act == Act.LONG) 900 else 350
-            ending -> 2500 // dernier geste, dans une appli qui ne montre rien : Daniel ne reste pas à attendre
+            ending -> 2500 // dernier geste, dans une appli qui ne montre rien : Guidoigt ne reste pas à attendre
             else -> return null
         }
         return if (w.tapAt > w.seenAt && now - w.tapAt >= calm && w.step !in doubted) done(w, sure = false) else null
@@ -653,7 +650,7 @@ class GuideRunner(
 
     private fun boxIn(z: Zone, s: GuideScreen): Boolean? = s.spots.filter { it.checked != null && (z.holds(it.zone) || it.zone.near(z, 4)) }.minByOrNull { it.zone.area }?.checked
 
-    /** Écrire : Daniel le fait s'il en a le droit et connaît le texte ; sinon l'utilisateur, à son rythme. */
+    /** Écrire : Guidoigt le fait s'il en a le droit et connaît le texte ; sinon l'utilisateur, à son rythme. */
     private fun typing(w: Watch, f: GuideMatch.Found?, s: GuideScreen, now: Long): Next? {
         val step = w.step
         val field = f?.spot?.takeIf { it.editable } ?: GuideMatch.fields(s).firstOrNull { it.focused }
@@ -717,7 +714,7 @@ class GuideRunner(
 
     private fun permission(s: GuideScreen) = ConsentGuard.placeOf(s.pkg, null) == ConsentGuard.Place.PERMISSION
 
-    /** L'utilisateur est revenu à l'accueil de lui-même : Daniel ne rouvre pas l'appli de force, il propose. */
+    /** L'utilisateur est revenu à l'accueil de lui-même : Guidoigt ne rouvre pas l'appli de force, il propose. */
     private fun away(s: GuideScreen, last: Made?) = last != null && last.pkg.isNotEmpty() && last.pkg !in device.homes && s.pkg in device.homes && !s.shade &&
         last.step.act !in LEAVES && route[i]?.act !in LEAVES
 
@@ -756,7 +753,7 @@ class GuideRunner(
 
     private var lookedAt: GuideScreen? = null
 
-    /** L'écran n'est pas celui que l'IA imaginait : elle le regarde et donne la suite. Daniel continue de surveiller pendant ce temps. */
+    /** L'écran n'est pas celui que l'IA imaginait : elle le regarde et donne la suite. Guidoigt continue de surveiller pendant ce temps. */
     private fun lookUp(w: Watch, s: GuideScreen): Next? {
         if (w.replan != null) return null
         if (!planner.canSee(s)) {
@@ -769,7 +766,7 @@ class GuideRunner(
             if (w.replan != null) { card(GuideCard(GuideText.LOOKING, at = w.step.at)); return null }
             w.alone = s
         }
-        // Personne pour aider : l'utilisateur cherche, et Daniel reprend dès que l'endroit est visible
+        // Personne pour aider : l'utilisateur cherche, et Guidoigt reprend dès que l'endroit est visible
         note(w, if (w.name.isEmpty()) GuideText.LOST else "Je ne vois pas « ${w.name} » ici. Cherche-le : je reprends dès qu'il est à l'écran.")
         return null
     }

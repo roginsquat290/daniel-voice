@@ -19,7 +19,7 @@ import android.os.Looper
 import java.util.Calendar
 
 /**
- * Déclenche les automatisations « Quand… alors… » tant que Daniel tourne :
+ * Déclenche les automatisations « Quand… alors… » tant que le contrôle de l'écran est activé :
  * batterie, chargeur, casque et Bluetooth, Wi-Fi, messages reçus, heure fixe.
  * [fire] reçoit la règle et, pour un message, son texte.
  */
@@ -140,11 +140,11 @@ class AutomationEngine(private val ctx: Context, private val fire: (Automations.
         each(if (up) Automations.Kind.WIFI_ON else Automations.Kind.WIFI_OFF) { true }
     }
 
-    /** Notification reçue (appelée par le service vocal). */
+    /** Notification reçue ([ControlService]). */
     fun notification(pkg: String, text: String, appLabel: String?) {
         rules.forEach { r ->
             when (r.kind) {
-                Automations.Kind.MESSAGE_FROM -> if (ScamDetector.isMessageApp(pkg) && Automations.matchesSender(r.param, text)) main.post { fire(r, text) }
+                Automations.Kind.MESSAGE_FROM -> if (Automations.isMessageApp(pkg) && Automations.matchesSender(r.param, text)) main.post { fire(r, text) }
                 Automations.Kind.APP_NOTIFICATION -> {
                     val label = TextUtil.norm(appLabel ?: "")
                     if (label.isNotEmpty() && (label.contains(r.param) || r.param.contains(label))) main.post { fire(r, text) }
@@ -178,14 +178,14 @@ class AutomationEngine(private val ctx: Context, private val fire: (Automations.
         }
     }
 
-    /** Alarme reçue par le service vocal. */
+    /** Alarme reçue par [AutomationAlarmReceiver]. */
     fun alarm(id: Long) {
         rules.firstOrNull { it.id == id && it.kind == Automations.Kind.TIME }?.let { r -> main.post { fire(r, null) } }
         scheduleAlarms() // le lendemain
     }
 }
 
-/** Heure fixe atteinte : transmise à Daniel s'il tourne (les automatisations ne marchent que quand Daniel est démarré). */
+/** Heure fixe atteinte : transmise au moteur s'il tourne. */
 class AutomationAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != AutomationEngine.ACTION_ALARM) return

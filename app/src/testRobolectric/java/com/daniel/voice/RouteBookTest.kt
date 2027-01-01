@@ -17,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.shadows.ShadowLooper
 import java.util.concurrent.TimeUnit
 
-/** Les trajets déjà montrés : retenus, retrouvés, oubliés, et visibles dans Mémoire. */
+/** Les trajets déjà montrés : retenus, retrouvés, oubliés, et effacés sur demande. */
 @RunWith(RobolectricTestRunner::class)
 class RouteBookTest {
     private val app: Application get() = ApplicationProvider.getApplicationContext()
@@ -60,8 +60,6 @@ class RouteBookTest {
         assertFalse("demande trop vague", book.keep("photo", route))
         assertFalse("banque", book.keep("faire un virement bancaire à Paul", route))
         assertFalse("un bouton sensible", book.keep("ouvrir le coffre", listOf(tap("Entrer mon code PIN"), tap("Mot de passe"))))
-        Prefs(app).keepRoutes = false
-        assertFalse("coupé dans Mémoire", book.keep("envoyer une photo sur WhatsApp", route))
         assertTrue(book.all().isEmpty())
     }
 
@@ -71,31 +69,7 @@ class RouteBookTest {
         assertEquals(RouteBook.MAX, book.all().size)
         assertNull(book.find("ouvrir le menu numéro 0"))
         assertNotNull(book.find("ouvrir le menu numéro ${RouteBook.MAX + 4}"))
-        book.setPinned("ouvrir le menu numéro 10", true)
-        Prefs(app).memoryForgetDays = 30
-        val later = System.currentTimeMillis() + 40 * 86_400_000L
-        assertEquals("ce qui est gardé reste", RouteBook.MAX - 1, book.pruneStale(later))
-        assertEquals(listOf("Ouvrir le menu numéro 10"), book.all().map { it.goal })
-        book.keep("ouvrir le menu numéro 10", route)
-        assertTrue("le rejouer le laisse gardé", book.all().single().run { pinned && uses == 2 })
+        book.forgetAll(); assertTrue(book.all().isEmpty())
     }
 
-    /** Dans Mémoire, chaque trajet se voit et s'oublie, au doigt. */
-    @Test
-    fun theMemoryPageShowsAndForgetsThem() {
-        book.keep("envoyer une photo sur WhatsApp", route)
-        val c = Robolectric.buildActivity(MemoryActivity::class.java).setup()
-        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS)
-        fun texts(v: View): List<String> = if (v is TextView) listOf(v.text.toString()) else if (v is ViewGroup) (0 until v.childCount).flatMap { texts(v.getChildAt(it)) } else emptyList()
-        val all = texts(c.get().window.decorView)
-        assertTrue(all.toString(), listOf("Montre-moi comment", "Envoyer une photo sur WhatsApp", "WhatsApp › Joindre › Galerie", "Retenir les gestes que Daniel t'a montrés").all { t -> all.any { it.contains(t) } })
-        assertTrue(all.toString(), all.any { it.contains("1 montrée") })
-        fun find(v: View): View? = if (v.contentDescription == "Oublier") v else if (v is ViewGroup) (0 until v.childCount).firstNotNullOfOrNull { find(v.getChildAt(it)) } else null
-        find(c.get().window.decorView)!!.performClick()
-        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS)
-        (org.robolectric.shadows.ShadowDialog.getLatestDialog() as android.app.AlertDialog).getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
-        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS)
-        assertTrue(book.all().isEmpty())
-        c.pause().stop().destroy()
-    }
 }

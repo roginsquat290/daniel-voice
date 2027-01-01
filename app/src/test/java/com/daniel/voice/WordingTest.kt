@@ -6,19 +6,17 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Garde-fou des textes : ce que Daniel affiche ou dit tutoie, ne contient aucun émoji
- * et écrit « Daniel » avec une majuscule. Lit les sources de app/src/main.
+ * Garde-fou des textes : ce que Guidoigt affiche ou dit tutoie, ne contient aucun émoji
+ * et écrit « Guidoigt » avec une majuscule. Lit les sources de app/src/main.
  */
 class WordingTest {
 
-    /** Exceptions, volontairement peu nombreuses : des chaînes qui ne sont pas des textes de Daniel. */
+    /** Exceptions, volontairement peu nombreuses : des chaînes qui ne sont pas des textes de Guidoigt. */
     private val excluded = setOf(
-        "ScamDetector.kt",    // cite les messages d'arnaque
-        "PhotoTranslator.kt", // listes de mots pour reconnaître une langue
-        "Shortcuts.kt",       // formules de politesse retirées des phrases de l'utilisateur
+        "Phrases.kt",         // formules de politesse retirées des phrases de l'utilisateur
     )
 
-    /** Des boutons d'autres applis, écrits comme à l'écran : Daniel les reconnaît, ou les cite. */
+    /** Des boutons d'autres applis, écrits comme à l'écran : Guidoigt les reconnaît, ou les cite. */
     private val buttons = setOf("Envoyer votre localisation actuelle", "Envoyer votre position actuelle", "Sélectionner votre propre plan", "Affichage de votre ID appelant")
 
     private val vouvoiement = Regex(
@@ -27,7 +25,7 @@ class WordingTest {
         RegexOption.IGNORE_CASE
     )
     private val emoji = Regex("[\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{25A0}-\\x{25FF}\\x{2B00}-\\x{2BFF}\\x{FE0F}]")
-    private val lowercaseDaniel = Regex("(?<![\\w./_-])daniel(?![\\w/_-]|\\.\\w)")
+    private val lowercaseName = Regex("(?<![\\w./_-])(?:guidoigt(?![\\w/_-]|\\.\\w)|[Dd]aniel(?![\\w/_-]|\\.\\w))")
 
     /** Un motif de reconnaissance (expression régulière) ou un mot seul en minuscules (élément d'une liste de mots), pas un texte. */
     private val pattern = Regex("\\(\\?[:!=]|\\\\[bsd]|\\S\\|\\S|^\\^|^\\p{Ll}+$")
@@ -39,7 +37,7 @@ class WordingTest {
         if (vouvoiement.containsMatchIn(text)) out.add("vouvoiement")
         if (emoji.containsMatchIn(text)) out.add("émoji")
         // Sans espace, c'est une clé technique ou un nom de fichier, pas une phrase
-        if (text.trim().contains(' ') && lowercaseDaniel.containsMatchIn(text)) out.add("« Daniel » sans majuscule")
+        if (text.trim().contains(' ') && lowercaseName.containsMatchIn(text)) out.add("nom mal écrit")
         return out
     }
 
@@ -96,14 +94,14 @@ class WordingTest {
             }
         }
         val strings = resourceStrings(File(main(), "res/values/strings.xml").readText())
-        assertTrue("strings.xml illisible", strings.size > 5)
+        assertTrue("strings.xml illisible", strings.size >= 3)
         strings.forEach { (name, text) -> faults(text).forEach { bad.add("strings.xml $name $it : ${text.take(120)}") } }
         assertTrue(bad.joinToString("\n", prefix = "Textes à corriger :\n"), bad.isEmpty())
     }
 
     private fun screens(): List<File> = File(main(), "java").walkTopDown().filter { it.extension == "kt" }.toList()
 
-    /** Sous 13 sp, un texte ne se lit pas sans lunettes. Le PDF et la bulle, dessinés point par point, ont leurs propres tailles. */
+    /** Sous 13 sp, un texte ne se lit pas sans lunettes.  */
     @Test
     fun noTextIsTooSmall() {
         val small = Regex("\\btextSize = (?:\\d|1[0-2])(?:\\.\\d+)?f\\b|\\bpara\\(.*, (?:\\d|1[0-2])(?:\\.\\d+)?f\\)")
@@ -111,22 +109,15 @@ class WordingTest {
         assertTrue(bad.joinToString("\n", prefix = "Textes trop petits :\n"), bad.isEmpty())
     }
 
-    /** Du blanc sur du cyan ne se lit pas : les fonds qui portent un texte finissent sur DanielScreen.BLUE. */
-    @Test
-    fun whiteTextNeverSitsOnCyan() {
-        val bad = screens().flatMap { f -> f.readLines().mapIndexedNotNull { i, l -> "${f.name}:${i + 1}".takeIf { l.contains("GradientDrawable(") && l.contains("INDIGO, CYAN") } } }
-        assertTrue(bad.joinToString("\n", prefix = "Dégradés à corriger :\n"), bad.isEmpty())
-    }
-
     @Test
     fun theDetectorCatchesFaultyTexts() {
         assertEquals(listOf("vouvoiement"), faults("Touchez le bouton."))
-        assertEquals(listOf("vouvoiement"), faults("Pour que Daniel vous entende."))
+        assertEquals(listOf("vouvoiement"), faults("Pour que Guidoigt vous entende."))
         assertEquals(listOf("vouvoiement"), faults("Vérifiez la connexion."))
         assertEquals(listOf("émoji"), faults("Bravo \uD83D\uDE00"))
         assertEquals(listOf("émoji"), faults("Ouvrir ▼"))
-        assertEquals(listOf("« Daniel » sans majuscule"), faults("Demande à daniel."))
-        assertEquals(emptyList<String>(), faults("Touche le bouton pour ton rendez-vous avec Daniel."))
+        assertEquals(listOf("nom mal écrit"), faults("Demande à guidoigt."))
+        assertEquals(emptyList<String>(), faults("Touche le bouton pour ton rendez-vous avec Guidoigt."))
         assertEquals(emptyList<String>(), faults("com.daniel.voice"))
         assertEquals(emptyList<String>(), faults("vous"))
         assertEquals(listOf("vouvoiement"), faults("Ouvrez"))

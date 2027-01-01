@@ -5,7 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * « Regarde-moi faire » : Daniel observe les gestes de l'utilisateur (via le contrôle de l'écran)
+ * « Regarde-moi faire » : Guidoigt observe les gestes de l'utilisateur (via le contrôle de l'écran)
  * et en fait une tâche apprise, rejouable sans IA. Les mots de passe ne sont jamais enregistrés.
  * La mise en forme des étapes ([compact]) est pure et testée.
  */
@@ -14,7 +14,6 @@ class TaskRecorder(private val ownPackage: String, private val launchers: Set<St
     data class Step(val type: String, val label: String = "", val text: String = "", val pkg: String = "")
 
     private val raw = ArrayList<Step>()
-    val startedAt = System.currentTimeMillis()
 
     @Volatile
     var sawPassword = false

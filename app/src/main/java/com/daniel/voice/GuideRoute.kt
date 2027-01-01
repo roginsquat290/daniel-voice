@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /*
  * « Montre-moi comment ». L'IA donne tout le trajet dans une seule réponse ; ce fichier la lit pendant qu'elle arrive et retrouve
- * chaque bouton à l'écran par son nom. Entre deux gestes, Daniel n'attend donc plus rien d'internet.
+ * chaque bouton à l'écran par son nom. Entre deux gestes, Guidoigt n'attend donc plus rien d'internet.
  * Logique pure, sans Android ni réseau (GuideRouteTest).
  */
 
@@ -40,7 +40,7 @@ data class Spot(
     val pkg: String = "", val text: String = "", val ref: Any? = null
 )
 
-/** L'écran à un instant, sans les fenêtres de Daniel ni le clavier. */
+/** L'écran à un instant, sans les fenêtres de Guidoigt ni le clavier. */
 class GuideScreen(
     val pkg: String, val spots: List<Spot>, val width: Int, val height: Int,
     /** Le volet des notifications (ou des réglages rapides) recouvre l'appli. */

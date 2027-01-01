@@ -16,14 +16,6 @@ object TextUtil {
         return n.trim()
     }
 
-    /** [text] en entier s'il tient en [max] caractères ; sinon coupé à la fin d'une phrase, et Daniel dit qu'il en reste. */
-    fun upTo(text: String, max: Int): String {
-        if (text.length <= max) return text
-        val cut = text.take(max)
-        val end = cut.indexOfLast { it in ".!?\n" }.takeIf { it > max / 2 } ?: cut.lastIndexOf(' ').takeIf { it > 0 } ?: (max - 1)
-        return cut.take(end + 1).trim() + " Il y a encore du texte : je m'arrête là."
-    }
-
     /** Des paragraphes à lire à voix haute : un titre ou une adresse sans point à la fin marque quand même une pause. */
     fun aloud(paragraphs: String): String =
         paragraphs.split(Regex("\n{2,}")).map { it.replace(Regex("\\s+"), " ").trim() }.filter { it.isNotEmpty() }
@@ -65,57 +57,4 @@ object TextUtil {
         return if (sim >= 70) sim - 15 else 0
     }
 
-    private val numberWords = mapOf(
-        "zero" to 0, "un" to 1, "une" to 1, "deux" to 2, "trois" to 3, "quatre" to 4, "cinq" to 5,
-        "six" to 6, "sept" to 7, "huit" to 8, "neuf" to 9, "dix" to 10, "onze" to 11, "douze" to 12,
-        "treize" to 13, "quatorze" to 14, "quinze" to 15, "seize" to 16, "vingt" to 20,
-        "trente" to 30, "quarante" to 40, "cinquante" to 50, "soixante" to 60, "cent" to 100
-    )
-
-    /** "12", "douze", "vingt-trois" (simplifié) → nombre. */
-    fun parseNumber(s: String): Int? {
-        val t = norm(s).replace("-", " ")
-        t.toIntOrNull()?.let { return it }
-        val parts = t.split(' ').filter { it.isNotBlank() && it != "et" }
-        if (parts.isEmpty()) return null
-        var total = 0
-        for (p in parts) {
-            val v = numberWords[p] ?: return null
-            total += v
-        }
-        return total
-    }
-
-    private val triggers = setOf(
-        "sur", "numero", "a", "au", "de", "pour", "heures", "heure", "h", "volume", "luminosite", "le", "minuteur"
-    )
-
-    /**
-     * Convertit les nombres dits en toutes lettres (écoute hors ligne) en chiffres, après certains mots :
-     * « appuie sur douze » → « appuie sur 12 », « réveil à sept heures trente » → « reveil a 7 heures 30 ».
-     * Une phrase composée uniquement d'un nombre est aussi convertie.
-     */
-    fun wordsToDigits(n: String): String {
-        val words = n.split(' ').filter { it.isNotEmpty() }
-        if (words.isEmpty()) return n
-        val out = mutableListOf<String>()
-        var i = 0
-        while (i < words.size) {
-            val prev = out.lastOrNull()
-            val canStart = i == 0 || (prev != null && prev in triggers)
-            if (canStart && words[i] in numberWords && !(words[i] in setOf("un", "une") && i + 1 < words.size && words[i + 1] !in numberWords && prev !in setOf("sur", "numero"))) {
-                var j = i
-                var total = 0
-                while (j < words.size && (words[j] in numberWords || (words[j] == "et" && j + 1 < words.size && words[j + 1] in numberWords))) {
-                    total += numberWords[words[j]] ?: 0
-                    j++
-                }
-                out.add(total.toString())
-                i = j
-            } else {
-                out.add(words[i]); i++
-            }
-        }
-        return out.joinToString(" ")
-    }
 }

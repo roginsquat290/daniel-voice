@@ -1,8 +1,29 @@
-# Nouveautés de Daniel
+# Nouveautés
 
-Ce qui change à chaque version, de la plus récente à la plus ancienne.
+## 2.0 (1er janvier 2027)
 
-Pour mettre à jour, ouvre Daniel : la carte de mise à jour est en bas de l'accueil, et remonte dès qu'une version t'attend. Tu peux aussi [télécharger la dernière version](https://raw.githubusercontent.com/roginsquat290/daniel-voice/updates/Daniel.apk) et l'installer par-dessus : tes réglages restent.
+**Daniel devient Guidoigt.** L'application ne fait plus qu'une chose : te montrer comment faire. Nouveau nom, nouvelle icône, nouvelles illustrations, nouvelles couleurs.
+
+Ce qui reste, sous un nouveau nom :
+
+- **Pas à pas** (avant : « Montre-moi comment ») : écris ce que tu veux faire, Guidoigt entoure le bouton à toucher.
+- **Réponses** (avant : « Questions fréquentes »).
+- **Tours de main** (avant : « Regarde-moi faire ») : montre une tâche, Guidoigt la refait.
+- **Réflexes** (avant : « Automatiser : quand… alors… »).
+
+Ce qui a changé :
+
+- Une seule page d'accueil, et un seul réglage pour commencer.
+- L'application pèse moins de 2 Mo, contre près de 80.
+- Elle ne demande plus ni micro, ni appareil photo, ni contacts, ni fichiers, ni position.
+- Une seule IA, facultative et gratuite : Gemini.
+- Un réflexe que Guidoigt ne sait pas faire est refusé tout de suite, avec des exemples.
+
+Ce qui a disparu : la commande à la voix et le mot « Daniel », la bulle, l'appareil photo (courrier, traduction, scan, QR codes), les appels et les SMS, la vérification des messages, le bilan et l'entretien du téléphone, les fichiers, les missions de l'IA, l'IA installée sur le téléphone et les IA payantes.
+
+Ta clé Gemini, tes tâches montrées et tes règles sont gardées. Le dossier « Corbeille de Daniel », si tu en as un, n'est pas touché.
+
+Les versions 1.x ci-dessous portaient le nom de Daniel.
 
 ## 1.18 (28 décembre 2026)
 

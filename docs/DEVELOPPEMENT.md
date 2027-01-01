@@ -1,6 +1,6 @@
-# Développer Daniel
+# Développer Guidoigt
 
-Daniel est une application Android native, en Kotlin, sans serveur. Cette page explique comment la compiler, comment elle est organisée et comment elle est testée.
+Guidoigt est une application Android native, en Kotlin, sans serveur et sans bibliothèque tierce. Elle s'appelait Daniel jusqu'à la version 1.18 : l'identifiant `com.daniel.voice` et le nom du dépôt sont restés, pour que la mise à jour s'installe par-dessus.
 
 - [Compiler](#compiler)
 - [Les deux éditions](#les-deux-éditions)
@@ -9,8 +9,7 @@ Daniel est une application Android native, en Kotlin, sans serveur. Cette page e
 - [Les trajets connus d'avance](#les-trajets-connus-davance)
 - [Les questions fréquentes](#les-questions-fréquentes)
 - [Tester](#tester)
-- [Les images de la documentation](#les-images-de-la-documentation)
-- [Les agents](#les-agents)
+- [Les images](#les-images)
 - [Règles d'écriture](#règles-décriture)
 - [Identité visuelle](#identité-visuelle)
 
@@ -24,108 +23,69 @@ echo "sdk.dir=/chemin/vers/android-sdk" > local.properties
 # app/build/outputs/apk/complet/release/app-complet-release.apk
 ```
 
-La clé de publication n'est pas dans le dépôt. Sans elle, l'APK est signé avec la clé de debug : il s'installe, mais ne remplace pas l'APK officiel. La publication est décrite dans [Publier une version](RELEASING.md).
-
-| | |
-|---|---|
-| Langage | Kotlin 2.4, vues Android sans XML de mise en page |
-| Compilation | Gradle 8.14, Android Gradle Plugin 8.13 |
-| Android | minSdk 26, targetSdk et compileSdk 36 |
-| Mot « Daniel » | Vosk 0.3.75 et son petit modèle français, dans l'APK |
-| Reconnaissance vocale | `SpeechRecognizer` d'Android |
-| Caméra | CameraX 1.7 |
-| Lecture, traduction, codes, scan | ML Kit, sur le téléphone |
-| IA du téléphone | LiteRT-LM 0.21, avec Qwen3 ou Gemma 4 |
-| IA en ligne | API REST de Gemini, Claude, OpenAI et Mistral, sans SDK |
+Sans la clé de publication, l'APK est signé avec la clé de debug : il s'installe, mais ne remplace pas l'APK officiel. Voir [Publier une version](RELEASING.md).
 
 ## Les deux éditions
 
-Le même code donne deux applications :
+- **`complet`**, celle de ce dépôt : elle cherche et installe ses mises à jour. Pendant un pas à pas, elle peut ouvrir une appli du trajet et écrire un texte déjà connu dans un champ vide.
+- **`play`**, préparée pour Google Play et pas encore publiée : l'utilisateur fait chaque geste, accepte d'abord la lecture de l'écran dans l'appli, et peut signaler une réponse de l'IA.
 
-- **`complet`**, celle de ce dépôt. L'IA peut faire les gestes à la place de la personne.
-- **`play`**, préparée pour Google Play et pas encore publiée. L'IA répond et montre où toucher, mais ne touche jamais l'écran : les règles de Google l'interdisent. Pas de missions, de rangement de fichiers ni de SMS envoyé directement.
-
-Ce qui les sépare tient dans l'objet `Edition` (`app/src/complet` et `app/src/play`). Tout le reste est commun.
+Ce qui les sépare tient dans l'objet `Edition` (`app/src/complet` et `app/src/play`).
 
 ## Le chemin d'une demande
 
 ```mermaid
 flowchart TD
-    A["Voix, bulle ou texte écrit"] --> B["CommandProcessor<br>règles en français"]
-    B -->|phrase connue| C["Action immédiate, sans IA"]
-    B -->|question| K["AnswerAi<br>l'IA répond, sinon la réponse de secours"]
-    B -->|phrase inconnue| D["AiRouter<br>choisit l'IA"]
-    D -->|contenu privé| E["IA du téléphone, ou refus"]
-    D -->|le reste| F["IA choisie par la personne"]
-    E --> G["AiAgent<br>lit l'écran, propose un geste"]
-    F --> G
-    G --> H["ConsentGuard<br>envoi, paiement, suppression"]
-    H -->|oui| I["ControlService<br>fait le geste"]
-    H -->|non ou pas de réponse| J["Rien n'est fait"]
+    A["Demande écrite"] --> B["Hand.way"]
+    B -->|réglage du téléphone| C["SettingsGuide<br>ouvre la page"]
+    B -->|question connue| D["AnswerActivity<br>Gemini, sinon la réponse prête"]
+    B -->|trajet connu| E["GuideLibrary ou RouteBook"]
+    B -->|autre demande| F["GuideAi<br>Gemini écrit le trajet"]
+    F -->|sujet sensible| G["Refus, rien ne part"]
+    E --> H["GuideRunner<br>suit les gestes, sans IA"]
+    F --> H
+    H --> I["GuideOverlay<br>anneau et consigne"]
 ```
-
-`ConsentGuard` est du code, pas une consigne donnée à l'IA : un envoi, un paiement ou une suppression ne part pas sans accord, quelle que soit la réponse du modèle.
 
 ## Où se trouve quoi
 
 Le code est dans [`app/src/main/java/com/daniel/voice`](../app/src/main/java/com/daniel/voice).
 
-**Écouter et répondre**
+**Pas à pas**
 
-- `VoiceService` : service au premier plan, micro, tours de parole
-- `WakeWordEngine` : le mot « Daniel », hors ligne
-- `CommandProcessor` : règles en français, enchaînements, raccourcis
-- `SearchIntent` : recherche internet, question, caméra ou action sur le téléphone
-- `Speaker`, `VoicePicker` : voix de Daniel
-- `BargeIn`, `TalkButton` : l'interrompre pendant une longue lecture, à la voix ou au doigt
-- `QuietDaniel`, `Replies` : demandes écrites, réponses à l'écran
-- `AnswerAi`, `AnswerText`, `AnswerActivity` : une question posée à l'IA, sa réponse lue pendant qu'elle s'écrit, et sa page
-- `ReadyAnswers`, `UnknownNumber` : ce que Daniel sait de sûr, pour l'IA et comme réponse de secours
-- `Bubble`, `BubbleFace` : la bulle et son visage
+- `Hand` : ce qu'on fait d'une demande
+- `GuideLibrary`, `RouteBook` : les trajets connus d'avance, et ceux déjà montrés
+- `GuideAi` : les autres. L'IA donne tout le chemin en une réponse, lue au fil de l'eau
+- `GuideRunner`, `GuidePhone` : le téléphone suit chaque geste, sans IA
+- `GuideOverlay`, `GuidePlace`, `GuideText` : l'anneau et la consigne, sa place, ses mots
+- `SettingsGuide` : les pages de réglages par leur nom
 
-**Voir**
+**Réponses**
 
-- `EyesActivity`, `AimGuide` : caméra, cadrage guidé à la voix
-- `SeeAndAct` : agenda, contact ou rappel à partir d'une photo
-- `LetterExplainer`, `PhotoTranslator` : courrier expliqué, traduction
-- `ViewerActivity`, `PdfScanner`, `CodeOverlayView` : scan en PDF, codes QR
-- `AiVision` : description, recherche d'un objet
+- `AnswerActivity`, `AnswerAi`, `AnswerText` : la page, la question posée à Gemini, la lecture de sa réponse
+- `ReadyAnswers`, `UnknownNumber` : les faits vérifiés, et la réponse sans IA
 
-**Agir**
+**Tours de main**
 
-- `ControlService` : service d'accessibilité, lecture de l'écran et gestes
-- `AiAgent`, `Missions` : tâches et missions confiées à l'IA
-- `GuideRunner`, `GuidePhone` : « Montre-moi comment ». Le téléphone suit chaque geste, sans IA
-- `GuideLibrary`, `RouteBook` : les trajets connus d'avance, et ceux déjà montrés
-- `GuideAi` : les autres trajets. L'IA donne tout le chemin en une réponse, lue au fil de l'eau
-- `GuideOverlay`, `GuidePlace`, `GuideText` : l'anneau et la consigne, la place où elle ne gêne pas, et ses mots
-- `ConsentGuard`, `Questions`, `AskCard` : accord avant ce qui compte
-- `TaskRecorder`, `Shortcuts` : tâches apprises et raccourcis
-- `Automations`, `AutomationEngine` : règles « Quand… alors… »
-- `InstalledApps`, `AppCatalog`, `AppCommands`, `MagnifierSearch` : applis installées, recherche dedans
-- `PhoneActions` : appels, SMS, son, lampe, réveil
+- `TaskRecorder`, `Gestures` : retenir les gestes, les refaire
+- `Knacks`, `KnacksActivity` : les garder, la page
+- `ConsentGuard`, `Pill` : la question avant un geste qui engage, la pastille en haut de l'écran
 
-**Veiller**
+**Réflexes**
 
-- `ScamDetector`, `ScamActivity` : arnaques
-- `Helpdesk` : dépannage et réglages par leur nom
-- `HealthAnalyzer`, `SystemOptimizer`, `SecurityAdvisor`, `DeviceInfo` : santé du téléphone
-- `StorageAssistant`, `StorageHistory`, `DanielTrash` : rangement, historique, corbeille
-- `NetworkTools`, `NetworkInfo` : test de connexion
+- `Automations`, `AutomationEngine` : la phrase comprise, son déclenchement
+- `RuleActions` : la liste fermée des actions
+- `AutomationsActivity` : la page
 
-**IA**
+**Le reste**
 
-- `AiRouter` : quelle IA pour quelle demande, repérage de ce qui est privé
-- `CloudAi`, `LocalAi`, `AiText` : IA en ligne, IA du téléphone, question simple
-- `AiRelay` : si une IA tarde ou refuse, la suivante est interrogée aussi, et la première qui répond l'emporte
-
-**Écrans et réglages**
-
-- `DanielScreen` : base commune, couleurs, cartes, boutons
-- `MainActivity`, `TasksHubActivity`, `MaintenanceActivity`, `SettingsActivity`, `GuideActivity`
-- `TutorialBubbles` : bulles d'aide
-- `Features` : la liste des fonctions, affichée dans le guide et testée
-- `Prefs`, `Permissions`, `Updater` : réglages, autorisations, mises à jour
+- `ControlService` : service d'accessibilité, lecture de l'écran et gestes
+- `AiRouter`, `CloudAi`, `AiRelay`, `GeminiKey` : ce qui est sensible, l'appel à Gemini et son modèle de secours, la clé
+- `AppScreen` : base des écrans, couleurs, cartes, boutons
+- `MainActivity`, `SettingsActivity`, `ConsentActivity`, `AiReportActivity` : les autres écrans
+- `Say`, `Speaker`, `VoicePicker` : ce que dit Guidoigt, et avec quelle voix
+- `InstalledApps`, `AppCatalog`, `AppLauncher` : les applis installées
+- `Prefs`, `Permissions`, `Updater`, `FirstRun` : réglages, accords d'Android, mises à jour, ménage après l'ancienne version
 
 ## Les trajets connus d'avance
 
@@ -149,7 +109,7 @@ Pour en ajouter une, écris la demande et ses gestes dans `GuideLibrary`, avec l
 
 ## Les questions fréquentes
 
-L'IA répond la première. `AnswerAi` lui envoie la question avec ce que Daniel sait de sûr, pour qu'elle n'invente ni bouton ni prix. La voix et la page suivent la même réponse pendant qu'elle s'écrit : une question ne part qu'une fois. Sans IA, ou si aucune ne répond, Daniel donne sa réponse de secours et dit pourquoi.
+L'IA répond la première. `AnswerAi` lui envoie la question avec ce que Guidoigt sait de sûr, pour qu'elle n'invente ni bouton ni prix. La voix et la page suivent la même réponse pendant qu'elle s'écrit : une question ne part qu'une fois. Sans clé, ou si Gemini ne répond pas, Guidoigt donne sa réponse de secours et dit pourquoi.
 
 `ReadyAnswers` contient ce savoir, pour les questions que l'on pose le plus à Google sur son téléphone. Comme pour les trajets, une question n'est reconnue que si chacun de ses mots est compris : « supprimer une photo sur Instagram » n'est pas « supprimer un compte Instagram ». `UnknownNumber` lit les premiers chiffres d'un numéro, et cache celui d'une personne avant qu'une question parte. Les deux sont de la logique pure, sans Android ni réseau.
 
@@ -174,57 +134,49 @@ Les tests d'écran tournent sur un téléphone simulé (Robolectric), sans émul
 
 ```bash
 # Toute la suite, dans les deux éditions
-./gradlew -Probolectric=true -PtestForks=2 testCompletDebugUnitTest testPlayDebugUnitTest
+./gradlew -Probolectric=true -PtestForks=3 testCompletDebugUnitTest testPlayDebugUnitTest
 
 # Une seule classe
-./gradlew -Probolectric=true testCompletDebugUnitTest --tests 'com.daniel.voice.ScamDetectorTest'
+./gradlew -Probolectric=true testCompletDebugUnitTest --tests 'com.daniel.voice.HandTest'
 
 # Analyse Android
 ./gradlew lintCompletDebug lintPlayDebug
 ```
 
-Le téléphone simulé n'a ni micro, ni caméra, ni voix : ce qui en dépend doit être essayé sur un vrai téléphone. Les problèmes trouvés sont suivis dans [QA.md](QA.md).
+Ce qui a été vérifié, et ce qui reste à essayer sur un vrai téléphone, est dans [QA.md](QA.md). `DocsTest` et `DocsPhrasesTest` relisent cette documentation : version, liens, images, boutons cités, et chaque exemple.
 
-`DocsTest` relit cette documentation : chaque phrase à dire doit être comprise, chaque bouton cité doit exister, chaque lien et chaque image doivent mener quelque part.
+## Les images
 
-## Les images de la documentation
-
-Les écrans sont ceux de l'application, capturés sur le téléphone simulé avec des données inventées. Un script les met en page.
+Les écrans sont ceux de l'application, capturés sur le téléphone simulé avec des données inventées. Un script les met en page, pour la documentation et pour la fiche Google Play.
 
 ```bash
 ./gradlew -Probolectric=true -Pcaptures=true -PcapturesDir=/tmp/captures \
-  :app:testCompletDebugUnitTest --tests com.daniel.voice.DocCapturesTest
+  :app:testCompletDebugUnitTest --tests com.daniel.voice.ScreenCapturesTest
 
 node docs/images/source/generer.mjs --captures /tmp/captures
+node docs/images/source/generer.mjs --captures /tmp/captures --fiche /tmp/fiche
 ```
 
-Il faut Node, Playwright avec Chromium et, pour alléger les images, `pngquant`. Refais-les quand un écran change.
-
-Les images de la fiche Google Play ont leur propre script, [`play/visuels/generer.mjs`](play/visuels/generer.mjs).
-
-## Les agents
-
-Daniel est développé avec des agents IA, un par métier, décrits dans [`.claude/agents`](../.claude/agents) : chef de projet, ingénieurs (voix, vision, caméra et documents, IA, système, qualité), interface, pédagogie, illustration, rédaction, panel d'utilisateurs, analyse des retours.
-
-Chaque changement est testé, regardé sur captures, critiqué par le panel, corrigé, puis relu. Les profils du panel sont joués par une IA : ils donnent des pistes, pas des avis de vraies personnes.
+Il faut Node, Playwright avec Chromium et, pour alléger les images, `pngquant`.
 
 ## Règles d'écriture
 
 - Tutoiement, phrases courtes, mots de tous les jours. Aucun émoji.
-- « Daniel » prend toujours une majuscule.
-- Tout ce qui se fait à la voix se fait aussi en touchant l'écran.
-- Rien d'important sans l'accord de la personne. Une suppression passe toujours par la corbeille.
-- Dans la documentation, le gras désigne un bouton de Daniel, et les guillemets une phrase à dire.
+- « Guidoigt » prend toujours une majuscule.
+- L'application fait trois choses. Une fonction qui n'aide pas à savoir « comment faire » n'y entre pas.
+- Rien qui engage la personne sans son accord.
+- Dans la documentation, le gras désigne un bouton de Guidoigt.
 
 ## Identité visuelle
 
-<p align="center"><img src="images/partage.png" width="100%" alt="L'emblème de Daniel, sa signature « Le copilote de ton téléphone » et l'écran d'accueil de l'appli."></p>
+Le nom réunit « guide » et « doigt ». L'emblème est un G dont la barre est un doigt qui touche.
 
 | | |
 |---|---|
-| Signature | « Le copilote de ton téléphone : il écoute, voit, agit et veille sur ton Android. » |
-| Dégradé | indigo `#5B5BF7`, cyan `#22D3EE` |
-| Fond | bleu nuit `#0E1133` |
-| Police | [Outfit](https://fonts.google.com/specimen/Outfit), licence SIL Open Font |
-| Fichiers | [`brand`](../brand) : logo, emblème et icône, en SVG et en PNG |
-| Image d'un lien partagé | [`partage.png`](images/partage.png), à choisir dans GitHub : Settings, General, Social preview |
+| Signature | « Ton téléphone, du bout du doigt. » |
+| Encre et fond sombre | vert sapin `#12332B` |
+| Boutons | vert `#1B6B50` |
+| Ce qu'il faut toucher | corail `#FF7A45`, et `#B23F14` pour un texte |
+| Papier | crème `#FBF6EC` |
+| Police des images | [Outfit](https://fonts.google.com/specimen/Outfit), licence SIL Open Font |
+| Fichiers | [`brand`](../brand), dessinés par [`dessins.py`](../brand/source/dessins.py) |

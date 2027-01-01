@@ -22,13 +22,13 @@ import android.widget.Toast
 import java.util.Locale
 
 /**
- * Choix de la voix de Daniel : liste des voix françaises installées (avec des noms lisibles),
+ * Choix de la voix de Guidoigt : liste des voix françaises installées (avec des noms lisibles),
  * écoute d'un exemple, vitesse de parole, et accès à l'installation de nouvelles voix.
  * « Automatique » = la meilleure voix masculine disponible.
  */
 object VoicePicker {
 
-    private const val SAMPLE = "Bonjour, je suis Daniel. Dis-moi ce que je peux faire pour toi."
+    private const val SAMPLE = "Bonjour, je suis Guidoigt. Je te montre où toucher, pas à pas."
 
     fun show(activity: Activity) {
         val prefs = Prefs(activity)
@@ -124,7 +124,7 @@ object VoicePicker {
             radios.add(rb)
             val ear = ImageButton(activity).apply {
                 setImageResource(R.drawable.ic_play)
-                setColorFilter(Color.rgb(60, 130, 230)) // visible sur fond clair comme sombre
+                setColorFilter(AppScreen.GREEN) // visible sur fond clair comme sombre
                 setBackgroundColor(Color.TRANSPARENT)
                 contentDescription = "Écouter : $label"
                 setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -155,13 +155,13 @@ object VoicePicker {
             val hasMale = voices.any { Speaker.genderOf(it.name, it.features ?: emptySet()) == Speaker.MALE }
             info.text = when {
                 voices.isEmpty() -> "Aucune voix française n'est installée. Touche « Installer des voix », puis télécharge le français."
-                !hasMale -> "Aucune voix d'homme n'est installée : Daniel utilise une voix rendue plus grave. " +
+                !hasMale -> "Aucune voix d'homme n'est installée : Guidoigt utilise une voix rendue plus grave. " +
                     "Pour une vraie voix masculine, touche « Installer des voix » et télécharge « Français (France) ». " +
                     "De retour ici, touche le bouton lecture à droite de chaque voix pour les comparer."
                 else -> "Touche le bouton lecture à droite d'une voix pour l'écouter, puis sélectionne celle que tu préfères. " +
                     "Les voix hors ligne répondent le plus vite."
             }
-            info.setTextColor(if (!hasMale) Color.rgb(220, 120, 40) else info.currentTextColor)
+            info.setTextColor(if (!hasMale) AppScreen.RUST else info.currentTextColor)
         }
 
         preview = TextToSpeech(activity.applicationContext) { status ->
@@ -175,7 +175,7 @@ object VoicePicker {
         install.setOnClickListener { openVoiceInstall(activity) }
 
         AlertDialog.Builder(activity)
-            .setTitle("Voix de Daniel")
+            .setTitle("Voix de Guidoigt")
             .setView(root)
             .setPositiveButton("Enregistrer") { _, _ ->
                 prefs.voiceName = selected

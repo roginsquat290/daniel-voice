@@ -18,7 +18,7 @@ import java.net.URL
 /**
  * Mises à jour de l'appli : regarde la dernière version publiée sur GitHub,
  * la télécharge et lance l'installation (Android demande une confirmation).
- * Édition play : rien de tout cela, c'est le Play Store qui met Daniel à jour ([storeIntents]).
+ * Édition play : rien de tout cela, c'est le Play Store qui met Guidoigt à jour ([storeIntents]).
  */
 object Updater {
     const val CHANGELOG_URL = "https://github.com/roginsquat290/daniel-voice/blob/main/CHANGELOG.md"
@@ -32,7 +32,7 @@ object Updater {
     fun currentVersion(ctx: Context): String =
         ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "0"
 
-    /** La fiche de Daniel dans le Play Store : l'appli Play Store, sinon la page web. */
+    /** La fiche de Guidoigt dans le Play Store : l'appli Play Store, sinon la page web. */
     fun storeIntents(ctx: Context) = listOf(
         Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${ctx.packageName}")).setPackage("com.android.vending"),
         Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${ctx.packageName}"))
@@ -72,7 +72,7 @@ object Updater {
     }
 
     private fun apkFile(ctx: Context) =
-        File(ctx.getExternalFilesDir("updates") ?: ctx.cacheDir, "daniel-update.apk")
+        File(ctx.getExternalFilesDir("updates") ?: ctx.cacheDir, "guidoigt.apk")
 
     /** Télécharge la nouvelle version (gestionnaire de téléchargement d'Android). */
     fun download(ctx: Context, r: Release): Long {
@@ -82,8 +82,8 @@ object Updater {
         val dm = ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val id = dm.enqueue(
             DownloadManager.Request(Uri.parse(r.apkUrl))
-                .setTitle("Daniel ${r.version}")
-                .setDescription("Mise à jour de Daniel")
+                .setTitle("Guidoigt ${r.version}")
+                .setDescription("Mise à jour de Guidoigt")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                 .setDestinationUri(Uri.fromFile(f))
         )
@@ -120,8 +120,8 @@ object Updater {
         private set
 
     /**
-     * Lance l'installation. Android demande d'abord d'autoriser Daniel à installer des applis.
-     * La copie de l'APK (environ 80 Mo) dans la session PackageInstaller et le fsync se font
+     * Lance l'installation. Android demande d'abord d'autoriser Guidoigt à installer des applis.
+     * La copie de l'APK dans la session PackageInstaller et le fsync se font
      * sur un fil de fond ; [onResult] est appelé sur le fil principal avec null si tout s'est bien
      * passé (Android prend le relais), sinon un message clair en français.
      * Retourne false si l'installation n'a pas été lancée (autorisation manquante ou déjà en cours).
@@ -129,7 +129,7 @@ object Updater {
     fun install(ctx: Context, onResult: (String?) -> Unit): Boolean {
         if (!Edition.SELF_UPDATE) return false
         if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
-            Toast.makeText(ctx, "Autorise Daniel à installer ses mises à jour, puis reviens.", Toast.LENGTH_LONG).show()
+            Toast.makeText(ctx, "Autorise Guidoigt à installer ses mises à jour, puis reviens.", Toast.LENGTH_LONG).show()
             try {
                 ctx.startActivity(
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
@@ -173,7 +173,7 @@ object Updater {
         var committed = false
         try {
             pi.openSession(sessionId).use { session ->
-                session.openWrite("daniel.apk", 0, f.length()).use { out ->
+                session.openWrite("guidoigt.apk", 0, f.length()).use { out ->
                     f.inputStream().use { it.copyTo(out) }
                     session.fsync(out)
                 }
@@ -185,7 +185,7 @@ object Updater {
                 committed = true
             }
         } finally {
-            // Session ratée : on la libère pour ne pas garder 80 Mo de fichiers temporaires
+            // Session ratée : on la libère pour ne pas garder son fichier temporaire
             if (!committed) try { pi.abandonSession(sessionId) } catch (_: Exception) { }
         }
         Prefs(ctx).updateDownloadId = -1
@@ -200,7 +200,7 @@ object Updater {
             "enospc" in msg || "no space" in msg || "not enough space" in msg || "insufficient storage" in msg ->
                 "Pas assez de place pour installer la mise à jour. Libère de l'espace sur le téléphone, puis réessaie."
             t is SecurityException ->
-                "Android a refusé l'installation. Vérifie que Daniel a le droit d'installer des applis, puis réessaie."
+                "Android a refusé l'installation. Vérifie que Guidoigt a le droit d'installer des applis, puis réessaie."
             t is java.io.IOException ->
                 "Impossible de préparer la mise à jour (erreur de lecture ou d'écriture). Réessaie, ou télécharge-la de nouveau."
             else ->
