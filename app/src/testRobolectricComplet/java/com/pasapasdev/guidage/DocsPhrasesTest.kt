@@ -20,9 +20,9 @@ class DocsPhrasesTest {
         .flatMap { line -> Regex("« ([^»]+) »").findAll(line.replace(Regex(" » :.*$"), " »")).map { it.groupValues[1] } }
 
     private fun understood(app: Application, p: String): Boolean {
-        if (Regex("^(?:Quand|Si|Tous|Chaque|À \\d|[Ww]hen|Every)\\b.*").matches(p)) {
+        if (Regex("^(?:Quand|Si|Tous|Toutes|Chaque|À \\d|Dans \\d|Rappelle-moi|[Ww]hen|Every|Remind me|In \\d).*").matches(p)) {
             val a = Automations.read(p) ?: return false
-            return a.act != Automations.Act.COMMAND || RuleActions.parse(app, a.command) != null
+            return a.actions.all { RuleActions.parse(app, it) != null }
         }
         val goal = Phrases.goal(p) ?: return false
         return when (Hand.way(app, p, goal)) { is Hand.Way.Setting, Hand.Way.Read, Hand.Way.Steps -> true; else -> ReadyAnswers.find(p, AnswerActivity.brand) != null }

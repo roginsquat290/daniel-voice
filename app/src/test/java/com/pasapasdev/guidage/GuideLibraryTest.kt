@@ -58,7 +58,7 @@ class GuideLibraryTest {
         known(WHATSAPP, "Ta position est partie.", "envoyer ma position sur WhatsApp", "partager ma localisation à Marie sur WhatsApp")
         known(WHATSAPP, "Ton message est parti.", "envoyer un message sur WhatsApp", "écrire un message à Marie sur WhatsApp", "envoyer un message WhatsApp à Marie", "écrire à Marie sur WhatsApp", "envoyer un WhatsApp à Marie")
         known(WHATSAPP, "La sauvegarde commence.", "sauvegarder mes discussions sur WhatsApp", "faire une sauvegarde de mes discussions sur WhatsApp", "sauvegarder WhatsApp")
-        known(WHATSAPP, "Ça sonne.", "faire un appel vidéo sur WhatsApp", "appeler Marie sur WhatsApp", "appeler quelqu'un sur WhatsApp", "passer un appel avec WhatsApp", "faire une visio sur WhatsApp", "appeler en vidéo sur WhatsApp")
+        known(WHATSAPP, "Ça sonne.", "faire un appel vidéo sur WhatsApp", "appeler Marie en vidéo sur WhatsApp", "appeler quelqu'un en visio sur WhatsApp", "appeler Marie sur WhatsApp", "appeler quelqu'un sur WhatsApp", "passer un appel avec WhatsApp", "faire une visio sur WhatsApp", "appeler en vidéo sur WhatsApp")
         known(WHATSAPP, "Le message est supprimé.", "supprimer un message sur WhatsApp", "effacer un message WhatsApp", "supprimer un message pour tout le monde sur WhatsApp")
         known(WHATSAPP, "Ton groupe est créé.", "créer un groupe WhatsApp", "faire un groupe sur WhatsApp", "je crée un groupe sur WhatsApp")
         known(WHATSAPP, "Cette personne ne peut plus t'écrire ni t'appeler.", "bloquer quelqu'un sur WhatsApp", "bloquer un contact sur WhatsApp")
@@ -114,6 +114,7 @@ class GuideLibraryTest {
         chat("envoyer un message vocal sur WhatsApp à Élodie").let { assertEquals("Touche la discussion avec Élodie.", it.say); assertEquals(listOf("Élodie"), it.on) }
         chat("envoyer un vocal à ma fille").let { assertEquals("Touche la discussion avec ta fille.", it.say); assertEquals("ce nom n'est pas forcément dans WhatsApp", listOf("ma fille"), it.on) }
         chat("appeler mon frère sur WhatsApp").let { assertEquals("Touche la discussion avec ton frère.", it.say) }
+        chat("appeler Marie en vidéo sur WhatsApp").let { assertEquals("Touche la discussion avec Marie.", it.say) }
         chat("envoyer un message vocal à quelqu'un").let { assertEquals("Touche la discussion de ton choix.", it.say); assertTrue(it.on.isEmpty()) }
         chat("envoyer un message vocal sur WhatsApp").let { assertEquals("Touche la discussion de ton choix.", it.say); assertTrue(it.on.isEmpty()) }
     }

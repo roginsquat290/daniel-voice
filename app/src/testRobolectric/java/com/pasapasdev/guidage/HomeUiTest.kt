@@ -100,29 +100,11 @@ class HomeUiTest : Screens() {
 
     // ------------------------------------------------------------------ réflexes
 
-    @Test
-    fun aReflexIsCreatedOrRefusedWithExamples() {
-        val a = launch(MainActivity::class.java)
-        a.write("reflexe", "Quand la batterie est pleine, préviens-moi")
-        assertEquals(Automations.Kind.BATTERY_FULL, Automations.all(app).single().kind)
-        assertEquals("", a.tagged<EditText>("reflexe:champ")!!.text.toString())
-        assertTrue("Mes réflexes (1)" in a.texts())
-        assertTrue("il manque le contrôle de l'écran", dialog()!!.message().startsWith("Ton réflexe est enregistré.")); dialog()!!.no()
-        a.write("reflexe", "Bonjour tout le monde")
-        assertTrue(Automations.EXAMPLES.all { it in dialog()!!.message() }); dialog()!!.dismiss()
-        a.write("reflexe", "Quand Paul m'écrit, réponds-lui que j'arrive")
-        assertTrue(dialog()!!.message(), "réponds lui que j arrive".let { TextUtil.norm(it) } in dialog()!!.message()); dialog()!!.dismiss()
-        assertEquals("rien d'incompris n'est enregistré", 1, Automations.all(app).size)
-        assertEquals("le texte reste", "Quand Paul m'écrit, réponds-lui que j'arrive", a.tagged<EditText>("reflexe:champ")!!.text.toString())
-        a.write("reflexe", "Tous les jours à 22 h, active Ne pas déranger")
-        assertTrue(dialog()!!.message().contains("Android demande ton accord")); started(); dialog()!!.yes()
-        assertEquals(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS, started().single().action)
-    }
-
+    /** Une action d'avant la 2.0 se change, se met en pause ou s'enlève. La création se teste dans ReflexUiTest. */
     @Test
     fun theListPausesAndForgets() {
-        Automations.EXAMPLES.forEach { e -> Automations.add(app, Automations.parse(TextUtil.norm(e))!!) }
-        // Une action d'avant la 2.0, que Guidâge ne sait plus faire
+        Automations.EXAMPLES.forEach { e -> Automations.add(app, Automations.read(e)!!) }
+        // Une action que Guidâge ne sait plus faire
         Automations.add(app, Automations.parse("quand je branche le telephone, scanne un document")!!)
         val a = launch(AutomationsActivity::class.java)
         assertTrue(a.texts().any { it.startsWith("Je ne sais pas, ou plus, faire cette action") })
@@ -131,13 +113,11 @@ class HomeUiTest : Screens() {
         a.touch("reflexe:actif${first.id}"); assertFalse(Automations.all(app).first().enabled)
         a.all().filterIsInstance<TextView>().first { it.text == "Supprimer" }.performClick(); idle(); dialog()!!.yes()
         assertEquals(Automations.EXAMPLES.size, Automations.all(app).size)
-        // Un exemple touché remplit le champ
-        a.touch("reflexe:exemple0"); assertEquals(Automations.EXAMPLES[0], a.tagged<EditText>("reflexe:champ")!!.text.toString())
     }
 
     // ------------------------------------------------------------------ tous les écrans
 
-    private val pages = listOf(MainActivity::class.java, SettingsActivity::class.java, AnswerActivity::class.java, KnacksActivity::class.java, AutomationsActivity::class.java, ConsentActivity::class.java, AiReportActivity::class.java,
+    private val pages = listOf(MainActivity::class.java, SettingsActivity::class.java, AnswerActivity::class.java, KnacksActivity::class.java, AutomationsActivity::class.java, ReflexActivity::class.java, ConsentActivity::class.java, AiReportActivity::class.java,
         WelcomeActivity::class.java, ScreenSetupActivity::class.java, AiSetupActivity::class.java, RelativeActivity::class.java, HelpActivity::class.java)
 
     @Test

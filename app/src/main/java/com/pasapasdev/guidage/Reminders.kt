@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -21,8 +22,8 @@ import java.time.ZoneId
  */
 object Reminders {
 
-    /** [at] : quand il a sonné. [goal] : ce que Guidâge propose de montrer, ou rien. */
-    data class Reminder(val text: String, val goal: String, val at: Long)
+    /** [at] : quand il a sonné. [goal] : ce que Guidâge propose de montrer, ou rien. [act] : ce que le réflexe aurait fait sur un téléphone déverrouillé. */
+    data class Reminder(val text: String, val goal: String, val at: Long, val act: String = "")
 
     private val main by lazy { Handler(Looper.getMainLooper()) }
     private var card: Pill? = null
@@ -34,9 +35,16 @@ object Reminders {
     private const val AGAIN_MINUTES = 10L
     private const val LOOK_MS = 3_000L
 
-    fun add(ctx: Context, text: String, goal: String = "", at: Long = System.currentTimeMillis()) {
-        save(ctx, all(ctx) + Reminder(text, goal, at))
+    fun add(ctx: Context, text: String, goal: String = "", at: Long = System.currentTimeMillis(), act: String = "") {
+        // « Boire un verre d'eau », resté trois fois sans réponse, ne fait qu'une carte : la dernière
+        save(ctx, all(ctx).filter { it.text != text } + Reminder(text, goal, at, act))
         main.post { call(ctx, text); look() }
+    }
+
+    /** Rien ne s'ouvre sur un téléphone verrouillé : la carte le propose une fois déverrouillé. Sans un mot, car personne n'est devant. */
+    fun ask(ctx: Context, text: String, act: String) {
+        save(ctx, all(ctx).filter { it.act != act } + Reminder(text, "", System.currentTimeMillis(), act))
+        main.post { look() }
     }
 
     /** Un son, puis la phrase. Pendant un appel, rien : la carte attend. */
@@ -63,11 +71,14 @@ object Reminders {
         // Il a sonné pendant que la personne ne pouvait pas le voir
         if (System.currentTimeMillis() - first.at > 60_000L) Say.aloud(acc, first.text)
         card = Pill(acc).also { it.panel(tr("Rappel de {0}", Automations.clock(time(first.at))), first.text, buttons(acc, first)) }
-        main.postDelayed({ if (shown === first) call(acc, first.text) }, AGAIN_MINUTES * 60_000L)
+        if (first.act.isEmpty()) main.postDelayed({ if (shown === first) call(acc, first.text) }, AGAIN_MINUTES * 60_000L)
         main.postDelayed(look, LOOK_MS)
     }
 
-    private fun buttons(acc: ControlService, r: Reminder) = listOfNotNull(
+    private fun buttons(acc: ControlService, r: Reminder) = if (r.act.isNotEmpty()) listOf(
+        Pill.Choice(tr("Oui"), "rappel:oui", true) { drop(acc, r); RuleActions.parse(acc, r.act)?.let { RuleActions.run(acc, it) } },
+        Pill.Choice(tr("Non"), "rappel:non", false) { drop(acc, r) }
+    ) else listOfNotNull(
         if (r.goal.isEmpty()) null else Pill.Choice(tr("Montre-moi"), "rappel:montrer", true) { drop(acc, r); Helper.show(acc, r.goal) },
         Pill.Choice(tr("C'est fait"), "rappel:fait", r.goal.isEmpty()) { drop(acc, r) },
         Pill.Choice(tr("Dans 10 minutes"), "rappel:tard", false) { drop(acc, r); later(acc, r) }
@@ -90,12 +101,10 @@ object Reminders {
     private fun free(acc: ControlService): Boolean =
         awake(acc) && !calling(acc) && !Hand.busy && !Hand.guiding && !Gestures.busy && ControlService.recorder == null && !engaged(acc)
 
-    /** Banque, paiement, mot de passe, demande d'autorisation : rien ne se pose par-dessus. */
+    /** Banque, paiement, mot de passe, demande d'autorisation : rien ne se pose par-dessus, même sur un écran partagé entre deux applis. */
     private fun engaged(acc: ControlService): Boolean {
-        val root = try { acc.rootInActiveWindow } catch (_: Exception) { null }
-        val pkg = root?.packageName?.toString() ?: acc.currentPackage
-        if (AiRouter.privateApp(pkg) || ConsentGuard.placeOf(pkg, null) == ConsentGuard.Place.PERMISSION || INSTALLS.containsMatchIn(pkg)) return true
-        if (root == null || pkg in homes(acc)) return false
+        val roots = try { acc.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { it.root }.ifEmpty { listOfNotNull(acc.rootInActiveWindow) } } catch (_: Exception) { emptyList() }
+        if (roots.isEmpty()) return guarded(acc.currentPackage)
         var left = MOST_NODES
         fun private(n: AccessibilityNodeInfo): Boolean {
             if (left-- <= 0) return false
@@ -103,8 +112,10 @@ object Reminders {
             if (n.isPassword || n.isEditable && AiRouter.isSensitive(acc, label) || n.isClickable && ConsentGuard.Kind.PAY in ConsentGuard.kindsIn(label)) return true
             return (0 until n.childCount).any { i -> n.getChild(i)?.let(::private) == true }
         }
-        return private(root)
+        return roots.any { root -> root.packageName?.toString().orEmpty().let { guarded(it) || it !in homes(acc) && private(root) } }
     }
+
+    private fun guarded(pkg: String) = AiRouter.privateApp(pkg) || ConsentGuard.placeOf(pkg, null) == ConsentGuard.Place.PERMISSION || INSTALLS.containsMatchIn(pkg)
 
     private const val MOST_NODES = 400
     /** Xiaomi demande ses autorisations avec sa propre appli. */
@@ -120,9 +131,9 @@ object Reminders {
     private fun sp(ctx: Context) = ctx.getSharedPreferences("automations", Context.MODE_PRIVATE)
 
     fun all(ctx: Context): List<Reminder> = try {
-        JSONArray(sp(ctx).getString(KEY, "[]")).let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { Reminder(it.getString("text"), it.optString("goal"), it.getLong("at")) } }
+        JSONArray(sp(ctx).getString(KEY, "[]")).let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { Reminder(it.getString("text"), it.optString("goal"), it.getLong("at"), it.optString("act")) } }
     } catch (_: Exception) { emptyList() }
 
     private fun save(ctx: Context, list: List<Reminder>) = sp(ctx).edit()
-        .putString(KEY, JSONArray().apply { list.forEach { put(JSONObject().put("text", it.text).put("goal", it.goal).put("at", it.at)) } }.toString()).apply()
+        .putString(KEY, JSONArray().apply { list.forEach { put(JSONObject().put("text", it.text).put("goal", it.goal).put("at", it.at).put("act", it.act)) } }.toString()).apply()
 }

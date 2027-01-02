@@ -537,8 +537,8 @@ abstract class AppScreen : Activity() {
                 setOnClickListener { onTap(i) }
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (i % perRow > 0) marginStart = dp(6) })
         }
-        // La dernière ligne garde la largeur des autres
-        repeat(if (labels.size > perRow) perRow - line.size else 0) { row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(6) }) }
+        // La dernière ligne garde la largeur des autres, et leur hauteur : une seule case d'une autre hauteur réglerait celle de toute la ligne
+        repeat(if (labels.size > perRow) perRow - line.size else 0) { row.addView(View(this), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(6) }) }
         container.addView(row, lpFull(dp(6)))
     }
 

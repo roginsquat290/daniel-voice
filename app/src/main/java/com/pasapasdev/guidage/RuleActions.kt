@@ -1,5 +1,6 @@
 package com.pasapasdev.guidage
 
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
@@ -226,8 +227,8 @@ object RuleActions {
             is Do.Torch -> torch(ctx, d.on)
             is Do.Show -> { Reminders.add(ctx, d.text); true }
             is Do.Guide -> { Reminders.add(ctx, Lang.cap(d.goal), goal = d.goal); true }
-            is Do.Open -> AppLauncher(ctx).run { find(d.app)?.let { launch(it) } == true }
-            is Do.Redo -> Knacks(ctx).find(d.knack)?.let { Gestures.replay(ctx, it); true } == true
+            is Do.Open -> if (locked(ctx)) { Reminders.ask(ctx, tr("Tu veux ouvrir {0} ?", d.app), OPENS + d.app); true } else AppLauncher(ctx).run { find(d.app)?.let { launch(it) } == true }
+            is Do.Redo -> Knacks(ctx).find(d.knack)?.let { if (locked(ctx)) Reminders.ask(ctx, tr("Tu veux que je refasse « {0} » ?", d.knack), REDOES + d.knack) else Gestures.replay(ctx, it); true } == true
         }
     } catch (_: Exception) {
         false
@@ -241,6 +242,8 @@ object RuleActions {
         is Do.Speak -> Lang.cap(d.text).let { if (it.last() in TextUtil.ENDS) it else "$it." }
         else -> null
     }
+
+    private fun locked(ctx: Context) = ctx.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
 
     /** Un réflexe vient de changer la sonnerie ([Automations.Kind.SILENT]). */
     fun justRang(): Boolean = SystemClock.uptimeMillis() - rang < 3_000L

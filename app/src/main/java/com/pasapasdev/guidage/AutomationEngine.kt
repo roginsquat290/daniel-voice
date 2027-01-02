@@ -122,6 +122,7 @@ class AutomationEngine(private val ctx: Context, private val fire: (Automations.
         started = true
         instance = this
         audioReady = false // le premier rappel liste de nouveau les appareils déjà branchés
+        missed() // avant de poser les alarmes suivantes, qui effacent les heures d'avant
         reload()
         val f = IntentFilter().apply {
             addAction(Intent.ACTION_BATTERY_CHANGED)
@@ -133,7 +134,6 @@ class AutomationEngine(private val ctx: Context, private val fire: (Automations.
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
         }
         ringer = audio.ringerMode
-        missed()
         try { ctx.registerReceiver(batteryReceiver, f) } catch (_: Exception) {}
         try { audio.registerAudioDeviceCallback(audioCallback, main) } catch (_: Exception) {}
         try {
@@ -195,13 +195,14 @@ class AutomationEngine(private val ctx: Context, private val fire: (Automations.
         if (before == AudioManager.RINGER_MODE_NORMAL && mode != before && !RuleActions.justRang()) each(Automations.Kind.SILENT) { true }
     }
 
-    /** La première fois de la journée. Le jour n'est retenu que si un réflexe s'en sert. */
+    /** La première fois de la journée, parmi les heures où le réflexe marche. Seul le jour est retenu, et seulement si un réflexe s'en sert. */
     private fun unlocked() {
-        if (rules.none { it.kind == Automations.Kind.UNLOCK }) return
+        val mine = rules.filter { it.kind == Automations.Kind.UNLOCK }.ifEmpty { return }
         val day = LocalDateTime.now().minusHours(DAWN).toLocalDate().toString()
-        if (sp.getString(MORNING, "") == day) return
-        sp.edit().putString(MORNING, day).apply()
-        each(Automations.Kind.UNLOCK) { true }
+        val done = try { JSONObject(sp.getString(MORNING, "{}")!!) } catch (_: Exception) { JSONObject() }
+        val first = mine.filter { now(it) && done.optString("${it.id}") != day }.ifEmpty { return }
+        sp.edit().putString(MORNING, JSONObject(mine.associate { "${it.id}" to if (it in first) day else done.optString("${it.id}") }).toString()).apply()
+        first.forEach { r -> main.post { fire(r, null) } }
     }
 
     /** L'appli à l'écran, pour n'agir qu'une fois quand elle s'ouvre. Rien d'autre n'en est gardé. */

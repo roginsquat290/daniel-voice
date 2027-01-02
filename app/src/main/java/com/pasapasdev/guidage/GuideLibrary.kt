@@ -47,7 +47,7 @@ object GuideLibrary {
         fun match(text: String): String? = pattern.matchEntire(text)?.let { m -> m.groupValues.drop(1).lastOrNull { it.isNotEmpty() }.orEmpty() }
 
         /** Chaque façon de le demander, sans l'ordre des mots, et si elle peut nommer quelqu'un : pour les langues où cet ordre change ([Gloss]). */
-        private val bags: List<Pair<Set<String>, Boolean>> by lazy { expand(asks).map { s -> bag(s.split(' ').map { it.trimEnd('@', '&') }) to (s.last() in "@&") }.distinct() }
+        private val bags: List<Pair<Set<String>, Boolean>> by lazy { expand(asks).map { s -> bag(s.split(' ').map { it.trimEnd('@', '&') }) to s.any { it in "@&" } }.distinct() }
 
         /** [words] : les mots français de la demande. [someone] : elle nomme une personne. */
         fun asked(words: Set<String>, someone: Boolean): Boolean {
@@ -205,8 +205,10 @@ object GuideLibrary {
         val n = short.split(' ')
         if (n.size > 3 || n.any { it in NOT_A_NAME }) return null
         // Ses mots d'origine : « ma » dans « ma fille », les majuscules et les accents
-        val from = said.words.indices.firstOrNull { i -> said.words.drop(i).filter { it !in SMALL }.map { short(it) } == n } ?: return null
-        return said.raw.drop(from).joinToString(" ")
+        val from = said.words.indices.firstOrNull { i -> said.words.drop(i).filter { it !in SMALL }.take(n.size).map { short(it) } == n } ?: return null
+        var left = n.size
+        // « Appeler Marie en vidéo » : le nom n'est pas toujours à la fin
+        return said.raw.subList(from, said.words.size).zip(said.words.drop(from)).takeWhile { (_, w) -> (left > 0).also { if (w !in SMALL) left-- } }.joinToString(" ") { it.first }
     }
 
     /** La phrase où se dit la personne. */
@@ -300,7 +302,7 @@ object GuideLibrary {
             CHAT, type("Touche ici, puis écris ton message.", "Message"), send("ton message"), end("Ton message est parti."))
 
         val confirm = maybe(tap("Confirme, l'appel part.", "Appeler", "Call"))
-        way(app, "(faire|passer|lancer|demarrer) (appel video|appel en video|video|visio|appel visio)@|appeler( quelqu| personne| contact)? en (video|visio)",
+        way(app, "(faire|passer|lancer|demarrer) (appel video|appel en video|video|visio|appel visio)@|appeler& en (video|visio)",
             CHAT, tap("Touche la caméra, l'appel part.", "Appel vidéo", "Video call", at = "haut droite"), confirm, end("Ça sonne."))
         way(app, "(faire|passer|lancer|demarrer) (appel|appel vocal|appel audio)@|(appeler|telephoner a)&",
             CHAT, tap("Touche le téléphone, l'appel part.", "Appel vocal", "Voice call", at = "haut droite"), confirm, end("Ça sonne."))
