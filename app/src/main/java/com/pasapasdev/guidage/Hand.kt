@@ -36,8 +36,29 @@ object Hand {
     fun stop() { turn++; busy = false; runner?.stop(); coach?.stop = true; wakePhone?.invoke() }
 
     /** Les gestes de cette demande, s'ils sont connus sans IA. Avec deux applis de mail, ceux de la première que Guidâge connaît. */
-    fun known(ctx: Context, goal: String, here: String = ""): List<GuideStep>? = InstalledApps.of(ctx).all().let { apps ->
+    fun known(ctx: Context, goal: String, here: String = ""): List<GuideStep>? = onPaper(ctx, goal) ?: InstalledApps.of(ctx).all().let { apps ->
         (GuideLibrary.find(goal, apps, here) ?: GuideLibrary.which(goal, apps, here).firstNotNullOfOrNull { GuideLibrary.find(goal, apps, it.pkg) })?.steps ?: RouteBook(ctx).find(goal)?.steps
+    }
+
+    /** Ce que la personne veut chercher sur internet, ou la démarche dont Guidâge connaît le site officiel. L'appli installée qu'elle nomme passe avant. */
+    private fun web(ctx: Context, goal: String): WebSearch.Ask? {
+        val apps = InstalledApps.of(ctx).all()
+        // Une appli se cherche dans le Play Store, même si la demande dit « sur internet »
+        if (GuideLibrary.install(goal, apps) != null) return null
+        return WebSearch.of(goal) ?: WebSearch.official(goal, Lang.country)?.takeIf { AppNames.place(goal, apps) == null }
+    }
+
+    private fun onPaper(ctx: Context, goal: String): List<GuideStep>? =
+        web(ctx, goal)?.let { a ->
+            Helper.takesOver(a.subject, a.address)?.let { return@let listOf(GuideStep(Act.END, say = it)) }
+                ?: WebSearch.steps(WebSearch.plan(a, Lang.country) ?: WebSearch.plain(a), browser(ctx)?.label ?: tr("ton navigateur internet"), paper = true)
+        }
+
+    /** Celui qu'Android ouvre d'habitude. Si Guidâge ne sait pas y lire l'adresse, un autre où il le sait. */
+    private fun browser(ctx: Context): InstalledApp? = InstalledApps.of(ctx).run {
+        val all = all().filter { AppRole.BROWSER in it.roles }
+        val usual = AppFamily.byKey("navigateur")?.let { defaultFor(it) } ?: all.firstOrNull()
+        usual?.takeIf { WebCoach.knows(it.pkg) } ?: all.firstOrNull { WebCoach.knows(it.pkg) } ?: usual
     }
 
     /** Ce qu'on fait d'une demande. */
@@ -142,13 +163,13 @@ object Hand {
         val answer = Answer()
         val phone = GuidePhone(acc, AppLauncher(ctx), speak = { Say.aloud(ctx, it) }, onButton = { b ->
             when (b) {
-                GuideOverlay.Button.DONE -> runner?.next()
-                GuideOverlay.Button.STOP -> { quit = true; runner?.stop() }
-                GuideOverlay.Button.ACTION -> runner?.press()
+                GuideOverlay.Button.DONE -> { runner?.next(); coach?.done = true }
+                GuideOverlay.Button.STOP -> { quit = true; runner?.stop(); coach?.stop = true }
+                GuideOverlay.Button.ACTION -> { runner?.press(); coach?.action = true }
                 GuideOverlay.Button.BACK -> runner?.back()
             }
             read.countDown()
-        }, onChoice = { answer.given = it }, onLost = { quit = true; read.countDown(); runner?.stop() })
+        }, onChoice = { answer.given = it }, onLost = { quit = true; read.countDown(); runner?.stop(); coach?.stop = true })
         val ai = GuideAi(ctx, prefs, brain)
         val book = RouteBook(ctx)
         fun left() = quit || cancelled()
@@ -173,6 +194,7 @@ object Hand {
             var goal = asked
             ai.onStep = phone::wake
             ai.picture = phone::picture
+            if (given == null) web(ctx, goal)?.let { return search(ctx, phone, it, null, ::ask, ::left) }
             // Une demande qui peut vouloir dire plusieurs choses est précisée, puis reprise
             repeat(MAX_QUESTIONS + 1) { round ->
                 val here = phone.screen()
@@ -202,6 +224,11 @@ object Hand {
                     goal = Phrases.precise(goal, said)
                     return@repeat
                 }
+                // L'IA a vu que la réponse est sur internet. C'est le code qui reconnaît les sujets où un faux site coûte cher
+                if (r.end == GuideRunner.End.WEB) r.steps.first().let { s ->
+                    val all = WebSearch.Ask(goal)
+                    return search(ctx, phone, if (s.text.isEmpty() || WebSearch.plan(all, Lang.country) != null) all else WebSearch.Ask(s.text), WebAi.reply(s.text, s.app, s.say), ::ask, ::left)
+                }
                 when {
                     // Connu d'avance, et l'IA n'a rien eu à corriger : il n'y a rien à retenir
                     private || ready != null && rest == null && ai.asked == before -> {}
@@ -219,10 +246,56 @@ object Hand {
             }
             return GuideText.UNCLEAR
         } finally {
-            runner = null
+            runner = null; coach = null
             ai.cancelAll()
             phone.close()
         }
+    }
+
+    /**
+     * Une recherche sur internet. L'IA la prépare en silence, puis la personne dit si elle veut ce site ; rien ne s'ouvre à sa place. L'anneau la
+     * mène ensuite jusqu'aux résultats ([GuideRunner]), et jusqu'au site ([WebCoach]). [found] : ce que l'IA a déjà trouvé.
+     */
+    private fun search(ctx: Context, phone: GuidePhone, a: WebSearch.Ask, found: WebAi.Reply?, ask: (String, List<String>) -> String?, left: () -> Boolean): String {
+        Helper.takesOver(a.subject, a.address)?.let { return it }
+        val browser = browser(ctx) ?: return tr("Je ne trouve pas d'application pour aller sur internet.")
+        fun yes(question: String, yes: String, no: String): Boolean? = ask(question, listOf(yes, no))?.let { it == yes }
+        var plan = WebSearch.plan(a, Lang.country)
+        if (plan == null) {
+            if (found == null && WebAi.ready(ctx, a)) { val t = tr("Je demande à l'IA le meilleur site. Un instant."); phone.show(GuideCard(t)); phone.say(t) }
+            val r = found ?: WebAi.ask(ctx, a, left)
+            if (r != null) Helper.takesOver(r.words, r.host, r.name)?.let { return it }
+            plan = when {
+                left() -> return GuideText.STOPPED
+                r == null -> WebSearch.plain(a)
+                r.host.isEmpty() -> WebSearch.found(r, false)
+                else -> WebSearch.found(r, yes(tr("Je te propose le site {0}. Je te le montre dans les résultats ?", if (r.name.isEmpty()) r.host else "${r.name} (${r.host})"), tr("Oui, montre-moi"), tr("Non, je choisirai")) ?: return GuideText.STOPPED)
+            }
+        } else if (plan.care.isNotEmpty() && yes(plan.care, if (plan.official) tr("Aller sur {0}", plan.hosts.first()) else tr("Continuer quand même"), tr("Arrêter")) != true) return GuideText.STOPPED
+        while (true) {
+            val g = GuideRunner(a.subject, phone, Nothing, Edition.GUIDE_ACTS)
+            runner = g
+            if (left()) g.stop()
+            val r = g.run(Route(WebSearch.steps(plan!!, browser.label), closed = true))
+            runner = null
+            if (phone.asleep) return ""
+            if (r.end != GuideRunner.End.DONE) return r.text
+            val buttons = KeyCoach.Buttons()
+            coach = buttons
+            if (left()) buttons.stop = true
+            val end = WebCoach.run(phone, plan, browser.pkg, buttons)
+            coach = null
+            if (phone.asleep) return ""
+            if (!end.direct) return end.text
+            plan = WebSearch.straight(plan)
+        }
+    }
+
+    /** Dans le navigateur, le trajet est le même pour tous : aucune IA ne regarde, mais la touche du clavier peut être montrée. */
+    private object Nothing : GuidePlanner {
+        override fun ask(r: GuidePlanner.Request): Route? = null
+        override fun drop(route: Route) {}
+        override fun canSee(screen: GuideScreen) = screen.spots.none { it.password }
     }
 
     /** Personne ne regarde l'écran : le trajet se suit sans aide. */

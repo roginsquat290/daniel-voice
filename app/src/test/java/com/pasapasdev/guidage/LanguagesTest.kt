@@ -70,8 +70,9 @@ class LanguagesTest {
     /** Deux demandes différentes peuvent mener aux mêmes gestes : la première compte pour les deux. */
     private fun first(i: Int) = GuideLibrary.ways.let { all -> all.indexOfFirst { it.place == all[i].place && it.steps.map { s -> s.say } == all[i].steps.map { s -> s.say } } }
 
+    /** Le même moment et les mêmes actions, quelle que soit la langue. Un rappel garde les mots de la personne : seule sa forme se compare. */
     private fun rule(raw: String, apps: List<InstalledApp>): String = Automations.read(raw)?.let { r ->
-        "${r.kind} ${TextUtil.norm(r.param)} ${r.act} " + if (r.command.isEmpty()) "" else "${RuleActions.parse(TextUtil.norm(r.command).let { c -> if (r.command.startsWith(RuleActions.SAY)) r.command else c }, { null }, { n -> apps.firstOrNull { TextUtil.norm(it.label) == n }?.label })}"
+        "${r.kind} ${TextUtil.norm(r.param)} ${r.days} ${r.date} " + r.actions.map { c -> RuleActions.WORDS.firstOrNull { c.startsWith(it) } ?: "${RuleActions.parse(c, { null }, { n -> apps.firstOrNull { TextUtil.norm(it.label) == TextUtil.norm(n) }?.label })}" }
     } ?: "rien"
 
     private fun same(part: String, read: (String, List<InstalledApp>) -> String) {
@@ -125,7 +126,7 @@ class LanguagesTest {
     @Test
     fun examplesWorkInEveryLanguage() = everywhere { t, wrong ->
         val apps = Asked(t.code).apps
-        for (fr in listOf("Envoyer une photo sur WhatsApp", "Faire une capture d'écran", "Partager ma connexion internet")) understood(tr(fr), apps).let { if (it == "rien") wrong += "${t.code} « ${tr(fr)} »" }
+        for (e in MainActivity.EXAMPLES) if (understood(e, apps) == "rien" && WebSearch.of(Phrases.goal(e)!!) == null) wrong += "${t.code} « $e »"
         for (k in ReadyAnswers.LIST - ReadyAnswers.HOTSPOT - ReadyAnswers.NUMBER) ReadyAnswers.key(ReadyAnswers.question(k)).let { if (it != k) wrong += "${t.code} « ${ReadyAnswers.question(k)} » : $it" }
         fun rules() = Automations.EXAMPLES.map { e -> rule(e, apps) }
         val said = rules()

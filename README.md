@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  Version 2.2 · Android 8 ou plus récent · moins de 2 Mo<br>
+  Version 2.3 · Android 8 ou plus récent · moins de 10 Mo<br>
   Gratuit, sans publicité, sans compte, en français et en anglais
 </p>
 
@@ -38,6 +38,8 @@ Dis ce que tu veux faire, ou écris-le. Guidâge entoure l'endroit à toucher et
 - « Comment envoyer une photo sur WhatsApp ? »
 - « Ajouter un contact »
 - « Partager ma connexion internet » : la bonne page de réglages s'ouvre directement
+- « Chercher une recette sur internet » : il entoure le bon résultat, jamais une publicité
+- « Renouveler ma carte d'identité » : il connaît [les sites officiels](docs/SITES.md), et refuse ceux qui les imitent
 
 Une cinquantaine de demandes courantes marchent sans internet. Pour les autres, ajoute [l'IA gratuite de Google](docs/UTILISATION.md#ajouter-gemini-lia-gratuite).
 
@@ -55,13 +57,15 @@ Montre une tâche une fois et donne-lui un nom. Guidâge la refait quand tu veux
 
 ## Réflexes
 
-<p align="center"><img src="docs/images/reflexes.png" width="100%" alt="Trois réflexes : quand Paul t'écrit, je te lis le message ; tous les jours à 22 h, mets le silencieux ; quand la batterie est pleine, je te préviens."></p>
+<p align="center"><img src="docs/images/reflexes.png" width="100%" alt="La page Réflexes : écris ou dis ce que tu veux, avec tes mots. Dessous, un réflexe déjà activé : tous les mardis à 19 h, je te le rappelle en grand, sortir les poubelles."></p>
 
-Écris « quand… alors… », et c'est fait sans que tu y penses.
+Dis ce que tu veux, avec tes mots. Guidâge te montre ce qu'il a compris, tu l'actives, et tu n'y penses plus.
 
+- « Rappelle-moi de sortir les poubelles tous les mardis à 19 h »
 - « Quand Paul m'écrit, lis-moi son message »
-- « Quand la batterie est pleine, préviens-moi »
-- « Tous les jours à 22 h, mets le silencieux »
+- « Quand un inconnu m'envoie un lien, préviens-moi »
+
+Pas d'idée ? Il en propose plus de vingt, rangées par thème. Et si tu as ajouté l'IA, elle met en forme les phrases qu'il ne comprend pas : tu relis avant d'activer.
 
 **[Voir tous les exemples](docs/EXEMPLES.md)**
 
@@ -83,7 +87,7 @@ Android affiche un avertissement, ou l'interrupteur est grisé ? C'est normal, 
 
 ## Ta vie privée
 
-Guidâge n'a pas de serveur : nous ne recevons rien de ton téléphone. Il ne demande ni micro, ni appareil photo, ni contacts, ni fichiers : quand tu parles, c'est la dictée de ton téléphone qui écoute. Ton écran est lu sur ton téléphone. Si tu ajoutes Gemini, ta question et le nom des boutons affichés lui sont envoyés quand Guidâge ne connaît pas le chemin. Le détail est dans la [politique de confidentialité](docs/CONFIDENTIALITE.md).
+Guidâge n'a pas de serveur : nous ne recevons rien de ton téléphone. Il ne demande ni micro, ni appareil photo, ni contacts, ni fichiers : quand tu parles, c'est la dictée de ton téléphone qui écoute. Ton écran est lu sur ton téléphone. Si tu ajoutes Gemini, il reçoit ce que tu demandes et, quand Guidâge ne connaît pas le chemin, le nom des boutons affichés. Le détail est dans la [politique de confidentialité](docs/CONFIDENTIALITE.md).
 
 ## Une question, un problème, une idée
 

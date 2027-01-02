@@ -35,16 +35,33 @@ object Helper {
 
     fun sender(title: String) = title.replace(COUNT, "").trim().take(60)
 
+    /** Les applis qui laissent quelqu'un commander un téléphone ou un ordinateur de loin. */
+    private const val REMOTE = "any ?desk|team ?viewer|quick ?support|rust ?desk|air ?(?:droid|mirror)|supremo|ultra ?viewer|ammyy|splashtop|zoho assist|logmein|getscreen|iperius|hoptodesk|rescue mobile|chrome remote desktop|remote desktop|bureau a distance"
+    private val TAKES_OVER = Regex("\\b(?:$REMOTE)\\b")
+
+    /** Cette appli en est une : la faire installer est la première demande d'un faux technicien ou d'un faux banquier. */
+    fun remote(app: String): Boolean = taken(app) != null
+
+    /** Dans une adresse, le nom se colle à d'autres mots : « getanydesk.com ». */
+    private val STUCK = Regex("anydesk|teamviewer|quicksupport|rustdesk|airdroid|airmirror|ultraviewer|ammyy|splashtop|logmein|getscreen|iperius|hoptodesk")
+    private val SPELLED = mapOf("anydesk" to "AnyDesk", "teamviewer" to "TeamViewer", "quicksupport" to "QuickSupport", "rustdesk" to "RustDesk", "airdroid" to "AirDroid")
+    private fun taken(said: String): String? = (STUCK.find(AppCatalog.compact(said)) ?: TAKES_OVER.find(AppCatalog.words(said)))?.value?.let { SPELLED[it] ?: Lang.cap(it) }
+
+    /** Une demande, une adresse ou une réponse de l'IA nomme une de ces applis : ce qu'il faut dire, au lieu d'y mener. Null si aucune ne le fait. */
+    fun takesOver(vararg said: String): String? = said.firstNotNullOfOrNull { taken(it) }
+        ?.let { tr("{0} laisse quelqu'un d'autre commander ton téléphone. C'est ce que demandent les escrocs par téléphone. Raccroche, et parles-en d'abord à un proche.", it) }
+
     /** Argent, codes, prise de contrôle du téléphone, applis venues d'ailleurs, protections coupées : ce que demande un escroc. */
     private val RISKY = Regex(
-        "\\b(?:any ?desk|team ?viewer|quick ?support|rust ?desk|air ?droid|supremo|ultra ?viewer|ammyy|splashtop|zoho assist|prise de (?:main|controle)|(?:controler?|controle) a distance|(?:partag\\w*|diffus\\w*) (?:mon |ton |l |son )?ecran|" +
+        "\\b(?:$REMOTE|prise de (?:main|controle)|(?:controler?|controle) a distance|(?:partag\\w*|diffus\\w*) (?:mon |ton |l |son )?ecran|" +
             "virements?|virer|pay(?:er|e|ez|ement)|paiements?|paypal|lydia|wero|western union|moneygram|mandats?|cartes? (?:cadeaux?|bancaires?|bleues?|prepayees?|pcs)|pcs|transcash|neosurf|steam|bitcoins?|crypto\\w*|argent|euros?|" +
             "(?<!qr )codes? (?:recus?|secrets?|sms|pin|de (?:verification|confirmation|securite)|(?:par|du) (?:sms|texto|message)|" +
             // « le code que tu viens de recevoir », « the code you just got »
             "(?:\\w+ ){0,5}(?:re(?:cu|cev|coi)\\w*|arriv\\w*|envoy\\w*|got|get|receiv\\w*|sent|came|texted))|mots? de passe|(?:sources?|applis?|applications?) inconnues?|apk|play protect|antivirus)\\b"
     )
 
-    fun risky(goal: String): Boolean = AppCatalog.words(goal).let { w -> RISKY.containsMatchIn(w) || Lang.ALL.any { it.book.guard.holds("arnaque", w) } }
+    /** Une adresse que Guidâge n'a pas vérifiée en fait partie : elle mène souvent à un faux site. */
+    fun risky(goal: String): Boolean = AppCatalog.words(goal).let { w -> RISKY.containsMatchIn(w) || Lang.ALL.any { it.book.guard.holds("arnaque", w) } } || WebSearch.strange(goal)
 
     // ------------------------------------------------------------------ proposer
 
@@ -102,7 +119,7 @@ object Helper {
         else tr("Un message de {0} me demande de te montrer : « {1} ». C'est bien quelqu'un que tu connais ?", r.from, r.goal)
 
     /** Montre aussitôt ce qui peut l'être par-dessus l'appli affichée ; le reste se lit dans Guidâge. */
-    private fun show(ctx: Context, goal: String) {
+    internal fun show(ctx: Context, goal: String) {
         when (val w = Hand.way(ctx, goal, goal)) {
             is Hand.Way.Setting -> Hand.open(ctx, w.entry)
             Hand.Way.Show -> Hand.show(ctx, goal)

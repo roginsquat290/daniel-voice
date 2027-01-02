@@ -25,6 +25,7 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowLooper
+import org.robolectric.util.ReflectionHelpers
 import java.util.concurrent.TimeUnit
 
 /** De quoi ouvrir un écran, le lire et le toucher. */
@@ -39,7 +40,8 @@ abstract class Screens {
         Tour.ALL.forEach { prefs.setSeen(it.key, true) }
     }
 
-    @After fun closeAll() { open.forEach { try { it.pause().stop().destroy() } catch (_: Exception) {} }; ShadowLooper.idleMainLooper() }
+    /** La voix, gardée d'un écran à l'autre, ne passe pas d'un essai au suivant. */
+    @After fun closeAll() { open.forEach { try { it.pause().stop().destroy() } catch (_: Exception) {} }; ShadowLooper.idleMainLooper(); ReflectionHelpers.setStaticField(Say::class.java, "speaker", null) }
 
     protected fun idle(ms: Long = 300) = ShadowLooper.idleMainLooper(ms, TimeUnit.MILLISECONDS)
     protected fun <A : Activity> launch(cls: Class<A>, i: Intent = Intent(app, cls)): A = Robolectric.buildActivity(cls, i).also { open.add(it) }.setup().get().also { idle() }

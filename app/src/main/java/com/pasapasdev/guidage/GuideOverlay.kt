@@ -6,10 +6,14 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
@@ -312,7 +316,8 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         private val path = Path()
         private val box = RectF()
         private val at = IntArray(2)
-        private val hand = HandShape()
+        /** La main s'efface au poignet : l'appli reste visible dessous. */
+        private val fade = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN); shader = LinearGradient(0f, 110 * d, 0f, 190 * d, -0x1000000, 0, Shader.TileMode.CLAMP) }
         private var finger = ""
         private val trail = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeWidth = 14 * d; color = Color.argb(150, 255, 122, 69) }
 
@@ -357,19 +362,21 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
             val seen = minOf(k / 0.12f, (1 - k) / 0.14f, 1f).coerceIn(0f, 1f)
             val x = x0 + (x1 - x0) * go
             val y = y0 + (y1 - y0) * go
-            val lift = if (k < 0.2f) (1 - k / 0.2f) * 26 * d else if (k > 0.84f) (k - 0.84f) / 0.16f * 26 * d else 0f
-            canvas.saveLayerAlpha(minOf(x0, x) - 50 * d, minOf(y0, y) - 50 * d, maxOf(x0, x) + 80 * d, maxOf(y0, y) + 130 * d, (255 * seen).toInt())
-            val fingers = if (finger == "shade2") listOf(-17 * d, 17 * d) else listOf(0f)
-            for (f in fingers) {
+            val lift = (if (k < 0.2f) 1 - k / 0.2f else (k - 0.84f) / 0.16f).coerceIn(0f, 1f)
+            val hand = if (finger == "shade2") HandShape.TWO else HandShape.POINT
+            canvas.saveLayerAlpha(minOf(x0, x) - 90 * d, minOf(y0, y) - 50 * d, maxOf(x0, x) + 150 * d, maxOf(y0, y) + 220 * d, (255 * seen).toInt())
+            for ((mx, my) in hand.tips) {
+                val fx = mx * HAND * d; val fy = my * HAND * d
                 if (finger == "hold") canvas.drawCircle(x, y, (12 + 20 * ((k - 0.2f) / 0.6f).coerceIn(0f, 1f)) * d, glow.also { it.alpha = 130 })
-                else if (go > 0f) canvas.drawLine(x0 + f, y0, x + f, y, trail)
-                if (lift == 0f) canvas.drawCircle(x + f, y, 13 * d, edge)
-                if (lift == 0f) canvas.drawCircle(x + f, y, 13 * d, line)
+                else if (go > 0f) canvas.drawLine(x0 + fx, y0 + fy, x + fx, y + fy, trail)
+                if (lift == 0f) { canvas.drawCircle(x + fx, y + fy, 13 * d, edge); canvas.drawCircle(x + fx, y + fy, 13 * d, line) }
             }
             glow.alpha = GLOW
-            canvas.save()
-            canvas.translate(x + fingers.last(), y + lift)
-            hand.draw(canvas, 1.5f * d)
+            canvas.translate(x, y + lift * 26 * d)
+            // Une deuxième feuille : seule la main s'efface, pas la trace du doigt
+            canvas.saveLayer(-90 * d, -20 * d, 150 * d, 200 * d, null)
+            hand.draw(canvas, HAND * d, if (finger == "shade2") 0f else -12f, lift)
+            canvas.drawPaint(fade)
             canvas.restore()
             canvas.restore()
             if (moves) postInvalidateOnAnimation()
@@ -419,6 +426,8 @@ class GuideOverlay(private val ctx: Context, private val onTouch: (Long) -> Unit
         const val BEATS = 3
         const val BEAT_MS = 900L
         const val GLOW = 36
+        /** Un millimètre de la main, en dp : plus petite qu'en vrai, pour ne pas cacher l'appli. */
+        const val HAND = 1.15f
         const val MOVES = 3
         const val MOVE_MS = 1900L
         const val REST_MS = 4500L

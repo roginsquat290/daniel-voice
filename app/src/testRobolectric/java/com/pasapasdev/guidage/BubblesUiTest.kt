@@ -50,6 +50,7 @@ class BubblesUiTest : Screens() {
         check(Tour.ANSWERS, launch(AnswerActivity::class.java))
         check(Tour.KNACKS, launch(KnacksActivity::class.java))
         check(Tour.REFLEXES, launch(AutomationsActivity::class.java))
+        check(Tour.DRAFT, launch(ReflexActivity::class.java, ReflexActivity.said(app, "Quand la batterie est pleine, préviens-moi")))
         check(Tour.SETTINGS, launch(SettingsActivity::class.java))
         check(Tour.ADD_AI, launch(AiSetupActivity::class.java, AiSetupActivity.ownKey(app)))
         IncludedAi.address = "https://relais.test"; check(Tour.INCLUDED_AI, launch(AiSetupActivity::class.java))

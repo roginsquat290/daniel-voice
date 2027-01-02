@@ -12,6 +12,8 @@ class GuideAnswersTest {
         const val PHOTOS = "com.google.android.apps.photos"
         const val INSTAGRAM = "com.instagram.android"
         const val DRIVE = "com.google.android.apps.docs"
+        const val WORD = "com.microsoft.office.word"
+        const val GMS = "com.google.android.gms"
         const val GOOGLE = "com.google.android.gms"
         fun app(name: String, pkg: String) = InstalledApp(name, pkg)
     }
@@ -115,9 +117,53 @@ class GuideAnswersTest {
         val pdf = Page(DRIVE, "#contrat.pdf", "Partager", "Modifier").apply { zones["Modifier"] = Zone(860, 2050, 1020, 2210) }
         val tools = Page(DRIVE, "Remplissage de formulaire", "Stylo", "Surligneur", "Enregistrer")
         val phone = Phone(pdf).apply { link(pdf, "Modifier", tools) }
-        val r = GuideRunner("modifier un PDF", phone, Ai(phone, null), acts = true, patience = 10_000).run(Route(steps(ReadyAnswers.PDF), closed = true))
+        val r = GuideRunner("remplir un PDF", phone, Ai(phone, null), acts = true, patience = 10_000).run(Route(steps(ReadyAnswers.PDF_FILL), closed = true))
         assertEquals("Choisis le formulaire, le stylo ou le surligneur. À la fin, touche Enregistrer.", r.text)
         assertEquals("En bas à droite, touche Modifier.", phone.spoken.first())
+    }
+
+    /** « Je ne peux que surligner et dessiner » : pour changer le texte, c'est Word. */
+    @Test
+    fun thePdfTextIsChangedInWord() {
+        for (asks in listOf(true, false)) {
+            val pdf = Page(WORD, "#contrat.pdf", "Partager", "Modifier")
+            val ask = Page(WORD, "#Word va convertir votre PDF", "Annuler", "OK")
+            val doc = Page(WORD, "Enregistrer", "Annuler la frappe", "Rechercher", "Contrat de location")
+            val phone = Phone(pdf).apply { link(pdf, "Modifier", if (asks) ask else doc); link(ask, "OK", doc) }
+            val r = GuideRunner("modifier un PDF", phone, Ai(phone, null), acts = true, patience = 10_000).run(Route(steps(ReadyAnswers.PDF), closed = true))
+            assertEquals("${phone.cards}", "Touche le texte et change-le. À la fin, enregistre-le en PDF.", r.text)
+            assertEquals(if (asks) listOf("Modifier", "OK") else listOf("Modifier"), phone.touches.map { it.second })
+        }
+    }
+
+    /** Un compte est déjà sur le téléphone : Android demande l'empreinte avant d'en ajouter un autre. Le guidage attend, puis reprend. */
+    @Test
+    fun theFingerprintDoesNotStopTheNewAddress() {
+        val asks = listOf(
+            Page("com.android.systemui", "#Confirmez votre empreinte", "#Touchez le capteur d'empreinte digitale", "Utiliser le schéma", "Annuler", shade = true),
+            Page("com.android.systemui", "#Google Play services", "#Verify it's you", "Use PIN", shade = true),
+            Page(SETTINGS, "#Saisissez votre code pour continuer", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Effacer"),
+            // Android ne laisse parfois rien lire de cette page
+            Page("com.google.android.gms")
+        )
+        for (ask in asks) {
+            val start = Page(GMS, "#Connexion", "Créer un compte", "Suivant", fields = listOf("Adresse e-mail ou téléphone"))
+            val name = Page(GMS, "#Créer un compte Google", "Suivant", fields = listOf("Prénom", "Nom"))
+            val birth = Page(GMS, "#Informations générales", "Suivant", fields = listOf("Jour", "Année"))
+            val phone = Phone(ask).apply { link(start, "Créer un compte", name); link(name, "Suivant", birth) }
+            // La personne cherche son doigt pendant vingt secondes
+            phone.at(20_000) { phone.marks.touch = phone.clock; phone.go(start) }
+            fun write() { phone.at(200) { if (phone.page === name && name.focus == "Prénom") phone.types("Prénom", "Marie") else write() } }
+            write()
+            val ai = Ai(phone, null)
+            val r = GuideRunner("créer une adresse mail", phone, ai, acts = true, patience = 10_000).run(Route(steps(ReadyAnswers.MAIL), closed = true))
+            val texts = phone.cards.map { it.second.text }.distinct()
+            assertEquals("$texts", "Continue page par page : ta date de naissance, ton adresse, puis un mot de passe.", r.text)
+            assertTrue("$texts", texts.any { it == if (ask.labels.isEmpty()) GuideText.OPENING else GuideText.LOCK })
+            assertEquals("$texts", emptyList<String>(), texts.filter { it.startsWith("Je ne vois pas") || it == GuideText.LOST || it == GuideText.PRIVATE })
+            assertEquals("Créer un compte", phone.touches.first().second)
+            assertEquals("rien de cette vérification n'est montré à une IA", 0, ai.asked.size)
+        }
     }
 
     // ------------------------------------------------------------------ quand il n'y a pas de trajet

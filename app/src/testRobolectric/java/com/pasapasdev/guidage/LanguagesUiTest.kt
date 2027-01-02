@@ -76,8 +76,14 @@ class LanguagesUiTest : Screens() {
         for (r in listOf("Quand Paul m'écrit, lis-moi son message", "Tous les jours à 22 h, mets le silencieux", "Quand la batterie est pleine, préviens-moi")) Automations.add(app, parsed(r))
         prefs.apiKey = "cle-d-essai"; prefs.remoteHelp = true; prefs.relatives = setOf("Claire")
         see("accueil", MainActivity::class.java); see("tours de main", KnacksActivity::class.java); see("réflexes", AutomationsActivity::class.java)
+        for (r in Automations.all(app)) see("un réflexe à changer, ${r.kind}", ReflexActivity::class.java, ReflexActivity.edit(app, r))
+        for (p in Automations.PICKS) see("un réflexe à remplir, ${p.kind}", ReflexActivity::class.java, ReflexActivity.edit(app, Automations.Rule(0, "", p.kind, p.param, Automations.Act.NOTIFY, "", days = setOf(1, 6))))
+        for (t in ReflexIdeas.ALL) for (i in t.ideas) see("une idée, ${i.rule.actions}", ReflexActivity::class.java, ReflexActivity.edit(app, i.rule))
+        for (d in listOf("2027-03-12", "2030-03-12+2", "03-12", "05", "31", ReflexTime.SOME_DAY)) see("un réflexe, le $d", ReflexActivity::class.java, ReflexActivity.edit(app, Automations.someday(listOf("dis:${tr("Mon téléphone")}", "allume la lampe")).copy(param = "08:00 20:00", date = d)))
+        see("réflexe incompris", ReflexActivity::class.java, ReflexActivity.said(app, "?")); see("réflexe enregistré", ReflexActivity::class.java, ReflexActivity.edit(app, ReflexIdeas.ALL[0].ideas[0].rule)) { it.touch("reflexe:activer") }
         Gestures.seen = Gestures.Seen(emptyList(), false); see("nommer une tâche", KnacksActivity::class.java); Gestures.seen = null
-        see("aider", HelpActivity::class.java); see("paramètres", SettingsActivity::class.java); prefs.apiKey = ""; see("paramètres, sans IA", SettingsActivity::class.java)
+        see("aider", HelpActivity::class.java); see("paramètres", SettingsActivity::class.java); see("voix, téléphone modeste", VoiceActivity::class.java)
+        VoicePack.fits.let { f -> VoicePack.fits = { true }; try { see("voix", VoiceActivity::class.java) } finally { VoicePack.fits = f } }; prefs.apiKey = ""; see("paramètres, sans IA", SettingsActivity::class.java)
         see("signaler", AiReportActivity::class.java)
         see("questions", AnswerActivity::class.java)
         for (k in ReadyAnswers.LIST) see("réponse, $k", AnswerActivity::class.java, AnswerActivity.intent(app, ReadyAnswers.question(k)))
@@ -112,7 +118,8 @@ class LanguagesUiTest : Screens() {
         Lang.ENGLISH.test = Book(sequenceOf("[textes]") + Sentences.all.asSequence().flatMap { sequenceOf(it.replace("\n", "\\n"), "= ⟦${it.replace("\n", "\\n")}⟧") }, "en")
         prefs.tongue = "en"; Lang.load(app)
         val inside = Regex("⟦[^⟦⟧]*⟧")
-        val free = Regex("\\bOK\\b|Guidâge|Gemini|Claire|Paul|WhatsApp|AnyDesk|[\\d.,]+|${Lang.ALL.joinToString("|") { it.name }}|ajouter un contact")
+        // Les noms propres, et ce que l'anglais compose lui-même : les heures, les jours et les dates
+        val free = Regex("\\bOK\\b|Guidâge|Gemini|Claire|[Pp]aul|WhatsApp|AnyDesk|\\b[AP]M\\b|\\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\\b|Every (?:Saturday|Sunday)|Every year on March|On the 5th of every month|\\bEvery\\b|only on|[\\d.,]+|${Lang.ALL.joinToString("|") { it.name }}|ajouter un contact")
         val left = LinkedHashSet<String>()
         everyScreen { name, a ->
             for (w in a.words()) {

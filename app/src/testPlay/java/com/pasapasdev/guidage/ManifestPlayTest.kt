@@ -17,8 +17,8 @@ class ManifestPlayTest {
     fun exactScreens() {
         assertEquals(
             setOf(
-                "MainActivity", "AnswerActivity", "KnacksActivity", "AutomationsActivity", "SettingsActivity", "ConsentActivity", "AiReportActivity",
-                "WelcomeActivity", "LanguageActivity", "ScreenSetupActivity", "AiSetupActivity", "RelativeActivity", "HelpActivity", "ControlService", "AutomationAlarmReceiver"
+                "MainActivity", "AnswerActivity", "KnacksActivity", "AutomationsActivity", "ReflexActivity", "SettingsActivity", "ConsentActivity", "AiReportActivity",
+                "WelcomeActivity", "LanguageActivity", "VoiceActivity", "ScreenSetupActivity", "AiSetupActivity", "RelativeActivity", "HelpActivity", "ControlService", "AutomationAlarmReceiver"
             ),
             manifest.components.map { it.substringAfterLast('.') }.toSet()
         )

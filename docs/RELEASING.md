@@ -85,16 +85,16 @@ cp app/build/outputs/apk/complet/release/app-complet-release.apk ../guidage-upda
 cd ../guidage-updates
 # modifie guidage.json
 git add Guidage.apk guidage.json
-git commit -m "Guidâge 2.2"
+git commit -m "Guidâge 2.3"
 git push origin updates
 ```
 
 ```json
 {
-  "version": "2.2",
-  "versionCode": 33,
+  "version": "2.3",
+  "versionCode": 34,
   "apk": "https://raw.githubusercontent.com/roginsquat290/guidage/updates/Guidage.apk",
-  "sizeMb": 1,
+  "sizeMb": 9,
   "notes": "Ce qui change, en moins de 300 caractères."
 }
 ```

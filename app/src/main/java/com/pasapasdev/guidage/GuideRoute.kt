@@ -32,12 +32,16 @@ data class Zone(val left: Int, val top: Int, val right: Int, val bottom: Int) {
         kotlin.math.abs(right - o.right) <= px && kotlin.math.abs(bottom - o.bottom) <= px
 }
 
-/** Un élément visible : bouton, champ, texte. [text] : ce qui est écrit dans un champ. [view] : le nom que l'appli lui donne. [ref] : l'élément d'Android. */
+/**
+ * Un élément visible : bouton, champ, texte. [text] : ce qui est écrit dans un champ. [view] : le nom que l'appli lui donne. [web] : il est
+ * dans une page internet, et non dans le navigateur lui-même. [link] : où il mène, si le navigateur le dit ; cela ne sort pas du téléphone.
+ * [ref] : l'élément d'Android.
+ */
 data class Spot(
     val label: String, val zone: Zone,
     val clickable: Boolean = false, val long: Boolean = false, val editable: Boolean = false, val focused: Boolean = false,
     val scrollable: Boolean = false, val checked: Boolean? = null, val password: Boolean = false,
-    val pkg: String = "", val text: String = "", val ref: Any? = null, val view: String = ""
+    val pkg: String = "", val text: String = "", val ref: Any? = null, val view: String = "", val web: Boolean = false, val link: String = ""
 )
 
 /** L'écran à un instant, sans les fenêtres de Guidâge ni le clavier. */
@@ -91,6 +95,8 @@ enum class Act(vararg val names: String, val target: Boolean = false) {
     LOOK("look"),
     /** La demande peut vouloir dire plusieurs choses : une question, et les réponses possibles dans [GuideStep.on]. */
     ASK("ask", "question", "clarify"),
+    /** À chercher sur internet : les mots à écrire, et dans [GuideStep.app] le site que l'IA propose. Toujours seul ; [WebSearch] fait la suite. */
+    WEB("web", "search_web", "browse"),
     /** Toujours le dernier : ce qui a été obtenu, ou la réponse quand il n'y a rien à montrer. */
     END("end", "done", "finish", "answer");
 
@@ -165,7 +171,7 @@ data class GuideStep(
             )
             // « Touche la loupe de ton clavier » : ce bouton n'est pas dans l'appli
             if (act == Act.TAP && KEYBOARD.containsMatchIn(say) && names.all { GuideSight.key(it) != null }) return step.copy(act = Act.ENTER, on = emptyList(), at = "", n = 0, xy = null)
-            return if (n == 0 && xy == null && act != Act.ASK) step.named() else step
+            return if (n == 0 && xy == null && act != Act.ASK && act != Act.WEB) step.named() else step
         }
 
         private val KEYBOARD = Regex("(?<!\\p{L})(?:(?:du|de ton|sur le|sur ton) clavier|(?:the|your) keyboard)(?!\\p{L})", RegexOption.IGNORE_CASE)
@@ -210,6 +216,9 @@ class RouteReader {
     }
 }
 
+/** Rien ne vient après. */
+private val LAST = setOf(Act.END, Act.ASK, Act.WEB)
+
 /** Le trajet en cours : les gestes arrivent de l'IA pendant que l'utilisateur fait déjà les premiers. */
 class Route(steps: List<GuideStep> = emptyList(), closed: Boolean = false) {
     private val list = ArrayList<GuideStep>().apply { steps.forEach { put(it) } }
@@ -225,7 +234,7 @@ class Route(steps: List<GuideStep> = emptyList(), closed: Boolean = false) {
         private set
 
     @Synchronized
-    fun add(s: GuideStep) { if (!closed && list.none { it.act == Act.END || it.act == Act.ASK } && list.size < MAX_STEPS) list.put(s) }
+    fun add(s: GuideStep) { if (!closed && list.none { it.act in LAST } && list.size < MAX_STEPS) list.put(s) }
 
     /** Un geste que l'IA a oublié, avant celui de la place [i]. */
     @Synchronized
@@ -244,7 +253,7 @@ class Route(steps: List<GuideStep> = emptyList(), closed: Boolean = false) {
     fun steps(): List<GuideStep> = ArrayList(list)
 
     /** Tout le trajet est connu, jusqu'au bout : on peut dire « 2 sur 4 ». */
-    val complete: Boolean get() = closed || steps().lastOrNull()?.act.let { it == Act.END || it == Act.ASK }
+    val complete: Boolean get() = closed || steps().lastOrNull()?.act in LAST
 
     private companion object { const val MAX_STEPS = 24 }
 }

@@ -77,8 +77,8 @@ class ScreenCapturesTest : Screens() {
         Knacks(app).keep(t("Lancer ma radio", "Start my radio"), tap("Radios", t("Mes favoris", "My favorites"), t("Écouter", "Listen")))
     }
 
-    private fun reflexes() = (if (english) listOf("When Paul texts me, read me the message", "Every day at 10 pm, turn on silent mode", "When the battery is full, let me know")
-        else listOf("Quand Paul m'écrit, lis-moi son message", "Tous les jours à 22 h, mets le silencieux", "Quand la batterie est pleine, préviens-moi")).forEach { Automations.add(app, Automations.read(it)!!) }
+    private fun reflexes() = (if (english) listOf("Remind me to take out the trash every Tuesday at 7 pm", "When Paul texts me, read me the message", "Let me know if a stranger sends me a link")
+        else listOf("Rappelle-moi de sortir les poubelles tous les mardis à 19 h", "Quand Paul m'écrit, lis-moi son message", "Préviens-moi si un inconnu m'envoie un lien")).forEach { Automations.add(app, Automations.read(it)!!) }
 
     @Test fun accueil() { knacks(); reflexes(); shot("accueil", MainActivity::class.java, 1240) }
 
@@ -89,6 +89,17 @@ class ScreenCapturesTest : Screens() {
         ReflectionHelpers.setStaticField(ControlService::class.java, "instance", null)
         Settings.Secure.putString(app.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "")
         prefs.apiKey = ""
+    }
+
+    @Test fun voix() {
+        val fits = VoicePack.fits
+        try {
+            VoicePack.fits = { true }
+            shot("voix", VoiceActivity::class.java, 1500)
+            shot("bulle-voix", VoiceActivity::class.java) { a -> Bubbles.show(a, Tour.VOICE); idle(); a.touch("bulles:suivant") }
+            VoicePack.dir(app).mkdirs(); prefs.reader = Reader.PAUL.name
+            shot("voix-installees", VoiceActivity::class.java, 2300) { a -> a.touch("voix:autres"); a.touch("voix:liste") }
+        } finally { VoicePack.fits = fits; prefs.reader = ""; VoicePack.delete(app) }
     }
 
     @Test fun premierLancement() { fresh(); shot("premier-lancement", MainActivity::class.java, 1240) }
@@ -139,7 +150,30 @@ class ScreenCapturesTest : Screens() {
     }
 
     @Test fun tours() { knacks(); shot("tours", KnacksActivity::class.java) }
-    @Test fun reflexesListe() { reflexes(); shot("reflexes", AutomationsActivity::class.java, 1000) }
+    @Test fun reflexesListe() { reflexes(); shot("reflexes", AutomationsActivity::class.java, 1300) }
+
+    /** Un réflexe à relire : compris sans IA, à compléter, proposé par l'IA, et activé. */
+    @Test fun reflexesARelire() {
+        val weekly = t("Rappelle-moi de sortir les poubelles tous les mardis à 19 h", "Remind me to take out the trash every Tuesday at 7 pm")
+        shot("reflexe", ReflexActivity::class.java, 1230, ReflexActivity.said(app, weekly))
+        shot("reflexe-message", ReflexActivity::class.java, 1300, ReflexActivity.said(app, t("Quand Paul m'écrit, lis-moi son message", "When Paul texts me, read me the message")))
+        shot("reflexe-idee", ReflexActivity::class.java, 1500, ReflexActivity.edit(app, ReflexIdeas.ALL[0].ideas.first { RuleActions.blank(it.rule.actions.first()) != null || it.rule.date.isNotEmpty() }.rule))
+        shot("reflexe-fait", ReflexActivity::class.java, 1000, ReflexActivity.said(app, weekly)) { it.touch("reflexe:activer") }
+        shot("reflexe-perdu", ReflexActivity::class.java, 1000, ReflexActivity.said(app, "?"))
+        fresh(); shot("reflexe-accord", ReflexActivity::class.java, 1000, ReflexActivity.said(app, t("Le premier beau jour du printemps, fais quelque chose", "On the first sunny day of spring, do something")))
+        for (i in ReflexIdeas.ALL.indices) shot("idees-$i", AutomationsActivity::class.java, 1700) { it.touch("reflexe:theme$i") }
+    }
+
+    /** La grande carte d'un rappel, telle qu'elle se pose par-dessus les applis. */
+    @Test fun rappel() {
+        val text = t("Arroser les fleurs", "Water the flowers")
+        for ((name, goal) in listOf("rappel" to "", "rappel-montrer" to text)) {
+            val v = Pill(app).panelView(tr("Rappel de {0}", Automations.clock("08:00")), if (goal.isEmpty()) text else t("Écrire à Marie sur WhatsApp", "Text Mary on WhatsApp"), listOfNotNull(
+                if (goal.isEmpty()) null else Pill.Choice(tr("Montre-moi"), "a", true) {}, Pill.Choice(tr("C'est fait"), "b", goal.isEmpty()) {}, Pill.Choice(tr("Dans 10 minutes"), "c", false) {}))
+            v.measure(View.MeasureSpec.makeMeasureSpec((380 * app.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); v.layout(0, 0, v.measuredWidth, v.measuredHeight)
+            save(v, name)
+        }
+    }
     @Test fun questions() = shot("questions", AnswerActivity::class.java, 1000)
 
     @Test fun reponse() {
@@ -169,6 +203,10 @@ class ScreenCapturesTest : Screens() {
         page("libre", t("Comment agrandir les lettres de mes messages ?", "How do I make the letters bigger in my messages?"), 1700,
             t("Les lettres s'agrandissent dans les réglages du téléphone.\n1. Ouvre Paramètres.\n2. Touche Affichage, puis Taille du texte.\n3. Fais glisser le point vers la droite.",
                 "You can make the letters bigger in the phone's settings.\n1. Open Settings.\n2. Tap Display, then Font size.\n3. Slide the dot to the right."))
+        // Sans IA : les étapes d'une recherche, et celles d'une démarche dont le site officiel est connu
+        FakeApps(app).chrome(); prefs.apiKey = ""
+        page("internet", t("Comment chercher une recette de crêpes sur internet ?", "How do I search for a pancake recipe on the internet?"), 2100)
+        page("officiel", t("Comment renouveler ma carte d'identité ?", "How do I renew my passport?"), 2100)
     }
 
     /** La main qui montre un geste par-dessus l'appli. */

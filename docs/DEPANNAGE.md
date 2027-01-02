@@ -32,6 +32,15 @@ Dans **Paramètres**, touche **Changer ou vérifier ma clé**, ouvre **J'ai déj
 
 Ton téléphone n'a pas de dictée, ou elle est désactivée. C'est souvent l'application Google qui la fournit. Tu peux toujours écrire ta demande.
 
+## Les voix naturelles ne s'installent pas
+
+Ouvre Paramètres, puis « Choisir la voix et la vitesse ».
+
+- Le bouton n'est pas là : ton téléphone n'a pas assez de mémoire ou de puissance pour ces voix. Choisis une voix du téléphone, plus bas.
+- « Le téléchargement attend le Wi-Fi » : connecte-toi, ou touche **Télécharger sans Wi-Fi** pour te servir de ton forfait.
+- Il n'y a pas assez de place : il faut environ 320 Mo libres pendant l'installation, et 145 Mo ensuite.
+- « Ce téléphone est trop lent » : Guidâge a mesuré le temps de réponse, et gardé la voix du téléphone. Tu peux quand même toucher un prénom pour l'essayer.
+
 ## Mon proche a envoyé un message, et rien ne se passe
 
 - Dans tes paramètres, **Un proche peut me montrer un geste** doit être activé, et le contrôle de l'écran aussi.

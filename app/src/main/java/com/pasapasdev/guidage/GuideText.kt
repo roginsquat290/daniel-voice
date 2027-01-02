@@ -30,6 +30,10 @@ object GuideText {
     val UNCLEAR: String get() = tr("Je n'ai pas bien compris. Redemande-moi avec d'autres mots, par exemple : envoyer une photo à Marie.")
     /** Plusieurs éléments portent le nom cherché : « Marie » deux fois dans la liste. */
     val SEVERAL: String get() = tr("Plusieurs lignes portent ce nom. Touche la bonne.")
+    /** Android demande l'empreinte ou le code : la personne répond, et le guidage attend. */
+    val LOCK: String get() = tr("Ton téléphone vérifie que c'est bien toi. Pose ton doigt sur le capteur, ou écris ton code. Ne donne ce code à personne. Je reprends juste après.")
+    /** La page tarde, et rien ne s'y lit : Android cache parfois cette vérification. */
+    val OPENING: String get() = tr("La page s'ouvre. Si une fenêtre de ton téléphone demande ton empreinte ou ton code, réponds-lui. Ne donne ce code à personne. Je reprends juste après.")
     /** La page demande qui est là. */
     fun who(w: GuideSight.Who): String = if (w.account) tr("Touche le compte que tu veux utiliser.") else tr("Touche ton profil : celui qui porte ton nom ou ta photo.")
     /** Une fenêtre s'est ouverte d'elle-même. */
@@ -99,6 +103,7 @@ object GuideText {
             }
             Act.ENTER -> enter(null, false)
             Act.ASK -> tr("Que veux-tu faire exactement ?")
+            Act.WEB -> tr("Cherche « {0} » sur internet.", step.text)
             Act.SCROLL -> when (step.dir) {
                 "up", "haut" -> if (step.on.isEmpty()) tr("Fais défiler vers le haut.") else tr("Fais défiler vers le haut jusqu'à « {0} ».", name)
                 "left", "gauche" -> if (step.on.isEmpty()) tr("Fais défiler vers la gauche.") else tr("Fais défiler vers la gauche jusqu'à « {0} ».", name)

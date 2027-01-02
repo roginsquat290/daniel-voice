@@ -63,8 +63,8 @@ Envoyer une photo sur WhatsApp
 = Send a photo on WhatsApp
 Faire une capture d'écran
 = Take a screenshot
-Partager ma connexion internet
-= Share my internet connection
+Chercher une recette sur internet
+= Search for a recipe on the internet
 Aider un proche à distance
 = Help a loved one from afar
 Ton téléphone, du bout du doigt
@@ -159,16 +159,8 @@ Plus tard
 = Later
 Il me faut une IA pour ça
 = I need an AI for that
-Je n'ai pas compris
-= I didn't understand
-Écris une condition, puis une action, comme :
-= Type a condition, then an action, like this:
-Je ne sais pas faire cela tout seul
-= I can't do that on my own
 J'ai compris la condition, pas l'action « {0} ».
 = I understood the condition, but not the action “{0}”.
-Voici ce que je sais faire :
-= Here is what I can do:
 Quel est son nom dans ton téléphone ?
 = What is the name in your phone?
 Ses messages arrivent avec le nom que tu lui as donné dans tes contacts. Est-ce bien « {0} » ?
@@ -185,8 +177,6 @@ Ne pas déranger
 = Do Not Disturb
 Ouvrir la liste
 = Open the list
-Ton réflexe est enregistré. Pour qu'il se déclenche
-= Your reflex is saved. For it to work
 C'est noté.
 = Got it.
 Écris d'abord quelques mots.
@@ -237,10 +227,6 @@ Donne un nom à ta tâche, puis touche la flèche verte. Par exemple : écrire �
 = Give your task a name, then tap the green arrow. For example: write to Mary.
 C'est retenu. Touche ici quand tu veux que je refasse cette tâche.
 = I've learned it. Tap here when you want me to do this task again.
-Écris ou dis une phrase : d'abord quand, puis ce que je dois faire.
-= Type or say a sentence: first when, then what I should do.
-Pas d'idée ? Ouvre les exemples, et touche celui qui te plaît.
-= No idea? Open the examples, and tap one you like.
 Ici, tu vois si je peux t'aider à l'écran. Si c'est en rouge, touche le bouton juste dessous.
 = Here you can see whether I can help you on the screen. If it's red, tap the button just below.
 Je parle français et anglais. Choisis ta langue ici.
@@ -399,8 +385,8 @@ Non, continuer sans
 = No, continue without it
 Tu peux changer d'avis à tout moment dans Paramètres, Vie privée.
 = You can change your mind at any time in Settings, Privacy.
-Ce que j'envoie : ta question, la marque et la langue de ton téléphone. Pour chercher un chemin, j'ajoute ta version d'Android, le nom de tes applis, et celui des boutons, des titres et des personnes affichés à l'écran, sans le texte de tes messages. S'il manque le nom d'un bouton, j'envoie aussi une image de l'écran.
-= What I send: your question, and the make and language of your phone. To find a way, I add your Android version, the names of your apps, and the names of the buttons, titles and people shown on the screen, without the text of your messages. If the name of a button is missing, I also send a picture of the screen.
+Ce que j'envoie : ta question, la marque et la langue de ton téléphone. Pour chercher un chemin, j'ajoute ta version d'Android, le nom de tes applis, et celui des boutons, des titres et des personnes affichés à l'écran, sans le texte de tes messages. S'il manque le nom d'un bouton, j'envoie aussi une image de l'écran. Pour écrire un réflexe ou chercher sur internet : ta phrase, ta langue, la date et ton pays.
+= What I send: your question, and the make and language of your phone. To find a way, I add your Android version, the names of your apps, and the names of the buttons, titles and people shown on the screen, without the text of your messages. If the name of a button is missing, I also send a picture of the screen. To write a reflex or search the internet: your sentence, your language, the date and your country.
 Ce que je n'envoie pas : ce que je reconnais comme une banque, une appli de santé ou un mot de passe. Je peux me tromper.
 = What I don't send: what I recognize as a bank, a health app or a password. I can be wrong.
 Où ça va : au serveur de Guidâge, puis chez Google, qui écrit la réponse. Ils peuvent travailler hors d'Europe.
@@ -553,8 +539,8 @@ Ouvrir Guidâge
 = Open Guidâge
 Attention
 = Be careful
-Ce lien demande quelque chose de risqué : de l'argent, un code, ou la main sur ton téléphone. Je ne le montre pas. Appelle la personne qui te l'a envoyé, pour vérifier que c'est bien elle.
-= This link asks for something risky: money, a code, or control of your phone. I won't show it. Call the person who sent it to you, to check that it's really them.
+Ce lien demande quelque chose de risqué : de l'argent, un code, la main sur ton téléphone, ou un site que je ne connais pas. Je ne le montre pas. Appelle la personne qui te l'a envoyé, pour vérifier que c'est bien elle.
+= This link asks for something risky: money, a code, control of your phone, or a site I don't know. I won't show it. Call the person who sent it to you, to check that it's really them.
 Un proche veut t'aider
 = A loved one wants to help you
 {0} veut t'aider
@@ -603,8 +589,8 @@ Préparer le message
 = Type what your loved one wants to do.
 Je ne peux pas l'envoyer
 = I can't send it
-Guidâge ne montre pas à distance ce qui touche à l'argent, aux codes ou à la main sur le téléphone. C'est ce que demandent les escrocs.
-= From afar, Guidâge doesn't show anything to do with money, codes or control of the phone. That is what scammers ask for.
+Guidâge ne montre pas à distance ce qui touche à l'argent, aux codes ou à la main sur le téléphone, ni une adresse internet qu'il ne connaît pas. C'est ce que demandent les escrocs.
+= From afar, Guidâge doesn't show anything to do with money, codes or control of the phone, nor an internet address it doesn't know. That is what scammers ask for.
 Il faut que Guidâge soit sur son téléphone, avec « Un proche peut me montrer un geste » activé dans les paramètres. Le lien ci-dessous le fait pour lui.
 = Guidâge must be on their phone, with “A loved one can show me how” turned on in the settings. The link below does it for them.
 Préparer son téléphone
@@ -735,32 +721,86 @@ Les nouveautés
 = What's new
 Bonjour, je suis Guidâge. Je te montre où toucher, pas à pas.
 = Hello, I'm Guidâge. I show you where to tap, step by step.
-Recherche des voix installées…
-= Looking for installed voices…
-Vitesse de parole : {0}
-= Speaking speed: {0}
-Installer des voix
-= Install voices
-Écouter : {0}
-= Listen: {0}
-Automatique : meilleure voix masculine
-= Automatic: best male voice
-Automatique : la meilleure voix
-= Automatic: the best voice
-Aucune voix n'est installée pour cette langue : {0}. Touche « Installer des voix », puis télécharge-la.
-= No voice is installed for this language: {0}. Tap “Install voices”, then download it.
-Aucune voix d'homme n'est installée : Guidâge utilise une voix rendue plus grave. Pour une vraie voix masculine, touche « Installer des voix » et télécharge « {0} ». De retour ici, touche le bouton lecture à côté de chaque voix pour les comparer.
-= No male voice is installed: Guidâge uses a voice made deeper. For a real male voice, tap “Install voices” and download “{0}”. Back here, tap the play button next to each voice to compare them.
-Touche le bouton lecture à côté d'une voix pour l'écouter, puis sélectionne celle que tu préfères. Les voix hors ligne répondent le plus vite.
-= Tap the play button next to a voice to hear it, then select the one you prefer. Offline voices answer the fastest.
-Le moteur de synthèse vocale ne répond pas. Touche « Installer des voix ».
-= The speech engine isn't answering. Tap “Install voices”.
-Voix de Guidâge
+La voix de Guidâge
 = Guidâge's voice
+Voix naturelles
+= Natural voices
+Touche un prénom pour l'entendre.
+= Tap a name to hear it.
+{0} : voix d'homme
+= {0}: man's voice
+{0} : voix de femme
+= {0}: woman's voice
+Écouter d'autres voix
+= Hear other voices
+Installer ces voix ({0} Mo)
+= Install these voices ({0} MB)
+Télécharger sans Wi-Fi
+= Download without Wi-Fi
+Tu n'es pas en Wi-Fi
+= You're not on Wi-Fi
+Ces voix pèsent {0} Mo. Télécharger maintenant les prend sur ton forfait internet.
+= These voices are {0} MB. Downloading now uses your mobile data plan.
+Télécharger maintenant
+= Download now
+Attendre le Wi-Fi
+= Wait for Wi-Fi
+Supprimer les voix naturelles
+= Delete the natural voices
+Ce sont des voix de synthèse. Elles parlent sans internet : ce qu'elles lisent ne quitte pas ton téléphone.
+= These are computer-made voices. They speak without internet: what they read doesn't leave your phone.
+Conditions d'utilisation des voix
+= Terms of use of the voices
+Tu as choisi {0}.
+= You chose {0}.
+Pour que Guidâge parle avec ces voix, installe-les une seule fois. Cela prend quelques minutes.
+= For Guidâge to speak with these voices, install them once. It takes a few minutes.
+Le téléchargement attend le Wi-Fi.
+= The download is waiting for Wi-Fi.
+Téléchargement : {0} %. Tu peux quitter cet écran.
+= Downloading: {0}%. You can leave this screen.
+Presque prêt : je vérifie les voix.
+= Almost ready: I'm checking the voices.
+Il n'y a pas assez de place dans ton téléphone. Supprime des photos ou des applis, puis réessaie.
+= There isn't enough room on your phone. Delete some photos or apps, then try again.
+Le téléchargement n'a pas marché. Vérifie ta connexion, puis réessaie.
+= The download didn't work. Check your connection, then try again.
+Ce téléphone est trop lent pour ces voix : elles te feraient attendre. J'ai gardé celle du téléphone.
+= This phone is too slow for these voices: they would keep you waiting. I've kept the phone's own voice.
+Cette voix s'est arrêtée toute seule. J'ai repris celle du téléphone.
+= This voice stopped on its own. I've gone back to the phone's own voice.
+Les voix sont installées.
+= The voices are installed.
+Les voix de Guidâge
+= Guidâge's voices
 Enregistrer
 = Save
-Voix enregistrée
-= Voice saved
+Vitesse
+= Speed
+Vitesse de parole : {0}
+= Speaking speed: {0}
+Moins vite
+= Slower
+Plus vite
+= Faster
+Voix du téléphone
+= The phone's voices
+Parler avec la voix du téléphone
+= Speak with the phone's voice
+Choisir une voix du téléphone
+= Choose one of the phone's voices
+Ton téléphone n'a aucune voix dans cette langue : {0}.
+= Your phone has no voice in this language: {0}.
+Automatique
+= Automatic
+Réglages des voix du téléphone
+= Phone voice settings
+Touche un prénom : tu entends sa voix.
+= Tap a name: you hear their voice.
+Une voix te plaît ? Touche ici pour l'installer : cela prend quelques minutes.
+= Like a voice? Tap here to install it: it takes a few minutes.
+Je parle trop vite, ou pas assez ? Change ma vitesse ici.
+= Do I speak too fast, or too slowly? Change my speed here.
 Voix masculine
 = Male voice
 Voix féminine
@@ -779,8 +819,6 @@ qualité normale
 = normal quality
 qualité basique
 = basic quality
-Impossible d'ouvrir les réglages de voix
-= Couldn't open the voice settings
 Les questions que tout le monde se pose
 = The questions everyone asks
 Des réponses prêtes, même sans IA
@@ -1131,26 +1169,18 @@ J'accorde cette autorisation ?
 = Shall I grant this permission?
 Quand il se passe ceci, fais cela
 = When this happens, do that
-Écris une condition, puis une action.
-= Type a condition, then an action.
 Quand…, alors…
 = When…, then…
 Créer ce réflexe
 = Create this reflex
 Des exemples
 = Examples
-Tout ce que je sais faire
-= Everything I can do
-Aucun réflexe pour l'instant.
-= No reflexes yet.
 Tes réflexes sont à l'arrêt
 = Your reflexes are stopped
 Ils se déclenchent seulement quand le contrôle de l'écran est activé.
 = They only work when screen control is on.
 Activer le contrôle de l'écran
 = Turn on screen control
-Je ne sais pas, ou plus, faire cette action. Supprime ce réflexe et écris-le autrement.
-= I can't do this action, or no longer can. Delete this reflex and write it another way.
 Android n'a pas encore donné son accord pour changer la sonnerie.
 = Android hasn't given its permission to change the ringer yet.
 Donner l'accord
@@ -1187,18 +1217,10 @@ Quand {0} t'écrit
 = When {0} texts you
 Quand tu reçois une notification de {0}
 = When you get a notification from {0}
-Quand le téléphone se connecte au Wi-Fi
-= When the phone connects to Wi-Fi
-Quand le téléphone perd le Wi-Fi
-= When the phone loses the Wi-Fi
-Tous les jours à {0}
-= Every day at {0}
-{0}, je te préviens.
-= {0}, I let you know.
-{0}, je te lis le message.
-= {0}, I read you the message.
-{0}, je fais : « {1} ».
-= {0}, I do: “{1}”.
+Quand tu rentres à la maison (le téléphone retrouve son Wi-Fi)
+= When you get home (the phone finds its Wi-Fi again)
+Quand tu quittes la maison (le téléphone perd son Wi-Fi)
+= When you leave home (the phone loses its Wi-Fi)
 Ta batterie est pleine.
 = Your battery is full.
 Ta batterie est passée sous {0} pour cent.
@@ -1221,26 +1243,6 @@ Tu as perdu le Wi-Fi.
 = You have lost the Wi-Fi.
 Il est {0}.
 = It's {0}.
-préviens-moi, lis-moi le message
-= let me know, read me the message
-dis-moi l'heure, la date ou la batterie
-= tell me the time, the date or the battery level
-dis-moi de prendre mon parapluie (ta phrase)
-= tell me to take my umbrella (your sentence)
-ouvre Spotify (le nom d'une appli)
-= open Spotify (the name of an app)
-mets de la musique, coupe la musique
-= play music, stop the music
-mets le silencieux, le vibreur, remets le son
-= turn on silent mode, turn on vibrate, turn the sound back on
-active ou désactive Ne pas déranger
-= turn Do Not Disturb on or off
-mets le volume à 30
-= set the volume to 30
-allume ou éteins la lampe
-= turn the flashlight on or off
-fais (le nom d'un tour de main)
-= do (the name of a learned task)
 Nous sommes : {0}.
 = Today is {0}.
 Batterie à {0} pour cent.
@@ -1307,6 +1309,10 @@ Une fenêtre s'est ouverte. Ferme-la avec la croix.
 = A window has opened. Close it with the cross.
 Une fenêtre s'est ouverte. Pour continuer, touche « {0} ».
 = A window has opened. To carry on, tap “{0}”.
+Ton téléphone vérifie que c'est bien toi. Pose ton doigt sur le capteur, ou écris ton code. Ne donne ce code à personne. Je reprends juste après.
+= Your phone is checking that it's really you. Put your finger on the sensor, or type your code. Never give this code to anyone. I'll carry on right after.
+La page s'ouvre. Si une fenêtre de ton téléphone demande ton empreinte ou ton code, réponds-lui. Ne donne ce code à personne. Je reprends juste après.
+= The page is opening. If a window on your phone asks for your fingerprint or your code, answer it. Never give this code to anyone. I'll carry on right after.
 {0} S'il n'y est pas, touche la loupe du clavier.
 = {0} If you can't see it, tap the magnifying glass on the keyboard.
 Touche ce champ : le clavier revient.
@@ -1915,8 +1921,8 @@ Touche Rechercher.
 = Tap Search.
 Écris le nom de l'application.
 = Type the name of the app.
-Touche la bonne application.
-= Tap the right app.
+Touche la bonne application. Passe les lignes « Sponsorisé » : ce sont des publicités.
+= Tap the right app. Skip the “Sponsored” lines: they're ads.
 Touche Installer.
 = Tap Install.
 Elle s'installe.
@@ -2321,8 +2327,10 @@ Le plus simple est une adresse Gmail, gratuite. Touche « Créer mon adresse » 
 = The easiest is a Gmail address, which is free. Tap “Create my address” and follow the steps.
 Les étapes
 = The steps
-Touche « Créer mon adresse », puis « Créer un compte » et « Pour mon usage personnel ».
-= Tap “Create my address”, then “Create account” and “For my personal use”.
+Touche « Créer mon adresse ». Si ton téléphone demande ton empreinte ou ton code, réponds-lui : il vérifie que c'est bien toi.
+= Tap “Create my address”. If your phone asks for your fingerprint or your code, answer it: it's checking that it's really you.
+Touche « Créer un compte », puis « Pour mon usage personnel ».
+= Tap “Create account”, then “For my personal use”.
 Écris ton prénom, puis ta date de naissance.
 = Type your first name, then your date of birth.
 Choisis une adresse proposée, ou écris celle que tu veux.
@@ -2331,6 +2339,8 @@ Choisis un mot de passe que tu n'utilises nulle part ailleurs, et garde-le en li
 = Choose a password that you don't use anywhere else, and keep it in a safe place.
 Lis les conditions, puis accepte.
 = Read the terms, then accept.
+Un compte Google est déjà sur ton téléphone ? Tu as sans doute déjà une adresse Gmail : ouvre Gmail et touche ta photo, en haut à droite, pour la voir.
+= Is a Google account already on your phone? You probably already have a Gmail address: open Gmail and tap your picture, at the top right, to see it.
 Si l'adresse est déjà prise, ajoute un mot ou un chiffre.
 = If the address is already taken, add a word or a number.
 Google peut demander ton numéro de téléphone : il sert à retrouver ton compte si tu perds le mot de passe.
@@ -2339,8 +2349,40 @@ Créer mon adresse
 = Create my address
 Comment modifier un PDF ?
 = How do I edit a PDF?
-Ouvre-le avec Google Drive et touche « Modifier » : tu peux le remplir, y écrire à la main et surligner. Pour changer le texte lui-même, il faut un ordinateur.
-= Open it with Google Drive and tap “Edit”: you can fill it in, write on it by hand and highlight. To change the text itself, you need a computer.
+Ouvre-le avec l'appli Word : elle en fait un document, et tu changes le texte comme tu veux. Google Drive, lui, sait seulement remplir et surligner.
+= Open it with the Word app: it turns it into a document, and you change the text as you like. Google Drive can only fill in and highlight.
+Changer le texte, sur ton téléphone
+= Change the text, on your phone
+Installe l'appli Microsoft Word si tu ne l'as pas.
+= Install the Microsoft Word app if you don't have it.
+Touche « Changer le texte » et prends ton fichier : il s'ouvre dans Word.
+= Tap “Change the text” and pick your file: it opens in Word.
+Touche l'icône avec un crayon, puis accepte de convertir le PDF.
+= Tap the icon with a pencil, then agree to convert the PDF.
+Touche le texte et change-le.
+= Tap the text and change it.
+Word peut demander un compte Microsoft, et parfois un abonnement. Sur un ordinateur, Google Docs fait la même chose gratuitement.
+= Word may ask for a Microsoft account, and sometimes a subscription. On a computer, Google Docs does the same thing for free.
+Changer le texte
+= Change the text
+Le remplir ou le signer
+= Fill it in or sign it
+Touche l'icône avec un crayon.
+= Tap the icon with a pencil.
+Accepte de convertir le PDF.
+= Tap to convert the PDF.
+Convertir
+= Convert
+Touche le texte et change-le. À la fin, enregistre-le en PDF.
+= Tap the text and change it. At the end, save it as a PDF.
+Installe Word, puis reviens ici et touche à nouveau « Changer le texte ».
+= Install Word, then come back here and tap “Change the text” again.
+Je n'ai pas pu ouvrir tes fichiers sur ce téléphone.
+= I couldn't open your files on this phone.
+Comment remplir ou signer un PDF ?
+= How do I fill in or sign a PDF?
+Ouvre-le avec Google Drive et touche « Modifier » : tu peux le remplir, y écrire à la main et surligner.
+= Open it with Google Drive and tap “Edit”: you can fill it in, write on it by hand and highlight.
 Remplir, signer ou surligner, sur ton téléphone
 = Fill in, sign or highlight, on your phone
 Touche « Choisir un PDF » et prends ton fichier.
@@ -2351,10 +2393,6 @@ Touche « Modifier », en bas à droite, puis le formulaire, le stylo ou le surl
 = Tap “Edit”, at the bottom right, then the form, the pen or the highlighter.
 Touche « Enregistrer ».
 = Tap “Save”.
-Changer le texte, sur un ordinateur
-= Change the text, on a computer
-Ouvre le PDF avec Word : il en fait un document que tu peux changer.
-= Open the PDF with Word: it turns it into a document you can change.
 Enregistre-le en PDF quand tu as fini.
 = Save it as a PDF when you're done.
 Dans Word, la mise en page peut bouger un peu.
@@ -2571,6 +2609,624 @@ Touche « {0} », puis « {1} ».
 = Tap “{0}”, then “{1}”.
 Désinstaller
 = Uninstall
+{0} et {1}
+= {0} and {1}
+à {0}
+= at {0}
+Tous les jours
+= Every day
+Du lundi au vendredi
+= Monday to Friday
+seulement du lundi au vendredi
+= only Monday to Friday
+Une seule fois, {0}
+= Just once, {0}
+toutes les heures, de {0} à {1}
+= every hour, from {0} to {1}
+toutes les {0} heures, de {1} à {2}
+= every {0} hours, from {1} to {2}
+toutes les {0} minutes, de {1} à {2}
+= every {0} minutes, from {1} to {2}
+entre {0} et {1}
+= between {0} and {1}
+Quand la batterie arrive à {0} %
+= When the battery reaches {0}%
+Quand tu débranches ton casque ou tes écouteurs
+= When you unplug your headphones or earphones
+Quand un appareil Bluetooth audio se déconnecte (ta voiture, par exemple)
+= When a Bluetooth audio device disconnects (your car, for example)
+Quand un message contient « {0} »
+= When a message contains “{0}”
+Quand un numéro inconnu t'envoie un lien
+= When an unknown number sends you a link
+Quand tu as un appel manqué
+= When you miss a call
+Quand tu as un appel manqué de {0}
+= When you miss a call from {0}
+Quand le téléphone passe en silencieux
+= When the phone goes silent
+Le matin, la première fois que tu déverrouilles ton téléphone
+= In the morning, the first time you unlock your phone
+Quand tu ouvres {0}
+= When you open {0}
+Ta batterie est à {0} pour cent.
+= Your battery is at {0} percent.
+Ton casque est débranché.
+= Your headphones are unplugged.
+L'appareil Bluetooth est déconnecté.
+= The Bluetooth device is disconnected.
+Un message contient « {0} ».
+= A message contains “{0}”.
+Attention : un numéro que tu ne connais pas t'envoie un lien. N'y touche pas.
+= Careful: a number you don't know sent you a link. Don't tap it.
+Tu as un appel manqué.
+= You have a missed call.
+Tu as un appel manqué de {0}.
+= You have a missed call from {0}.
+Ton téléphone est en silencieux : il ne sonnera pas.
+= Your phone is on silent: it won't ring.
+Bonjour !
+= Good morning!
+Tu viens d'ouvrir {0}.
+= You just opened {0}.
+je fais : « {0} »
+= I do: “{0}”
+je mets de la musique
+= I play music
+je coupe la musique
+= I stop the music
+je mets le téléphone en silencieux
+= I put the phone on silent
+je mets le téléphone en vibreur
+= I put the phone on vibrate
+je remets la sonnerie
+= I turn the ringer back on
+j'active « {0} »
+= I turn on “{0}”
+je désactive « {0} »
+= I turn off “{0}”
+je mets la sonnerie à {0} %
+= I set the ringer to {0}%
+je mets le volume à {0} %
+= I set the volume to {0}%
+j'allume la lampe
+= I turn on the flashlight
+j'éteins la lampe
+= I turn off the flashlight
+je te dis l'heure
+= I tell you the time
+je te dis la date
+= I tell you the date
+je te dis le niveau de la batterie
+= I tell you the battery level
+je dis : « {0} »
+= I say: “{0}”
+je te le rappelle en grand : « {0} »
+= I remind you in large letters: “{0}”
+je te propose de te montrer : « {0} »
+= I offer to show you: “{0}”
+j'ouvre {0}
+= I open {0}
+je refais « {0} »
+= I repeat “{0}”
+Je ne le lis pas à voix haute : il contient peut-être un code ou quelque chose de privé.
+= I won't read it aloud: it may contain a code or something private.
+Rappel de {0}
+= {0} reminder
+Montre-moi
+= Show me
+C'est fait
+= Done
+Dans 10 minutes
+= In 10 minutes
+À une heure précise
+= At a set time
+Quand quelqu'un m'écrit
+= When someone writes to me
+Quand j'ai un appel manqué
+= When I miss a call
+Quand un inconnu m'envoie un lien
+= When a stranger sends me a link
+Quand un message contient un mot
+= When a message contains a word
+Quand une appli m'envoie une notification
+= When an app sends me a notification
+Quand j'ouvre une appli
+= When I open an app
+Quand la batterie est faible
+= When the battery is low
+Quand la batterie arrive à un niveau
+= When the battery reaches a level
+Quand je branche le téléphone
+= When I plug in the phone
+Quand je débranche le téléphone
+= When I unplug the phone
+Quand je branche mon casque
+= When I plug in my headphones
+Quand je débranche mon casque
+= When I unplug my headphones
+Quand je monte en voiture (Bluetooth)
+= When I get in the car (Bluetooth)
+Quand je sors de la voiture (Bluetooth)
+= When I get out of the car (Bluetooth)
+Quand je rentre à la maison (Wi-Fi)
+= When I get home (Wi-Fi)
+Quand je quitte la maison (Wi-Fi)
+= When I leave home (Wi-Fi)
+Le matin, quand j'allume mon téléphone
+= In the morning, when I turn on my phone
+Quand la sonnerie est coupée
+= When the ringer is turned off
+Écris ou dis ce que tu veux, avec tes mots. Tu le relis avant de l'activer.
+= Write or say what you want, in your own words. You check it before turning it on.
+Choisir moi-même
+= Choose it myself
+Des idées
+= Ideas
+Touche celle qui te plaît. Tu changes ensuite l'heure, le nom ou le texte.
+= Tap the one you like. You can then change the time, the name or the text.
+Tout mettre en pause
+= Pause them all
+Tout remettre en marche
+= Turn them all back on
+Je ne sais pas, ou plus, faire cette action. Change-la ou supprime ce réflexe.
+= I can't do this action, or no longer can. Change it, or delete this reflex.
+Prochaine fois : aujourd'hui à {0}
+= Next time: today at {0}
+Prochaine fois : demain à {0}
+= Next time: tomorrow at {0}
+Prochaine fois : {0} à {1}
+= Next time: {0} at {1}
+Changer
+= Change
+Des idées de réflexes
+= Ideas for reflexes
+Je n'ai pas compris cette phrase.
+= I didn't understand this sentence.
+Ta phrase parle de santé, d'argent ou d'un mot de passe : je ne l'envoie pas à l'IA. Choisis toi-même, je t'accompagne.
+= Your sentence mentions health, money or a password: I don't send it to the AI. Choose it yourself, I'll guide you.
+L'IA n'a pas répondu : {0}.
+= The AI didn't answer: {0}.
+D'accord. Écris-le autrement, ou choisis toi-même.
+= All right. Write it another way, or choose it yourself.
+Tu as écrit : « {0} »
+= You wrote: “{0}”
+Ton réflexe
+= Your reflex
+Je n'ai pas compris tout seul. Je peux demander à l'IA.
+= I didn't understand on my own. I can ask the AI.
+J'envoie cette phrase, la date et ta langue à l'IA de Google, comme pour tes questions. Ni tes messages, ni tes contacts. Elle prépare le réflexe, tu le relis, puis elle n'y touche plus.
+= I send this sentence, the date and your language to Google's AI, as I do for your questions. Not your messages, not your contacts. It prepares the reflex, you check it, and then it no longer touches it.
+Oui, demander à l'IA
+= Yes, ask the AI
+Une précision
+= One question
+Ta réponse…
+= Your answer…
+Répondre
+= Answer
+Avec l'IA, je comprends presque toutes les phrases.
+= With the AI, I understand almost any sentence.
+Changer ce réflexe
+= Change this reflex
+Relis-le avant de l'activer
+= Check it before turning it on
+Voici ce que je ferai :
+= Here is what I will do:
+Voici ce que j'ai compris :
+= Here is what I understood:
+Ce n'est pas ça
+= That's not it
+Oui, l'activer
+= Yes, turn it on
+Choisir l'heure
+= Choose the time
+Choisir la date
+= Choose the date
+Choisir la personne
+= Choose the person
+Choisir l'appli
+= Choose the app
+Écrire le mot attendu
+= Write the word to look for
+Écrire le texte
+= Write the text
+Choisir le tour de main
+= Choose the learned task
+Choisir ce que je fais
+= Choose what I do
+Ce rappel peut avoir quelques minutes de retard, ou manquer si le téléphone est éteint. Il ne remplace pas l'avis de ton médecin.
+= This reminder can be a few minutes late, or not come at all if the phone is off. It doesn't replace your doctor's advice.
+Je le dis à voix haute, même si le téléphone est verrouillé.
+= I say it aloud, even if the phone is locked.
+Quand
+= When
+Le mot attendu dans le message
+= The word to look for in the message
+Ex. : colis
+= E.g. package
+Seulement certains jours ou à certaines heures
+= Only on some days or at certain times
+Quand ?
+= When?
+À quelle heure ?
+= At what time?
+Choisir d'autres heures
+= Choose other times
+Ajouter une heure
+= Add a time
+Retirer cette heure
+= Remove this time
+Quels jours ?
+= Which days?
+Plutôt certains jours de la semaine
+= Some days of the week instead
+Une seule fois, à une date
+= Just once, on a date
+Quel jour du mois ?
+= Which day of the month?
+À quelles heures ?
+= At what times?
+À toute heure
+= At any time
+Entre deux heures
+= Between two times
+À partir de quelle heure ?
+= From what time?
+Jusqu'à quelle heure ?
+= Until what time?
+L'appel de qui ? Laisse vide pour tout le monde.
+= Whose call? Leave it empty for everyone.
+Son nom, comme dans ton téléphone
+= The name, as it is in your phone
+Ex. : Marie Martin
+= E.g. Mary Martin
+Choisir dans mes contacts
+= Choose from my contacts
+Les contacts ne s'ouvrent pas sur ce téléphone. Écris son nom.
+= The contacts won't open on this phone. Write the name.
+Ce contact n'a pas de nom. Écris-le.
+= This contact has no name. Write it.
+Je ne trouve pas cette appli sur ton téléphone.
+= I can't find this app on your phone.
+Quelle appli ?
+= Which app?
+{0} %
+= {0}%
+Quel niveau ?
+= Which level?
+Ce que je fais
+= What I do
+Le texte du rappel
+= The text of the reminder
+La phrase à dire
+= The sentence to say
+Ce que je propose de te montrer
+= What I offer to show you
+Ex. : appeler Paul en vidéo
+= E.g. video call Paul
+Ex. : arroser les plantes
+= E.g. water the plants
+Retirer
+= Remove
+Ajouter une action
+= Add an action
+Que dois-je faire ?
+= What should I do?
+Quel tour de main ?
+= Which learned task?
+C'est enregistré
+= It's saved
+Il marche dès maintenant. Tu peux le changer, le mettre en pause ou le supprimer dans « {0} ».
+= It works from now on. You can change it, pause it or delete it in “{0}”.
+Voir ce que ça donne
+= See what it looks like
+Il manque un réglage
+= One setting is missing
+Un réflexe se déclenche seulement quand le contrôle de l'écran est activé.
+= A reflex only works when screen control is on.
+Pour être à l'heure
+= To be on time
+Pour économiser la batterie, Android peut retarder un rappel de plusieurs minutes, parfois plus. Demande-lui de laisser Guidâge veiller.
+= To save battery, Android can delay a reminder by several minutes, sometimes more. Ask it to let Guidâge stay awake.
+Terminé
+= Done
+Voir mes réflexes
+= See my reflexes
+Ma santé et ma journée
+= My health and my day
+Me rappeler mes médicaments
+= Remind me to take my medicine
+Prendre mes médicaments
+= Take my medicine
+Me rappeler de boire de l'eau
+= Remind me to drink water
+Boire un verre d'eau
+= Drink a glass of water
+Me rappeler de marcher un peu
+= Remind me to take a short walk
+Marcher un peu
+= Take a short walk
+Me rappeler un rendez-vous
+= Remind me of an appointment
+Rendez-vous : {0}
+= Appointment: {0}
+Me rappeler de sortir les poubelles
+= Remind me to take out the trash
+Sortir les poubelles
+= Take out the trash
+Me rappeler une facture, chaque mois
+= Remind me of a bill, every month
+Payer {0}
+= Pay {0}
+Me dire la date chaque matin
+= Tell me the date every morning
+Ma famille
+= My family
+Me lire les messages d'un proche
+= Read me the messages from a loved one
+Me prévenir si j'ai raté un appel
+= Tell me if I missed a call
+Me proposer d'appeler un proche, le dimanche
+= Offer to help me call a loved one, on Sundays
+appeler {0} en vidéo sur WhatsApp
+= video call {0} on WhatsApp
+Me rappeler un anniversaire, chaque année
+= Remind me of a birthday, every year
+Anniversaire de {0}
+= {0}'s birthday
+Me protéger
+= Protect me
+Me prévenir si un inconnu m'envoie un lien
+= Warn me if a stranger sends me a link
+Me mettre en garde quand un message parle d'un colis
+= Warn me when a message mentions a package
+colis
+= package
+Attention : beaucoup de faux messages parlent d'un colis. Ne touche pas au lien.
+= Careful: many fake messages mention a package. Don't tap the link.
+Me rappeler de fermer la porte à clé
+= Remind me to lock the door
+Fermer la porte à clé
+= Lock the door
+Mon téléphone
+= My phone
+Me prévenir quand la batterie est pleine
+= Tell me when the battery is full
+Me prévenir quand la batterie est faible
+= Tell me when the battery is low
+Me rappeler de charger mon téléphone
+= Remind me to charge my phone
+Mettre le téléphone à charger
+= Charge the phone
+Me prévenir si la sonnerie est coupée
+= Tell me if the ringer is turned off
+Remettre la sonnerie tous les matins
+= Turn the ringer back on every morning
+Ne pas être dérangé la nuit
+= Not be disturbed at night
+Entendre de nouveau les appels le matin
+= Hear calls again in the morning
+La musique et la voiture
+= Music and the car
+Mettre de la musique quand je branche mon casque
+= Play music when I plug in my headphones
+Couper la musique quand je débranche mon casque
+= Stop the music when I unplug my headphones
+Mettre de la musique quand je monte en voiture
+= Play music when I get in the car
+Ouvrir ma radio tous les matins
+= Open my radio every morning
+Monter le son quand j'ouvre une appli
+= Turn up the sound when I open an app
+Chaque année, le {0}
+= Every year, on {0}
+Chaque mois, le {0}
+= Every month, on the {0}
+Me le rappeler en grand
+= Remind me in large letters
+Me prévenir
+= Let me know
+Me lire le message
+= Read me the message
+Me dire une phrase
+= Say a sentence
+Me proposer de montrer comment faire
+= Offer to show me how to do something
+Ouvrir une appli
+= Open an app
+Refaire un tour de main
+= Repeat a learned task
+Me dire l'heure
+= Tell me the time
+Me dire la date
+= Tell me the date
+Me dire le niveau de la batterie
+= Tell me the battery level
+Mettre de la musique
+= Play music
+Couper la musique
+= Stop the music
+Remettre la sonnerie
+= Turn the ringer back on
+Mettre en silencieux
+= Put the phone on silent
+Mettre en vibreur
+= Put the phone on vibrate
+Activer « {0} »
+= Turn on “{0}”
+Désactiver « {0} »
+= Turn off “{0}”
+Régler la sonnerie
+= Set the ringer volume
+Régler le volume de la musique et des vidéos
+= Set the volume of music and videos
+Allumer la lampe
+= Turn on the flashlight
+Éteindre la lampe
+= Turn off the flashlight
+je te préviens
+= I let you know
+je te lis le message
+= I read you the message
+Écris ou dis ce que tu veux, avec tes mots : quand, puis ce que je dois faire.
+= Write or say what you want, in your own words: when, then what I should do.
+Tu préfères ne rien écrire ? Touche ici, et choisis dans des listes.
+= Would you rather not write anything? Tap here, and choose from lists.
+Pas d'idée ? En voici. Touche celle qui te plaît.
+= No ideas? Here are some. Tap the one you like.
+Lis d'abord ceci. C'est exactement ce que je ferai, ni plus ni moins.
+= Read this first. It is exactly what I will do, no more and no less.
+Ici, tu changes l'heure, le jour ou le nom.
+= Here, you change the time, the day or the name.
+Et ici, ce que je dois faire.
+= And here, what I should do.
+Touche ce bouton quand tout te va. Avant cela, rien n'est enregistré.
+= Tap this button when everything suits you. Until then, nothing is saved.
+Pour te réveiller, l'horloge de ton téléphone est plus sûre qu'un réflexe. Je te montre comment faire ?
+= To wake you up, your phone's clock is safer than a reflex. Shall I show you how?
+Mettre un réveil
+= Set an alarm
+Une seule fois, ou autrement
+= Just once, or another way
+Un jour sur deux
+= Every other day
+Une semaine sur deux
+= Every other week
+Chaque mois, le même jour
+= Every month, on the same day
+Chaque année, à la même date
+= Every year, on the same date
+à partir d'aujourd'hui
+= starting today
+à partir de demain
+= starting tomorrow
+à partir du {0}
+= starting {0}
+Une semaine sur deux, le {0}
+= Every other week, on {0}
+Toutes les {0} semaines, le {1}
+= Every {0} weeks, on {1}
+Tous les {0} jours
+= Every {0} days
+Le dernier jour de chaque mois
+= On the last day of every month
+aujourd'hui
+= today
+demain
+= tomorrow
+Ce rappel peut avoir quelques minutes de retard, ou manquer si le téléphone est éteint. Mets aussi un minuteur.
+= This reminder can be a few minutes late, or not come at all if the phone is off. Set a timer too.
+Vérifie bien le jour et l'heure : je ne suis pas sûr d'avoir tout compris.
+= Check the day and the time carefully: I'm not sure I understood everything.
+Tu veux ouvrir {0} ?
+= Do you want to open {0}?
+Tu veux que je refasse « {0} » ?
+= Do you want me to do “{0}” again?
+Cherche « {0} » sur internet.
+= Search the internet for “{0}”.
+ton navigateur internet
+= your internet browser
+Je ne trouve pas d'application pour aller sur internet.
+= I can't find an app for browsing the internet.
+Je demande à l'IA le meilleur site. Un instant.
+= I'm asking the AI for the best site. One moment.
+Je te propose le site {0}. Je te le montre dans les résultats ?
+= I suggest the site {0}. Shall I show it to you in the results?
+Oui, montre-moi
+= Yes, show me
+Non, je choisirai
+= No, I'll choose
+Aller sur {0}
+= Go to {0}
+Continuer quand même
+= Continue anyway
+La page s'ouvre. Patiente un instant.
+= The page is opening. Wait a moment.
+Touche ce résultat : {0} est une adresse officielle.
+= Tap this result: {0} is an official address.
+Touche ce résultat : c'est le site {0}.
+= Tap this result: it's the site {0}.
+Les résultats arrivent.
+= The results are coming.
+Fais défiler doucement vers le bas. J'entoure un site officiel dès que j'en vois un.
+= Scroll down slowly. I'll circle an official site as soon as I see one.
+Fais défiler doucement vers le bas. J'entoure {0} dès que je le vois.
+= Scroll down slowly. I'll circle {0} as soon as I see it.
+Je ne vois pas de site officiel dans ces résultats. Je peux te montrer comment aller directement sur {0}.
+= I don't see an official site in these results. I can show you how to go straight to {0}.
+Je ne vois pas {0} ici.
+= I don't see {0} here.
+Voilà, tu es sur {0}. C'est une adresse officielle.
+= There, you're on {0}. That's an official address.
+Voilà, tu es sur {0}.
+= There, you're on {0}.
+Attention : {0} ressemble à un site officiel, mais je ne le connais pas. N'y écris rien, et reviens en arrière.
+= Careful: {0} looks like an official site, but I don't know it. Don't type anything there, and go back.
+Tu es sur {0}. Je ne connais pas ce site : n'y écris ni mot de passe ni numéro de carte sans en parler à un proche.
+= You're on {0}. I don't know this site: don't type a password or a card number there without talking to someone you trust.
+Pour revoir les résultats, reviens en arrière.
+= To see the results again, go back.
+Je ne peux pas vérifier l'adresse de cette page. Lis-la en haut de l'écran avant d'écrire quoi que ce soit.
+= I can't check the address of this page. Read it at the top of the screen before you type anything.
+Ta recherche est dans {0}.
+= Your search is in {0}.
+Y revenir
+= Go back to it
+Ce résultat s'est ouvert dans l'application {0}.
+= This result opened in the {0} app.
+Cette adresse est écrite d'une façon inhabituelle : {0}. Vérifie-la auprès d'un proche avant d'y écrire quoi que ce soit.
+= This address is written in an unusual way: {0}. Check it with someone you trust before you type anything there.
+{0} n'est pas une adresse officielle. Le site officiel est {1}.
+= {0} isn't an official address. The official site is {1}.
+Je ne connais pas l'adresse {0}. Compare-la avec celle écrite sur un papier de cet organisme, avant d'y écrire quoi que ce soit.
+= I don't know the address {0}. Compare it with the one printed on a letter from that organization before you type anything there.
+{0} site officiel
+= {0} official site
+Le site officiel est {0}. Touche la longue barre pour écrire son adresse.
+= The official site is {0}. Tap the long bar to type its address.
+Touche la longue barre pour écrire l'adresse du site.
+= Tap the long bar to type the site's address.
+Touche la longue barre : c'est là que l'on écrit ce que l'on cherche.
+= Tap the long bar: it's where you type what you're looking for.
+{0} ou {1}
+= {0} or {1}
+Écris ce que tu cherches, en deux ou trois mots.
+= Type what you're looking for, in two or three words.
+Touche le résultat dont l'adresse est {0}. Passe les lignes « Sponsorisé » : ce sont des publicités.
+= Tap the result whose address is {0}. Skip the lines marked “Sponsored”: they're ads.
+Voici les résultats. Touche celui qui te convient, mais pas les lignes « Sponsorisé » : ce sont des publicités.
+= Here are the results. Tap the one that suits you, but not the lines marked “Sponsored”: they're ads.
+Un message qui annonce un virus et donne un numéro à appeler est une arnaque. N'appelle pas, et ne laisse personne prendre la main sur ton téléphone.
+= A message that announces a virus and gives a number to call is a scam. Don't call, and don't let anyone take control of your phone.
+Pour ta banque, passe plutôt par son application, ou par l'adresse écrite sur tes relevés. Les faux sites de banque sont nombreux.
+= For your bank, use its app instead, or the address printed on your statements. There are many fake bank sites.
+De faux numéros de service client circulent sur internet. Le bon est écrit sur ta facture, ou dans l'application de l'entreprise.
+= Fake customer service numbers circulate on the internet. The right one is printed on your bill, or in the company's app.
+Pour un colis, pars plutôt du site ou de l'application où tu as commandé : le suivi y est. Un message qui réclame quelques euros pour livrer est une arnaque.
+= For a parcel, start instead from the site or app where you ordered: the tracking is there. A message asking for a small fee to deliver it is a scam.
+Pour un dépannage chez toi, demande d'abord à un proche ou à ton assurance habitation. Fais-toi toujours dire le prix avant.
+= For a repair at home, first ask someone you trust or your home insurance. Always get the price beforehand.
+Un gain rapide et sans risque n'existe pas. Avant de placer de l'argent, parles-en à ta banque ou à un proche.
+= Fast, risk-free gains don't exist. Before you invest money, talk to your bank or to someone you trust.
+Sur ce sujet, des sites imitent ceux de l'administration, et certains font payer ce qui est gratuit. Regarde bien l'adresse avant d'écrire quoi que ce soit.
+= On this subject, some sites imitate government sites, and some charge for what is free. Look carefully at the address before you type anything.
+Une application s'installe depuis le magasin d'applications de ton téléphone. Une page internet peut en donner une copie piégée.
+= Apps are installed from your phone's app store. A web page could give you a harmful copy.
+{0} laisse quelqu'un d'autre commander ton téléphone. C'est ce que demandent les escrocs par téléphone. Raccroche, et parles-en d'abord à un proche.
+= {0} lets someone else control your phone. That's what phone scammers ask for. Hang up, and talk to a relative first.
+« {0} » est déjà sur ton téléphone.
+= “{0}” is already on your phone.
+Touche « {0} » dans la liste. Passe les lignes « Sponsorisé » : ce sont des publicités.
+= Tap “{0}” in the list. Skip the “Sponsored” lines: they're ads.
+Pour chercher sur internet aussi, demande-moi. Je te montre le bon résultat, pas les publicités.
+= To search the internet, just ask me too. I show you the right result, not the ads.
+Ma journée
+= My day
+Me rappeler d'arroser les plantes
+= Remind me to water the plants
+Arroser les plantes
+= Water the plants
 
 [boutons]
 Message vocal = Voice message | Record voice message
@@ -2698,6 +3354,7 @@ selfie = selfie*
 video = video* | clip | clips | movie
 document = document* | doc | docs | file* | paper*
 pdf = pdf | pdfs
+texte = the text of | the text in | the words in
 piece jointe = attachment* | attached file*
 joindre = attach | attaches | attaching
 position = location | position | where i am | my whereabouts | live location

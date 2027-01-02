@@ -52,6 +52,16 @@ class GuideAiTest {
         assertNull("un point dans le vide", ask("""{"route":[{"do":"tap","xy":[10,500]}]}""").single().spot)
     }
 
+    /** Un long courrier, et tout en bas ce qui ne doit pas partir : l'image de l'écran reste sur le téléphone. */
+    @Test
+    fun theWholeScreenIsReadBeforeItsPictureLeaves() {
+        val ai = GuideAi(app, Prefs(app), brain = { "" })
+        val letter = Spot("Bonjour Paul, il fait beau et nous allons à la mer. ".repeat(200), Zone(0, 300, 1080, 1500), pkg = WHATSAPP)
+        assertTrue(letter.label.length > 9000)
+        assertTrue(ai.harmless(GuideScreen(WHATSAPP, chat.spots + letter, 1080, 2400)))
+        assertFalse(ai.harmless(GuideScreen(WHATSAPP, chat.spots + letter + Spot("Mon mot de passe est lavande", Zone(0, 1500, 1080, 1600), pkg = WHATSAPP), 1080, 2400)))
+    }
+
     @Test
     fun whatTheAiIsTold() {
         val ai = GuideAi(app, Prefs(app), brain = { "" })

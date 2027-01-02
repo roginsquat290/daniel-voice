@@ -16,8 +16,8 @@ import android.widget.TextView
 class MainActivity : AppScreen() {
 
     companion object {
-        /** Connus d'avance : ils marchent sans IA ni internet. */
-        val EXAMPLES get() = listOf(tr("Envoyer une photo sur WhatsApp"), tr("Faire une capture d'écran"), tr("Partager ma connexion internet"))
+        /** Connus d'avance : ils marchent sans IA. */
+        val EXAMPLES get() = listOf(tr("Envoyer une photo sur WhatsApp"), tr("Faire une capture d'écran"), tr("Chercher une recette sur internet"))
         private const val LATER_MS = 3 * 3_600_000L
     }
 
@@ -41,8 +41,11 @@ class MainActivity : AppScreen() {
         }
     }
 
-    /** L'essentiel la première fois ; le reste quelques heures plus tard. */
-    override fun tour() = if (prefs.seen(Tour.HOME.key) && System.currentTimeMillis() - prefs.seenAt(Tour.HOME.key) > LATER_MS) Tour.MORE else Tour.HOME
+    /** L'essentiel la première fois ; le reste quelques heures plus tard, un peu à la fois. */
+    override fun tour(): Tour {
+        fun known(t: Tour) = prefs.seen(t.key) && System.currentTimeMillis() - prefs.seenAt(t.key) > LATER_MS
+        return if (!known(Tour.HOME)) Tour.HOME else if (!known(Tour.MORE)) Tour.MORE else Tour.SEARCH
+    }
 
     private fun header() {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(4), 0, dp(4)) }
@@ -121,7 +124,11 @@ class MainActivity : AppScreen() {
     }
 
     private fun steps() = feature(R.drawable.ill_pas_a_pas, 104, Features.STEPS, tr("Dis-moi ce que tu veux faire. J'entoure le bouton à toucher, geste après geste."), "accueil:pas", big = true) {
-        sendRow(tr("Comment…"), tr("Me montrer comment faire"), "pas", mic = tr("Poser ma question à la voix")) { askHow(it); false }
+        sendRow(tr("Comment…"), tr("Me montrer comment faire"), "pas", mic = tr("Poser ma question à la voix")) {
+            // « Rappelle-moi mes gouttes à 8 h » : c'est un réflexe, à relire. Jamais depuis un lien : la personne l'écrit ici elle-même
+            if (Automations.sure(this, it)) open(ReflexActivity.said(this, it)) else askHow(it)
+            false
+        }
         EXAMPLES.forEachIndexed { i, e -> row(R.drawable.ic_hand, e, "pas:exemple$i") { askHow(e) } }
         button(tr("{0} aux questions fréquentes", Features.ANSWERS)) { open(AnswerActivity.intent(this)) }.icon(R.drawable.ic_help).tag = "accueil:reponses"
     }
@@ -135,14 +142,15 @@ class MainActivity : AppScreen() {
     }
 
     private fun reflexes() = feature(R.drawable.ill_reflexes, 76, Features.REFLEXES, tr("Quand il se passe ceci, je fais cela, sans que tu y penses."), "accueil:reflexes") {
-        sendRow(tr("Quand…, alors…"), tr("Créer ce réflexe"), "reflexe") { addReflex(it).also { ok -> if (ok) refreshAll() } }
-        list("accueil:mes_reflexes", tr("Mes réflexes"), { Automations.all(this).size }) { open(AutomationsActivity.intent(this)) }
+        sendRow(tr("Quand…, alors…"), tr("Créer ce réflexe"), "reflexe") { open(ReflexActivity.said(this, it)); true }
+        list("accueil:mes_reflexes", tr("Mes réflexes"), { Automations.all(this).size }, none = tr("Des idées de réflexes")) { open(AutomationsActivity.intent(this)) }
     }
 
-    private fun list(tag: String, name: String, count: () -> Int, onClick: () -> Unit) {
+    /** [none] : le nom du bouton tant que la liste est vide. */
+    private fun list(tag: String, name: String, count: () -> Int, none: String = name, onClick: () -> Unit) {
         val b = button(name) { onClick() }.icon(R.drawable.ic_list)
         b.tag = tag
-        refreshers.add { b.text = count().let { if (it == 0) name else "$name ($it)" } }
+        refreshers.add { b.text = count().let { if (it == 0) none else "$name ($it)" } }
     }
 
     // ---------------------------------------------------------------- mises à jour
