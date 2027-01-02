@@ -1,7 +1,7 @@
 {
-  "version": "2.2",
-  "versionCode": 33,
+  "version": "2.3",
+  "versionCode": 34,
   "apk": "https://raw.githubusercontent.com/roginsquat290/guidage/updates/Guidage.apk",
-  "sizeMb": 1,
-  "notes": "Guidâge remplace l'ancienne application. Il entoure le bon bouton plus sûrement, dit quoi écrire, montre la touche du clavier qui envoie et répond avec des dessins animés. « Montre-moi une tâche » est réparé. En français et en anglais."
+  "sizeMb": 9,
+  "notes": "Réflexes avec tes mots, aidés par l'IA. Recherche sur internet guidée jusqu'au bon site, sans publicité. Dix voix naturelles. Adresse mail et PDF mieux guidés."
 }
