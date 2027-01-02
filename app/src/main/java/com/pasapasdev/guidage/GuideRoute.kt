@@ -127,7 +127,9 @@ enum class Skip {
  */
 data class GuideStep(
     val act: Act, val on: List<String> = emptyList(), val at: String = "", val text: String = "", val app: String = "",
-    val dir: String = "", val n: Int = 0, val xy: Pair<Int, Int>? = null, val say: String = "", val spot: Spot? = null, val skip: Skip? = null
+    val dir: String = "", val n: Int = 0, val xy: Pair<Int, Int>? = null, val say: String = "", val spot: Spot? = null, val skip: Skip? = null,
+    /** Un bouton du navigateur lui-même : jamais celui, du même nom, de la page affichée. */
+    val own: Boolean = false
 ) {
     /** Le nom à dire ou à écrire pour ce geste. */
     val name: String get() = on.firstOrNull { it.isNotBlank() } ?: spot?.label.orEmpty()
@@ -149,6 +151,7 @@ data class GuideStep(
         if (dir.isNotEmpty()) put("dir", dir)
         if (say.isNotEmpty()) put("say", say)
         skip?.let { put("skip", it.name.lowercase()) }
+        if (own) put("own", true)
     }
 
     companion object {
@@ -167,7 +170,7 @@ data class GuideStep(
             val step = GuideStep(
                 act, names, if (sides(where) > sides(at)) where else at, o.optString("text").trim().take(400), o.optString("app").ifBlank { o.optString("name") }.trim().take(60),
                 GuideMatch.words(o.optString("dir").ifBlank { o.optString("direction") }), n, xy, say,
-                skip = Skip.of(o.optString("skip"))
+                skip = Skip.of(o.optString("skip")), own = o.optBoolean("own")
             )
             // « Touche la loupe de ton clavier » : ce bouton n'est pas dans l'appli
             if (act == Act.TAP && KEYBOARD.containsMatchIn(say) && names.all { GuideSight.key(it) != null }) return step.copy(act = Act.ENTER, on = emptyList(), at = "", n = 0, xy = null)
@@ -431,6 +434,7 @@ document, documents, fichier, fichiers, file, files
         val mic = step.talks
         val out = ArrayList<Candidate>()
         for (s in screen.spots) {
+            if (step.own && s.web) continue
             // Une ligne qui résume un message vocal reçu n'est pas un micro
             if (s.zone.area > whole / 2 || mic && s.zone.width > screen.width * 0.45) continue
             val raw = name(step.on, s.label)
@@ -460,14 +464,19 @@ document, documents, fichier, fichiers, file, files
     fun find(step: GuideStep, screen: GuideScreen): Found? {
         same(step.spot, screen)?.let { return it }
         val all = candidates(step, screen)
-        val best = all.filter { it.found.score >= ENOUGH }.maxWithOrNull(compareBy({ it.found.score }, { -it.found.zone.area }))
+        val best = all.filter { it.found.score >= ENOUGH && !vague(step, it, screen) }.maxWithOrNull(compareBy({ it.found.score }, { -it.found.zone.area }))
         if (best != null) return if (crowd(best, all, screen).isEmpty()) best.found else null
         if (step.act == Act.TYPE) fields(screen).let { f ->
             // Le champ où l'on écrit, ou le seul de la page. Jamais une recherche à la place d'un nom ou d'un message
             (f.firstOrNull { it.focused } ?: f.singleOrNull())?.takeIf { !GuideSight.searches(it.label) || step.on.isEmpty() && it.focused || GuideSight.searches(step) }?.let { return Found(it, it.zone, ENOUGH) }
+            if (f.isEmpty() && step.on.isNotEmpty() && GuideSight.searches(step)) GuideSight.searchBar(screen)?.let { return Found(it, it.zone, ENOUGH) }
         }
         return null
     }
+
+    /** « Plus » en bas d'une fenêtre fait lire la suite : ce n'est pas le menu « Plus d'options » attendu en haut. */
+    private fun vague(step: GuideStep, c: Candidate, screen: GuideScreen): Boolean =
+        words(c.found.spot.label).let { it == "plus" || it == "more" } && ("haut" in step.at || "top" in step.at) && c.found.zone.cy > screen.height / 2 && step.on.none { n -> words(n).let { it == "plus" || it == "more" } }
 
     /** Ce que cherche ce geste porte le même nom à plusieurs endroits : ils sont là, et c'est à l'utilisateur de choisir. */
     fun several(step: GuideStep, screen: GuideScreen): Boolean {

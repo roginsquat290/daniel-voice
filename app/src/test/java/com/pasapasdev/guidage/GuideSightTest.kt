@@ -10,6 +10,19 @@ import org.junit.Test
 /** Ce que Guidâge reconnaît de lui-même sur un écran qui n'était pas prévu. */
 class GuideSightTest {
 
+    /** Vu sur un Pixel 11 et un Pixel 5 : une appli neuve ou trop ancienne demande autre chose d'abord. */
+    @Test
+    fun anAppMayAskForAnAccountOrAnUpdateFirst() {
+        fun page(vararg l: String) = Page("com.google.android.apps.photos", *l).screen()
+        assertEquals("Utiliser Messages sans compte", GuideSight.closer(page("#Bienvenue !", "#Connectez-vous à votre compte Google pour profiter du meilleur", "Se connecter", "Utiliser Messages sans compte"), alone = false)?.name)
+        GuideSight.gate(page("#Mettre à jour Google Photos", "#Cette version n'est plus disponible. Pour continuer à utiliser Photos, mettez à jour", "Mettre à jour maintenant"))!!.let { assertTrue(it.update); assertEquals("Mettre à jour maintenant", it.name) }
+        GuideSight.gate(page("#Conservez vos souvenirs en lieu sûr", "#Vos photos et vidéos seront sauvegardées de manière sécurisée", "Se connecter"))!!.let { assertFalse(it.update); assertEquals("Se connecter", it.name) }
+        assertEquals("Connexion", GuideSight.gate(page("Options", "#Connectez-vous à votre compte pour accéder à des applications", "Connexion"))?.name)
+        assertNull("une appli qui marche sans compte", GuideSight.gate(page("Rechercher", "Notifications", "Se connecter", "Accueil", "Vous")))
+        assertNull(GuideSight.gate(page("#Wi-Fi", "Mettre à jour")))
+    }
+
+
     private fun spot(label: String, l: Int, t: Int, r: Int, b: Int, tap: Boolean = true, field: Boolean = false) = Spot(label, Zone(l, t, r, b), clickable = tap, editable = field)
     private fun screen(vararg s: Spot, shade: Boolean = false) = GuideScreen("com.exemple", s.toList(), W, H, shade)
 

@@ -231,7 +231,7 @@ class GuidePhone(
             val touch = n.isClickable || n.isLongClickable || n.isCheckable
             val page = web || n.className == WEB_PAGE
             val label = when {
-                field -> listOfNotNull(n.hintText, n.contentDescription, if (n.isShowingHintText) n.text else null).firstOrNull { it.isNotBlank() }?.toString() ?: id.replace('_', ' ')
+                field -> listOfNotNull(n.hintText, n.contentDescription, if (n.isShowingHintText) n.text else null).firstOrNull { it.isNotBlank() }?.toString() ?: (if (n.isPassword) "" else inside(n)).ifEmpty { id.replace('_', ' ') }
                 else -> own(n).ifEmpty { if (!touch) "" else inside(n).ifEmpty { id.replace('_', ' ') } }
             }.replace('\n', ' ').trim().take(MAX_LABEL)
             if (!cut && (label.isNotEmpty() || touch || field) || n.isScrollable) spots.add(Spot(

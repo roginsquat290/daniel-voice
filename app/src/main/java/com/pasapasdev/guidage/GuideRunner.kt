@@ -748,7 +748,12 @@ class GuideRunner(
         } else if (w.goneAt == 0L) w.goneAt = now
         // Un doigt qui fait défiler emporte aussi l'endroit entouré : ce n'est pas un appui
         if (marks.scroll > marks.touch && marks.window <= marks.touch && (now - marks.touch < 400 || marks.scrolls >= 2 && alike >= 0.1f)) return null
-        if (blind) return if ((f == null || changed) && now - maxOf(w.goneAt, w.seenAt, marks.window) >= 700 && marks.window > w.seenAt) done(w, sure = false) else null
+        if (blind) {
+            // Une page qui finit de se charger bouge aussi : sans le bouton suivant, un changement d'écran ne prouve pas que l'on a touché
+            val waits = following()?.located == true && (nextFound(s) == null || w.nextBefore)
+            if (waits && (f != null || now - w.goneAt < SLOW_LOAD_MS)) return null
+            return if ((f == null || changed) && now - maxOf(w.goneAt, w.seenAt, marks.window) >= 700 && marks.window > w.seenAt) done(w, sure = false) else null
+        }
         // Revenu à la liste sans avoir parlé : ce n'était pas la bonne discussion
         if (speaks(w) && !s.chat && made.lastOrNull()?.let { it.step.skip == Skip.IN_CHAT || (it.screen?.likeness(s) ?: 0f) >= SAME } == true) {
             w.seenAt = 0L; w.target = null; w.missingAt = now
@@ -954,7 +959,9 @@ class GuideRunner(
         if (w.aside.isEmpty() && (now - w.t0 < 500 || now - marks.last < 300 || w.seenAt != 0L)) return null
         // Elle s'est ouverte avec l'appli, ou longtemps après le dernier toucher : personne ne l'a demandée
         val alone = step.act != Act.PICK && (last == null || last.step.act == Act.OPEN || marks.touch in 1 until marks.window - 2500)
-        val closer = GuideSight.closer(s, alone) ?: return null
+        val closer = GuideSight.closer(s, alone)
+        if (closer == null) return GuideSight.gate(s)?.takeIf { (last == null || last.step.act == Act.OPEN) && !(step.located && GuideMatch.find(step, s) != null) }
+            ?.let { GuideCard(GuideText.gate(it), zone = it.zone, place = GuideText.place(it.zone, s)) }
         if (step.located && GuideMatch.find(step, s) != null || nextSure(s)) return null
         return GuideCard(GuideText.close(closer), zone = closer.zone, place = GuideText.place(closer.zone, s))
     }
@@ -1083,6 +1090,8 @@ class GuideRunner(
         /** Une confirmation, un menu : passé ce temps, il n'y en aura pas. */
         const val ABSENT_MS = 900L
         const val LOST_MS = 4000L
+        /** Une page lente : son bouton disparaît, puis revient. */
+        const val SLOW_LOAD_MS = 4000L
         const val PAUSE_MS = 4000L
         const val OPEN_MS = 5000L
         const val ANSWER_MS = 45_000L

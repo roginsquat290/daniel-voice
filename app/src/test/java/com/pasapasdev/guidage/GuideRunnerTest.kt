@@ -447,6 +447,89 @@ class GuideRunnerTest {
         }
     }
 
+    private fun dots(y: Int) = Zone(940, y, 1070, y + 130)
+    private val dotsName = "Mise à jour disponible. Plus d'options"
+
+    /** Chrome rouvre la dernière page lue, et finit de la charger : « Menu principal » est celui de Google, et personne n'a encore touché. */
+    @Test
+    fun thePageIsNotTheBrowserAndLoadingIsNotATouch() {
+        val chrome = "com.android.chrome"
+        val blank = Page(chrome, "Ouvrir la page d'accueil", "Rechercher sur Google ou saisir une URL", "Nouvel onglet", dotsName).apply { zones[dotsName] = dots(90) }
+        val loaded = Page(chrome, "Ouvrir la page d'accueil", "Nouvel onglet", dotsName, "Menu principal", "#Recettes", "#Marmiton", "#4,3 sur 5", "Images", "Vidéos", "Outils de recherche").apply {
+            zones[dotsName] = dots(90); zones["Menu principal"] = Zone(20, 260, 150, 390); web += listOf("Menu principal", "Images", "Vidéos", "Outils de recherche")
+        }
+        val menu = Page(chrome, "Nouvel onglet", "Nouvel onglet nav. privée", "Historique", "Paramètres")
+        val phone = Phone(blank, Signals.TOUCH).apply { obeys = false; link(loaded, dotsName, menu); link(menu, "Nouvel onglet nav. privée", Page(chrome, "#Navigation privée", "Fermer les onglets")) }
+        phone.at(1500) { phone.go(loaded); phone.marks.window = phone.clock }
+        phone.at(9000) { phone.touch(dotsName) }; phone.at(12_000) { phone.touch("Nouvel onglet nav. privée") }
+        assertEquals("Ce que tu ouvres ici ne reste pas dans l'historique.", known("ouvrir un onglet de navigation privée dans Chrome", "Chrome", phone).text)
+        assertFalse("jamais le menu de la page", phone.rings.any { it.second.zone == loaded.zone("Menu principal") })
+        assertTrue("rien n'est sauté avant le premier toucher", phone.cards.filter { it.first < 109_000 }.none { it.second.text.contains("navigation privée") || it.second.text.contains("nav. privée") })
+    }
+
+    /** YouTube finit de se charger : la loupe reste à toucher, même si l'écran a changé tout seul. */
+    @Test
+    fun youtubeLoadingDoesNotSkipTheMagnifier() {
+        val app = "com.google.android.youtube"
+        val blank = Page(app, "YouTube", "Notifications", "Rechercher").apply { zones["Rechercher"] = dots(90) }
+        val home = Page(app, "YouTube", "Notifications", "Rechercher", "Explorer le menu", "Rechercher sur YouTube", "#Faites des recherches pour commencer", "Accueil", "Shorts", "Abonnements", "Vous").apply { zones["Rechercher"] = dots(90) }
+        val phone = Phone(blank, Signals.TOUCH).apply { obeys = false; link(home, "Rechercher", Page(app, "Retour", fields = listOf("Rechercher sur YouTube"))) }
+        phone.at(1500) { phone.go(home); phone.marks.window = phone.clock }
+        phone.at(20_000) { phone.touch("Rechercher") }
+        known("chercher une vidéo sur YouTube", "YouTube", phone)
+        val before = phone.cards.filter { it.first < 119_000 }.map { it.second.text }.distinct()
+        assertTrue("$before", before.none { it == GuideText.LOST || it.startsWith("Écris") })
+        assertTrue("${phone.cards.map { it.second.text }.distinct()}", phone.cards.any { it.second.text.startsWith("Écris") })
+    }
+
+    /** Un Play Store sans compte : la carte le dit, puis le guidage reprend une fois la personne connectée. */
+    @Test
+    fun anAccountIsAskedFirst() {
+        val store = "com.android.vending"
+        val gate = Page(store, "Options", "#Connectez-vous à votre compte pour accéder à des applications", "Connexion")
+        val home = Page(store, "Jeux", "Applications", "Rechercher", "Livres", "Notifications")
+        val phone = Phone(gate).apply { obeys = false; link(home, "Rechercher", Page(store, "Retour", fields = listOf("Rechercher des applis et des jeux"))) }
+        phone.at(9000) { phone.go(home); phone.marks.window = phone.clock }
+        known("installer une application", "Play Store", phone)
+        val told = phone.cards.map { it.second.text }.distinct()
+        assertTrue("$told", told.any { it == "Cette application demande d'abord un compte. Touche « Connexion » si tu en as un. Je reprends ensuite." })
+        assertTrue("$told", told.none { it.startsWith("Je ne vois pas") && told.indexOf(it) < 2 })
+        assertEquals("Rechercher", phone.rings.last().second.let { c -> home.screen().spots.firstOrNull { it.zone == c.zone }?.label })
+    }
+
+    /** « Plus », en bas d'un avis de Chrome, fait lire la suite. */
+    @Test
+    fun moreAtTheBottomIsNotTheMenu() {
+        val step = GuideLibrary.find("ouvrir la navigation privée dans Chrome", listOf(InstalledApp("Chrome", "com.android.chrome")))!!.steps.first { it.act == Act.TAP }
+        val notice = Page("com.android.chrome", "#Confidentialité des annonces améliorée dans Chrome", "Plus").apply { zones["Plus"] = Zone(700, 2150, 1040, 2280) }
+        assertNull(GuideMatch.find(step, notice.screen()))
+        val up = Page("com.android.chrome", "#Découvrir", "Plus").apply { zones["Plus"] = dots(90) }
+        assertEquals("Plus", GuideMatch.find(step, up.screen())?.spot?.label)
+    }
+
+    /** La barre de Maps n'est pas encore un champ, et montre des exemples qui changent. */
+    @Test
+    fun theBarOfMapsShowsExamples() {
+        val step = GuideLibrary.find("faire un itinéraire", listOf(InstalledApp("Maps", "com.google.android.apps.maps")))!!.steps.first { it.act == Act.TYPE }
+        for (t in listOf("Essayez \"station-service\", \"distributeur de billets\", etc.", "Essayez \"restaurants ouverts tard le soir\", \"pharmacie\"")) {
+            val home = Page("com.google.android.apps.maps", t, "Recherche vocale", "Restaurants – Recherche de Restaurants", "Itinéraire").apply {
+                zones[t] = Zone(40, 120, 800, 260); zones["Recherche vocale"] = Zone(810, 120, 930, 260); zones["Restaurants – Recherche de Restaurants"] = Zone(40, 300, 360, 400)
+            }
+            assertEquals(t, GuideMatch.find(step, home.screen())?.spot?.label)
+        }
+    }
+
+    /** L'onglet Alarme est déjà ouvert : rien n'est à toucher avant le bouton plus, surtout pas une alarme de la liste. */
+    @Test
+    fun anAlarmOfTheListIsNotTheTab() {
+        val clock = "com.google.android.deskclock"
+        val row = "Alarme samedi, dimanche 09:00 L'alarme est actuellement désactivée."
+        val list = Page(clock, "#Alarme", row, "Ajouter une alarme", "Horloge", "Minuteur").apply { zones["Ajouter une alarme"] = Zone(440, 1900, 640, 2100) }
+        val phone = Phone(list).apply { link(list, "Ajouter une alarme", Page(clock, "#Sélectionner l'heure", "Annuler", "OK")) }
+        assertEquals("Règle l'heure, puis touche OK.", known("mettre une alarme", "Horloge", phone).text)
+        assertEquals(listOf("Ajouter une alarme"), phone.touches.map { it.second })
+    }
+
     // ------------------------------------------------------------------ quand l'écran n'est pas celui prévu
 
     @Test

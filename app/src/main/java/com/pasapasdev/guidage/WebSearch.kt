@@ -310,7 +310,7 @@ internal object WebSearch {
 
     /** Les noms de la barre d'adresse, selon le navigateur. */
     private val BAR: List<String> get() = if (Lang.phone === Lang.FRENCH) BAR_FR + BAR_EN else BAR_EN + BAR_FR
-    private val BAR_FR = listOf("Rechercher ou saisir une URL", "Rechercher ou saisir l'adresse Web", "Rechercher ou entrer une adresse Web", "Rechercher ou saisir une adresse", "Rechercher sur Google ou saisir une URL")
+    private val BAR_FR = listOf("Rechercher ou saisir une URL", "Rechercher ou saisir l'adresse Web", "Rechercher ou entrer une adresse Web", "Rechercher ou saisir une adresse", "Rechercher sur Google ou saisir une URL", "Recherchez ou saisissez une adresse Web")
     private val BAR_EN = listOf("Search or type URL", "Search or type web address", "Search or enter web address", "Search or enter address", "Search Google or type a URL", "url bar", "location bar edit text", "search box text", "omnibar text input")
 
     // ------------------------------------------------------------------ lire une adresse

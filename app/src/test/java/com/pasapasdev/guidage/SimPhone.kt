@@ -23,11 +23,13 @@ internal class Page(val pkg: String, vararg labels: String, val fields: List<Str
     var hidden = emptyList<String>()
     /** Les boutons qui ne prennent pas toute une ligne. */
     val zones = HashMap<String, Zone>()
+    /** Ce qui appartient à une page internet, et non au navigateur. */
+    val web = HashSet<String>()
     /** La touche du clavier qui valide, comme il la nomme. Null : l'écran n'a pas de clavier simulé. */
     var key: String? = null
     val keyboard get() = key != null && focus.isNotEmpty()
     fun zone(label: String) = zones[label] ?: (labels + fields).indexOf(label).let { Zone(0, 200 + it * 160, W, 340 + it * 160) }
-    fun screen() = GuideScreen(pkg, labels.map { Spot(it, zone(it), clickable = !it.startsWith("#"), checked = checked[it], pkg = pkg) } +
+    fun screen() = GuideScreen(pkg, labels.map { Spot(it, zone(it), clickable = !it.startsWith("#"), checked = checked[it], pkg = pkg, web = it in web) } +
         fields.map { Spot(typed[it] ?: it, zone(it), clickable = true, editable = true, focused = it == focus, text = typed[it].orEmpty(), pkg = pkg) }, W, H, shade, keyboardTop = if (keyboard) KEYS else 0)
 }
 

@@ -70,6 +70,9 @@ class RealPhoneTest : RealPhone() {
     @Test
     fun i_guide_pour_effacer_l_historique() {
         welcomeScreens("com.android.chrome")
+        // Sans page visitée, Chrome n'a rien à effacer et ne montre pas le bouton
+        ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.example.com/")).setPackage("com.android.chrome").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        SystemClock.sleep(6000)
         follow("effacer l'historique dans Chrome", "com.android.chrome")
     }
 
@@ -109,7 +112,7 @@ class RealPhoneTest : RealPhone() {
         val worker = Executors.newSingleThreadExecutor()
         val answer = worker.submit<String> { Hand.guide(ctx, "mettre une alarme") }
         try {
-            assertTrue("La carte n'apparaît pas", until(20_000) { onCard("Arrêter") != null })
+            assertTrue("La carte n'apparaît pas. À l'écran : ${seenNow()}", until(20_000) { onCard("Arrêter") != null })
             SystemClock.sleep(1500)
             val b = onCard("Arrêter")!!
             touch(b.exactCenterX(), b.exactCenterY())

@@ -22,6 +22,8 @@ object GuideSight {
         "continuer sans accepter", "utiliser sans compte", "continuer sans compte", "rester deconnecte", "tout refuser", "refuser tout", "refuser tous les cookies", "ne plus afficher", "passer l annonce", "ignorer l annonce", "fermer l annonce", "fermer la publicite",
         "not now", "no thanks", "no thank you", "later", "maybe later", "remind me later", "skip", "skip ad", "dismiss", "reject all", "reject all cookies", "decline all", "continue without accepting", "close ad", "use without an account", "continue without an account", "stay signed out"
     )
+    /** « Utiliser Messages sans compte ». */
+    private val WITHOUT = Regex("(?:utiliser|continuer|use|continue) (?:\\w+ ){0,3}(?:sans|without)(?: un| an)? (?:compte|account)")
     private val CROSS = Regex(
         "(?:(?:bouton|icone|image|btn|button|iv|ic|icon|img|action|dialog|popup|pop up|modal|banner|toolbar|view) )*(?:fermer|croix|close|cross|dismiss)" +
             "(?: (?:la fenetre|la page|la banniere|la boite de dialogue|le message|ce message|le panneau|window|page|banner|dialog|message|popup|btn|button|icon|iv|view|image))*"
@@ -39,7 +41,25 @@ object GuideSight {
             touched.filter { CROSS.matches(it.head) && it.zone.cy < s.height * 0.6 }.minByOrNull { it.zone.top }
                 ?.let { return Closer(it.zone, if (round(it.zone, s)) "" else it.label.substringBefore(" – ").trim()) }
         }
-        return touched.firstOrNull { it.head in LATER }?.let { Closer(it.zone, it.label.substringBefore(" – ").trim()) }
+        return touched.firstOrNull { it.head in LATER || WITHOUT.matches(it.head) }?.let { Closer(it.zone, it.label.substringBefore(" – ").trim()) }
+    }
+
+    /** Ce que l'appli exige avant de s'ouvrir, et le bouton qui y mène : une mise à jour, ou un compte. */
+    class Gate(val zone: Zone, val name: String, val update: Boolean)
+
+    private val UPDATE = setOf("mettre a jour maintenant", "mettre a jour", "update now", "update")
+    private val OUTDATED = Regex("\\b(?:cette version n est plus|n est plus disponible|n est plus prise en charge|version (?:obsolete|is no longer)|no longer (?:available|supported)|update required|mise a jour (?:requise|necessaire|obligatoire))\\b")
+    private val SIGN_IN = setOf("se connecter", "connexion", "sign in", "log in")
+    private val ACCOUNT = Regex("\\b(?:connectez vous|connecte toi|sign in|log in)\\b|\\bsauvegardee?s\\b|\\bbacked up\\b")
+
+    /** Une page qui ne propose que cela, ou presque. Un simple bouton « Se connecter » dans une appli qui marche n'en est pas une. */
+    fun gate(s: GuideScreen): Gate? {
+        if (s.shade || s.spots.any { it.editable || it.web }) return null
+        val touched = s.spots.filter { it.touch() && it.head.isNotEmpty() }
+        if (touched.size > 3) return null
+        fun says(r: Regex) = s.spots.any { r.containsMatchIn(words(it.label)) && it.head !in SIGN_IN }
+        touched.firstOrNull { it.head in UPDATE }?.takeIf { says(OUTDATED) }?.let { return Gate(it.zone, it.label.substringBefore(" – ").trim(), true) }
+        return touched.firstOrNull { it.head in SIGN_IN }?.takeIf { says(ACCOUNT) }?.let { Gate(it.zone, it.label.substringBefore(" – ").trim(), false) }
     }
 
     /** Petit et à peu près carré : une icône, pas un mot. */
@@ -121,6 +141,13 @@ object GuideSight {
 
     /** Ce geste écrit ce que l'on cherche. */
     fun searches(step: GuideStep): Boolean = step.act == Act.TYPE && (searches(step.say) || step.on.any { searches(it) } || step.spot?.let { searches(it.label) } == true)
+
+    private val EXAMPLE = Regex("^(?:essayez|essaie|essaye|try) .*")
+
+    /** La longue barre de recherche, en haut, qui n'est pas encore un champ. Dans Maps, elle montre des exemples qui changent : « Essayez "station-service" ». */
+    fun searchBar(s: GuideScreen): Spot? = s.spots.filter { b ->
+        b.touch() && !b.web && b.zone.width > s.width * 0.4 && b.zone.height < s.height / 8 && b.zone.cy < s.height * 0.3 && words(b.label).let { EXAMPLE.matches(it) || SEARCH.containsMatchIn(it) }
+    }.maxByOrNull { it.zone.width }
 
     /** Ce que l'appli propose pendant que l'on écrit : les lignes qui reprennent ce qui est déjà tapé. */
     fun proposals(s: GuideScreen, typed: String): List<Spot> {

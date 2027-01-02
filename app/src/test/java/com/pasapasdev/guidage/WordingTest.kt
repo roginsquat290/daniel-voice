@@ -17,7 +17,7 @@ class WordingTest {
     )
 
     /** Des boutons d'autres applis, écrits comme à l'écran : Guidâge les reconnaît, ou les cite. */
-    private val buttons = setOf("Envoyer votre localisation actuelle", "Envoyer votre position actuelle", "Sélectionner votre propre plan", "Affichage de votre ID appelant",
+    private val buttons = setOf("Envoyer votre localisation actuelle", "Envoyer votre position actuelle", "Sélectionner votre propre plan", "Affichage de votre ID appelant", "Recherchez ou saisissez une adresse Web",
         "Pour votre sécurité, ce paramètre est actuellement indisponible.")
 
     private val vouvoiement = Regex(

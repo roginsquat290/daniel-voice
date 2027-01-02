@@ -61,6 +61,8 @@ abstract class RealPhone {
                 shell("settings put secure accessibility_enabled 1")
             log("activation : ${said.ifEmpty { "ok" }}")
         }
+        // Samsung fait découvrir « Entourer pour rechercher » par-dessus tout le reste, et attend que l'on réponde
+        shell("settings put secure search_all_entrypoints_enabled 0"); tips()
         val on = until(20_000) { ControlService.instance != null }
         assertTrue(
             "Le contrôle de l'écran ne démarre pas sur ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.SDK_INT}). Réglage lu : " +
@@ -70,6 +72,18 @@ abstract class RealPhone {
 
     @After
     fun tidy() { Hand.stop(); ui.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME); SystemClock.sleep(1500) }
+
+    /** Une astuce du téléphone couvre tout l'écran : la personne la ferme. Renvoie vrai s'il y en avait une. */
+    protected fun tips(): Boolean {
+        fun there() = ui.rootInActiveWindow?.takeIf { it.packageName == "com.android.systemui" }?.takeIf { r -> texts(r).any { t -> TIPS.any { t.contains(it, true) } } }
+        val first = there() ?: return false
+        log("astuce du téléphone : ${texts(first).take(6)}")
+        ui.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); SystemClock.sleep(1000)
+        there()?.let { r -> find(r) { it.isClickable }?.performAction(AccessibilityNodeInfo.ACTION_CLICK); SystemClock.sleep(1000) }
+        there()?.let { val m = ctx.resources.displayMetrics; touch(m.widthPixels / 2f, m.heightPixels / 3f); SystemClock.sleep(1000) }
+        there()?.let { r -> shell("input keyevent KEYCODE_HOME"); SystemClock.sleep(1000); log("l'astuce reste : ${texts(r)}") }
+        return true
+    }
 
     protected fun screens(big: Boolean) {
         val prefs = Prefs(ctx)
@@ -118,6 +132,7 @@ abstract class RealPhone {
         shell("am force-stop $pkg")
         ctx.startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         SystemClock.sleep(4000)
+        tips()
         repeat(8) {
             if (permission()) return@repeat
             val node = WELCOME.firstNotNullOfOrNull { name ->
@@ -146,6 +161,7 @@ abstract class RealPhone {
         // L'appli repart de son premier écran, et non de celui où l'essai d'avant l'a laissée
         shell("am force-stop $pkg")
         SystemClock.sleep(1500)
+        tips()
 
         val worker = Executors.newSingleThreadExecutor()
         val told = ArrayList<String>()
@@ -159,10 +175,18 @@ abstract class RealPhone {
         var strayed = !stray
         var disturbed = meanwhile == null
         val words = ArrayDeque(write)
-        val picked = HashSet<String>()
+        // Un choix sans effet se refait, mais pas aussitôt : la page a pu ne pas répondre
+        val picked = HashMap<String, Long>()
+        var stuck = SystemClock.uptimeMillis()
+        var gestures = 0
         while (!answer.isDone && SystemClock.uptimeMillis() < late) {
             SystemClock.sleep(150)
+            if (told.size != gestures) { gestures = told.size; stuck = SystemClock.uptimeMillis() }
+            // Rien ne se passe plus : inutile de prendre le temps des essais suivants
+            if (SystemClock.uptimeMillis() - stuck > 45_000) break
             val card = cardNow() ?: continue
+            drawn = drawn || ui.windows.any { it.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }
+            if (gate()?.let { card.text == GuideText.gate(it) } == true && SystemClock.uptimeMillis() - since > 2000) break
             if (card != seen) { seen = card; since = SystemClock.uptimeMillis(); log("carte : ${card.said} ${card.zone ?: "(pas d'endroit)"}") }
             if (card.zone == null && card.said.contains("défiler vers le bas") || card.said.startsWith("Fais défiler jusqu") || card.text == GuideText.MORE) { swipeUp(); told.add("défile"); SystemClock.sleep(1200); continue }
             // L'endroit est resté le même le temps de le lire ; un endroit déjà touché ne l'est pas une deuxième fois
@@ -178,16 +202,15 @@ abstract class RealPhone {
                 continue
             }
             val types = card.said.contains("écris", true)
-            if (card.zone == null && card.text in picked) continue
+            if (card.zone == null && SystemClock.uptimeMillis() - (picked[card.text] ?: 0L) < 8000) continue
             val zone = card.zone ?: when {
                 types && words.isNotEmpty() -> null
                 else -> spots().firstOrNull { it.label.isNotBlank() && !it.editable && choose(it) }?.zone ?: continue
             }
-            drawn = drawn || card.zone != null && ui.windows.any { it.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }
             if (stopAt.isNotEmpty() && card.zone != null && card.said.contains(stopAt)) { told.add("${card.said} -> ${nameAt(card.zone!!)} (pas touché)"); reached = true; break }
             if (zone == null) { told.add("${card.said} -> écrit"); type(words.removeFirst()); done = card; continue }
             told.add("${card.said} -> ${nameAt(zone)}")
-            if (card.zone == null) picked.add(card.text)
+            if (card.zone == null) picked[card.text] = SystemClock.uptimeMillis()
             touch(zone.cx.toFloat(), zone.cy.toFloat(), if (card.long || card.said.contains("Garde le doigt")) 1200 else 80)
             // Un seul texte par consigne, même si l'anneau se déplace avec le clavier
             if (types && card.text != done?.text && words.isNotEmpty()) { SystemClock.sleep(1500); type(words.removeFirst()) }
@@ -195,12 +218,18 @@ abstract class RealPhone {
         }
         // Ce qui était à l'écran au moment de s'arrêter : le nom du bouton manqué s'y lit
         val left = seenNow()
+        val gate = gate()
         if (!answer.isDone) Hand.stop()
-        if (pkg == STORE && SIGN_IN.any { it in left }) { worker.shutdownNow(); assumeTrue("Le Play Store demande un compte : $left", false) }
+        // Un téléphone prêté n'a pas de compte : Guidâge doit le dire, et l'essai s'arrête là
+        if (gate != null) {
+            worker.shutdownNow()
+            assertTrue("L'appli demande « ${gate.name} », et Guidâge ne le dit pas : ${seen?.said} ; à l'écran : $left", seen?.text == GuideText.gate(gate))
+            assumeTrue("Compte ou mise à jour demandés, et Guidâge le dit bien : ${seen?.said}", false)
+        }
         val end = try { answer.get(10, TimeUnit.SECONDS) } catch (e: Exception) { "sans fin : $e" } finally { worker.shutdownNow() }
         log("« $goal » : $told ; fin : $end")
         assertTrue("Rien n'a été entouré pour « $goal ». Dernière carte : ${seen?.said} ; fin : $end ; à l'écran : $left", told.isNotEmpty())
-        assertTrue("La carte n'est pas affichée par-dessus l'appli", drawn)
+        assertTrue("La carte n'est pas affichée par-dessus l'appli. Gestes : $told ; fin : $end ; à l'écran : $left", drawn)
         assertTrue("« $goal » ne va pas au bout. Gestes : $told ; fin : $end ; attendu : $expected ; dernière carte : ${seen?.said} ; à l'écran : $left", reached || end == expected)
     }
 
@@ -225,7 +254,10 @@ abstract class RealPhone {
         .minByOrNull { it.zone.width.toLong() * it.zone.height }?.label ?: "sans nom"
 
     /** L'écran du moment, pour comprendre un échec sans voir le téléphone. */
-    protected fun seenNow(): String = "${ui.rootInActiveWindow?.packageName} ${spots().map { it.label.take(60) }.filter { it.isNotBlank() }.distinct().take(40)}"
+    protected fun seenNow(): String = "${ui.rootInActiveWindow?.packageName} ${spots().map { s -> s.label.take(60).ifBlank { if (s.editable) "(champ sans nom ${s.view.substringAfterLast('/')} ${s.zone}${if (s.focused) ", choisi" else ""})" else "" } }.filter { it.isNotBlank() }.distinct().take(40)}"
+
+    /** Ce que l'appli exige avant de s'ouvrir : un compte, une mise à jour. */
+    private fun gate() = ControlService.instance?.let { GuideSight.gate(GuidePhone(it, AppLauncher(ctx), speak = {}, onButton = {}, onLost = {}).screen()) }
 
     /** Ce que Guidâge lit à l'écran, sans ses propres fenêtres ni le clavier. */
     protected fun spots(): List<Spot> = ControlService.instance?.let { GuidePhone(it, AppLauncher(ctx), speak = {}, onButton = {}, onLost = {}).screen().spots }.orEmpty()
@@ -258,10 +290,10 @@ abstract class RealPhone {
     protected companion object {
         val START = SystemClock.elapsedRealtime()
         const val STORE = "com.android.vending"
-        val SIGN_IN = listOf("Se connecter", "Connexion", "Sign in")
+        val TIPS = listOf("entourez", "Entourer pour", "Circle to Search", "circle text")
         val ALLOW = listOf("Lorsque vous utilisez l'application", "Lorsque l'appli est utilisée", "Uniquement cette fois-ci", "Autoriser", "While using the app", "Only this time", "Allow")
         val WELCOME = listOf(
-            "Utiliser sans compte", "Use without an account", "Rester déconnecté", "Stay signed out", "Accepter et continuer", "Accept & continue",
+            "Utiliser sans compte", "Use without an account", "Utiliser Messages sans compte", "Use Messages without an account", "Rester déconnecté", "Stay signed out", "Accepter et continuer", "Accept & continue",
             "Ignorer", "Skip", "Plus tard", "Non, merci", "No thanks", "Non merci", "J'ai compris", "OK", "Got it", "Plus", "More"
         )
     }
