@@ -48,4 +48,4 @@ Les versions 2.1 et 2.2 ont servi sur un Xiaomi, et un test automatique a essay�
 
 ## Problèmes connus
 
-Aucun à ce jour.
+Aucun qui gêne l'usage à ce jour. Un point de sécurité se suit en privé, et n'est décrit ici qu'une fois corrigé ([comment le signaler](../.github/SECURITY.md)).
