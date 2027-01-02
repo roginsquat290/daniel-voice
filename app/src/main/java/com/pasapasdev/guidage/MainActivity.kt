@@ -17,7 +17,7 @@ class MainActivity : AppScreen() {
 
     companion object {
         /** Connus d'avance : ils marchent sans IA ni internet. */
-        val EXAMPLES get() = listOf(tr("Envoyer une photo sur WhatsApp"), tr("Faire une capture d'écran"), tr("Partager ma connexion internet"))
+        val EXAMPLES get() = listOf(tr("Envoyer une photo sur WhatsApp"), tr("Faire une capture d'écran"), tr("Chercher une recette sur internet"))
         private const val LATER_MS = 3 * 3_600_000L
     }
 

@@ -10,10 +10,12 @@ internal object WebSites {
     /** Les sujets réservés, du plus précis au plus large : le premier reconnu l'emporte. [asks] : dans une phrase sans accents ni ponctuation. */
     enum class Topic(asks: String) {
         SCAM(
-            "virus(?! (?:de|du|grippe|saisonnier|hiver))|arnaques?|escro\\w*|pirat(?:age|ages|er)|(?:compte|telephone|portable|ordinateur|mail|facebook|whatsapp|instagram) pirates?|phishing|hameconnage|" +
+            "(?:anti ?)?virus(?! (?:de|du|grippe|saisonnier|hiver))|arnaques?|escro\\w*|pirat(?:age|ages|er)|(?:compte|telephone|portable|ordinateur|mail|facebook|whatsapp|instagram) pirates?|phishing|hameconnage|" +
                 "faux (?:support|technicien|conseiller|banquier|sites?)|cybermalveillance|17 ?cyber|depannage (?:informatique|ordinateur|pc|tablette|telephone)|support technique|assistance (?:technique|informatique|a distance)|" +
                 "(?:prise|prendre) (?:de |la )*main a distance|scams?|scammers?|fraud\\w*|hack(?:ed|ers?|ing)|malware|tech support|remote (?:access|assistance|support|control)|(?:computer|laptop|pc) repairs?|identity theft"
         ),
+        /** Une page peut donner une copie piégée d'une appli connue. */
+        APP("(?:telecharge\\w*|installe\\w*|obtenir|avoir|download\\w*|install\\w*|get) (?:\\w+ ){0,4}(?:applis?|applications?|apps?|logiciels?|software)|(?:fichiers? )?apks?"),
         CARE(
             "maisons? de retraite|ehpad|apa|residences? (?:autonomie|seniors?)|aides? (?:a domicile|menageres?)|(?:perte d )?autonomie|aidants?|teleassistances?|portage (?:de |des )*repas|personnes? agees?|" +
                 "care homes?|nursing homes?|home care|assisted living|meals on wheels|attendance allowance"
@@ -72,6 +74,7 @@ internal object WebSites {
         /** Ce qu'il vaut mieux faire, dit avant de chercher quand la liste n'a pas de site pour ce sujet. */
         val care: String get() = when (this) {
             SCAM -> tr("Un message qui annonce un virus et donne un numéro à appeler est une arnaque. N'appelle pas, et ne laisse personne prendre la main sur ton téléphone.")
+            APP -> tr("Une application s'installe depuis le magasin d'applications de ton téléphone. Une page internet peut en donner une copie piégée.")
             BANK -> tr("Pour ta banque, passe plutôt par son application, ou par l'adresse écrite sur tes relevés. Les faux sites de banque sont nombreux.")
             HELPLINE -> tr("De faux numéros de service client circulent sur internet. Le bon est écrit sur ta facture, ou dans l'application de l'entreprise.")
             POST, PARCEL -> tr("Pour un colis, pars plutôt du site ou de l'application où tu as commandé : le suivi y est. Un message qui réclame quelques euros pour livrer est une arnaque.")

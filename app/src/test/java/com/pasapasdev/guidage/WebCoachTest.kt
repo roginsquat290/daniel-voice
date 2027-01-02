@@ -68,6 +68,9 @@ class WebCoachTest {
         // Sous « Sponsorisé », rien ; après « Masquer les résultats sponsorisés », les vrais résultats
         for (ad in listOf("Résultats sponsorisés", "Sponsorisé", "Annonce", "Sponsored results", "Ad")) assertEquals(ad, Move.SCROLL, settled(p, screen(bar(results), text(ad), link(good))).move)
         assertEquals(Move.RESULT, settled(p, screen(bar(results), text("Résultats sponsorisés"), link("Crédit d'impôt https://exemple.com › impot"), link("Masquer les résultats sponsorisés"), link(good))).move)
+        // Une recherche proposée, ou le titre de la page elle-même, n'est pas un résultat
+        val whole = Spot("www.impots.gouv.fr - Recherche Google", Zone(0, 200, 1080, 2400), pkg = chrome, web = true)
+        assertEquals(Move.SCROLL, settled(p, screen(bar(results), whole, link("impots.gouv.fr mon espace particulier"), link("Essayez avec impots.gouv.fr"), link("Autre chose https://exemple.com › x"))).move)
         // « Annonces légales » est un titre, pas une publicité
         assertEquals(Move.RESULT, settled(p, screen(bar(results), text("Annonces légales de l'administration"), link(good))).move)
     }

@@ -62,7 +62,7 @@ class RelativeActivity : AppScreen() {
 
     private fun refused() {
         topBar(tr("Attention"))
-        para(tr("Ce lien demande quelque chose de risqué : de l'argent, un code, ou la main sur ton téléphone. Je ne le montre pas. Appelle la personne qui te l'a envoyé, pour vérifier que c'est bien elle."), 18f).apply { setTextColor(INK); tag = "proche:risque" }.icon(R.drawable.ic_warning, RUST)
+        para(tr("Ce lien demande quelque chose de risqué : de l'argent, un code, la main sur ton téléphone, ou un site que je ne connais pas. Je ne le montre pas. Appelle la personne qui te l'a envoyé, pour vérifier que c'est bien elle."), 18f).apply { setTextColor(INK); tag = "proche:risque" }.icon(R.drawable.ic_warning, RUST)
         button(tr("Ouvrir Guidâge"), primary = true) { home() }.big()
     }
 

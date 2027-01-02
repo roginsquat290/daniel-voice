@@ -229,6 +229,7 @@ class GuidePhone(
             if (id == "expandableNotificationRow") { spots.add(Spot("Notification", zone, clickable = true, pkg = pkg)); return }
             val field = n.isEditable
             val touch = n.isClickable || n.isLongClickable || n.isCheckable
+            val page = web || n.className == WEB_PAGE
             val label = when {
                 field -> listOfNotNull(n.hintText, n.contentDescription, if (n.isShowingHintText) n.text else null).firstOrNull { it.isNotBlank() }?.toString() ?: id.replace('_', ' ')
                 else -> own(n).ifEmpty { if (!touch) "" else inside(n).ifEmpty { id.replace('_', ' ') } }
@@ -236,9 +237,8 @@ class GuidePhone(
             if (!cut && (label.isNotEmpty() || touch || field) || n.isScrollable) spots.add(Spot(
                 label, zone, clickable = n.isClickable && n.isEnabled, long = n.isLongClickable, editable = field, focused = n.isFocused, scrollable = n.isScrollable,
                 checked = if (n.isCheckable) n.isChecked else null, password = n.isPassword, pkg = pkg,
-                text = if (!field || n.isPassword || n.isShowingHintText) "" else n.text?.toString().orEmpty(), ref = n, view = n.viewIdResourceName.orEmpty(), web = web
+                text = if (!field || n.isPassword || n.isShowingHintText) "" else n.text?.toString().orEmpty(), ref = n, view = n.viewIdResourceName.orEmpty(), web = page
             ))
-            val page = web || n.className == WEB_PAGE
             for (i in 0 until n.childCount) walk(n.getChild(i) ?: continue, depth + 1, page)
         }
     }

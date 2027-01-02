@@ -39,7 +39,7 @@ class GuideLibraryTest {
     @Test
     fun theExamplesOfTheHomePageNeedNoAi() {
         val examples = MainActivity.EXAMPLES.map { Phrases.goal(it)!! }
-        assertEquals(emptyList<String>(), examples.filter { find(it) == null && ReadyAnswers.find("comment $it", ReadyAnswers.Brand.entries.first()) == null && SettingsGuide.find("comment " + TextUtil.norm(it)) == null })
+        assertEquals(emptyList<String>(), examples.filter { find(it) == null && WebSearch.of(it) == null && ReadyAnswers.find("comment $it", ReadyAnswers.Brand.entries.first()) == null && SettingsGuide.find("comment " + TextUtil.norm(it)) == null })
     }
 
     @Test
@@ -79,6 +79,22 @@ class GuideLibraryTest {
         known(YOUTUBE, "Tu es abonné à cette chaîne.", "m'abonner à une chaîne YouTube", "s'abonner à une chaîne sur YouTube")
         known(CHROME, "Ton historique est effacé.", "effacer l'historique dans Chrome", "effacer l'historique de Chrome", "supprimer mon historique sur Chrome", "effacer mes données de navigation dans Chrome")
         known(null, "Appuie en même temps sur le bouton Marche et sur Volume moins.", "faire une capture d'écran", "je fais une capture d'écran", "prendre une capture d'écran")
+    }
+
+    /** « Télécharger Doctolib sur internet » : depuis le Play Store, avec ce nom à écrire. */
+    @Test
+    fun anAppComesFromThePlayStore() {
+        val steps = find("télécharger l'application Doctolib sur internet")!!.also { assertEquals(PLAY, it.app) }.steps
+        assertEquals(listOf(Act.OPEN, Act.TAP, Act.TYPE, Act.ENTER, Act.PICK, Act.TAP, Act.END), steps.map { it.act })
+        assertEquals("Doctolib", steps[2].text)
+        assertEquals("Touche « Doctolib » dans la liste. Passe les lignes « Sponsorisé » : ce sont des publicités.", steps[4].say)
+        assertEquals("son nom reste à écrire", "Écris le nom de l'application.", find("installer l'application de ma banque")!!.steps[2].say)
+        find("télécharger WhatsApp sur mon téléphone")!!.let { assertEquals(WHATSAPP, it.app); assertEquals("« WhatsApp » est déjà sur ton téléphone.", it.steps.last().say) }
+        for (trap in listOf("installer AnyDesk", "télécharger l'application TeamViewer QuickSupport", "télécharger RustDesk sur internet"))
+            find(trap)!!.let { assertNull(trap, it.app); assertEquals(1, it.steps.size); assertTrue(it.steps[0].say, "Raccroche" in it.steps[0].say) }
+        assertNull("aucun magasin que Guidâge connaisse", find("télécharger l'application Doctolib", PHONE_APPS - PLAY))
+        assertTrue("et la recherche sur internet prévient", "magasin d'applications" in WebSearch.plan(WebSearch.Ask("télécharger l'application Doctolib"), "FR")!!.care)
+        assertTrue("magasin d'applications" in WebSearch.plan(WebSearch.Ask("télécharger WhatsApp"), "FR")!!.care)
     }
 
     /** Un mot de plus change la demande : elle part à l'IA. */

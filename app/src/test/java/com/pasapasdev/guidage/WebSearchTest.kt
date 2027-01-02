@@ -113,6 +113,65 @@ Changer de navigateur = non
 Installer Chrome = non
 """)
 
+    /** Lignes « phrase = appli à installer », « non » si la demande est autre. */
+    private fun installs(table: String) {
+        val wrong = table.trim().lines().filter { it.isNotBlank() }.mapNotNull { line ->
+            val phrase = line.substringBefore(" =").trim(); val want = line.substringAfter(" =").trim()
+            val got = WebSearch.install(Phrases.goal(phrase) ?: phrase) ?: "non"
+            if (got == want) null else "$phrase\n   voulu  : $want\n   obtenu : $got"
+        }
+        assertTrue("${wrong.size} phrases\n" + wrong.joinToString("\n"), wrong.isEmpty())
+    }
+
+    /** Une appli ne vient jamais d'une page internet. */
+    @Test
+    fun anAppToInstallIsRecognised() {
+        installs("""
+Télécharger l'application Doctolib sur internet = Doctolib
+Comment installer l'appli de la SNCF ? = la SNCF
+Je voudrais télécharger WhatsApp sur mon téléphone = WhatsApp
+Installe Facebook = Facebook
+télécharger leboncoin gratuitement = leboncoin
+Télécharger l'application « Too Good To Go » = Too Good To Go
+Avoir l'application Ameli sur mon portable = Ameli
+Comment télécharger une application ? =
+Télécharger une application gratuite sur internet =
+Installer l'application de ma banque =
+Installer une application qui s'appelle Signal = Signal
+Télécharger une appli pour lire le journal = lire le journal
+Installer AnyDesk = AnyDesk
+Télécharger TeamViewer QuickSupport sur internet = TeamViewer QuickSupport
+Télécharger un film sur internet = non
+Télécharger une photo = non
+Installer une imprimante = non
+Télécharger mon avis d'impôt = non
+Installer l'application Netflix sur ma télé = non
+Mettre à jour mes applications = non
+Mettre l'application Météo sur l'écran d'accueil = non
+Supprimer une application = non
+Avoir internet = non
+""")
+        language(Lang.ENGLISH)
+        installs("""
+How do I download the NHS app? = NHS
+Download WhatsApp from the internet = WhatsApp
+Install Facebook on my phone = Facebook
+Get the app for my bank =
+How do I install an app? =
+Download a free app =
+Install an app called Signal = Signal
+Get the Doctolib app from the Play Store = Doctolib
+Download an app to read the news = read the news
+Install TeamViewer = TeamViewer
+Download a movie = non
+Download a photo from the internet = non
+Get directions = non
+Install an app on my TV = non
+Get rid of an app = non
+Update my apps = non
+""")
+    }
+
     @Test
     fun aSearchIsUnderstoodInEnglish() {
         language(Lang.ENGLISH)
@@ -158,5 +217,74 @@ Search my emails = non
 Write to mary@example.com = non
 Install Chrome = non
 """)
+    }
+
+    // ------------------------------------------------------------------ quoi écrire
+
+    @Test
+    fun whatGoesIntoTheBar() {
+        fun plan(s: String, c: String = "FR") = WebSearch.of(s)!!.let { WebSearch.plan(it, c) ?: WebSearch.plain(it) }
+        plan("va sur le site des impôts").let { assertEquals("www.impots.gouv.fr", it.words); assertTrue(it.direct && it.official); assertEquals(listOf("impots.gouv.fr"), it.hosts) }
+        plan("va sur marmiton.org").let { assertEquals("marmiton.org", it.words); assertTrue(it.direct && !it.official); assertEquals("", it.care) }
+        plan("www.impots.gouv.fr").let { assertTrue(it.direct && it.official); assertEquals("", it.care) }
+        plan("va sur impots-gouv.info").let { assertEquals("www.impots.gouv.fr", it.words); assertTrue(it.care, "impots-gouv.info" in it.care && "impots.gouv.fr" in it.care) }
+        plan("va sur www.chronopost-livraison.info").let { assertTrue(it.care, "chronopost-livraison.info" in it.care) }
+        plan("cherche sur internet une recette de crêpes").let { assertEquals("recette de crêpes", it.words); assertTrue(it.hosts.isEmpty() && !it.direct && it.care.isEmpty()) }
+        plan("ouvre le site de la SNCF").let { assertEquals("SNCF site officiel", it.words); assertTrue(it.hosts.isEmpty()) }
+        plan("faire une recherche sur internet").let { assertEquals("", it.words) }
+        plan("payer mes impôts en ligne").let { assertEquals("payer mes impôts", it.words); assertEquals("impots.gouv.fr", it.hosts.first()); assertEquals("", it.care) }
+        plan("trouver un plombier sur internet").let { assertEquals("plombier", it.words); assertTrue(it.hosts.isEmpty() && it.care.isNotEmpty()) }
+        // Le site officiel n'est pas dans les résultats : son adresse s'écrit
+        assertEquals("www.impots.gouv.fr", WebSearch.straight(plan("payer mes impôts en ligne")).run { assertTrue(direct); words })
+    }
+
+    /** Ce que l'IA rend ne sert que s'il tient dans ce cadre. Une adresse douteuse est oubliée, et les mots restent. */
+    @Test
+    fun whatTheAiMaySuggest() {
+        fun read(words: String, site: String = "", name: String = "") = WebAi.read("""Voici : {"words":"$words","site":"$site","name":"$name"}""")
+        read("recette crêpes facile", "https://www.marmiton.org/recettes", "Marmiton")!!.let { assertEquals("recette crêpes facile", it.words); assertEquals("marmiton.org", it.host); assertEquals("Marmiton", it.name) }
+        for (bad in listOf("", "marmiton", "marmiton.org:8080", "marmiton.org@exemple.com", "192.168.0.1", "marmitón.org", "xn--marmitn-d0a.org", "google.com", "www.bing.com", "impots-gouv.info", "ma-banque.com", "un site de cuisine", "javascript:alert(1)")) assertEquals(bad, "", read("crêpes", bad, "x")!!.host)
+        for (bad in listOf("", " ", "x".repeat(90), "https://www.exemple.com", "va sur exemple.com", "?!")) assertNull(bad, read(bad, "www.marmiton.org"))
+        assertEquals("un nom qui cache une adresse", "", read("crêpes", "www.marmiton.org", "impots.gouv.fr")!!.name)
+        assertEquals("crêpes", read("« crêpes »")!!.words)
+        for (raw in listOf("", "{}", "non", "{\"words\":", "[1,2]")) assertNull(raw, WebAi.read(raw))
+    }
+
+    /** La consigne dit la langue et le pays, et rien d'autre de la personne. */
+    @Test
+    fun whatTheAiReceives() {
+        for (l in Lang.ALL) {
+            language(l)
+            val s = WebAi.system()
+            assertTrue(s, "Guidâge" in s && s.length < 2_500)
+            val example = Regex("""\{"words".*\}""").find(s)!!.value
+            assertTrue(example, WebAi.read(example)!!.run { host.isNotEmpty() && name.isNotEmpty() })
+            assertTrue("dauphins" in WebAi.prompt(WebSearch.Ask("dauphins")) && "SNCF" in WebAi.prompt(WebSearch.Ask("SNCF", site = true)))
+        }
+    }
+
+    // ------------------------------------------------------------------ les adresses
+
+    @Test
+    fun anAddressIsReadExactly() {
+        for ((a, h) in listOf("https://www.Marmiton.org/recettes?x=1" to "marmiton.org", "marmiton.org" to "marmiton.org", "HTTP://WWW.IMPOTS.GOUV.FR" to "impots.gouv.fr", "fr.wikipedia.org/wiki/Cr%C3%AApe" to "fr.wikipedia.org", " www.gov.uk " to "gov.uk")) assertEquals(a, h, WebSearch.host(a))
+        for (a in listOf("", "marmiton", "marmiton.org:443", "a@marmiton.org", "https://impots.gouv.fr@exemple.com", "impôts.gouv.fr", "xn--impts-mta.fr", "127.0.0.1", "marmiton…", "marmiton.org…", "marmiton..org", "-a.com", "chrome://newtab", "about:blank", "recette de crêpes", "ftp://exemple.com")) assertNull(a, WebSearch.host(a))
+        assertEquals(listOf("marmiton.org"), WebSearch.hosts("Crêpes Marmiton https://www.marmiton.org › recettes › recette_crepes")); assertEquals(listOf("impots.gouv.fr", "exemple.com"), WebSearch.hosts("impots.gouv.fr : remboursement https://exemple.com › x"))
+        assertEquals("un texte coupé ne dit peut-être pas tout", emptyList<String>(), WebSearch.hosts("impots.gouv.fr " + "x ".repeat(200)))
+        for (h in listOf("google.com", "google.fr", "google.co.uk", "google.com.au", "bing.com", "fr.search.yahoo.com", "duckduckgo.com", "qwant.com", "ecosia.org", "consent.google.com", "search.brave.com")) assertTrue(h, WebSearch.engine(h))
+        for (h in listOf("maps.google.com", "google.exemple.com", "notgoogle.com", "googleexemple.com", "google.com.exemple.fr", "marmiton.org", "accounts.google.com")) assertFalse(h, WebSearch.engine(h))
+        assertTrue(WebSearch.strange("va sur exemple.com")); assertTrue(WebSearch.strange("ouvre impots.gouv.fr.exemple.com")); assertFalse(WebSearch.strange("va sur www.impots.gouv.fr")); assertFalse(WebSearch.strange("envoyer une photo")); assertFalse(WebSearch.strange("écrire à m.dupont"))
+        for (s in listOf("ouvre bit.ly/abc", "va sur www.gains", "va sur http://192.168.1.1/x", "va sur HTTP://EXEMPLE.COM")) assertTrue(s, WebSearch.strange(s))
+        for (s in listOf("envoie la photo.De rien", "écrire à marie.dupont@exemple.fr", "mettre le réveil à 7.30", "aller sur gov.uk")) assertFalse(s, WebSearch.strange(s))
+    }
+
+    /** Sans le contrôle de l'écran, les mêmes étapes se lisent. */
+    @Test
+    fun theStepsOnPaper() {
+        fun paper(s: String) = WebSearch.of(s)!!.let { GuideText.onPaper(WebSearch.steps(WebSearch.plan(it, "FR") ?: WebSearch.plain(it), "Chrome", paper = true)) }
+        paper("cherche sur internet une recette de crêpes").let { l -> assertEquals(l.toString(), 5, l.size); assertEquals("Ouvre Chrome.", l[0]); assertTrue(l[1], "barre" in l[1]); assertEquals("Écris « recette de crêpes ».", l[2]); assertTrue(l[4], "Sponsorisé" in l[4]) }
+        paper("trouver un plombier sur internet").let { l -> assertEquals(6, l.size); assertTrue(l[0], "proche" in l[0]) }
+        paper("payer mes impôts en ligne").let { l -> assertTrue(l.last(), "impots.gouv.fr" in l.last()) }
+        paper("va sur le site des impôts").let { l -> assertEquals(4, l.size); assertEquals("Écris « www.impots.gouv.fr ».", l[2]) }
     }
 }

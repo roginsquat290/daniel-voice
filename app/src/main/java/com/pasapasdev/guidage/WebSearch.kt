@@ -97,9 +97,10 @@ internal object WebSearch {
     /** « google la météo » */
     private val GOOGLED = Regex("^(?:googl(?:e|er|ise|iser|ing)) (?!(?:$GOOGLES|chrome)(?: |$))(?:for )?")
 
-    private val ENDINGS = "fr|com|org|net|eu|gov|edu|info|io|be|ch|ca|uk|us|de|es|it|pt|nl|lu|ie|au|nz|bzh|paris|shop|app|tv|me|co|online|site|store|blog|xyz|top|club|live|click|link|biz|cc|ru|cn|support|help|email|page|website"
+    private val ENDINGS = "fr|com|org|net|eu|gov|edu|info|io|be|ch|ca|uk|us|de|es|it|pt|nl|lu|ie|au|nz|bzh|paris|shop|app|tv|me|co|online|site|store|blog|xyz|top|club|live|click|link|biz|cc|ru|cn|support|help|email|page|website|" +
+        "ly|gl|gd|gy|at|to|cm|icu|vip|work|buzz|cyou|sbs|cfd|zip|mov|pw|ws|so|ai|dev|cloud|tech|pro|fun|space|life|world|news|media|host|bar|lat"
     /** Une adresse écrite dans la phrase. « m.Dupont » et « etc.je » n'en sont pas, une adresse e-mail non plus. */
-    private val ADDRESS = Regex("(?<![\\w@.-])(?:https?://)?(?:[\\p{L}\\d-]+\\.)+(?:$ENDINGS)(?![\\p{L}\\d@-]|\\.\\p{L})(?:/[^\\s»\"]*)?", RegexOption.IGNORE_CASE)
+    private val ADDRESS = Regex("(?<![\\w@.-])(?:(?:https?://|www\\.)[^\\s»\"]+|(?:[\\p{L}\\d-]+\\.)+(?-i:$ENDINGS)(?![\\p{L}\\d@-]|\\.\\p{L})(?:/[^\\s»\"]*)?)", RegexOption.IGNORE_CASE)
 
     /** La recherche que demande cette phrase, ou null si elle demande autre chose. */
     fun of(goal: String): Ask? {
@@ -204,6 +205,42 @@ internal object WebSearch {
         return if (WebSites.official(t, country).isEmpty()) null else Ask(f.words(from until f.text.length).take(MOST))
     }
 
+    // ------------------------------------------------------------------ une appli à installer
+
+    /** « sur internet », « depuis le Play Store », « sur mon téléphone », à la fin de la phrase. */
+    private val STORE_END = Regex(
+        "(?: (?:(?:sur|dans|depuis|via|par|a partir d(?:e|u)|avec|on|onto|from|off|in|to|through|with) (?:(?:l|le|la|une?|mon|ma|ce|cette|the|my|an?|this) )*(?:internet|web|net|google|(?:google )?play(?: store)?|navigateur|browser|chrome|" +
+            "(?:telephone|portable|smartphone|tablette|mobile|phone|cell ?phone|tablet|device)(?: (?:android|portable))?)|gratuit(?:e|ement)?|for free))+$"
+    )
+    private val INSTALL = Regex(
+        "^(?:(?:re ?)?(?:telecharge[rsz]?|installe[rsz]?)|obtenir|avoir|recuperer)(?: moi)? (?:(?:l|une?|la|cette|ma|mon|le|les|des|d|de) )*(?:(?:nouvelles?|bonnes?|vraies?|autres?) )?(?:(?:applications?|applis?|apps?|apk|logiciels?)(?: (.+))?|(.+))$"
+    )
+    private val INSTALL_EN = Regex(
+        "^(?:(?:re ?)?(?:download|install)(?:ing)?|get(?! (?:rid|back|out|into) ))(?: me)? (?:(?:the|an?|my|this|that|some|new|another|official|free|right|real) )*(?:(?:apps?|applications?|apk|software)(?: (.+))?|(.+?) (?:app|application|apk)|(.+))$"
+    )
+    private val CALLED = Regex("^(?:(?:qui s appelle|nommee?|appelee?|called|named|pour|for|to|de|du|des|d|of|from|by) )+")
+    /** « L'application de ma banque » : son nom reste à écrire. */
+    private val UNNAMED = Regex("^(?:mon|ma|mes|notre|my|our)(?: |$)")
+    /** « … sur ma télé », « … sans compte Google » : elle demande plus que d'installer une appli sur ce téléphone. */
+    private val MORE = Regex("(?:^| )(?:sur|dans|depuis|vers|et|sans|avec|on|onto|in|from|and|without|with|ecran|screen|a jour|updates?|up to date)(?: |$)")
+
+    /**
+     * L'appli à installer, avec les mots de la personne ; "" si elle n'en dit pas le nom, null si la demande est autre. Même « sur internet », une
+     * appli ne vient que du Play Store ([GuideLibrary]) : une page peut en donner une copie piégée.
+     */
+    fun install(goal: String): String? {
+        val f = Folded(goal)
+        val from = ((if (Lang.french) french else english).lead.find(f.text)?.range?.last ?: -1) + 1
+        val said = STORE_END.replace(f.text.substring(from), "")
+        val m = (if (Lang.french) INSTALL else INSTALL_EN).matchEntire(said) ?: return null
+        val alone = m.groups[m.groups.size - 1]
+        // « Télécharger WhatsApp » se comprend sans le mot « application », « télécharger un film » non
+        if (alone != null && AppCatalog.byName(alone.value) == null && !Helper.remote(alone.value)) return null
+        val r = m.groups.drop(1).firstNotNullOfOrNull { it }?.range ?: return ""
+        val name = said.substring(r).let { it.substring(CALLED.find("$it ")?.value?.length?.coerceAtMost(it.length) ?: 0) }
+        return if (name.isEmpty() || UNNAMED.containsMatchIn(name)) "" else if (name.length > 40 || MORE.containsMatchIn(name)) null else f.words(from + r.last + 1 - name.length..from + r.last)
+    }
+
     // ------------------------------------------------------------------ quoi écrire, et quoi reconnaître
 
     data class Plan(
@@ -225,7 +262,7 @@ internal object WebSearch {
         if (a.subject.isEmpty()) return Plan("")
         val said = a.words
         (WebSites.named(said, country) ?: WebSites.named(said.replace(Regex("^(?:les?|la|l|the) "), ""), country))?.let { return Plan(it.address, listOf(it.host), direct = true, official = true) }
-        val t = WebSites.topic(said) ?: return null
+        val t = WebSites.topic(said) ?: if (install(a.subject) != null) WebSites.Topic.APP else return null
         val sites = WebSites.official(t, country).map { it.host }
         return if (sites.isEmpty()) Plan(a.subject, care = t.care) else Plan(a.subject, sites, official = true)
     }
@@ -254,13 +291,13 @@ internal object WebSearch {
         GuideStep(Act.LOOK, say = p.care).takeIf { paper && p.care.isNotEmpty() },
         GuideStep(Act.OPEN, app = browser),
         GuideStep(Act.TAP, BAR, if (paper) "haut" else "", say = when {
-            p.direct && p.official -> tr("Le site officiel est {0}. Touche cette barre pour écrire son adresse.", p.hosts.first())
-            p.direct -> tr("Touche cette barre pour écrire l'adresse du site.")
-            else -> tr("Touche cette barre : c'est là que l'on écrit ce que l'on cherche.")
+            p.direct && p.official -> tr("Le site officiel est {0}. Touche la longue barre pour écrire son adresse.", p.hosts.first())
+            p.direct -> tr("Touche la longue barre pour écrire l'adresse du site.")
+            else -> tr("Touche la longue barre : c'est là que l'on écrit ce que l'on cherche.")
         }),
         GuideStep(Act.TYPE, BAR, text = p.words, say = if (p.words.isEmpty()) tr("Écris ce que tu cherches, en deux ou trois mots.") else ""),
         GuideStep(Act.ENTER),
-        GuideStep(Act.LOOK, say = if (p.hosts.isNotEmpty()) tr("Touche le résultat dont l'adresse est {0}. Passe les lignes « Sponsorisé » : ce sont des publicités.", p.hosts.first()) else CHOOSE).takeIf { paper && !p.direct },
+        GuideStep(Act.LOOK, say = if (p.hosts.isNotEmpty()) tr("Touche le résultat dont l'adresse est {0}. Passe les lignes « Sponsorisé » : ce sont des publicités.", p.hosts.let { h -> if (h.size > 1) tr("{0} ou {1}", h[0], h[1]) else h[0] }) else CHOOSE).takeIf { paper && !p.direct },
         GuideStep(Act.END)
     )
 
@@ -286,7 +323,11 @@ internal object WebSearch {
         return h.removePrefix("www.")
     }
 
-    /** Les sites nommés par ce texte de la page de résultats : « https://www.marmiton.org › recettes ». Un texte coupé ne dit peut-être pas tout. */
+    /** Le résultat montre son adresse : « https://www.marmiton.org › recettes ». Une recherche proposée, « impots.gouv.fr mon compte », n'en est pas un. */
+    fun addressed(label: String): Boolean = SHOWN.containsMatchIn(label)
+    private val SHOWN = Regex("(?<![\\w.@-])(?:https?://|www\\.)[\\w-]|[\\w-]\\.[a-z]{2,24}(?:\\s*›|/\\w)", RegexOption.IGNORE_CASE)
+
+    /** Les sites nommés par ce texte de la page de résultats. Un texte coupé ne dit peut-être pas tout. */
     fun hosts(label: String): List<String> =
         if (label.length >= GuidePhone.MAX_LABEL) emptyList() else label.split(' ', '\u00A0', '\u202F', '›', '»', '«', '(', ')', ',', '|').filter { '.' in it }.mapNotNull { host(it.trimEnd('.', ':', ';', '!', '?')) }.distinct()
 

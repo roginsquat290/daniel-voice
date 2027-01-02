@@ -65,10 +65,10 @@ class WebOnPhoneTest : FakePhone() {
     /** De l'ouverture du navigateur jusqu'aux résultats. [words] : ce qui doit être écrit dans la barre. */
     private fun searches(words: String) {
         if (Edition.GUIDE_ACTS) until("Chrome s'ouvre") { shadowOf(app).peekNextStartedActivity()?.component?.packageName == CHROME }
-        else { until("c'est à elle d'ouvrir") { consigne() == "Ouvre Chrome." }; assertNull(shadowOf(app).nextStartedActivity) }
+        else { until("c'est à elle d'ouvrir") { consigne() in listOf("Ouvre Chrome.", "Open Chrome.") }; assertNull(shadowOf(app).nextStartedActivity) }
         // Chrome rouvre la dernière page lue
         chrome(bar("lemonde.fr/article"), text("Le titre du jour", CHROME))
-        until("la barre") { "ouche cette barre" in sentence() }
+        until("la barre") { "ouche la longue barre" in sentence() || "ap the long bar" in sentence() }
         assertTrue("rien n'est écrit avant qu'elle touche : $done", done.isEmpty())
         touch("Rechercher ou saisir une URL")
         val typing = bar("lemonde.fr/article", focused = true)
@@ -77,7 +77,7 @@ class WebOnPhoneTest : FakePhone() {
             until("quoi écrire") { words in sentence() }
             typing.text = words; touch("x", told = false); event(AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED, CHROME)
         }
-        until("la touche du clavier") { "du clavier" in sentence() }
+        until("la touche du clavier") { "du clavier" in sentence() || "keyboard" in sentence() }
         assertEquals(if (Edition.GUIDE_ACTS) listOf("écrit $words") else emptyList<String>(), done)
         touch("Aller", told = false)
     }
@@ -170,6 +170,26 @@ class WebOnPhoneTest : FakePhone() {
         show("connaître les horaires de la piscine de Nantes")
         searches("horaires piscine Nantes")
         Hand.stop(); end()
+    }
+
+    /** En anglais, le même chemin, jusqu'au site officiel du pays de la personne. */
+    @Test @Config(qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+    fun theSameInEnglish() {
+        ai("""{"words":"easy pancake recipe","site":"www.allrecipes.com","name":"Allrecipes"}""")
+        show("search the web for a pancake recipe")
+        until("la question") { onCard<View>("guide:choix0") != null }
+        assertTrue(sentence(), "Allrecipes (allrecipes.com)" in sentence()); assertEquals(listOf("Search: « pancake recipe »"), asked)
+        choose("Yes, show me"); searches("easy pancake recipe")
+        chrome(bar("google.com/search?q=x"), text("Sponsored", CHROME).at(30, 260, 600, 320), link("Pancakes https://www.exemple.com › pan", 340)); until("faire défiler") { "Scroll down" in sentence() }
+        chrome(bar("google.com/search?q=x"), link("Good Old-Fashioned Pancakes Allrecipes https://www.allrecipes.com › recipe", 400)); until("le bon résultat") { "allrecipes.com" in sentence() && "ap this result" in sentence() }
+        touch("Good"); chrome(bar("allrecipes.com/recipe"), text("Pancakes", CHROME)); end()
+        assertTrue("$said", "There, you're on allrecipes.com." in said)
+        // Une démarche, sans dire « internet »
+        done.clear(); while (shadowOf(app).nextStartedActivity != null) {}; screen(button("Chrome", HOME))
+        show("how do I renew my passport"); searches("renew my passport")
+        chrome(bar("google.com/search?q=x"), link("Renew your passport https://www.passport-help.exemple.com › renew", 300), link("Renew an Adult Passport U.S. Department of State https://travel.state.gov › passports", 700))
+        until("le site officiel") { "travel.state.gov is an official site" in sentence() }
+        Hand.stop(); end(); assertEquals(1, asked.size)
     }
 
     /** L'IA ne répond pas : les mots de la personne suffisent. */

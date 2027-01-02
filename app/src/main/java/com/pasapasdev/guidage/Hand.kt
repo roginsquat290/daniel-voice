@@ -41,8 +41,12 @@ object Hand {
     }
 
     /** Ce que la personne veut chercher sur internet, ou la démarche dont Guidâge connaît le site officiel. L'appli installée qu'elle nomme passe avant. */
-    private fun web(ctx: Context, goal: String): WebSearch.Ask? =
-        WebSearch.of(goal) ?: WebSearch.official(goal, Lang.country)?.takeIf { AppNames.place(goal, InstalledApps.of(ctx).all()) == null }
+    private fun web(ctx: Context, goal: String): WebSearch.Ask? {
+        val apps = InstalledApps.of(ctx).all()
+        // Une appli se cherche dans le Play Store, même si la demande dit « sur internet »
+        if (GuideLibrary.install(goal, apps) != null) return null
+        return WebSearch.of(goal) ?: WebSearch.official(goal, Lang.country)?.takeIf { AppNames.place(goal, apps) == null }
+    }
 
     private fun onPaper(ctx: Context, goal: String): List<GuideStep>? =
         web(ctx, goal)?.let { a -> WebSearch.steps(WebSearch.plan(a, Lang.country) ?: WebSearch.plain(a), browser(ctx)?.label ?: tr("ton navigateur internet"), paper = true) }

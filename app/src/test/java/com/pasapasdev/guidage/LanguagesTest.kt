@@ -126,7 +126,7 @@ class LanguagesTest {
     @Test
     fun examplesWorkInEveryLanguage() = everywhere { t, wrong ->
         val apps = Asked(t.code).apps
-        for (fr in listOf("Envoyer une photo sur WhatsApp", "Faire une capture d'écran", "Partager ma connexion internet")) understood(tr(fr), apps).let { if (it == "rien") wrong += "${t.code} « ${tr(fr)} »" }
+        for (e in MainActivity.EXAMPLES) if (understood(e, apps) == "rien" && WebSearch.of(Phrases.goal(e)!!) == null) wrong += "${t.code} « $e »"
         for (k in ReadyAnswers.LIST - ReadyAnswers.HOTSPOT - ReadyAnswers.NUMBER) ReadyAnswers.key(ReadyAnswers.question(k)).let { if (it != k) wrong += "${t.code} « ${ReadyAnswers.question(k)} » : $it" }
         fun rules() = Automations.EXAMPLES.map { e -> rule(e, apps) }
         val said = rules()

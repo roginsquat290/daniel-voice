@@ -81,7 +81,8 @@ internal object WebCoach {
         /** Le premier résultat qui mène à un des sites attendus, hors publicité, et la ligne à toucher. */
         private fun line(s: GuideScreen): Pair<String, Zone>? {
             for (b in s.spots) {
-                if (b.editable || !b.web && s.spots.any { it.web }) continue
+                // La page entière porte un titre, elle aussi
+                if (b.editable || !b.web && s.spots.any { it.web } || b.zone.area > s.width.toLong() * s.height / 2 || !WebSearch.addressed(b.label)) continue
                 val named = WebSearch.hosts(b.label)
                 // Un titre peut citer un site officiel et mener ailleurs : tous les sites nommés doivent être les bons
                 val h = named.firstOrNull()?.takeIf { named.all(::expected) } ?: continue

@@ -33,7 +33,7 @@ class HelpActivity : AppScreen() {
             val goal = Phrases.goal(text)
             when {
                 goal == null -> { toast(tr("Écris ce que ton proche veut faire.")); false }
-                Helper.risky(goal) -> { say(tr("Je ne peux pas l'envoyer"), tr("Guidâge ne montre pas à distance ce qui touche à l'argent, aux codes ou à la main sur le téléphone. C'est ce que demandent les escrocs.")); false }
+                Helper.risky(goal) -> { say(tr("Je ne peux pas l'envoyer"), tr("Guidâge ne montre pas à distance ce qui touche à l'argent, aux codes ou à la main sur le téléphone, ni une adresse internet qu'il ne connaît pas. C'est ce que demandent les escrocs.")); false }
                 else -> { share(Helper.message(goal)); true }
             }
         }

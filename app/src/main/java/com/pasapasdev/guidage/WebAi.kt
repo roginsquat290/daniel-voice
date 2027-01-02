@@ -6,9 +6,9 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * Le meilleur site pour une recherche, demandé en silence à l'IA avant d'ouvrir le navigateur. Elle reçoit la demande et la langue, rien
- * d'autre ; elle rend les mots à écrire et, si elle en connaît un, le nom d'un site. Guidâge n'ouvre jamais cette adresse : la personne dit
- * oui, écrit les mots, et le site n'est entouré que si Google l'affiche dans ses résultats. Lecture pure (WebSearchTest).
+ * Le meilleur site pour une recherche, demandé en silence à l'IA avant d'ouvrir le navigateur. Elle reçoit ce qui est cherché, la langue et
+ * le pays, rien d'autre ; elle rend les mots à écrire et, si elle en connaît un, le nom d'un site. Guidâge n'ouvre jamais cette adresse : la
+ * personne dit oui, écrit les mots, et le site n'est entouré que si Google l'affiche dans ses résultats. Lecture pure (WebSearchTest).
  */
 internal object WebAi {
 

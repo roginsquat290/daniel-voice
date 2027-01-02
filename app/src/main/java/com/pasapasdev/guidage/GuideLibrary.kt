@@ -84,12 +84,22 @@ object GuideLibrary {
 
     /** Le trajet de cette demande, ou null si elle n'est pas connue mot pour mot. [here] : l'appli que l'utilisateur a sous les yeux. */
     fun find(goal: String, apps: List<InstalledApp>, here: String = ""): Found? {
+        install(goal, apps)?.let { return it }
         hit(goal, apps, here)?.let { return it.found }
         return ReadyAnswers.key(goal)?.takeIf { it in AT_ONCE }?.let { answer(it, apps) }
     }
 
     /** La demande est claire, mais deux applis ou plus la font : « envoyer un mail » avec Gmail et Outlook. Vide s'il n'y a rien à demander. */
     fun which(goal: String, apps: List<InstalledApp>, here: String = ""): List<InstalledApp> = hit(goal, apps, here)?.which.orEmpty()
+
+    /** « Télécharger Doctolib », même « sur internet » : depuis le Play Store. Null si la demande est autre, ou si ce téléphone n'a pas ce magasin. */
+    fun install(goal: String, apps: List<InstalledApp>): Found? {
+        val name = WebSearch.install(goal) ?: return null
+        if (Helper.remote(name)) return Found(null, listOf(end(tr("{0} laisse quelqu'un d'autre commander ton téléphone. C'est ce que demandent les escrocs par téléphone. Raccroche, et parles-en d'abord à un proche.", name))))
+        if (name.isNotEmpty()) AppNames.exact(name, apps)?.let { return Found(it, listOf(GuideStep(Act.OPEN, app = it.label), end(tr("« {0} » est déjà sur ton téléphone.", it.label)))) }
+        val store = apps.firstOrNull { it.pkg in Place.PLAY.pkgs } ?: return null
+        return found(store, ways.first { w -> w.place == Place.PLAY && w.steps.any { it.say == APP_NAME } }.steps, name)
+    }
 
     private fun hit(goal: String, apps: List<InstalledApp>, here: String): Hit? {
         if (!Lang.french) return elsewhere(goal, apps, here)
@@ -218,6 +228,9 @@ object GuideLibrary {
     private const val TO_MAIL = "Écris sur la ligne « À » le nom ou l'adresse e-mail de la personne."
     private const val TO_SMS = "Écris le nom ou le numéro de la personne."
     private const val CHOSEN = "Touche la bonne personne dans la liste."
+    /** L'appli à installer : si la demande la nomme, c'est ce nom qu'il faut écrire, puis toucher. */
+    private const val APP_NAME = "Écris le nom de l'application."
+    private const val APP_LINE = "Touche la bonne application. Passe les lignes « Sponsorisé » : ce sont des publicités."
 
     /** Ce geste, dit à cette personne : « Touche la discussion avec Marie. », dans sa langue, avec les noms que les boutons portent dans celle du téléphone. */
     private fun GuideStep.told(who: String): GuideStep {
@@ -226,6 +239,8 @@ object GuideLibrary {
             return copy(on = listOf(who), say = tr("Touche la discussion avec {0}.", if (Lang.french) YOURS[first.lowercase()]?.let { it + who.drop(first.length) } ?: who else who))
         }
         if ((say == TO_MAIL || say == TO_SMS) && who.isNotEmpty() && !(Lang.french && who.substringBefore(' ').lowercase() in YOURS)) return copy(say = tr("Écris « {0} ».", who))
+        if (say == APP_NAME && who.isNotEmpty()) return copy(text = who, say = "")
+        if (say == APP_LINE && who.isNotEmpty()) return copy(say = tr("Touche « {0} » dans la liste. Passe les lignes « Sponsorisé » : ce sont des publicités.", who))
         val names = Lang.phone?.book?.let { b -> on.flatMap { b.button(it) } }.orEmpty()
         val name = names.firstOrNull() ?: on.firstOrNull().orEmpty()
         val text = when {
@@ -434,7 +449,7 @@ object GuideLibrary {
             profile, tap("Touche Gérer les applis et l'appareil.", "Gérer les applis et l'appareil", "Gérer les applications et l'appareil", "Manage apps & device"),
             tap("Touche Tout mettre à jour. Sans ce bouton, tout est à jour.", "Tout mettre à jour", "Update all"), end("Tes applications se mettent à jour."))
         only(app, "(installer|telecharger|ajouter) (application|appli|app|nouvelle application|nouvelle appli|jeu)",
-            tap("Touche Rechercher.", "Rechercher", "Search", at = "bas"), type("Écris le nom de l'application.", "Rechercher des applis et des jeux", "Search apps & games"), GuideStep(Act.ENTER, say = LOOK), pick("Touche la bonne application."),
+            tap("Touche Rechercher.", "Rechercher", "Search", at = "bas"), type(APP_NAME, "Rechercher des applis et des jeux", "Search apps & games"), GuideStep(Act.ENTER, say = LOOK), pick(APP_LINE),
             tap("Touche Installer.", "Installer", "Install"), end("Elle s'installe."))
         only(app, "(annuler|resilier|arreter|supprimer) (abonnement|abonnement ($apps|google play|play store))",
             profile, tap("Touche Paiements et abonnements.", "Paiements et abonnements", "Payments & subscriptions"), tap("Touche Abonnements.", "Abonnements", "Subscriptions"), pick("Touche l'abonnement à arrêter."),

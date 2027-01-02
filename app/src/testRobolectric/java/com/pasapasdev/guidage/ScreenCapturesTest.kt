@@ -203,6 +203,10 @@ class ScreenCapturesTest : Screens() {
         page("libre", t("Comment agrandir les lettres de mes messages ?", "How do I make the letters bigger in my messages?"), 1700,
             t("Les lettres s'agrandissent dans les réglages du téléphone.\n1. Ouvre Paramètres.\n2. Touche Affichage, puis Taille du texte.\n3. Fais glisser le point vers la droite.",
                 "You can make the letters bigger in the phone's settings.\n1. Open Settings.\n2. Tap Display, then Font size.\n3. Slide the dot to the right."))
+        // Sans IA : les étapes d'une recherche, et celles d'une démarche dont le site officiel est connu
+        FakeApps(app).chrome(); prefs.apiKey = ""
+        page("internet", t("Comment chercher une recette de crêpes sur internet ?", "How do I search for a pancake recipe on the internet?"), 2100)
+        page("officiel", t("Comment renouveler ma carte d'identité ?", "How do I renew my passport?"), 2100)
     }
 
     /** La main qui montre un geste par-dessus l'appli. */

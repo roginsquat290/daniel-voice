@@ -15,7 +15,7 @@ class DocsTest {
 
     /** Les pages que lit la personne qui utilise Guidâge : le gras y désigne toujours un bouton ou une page de l'appli. */
     private val guide = listOf("INSTALLATION", "UTILISATION", "EXEMPLES", "DEPANNAGE").map { "docs/$it.md" }
-    private val pages = listOf("README.md", "README.en.md", "CHANGELOG.md", "docs/CONFIDENTIALITE.md", "docs/DEVELOPPEMENT.md", "docs/RELEASING.md", "docs/VOIX.md", "relais/README.md") + guide
+    private val pages = listOf("README.md", "README.en.md", "CHANGELOG.md", "docs/CONFIDENTIALITE.md", "docs/DEVELOPPEMENT.md", "docs/RELEASING.md", "docs/VOIX.md", "docs/SITES.md", "relais/README.md") + guide
 
     private fun read(path: String) = File(root, path).readText().replace('\u00A0', ' ')
     /** Sans les blocs de code, où rien n'est un lien ni un titre. */
@@ -36,6 +36,15 @@ class DocsTest {
     fun theVersionIsTheRightOne() {
         for (page in listOf("README.md", "README.en.md")) assertTrue("$page : version $version attendue", read(page).contains("Version $version "))
         assertEquals("première version de CHANGELOG.md", version, Regex("(?m)^## \\[?([0-9.]+)").find(read("CHANGELOG.md"))!!.groupValues[1])
+    }
+
+    /** Chaque site que Guidâge montre a sa source officielle dans docs/SITES.md, et cette page n'en cite pas d'autre. */
+    @Test
+    fun everySiteHasItsSource() {
+        val rows = read("docs/SITES.md").lines().filter { it.startsWith("| `") }.associate { l -> l.split('`')[1] to Regex("]\\((https://[^)]+)\\)").findAll(l).map { it.groupValues[1] }.toList() }
+        assertEquals(WebSites.all.map { it.address }, rows.keys.toList())
+        assertEquals("sources", emptyList<String>(), rows.filter { (_, from) -> from.isEmpty() || from.any { WebSearch.host(it)?.let(WebSites::verified) != true } }.keys.toList())
+        assertEquals("nombre annoncé", 2, Regex("\\b${WebSites.all.size} (?:sites|of)").findAll(read("docs/SITES.md")).count())
     }
 
     // ---------------------------------------------------------------- liens et images
