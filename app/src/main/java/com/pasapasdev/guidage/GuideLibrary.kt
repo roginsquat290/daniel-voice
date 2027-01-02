@@ -470,8 +470,9 @@ object GuideLibrary {
 
         val dots = tap("Touche les trois points.", "Personnaliser et contrôler Google Chrome", "Plus d'options", "Customize and control Google Chrome", at = "haut droite")
         way(Place.CHROME, "(effacer|supprimer|vider|nettoyer) (historique|historique (navigation|internet|recherche)|donnee navigation|cookie)",
-            dots, tap("Touche Supprimer les données de navigation.", "Supprimer les données de navigation", "Effacer les données de navigation", "Delete browsing data"),
-            tap("Choisis la période, puis touche Supprimer les données.", "Supprimer les données", "Effacer les données", "Delete data", at = "bas droite"), end("Ton historique est effacé."))
+            dots, unlessDone(tap("Touche Historique.", "Historique", "History")), // un Chrome plus ancien ne l'a pas dans ce menu, seulement dans la page Historique
+            tap("Touche Supprimer les données de navigation.", "Supprimer les données de navigation", "Effacer les données de navigation", "Delete browsing data", "Clear browsing data"),
+            tap("Choisis la période, puis touche Supprimer les données.", "Supprimer les données", "Effacer les données", "Delete data", "Clear data", at = "bas droite"), end("Ton historique est effacé."))
         way(Place.CHROME, "(ouvrir|faire|utiliser|activer) (navigation privee|onglet prive|onglet navigation privee|fenetre privee)|naviguer en prive",
             dots, tap("Touche Nouvel onglet de navigation privée.", "Nouvel onglet nav. privée", "Nouv. onglet nav. privée", "Nouvel onglet de navigation privée", "New Incognito tab"), end("Ce que tu ouvres ici ne reste pas dans l'historique."))
 

@@ -429,6 +429,8 @@ class GuideRunner(
         var goneAt = 0L
         /** Le geste suivant était déjà possible avant que celui-ci soit fait. */
         var nextBefore = false
+        /** Il y était sous son propre nom, et non à défaut d'un autre champ. */
+        var sureBefore = false
         /** L'endroit du geste suivant : la carte ne le couvre pas non plus. */
         var next: Zone? = null
         var nextAt = 0L
@@ -559,6 +561,7 @@ class GuideRunner(
                     if (w.before == null && (now - marks.last >= 200 || now - w.t0 >= 900 || step.act == Act.SCROLL)) {
                         w.before = s
                         w.nextBefore = nextFound(s) != null
+                        w.sureBefore = nextSure(s)
                     }
                     free(w, s, now)?.let { return it }
                     if (away(s, last)) comeBack(w, last) else if (shown?.button?.isNotEmpty() == true) card(awaited(step), own = true)
@@ -619,6 +622,9 @@ class GuideRunner(
         val calm = settled || now - w.t0 >= SLOW_MS
         when (step.skip) {
             Skip.NEXT_HERE -> {
+                // Un détour, que la suite n'a pas évité : ce bouton est à toucher comme un autre
+                if (step.located && (w.seenAt != 0L || calm && !nextSure(s) && GuideMatch.find(step, s) != null)) return true
+                if (step.located && !calm) return if (nextSure(s)) false else null
                 val some = if (step.act == Act.PICK) proposals(s) else emptyList()
                 if (some.isEmpty() && nextSure(s)) return false
                 offer(w, if (some.isEmpty()) awaited(step) else among(step, some, s), sure = calm)
@@ -837,7 +843,8 @@ class GuideRunner(
         val calm = now - marks.last
         if (marks.scroll > maxOf(w.t0, w.lastScroll)) { if (marks.scroll > w.lastScroll + 500) w.drags++; w.lastScroll = marks.scroll }
         val nextHere = nextFound(s) != null
-        if (nextHere && was != null && !w.nextBefore && step.act != Act.SCROLL) return done(w)
+        // À défaut du bon champ, [nextFound] se contente du seul de la page : celui du numéro, avant que le message ne puisse s'écrire
+        if (was != null && step.act != Act.SCROLL && (nextHere && !w.nextBefore || !w.sureBefore && nextSure(s))) return done(w)
         if (permission(s)) { note(w, GuideText.YOUR_CHOICE); return null }
         val changed = was != null && s.likeness(was) < CHANGED
         when (step.act) {

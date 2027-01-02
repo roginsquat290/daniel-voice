@@ -402,6 +402,51 @@ class GuideRunnerTest {
         assertEquals(Skip.IN_CHAT, r.steps[1].skip)
     }
 
+    // ------------------------------------------------------------------ vu sur de vrais téléphones, le 1er janvier 2027
+
+    private fun known(goal: String, name: String, phone: Phone) = phone.run { apps[name] = page.pkg; fronts[page.pkg] = page }.let {
+        GuideRunner(goal, phone, Ai(phone, null), acts = false).run(Route(GuideLibrary.find(goal, listOf(InstalledApp(name, phone.page.pkg)), phone.page.pkg)!!.steps, closed = true))
+    }
+
+    /** Le champ du numéro n'est pas celui du message : quand la conversation s'ouvre, la personne est bien choisie. L'appli ne signale que le toucher. */
+    @Test
+    fun theMessageFieldIsNotTheOneForTheNumber() {
+        val sms = "com.google.android.apps.messaging"
+        val list = Page(sms, "#Messages", "#Aucune conversation", "Démarrer une discussion").apply { zones["Démarrer une discussion"] = Zone(600, 2100, 1040, 2260) }
+        val to = Page(sms, "Retour", "#Nouvelle conversation", "Créer un groupe", fields = listOf("À"))
+        val chat = Page(sms, "Retour", "#01 00 00 00 00", "Plus d'options", "Envoyer", fields = listOf("À", "Message texte")).apply { zones["Envoyer"] = Zone(900, 2100, 1060, 2260) }
+        val phone = Phone(list, Signals.TOUCH).apply { link(list, "Démarrer une discussion", to) }
+        val row = "Envoyer au 01 00 00 00 00"
+        phone.link(to, row, chat); phone.link(chat, "Envoyer", Page(sms, "Retour", "#01 00 00 00 00", "#Bonjour", "#Envoyé", "Plus d'options"))
+        phone.at(4000) { to.focus = "À"; phone.types("À", "0100000000", 200) }
+        phone.at(6500) { to.labels = to.labels + row }
+        phone.at(12_000) { chat.focus = "À"; phone.touch(row) }
+        phone.at(16_000) { chat.focus = "Message texte"; phone.types("Message texte", "Bonjour", 200) }
+        assertEquals("Ton message est parti.", known("envoyer un SMS", "Messages", phone).text)
+        val asked = phone.rings.first { it.second.text.contains("écris ton message") }
+        assertEquals(chat.zone("Message texte"), asked.second.zone)
+        assertTrue("dès que la conversation est ouverte : ${asked.first - 112_000}", asked.first - 112_000 < 1500)
+    }
+
+    /** Le menu d'un Chrome un peu plus ancien ne propose pas d'effacer l'historique : c'est dans la page Historique. */
+    @Test
+    fun chromeErasesFromTheMenuOrFromTheHistoryPage() {
+        for (direct in listOf(true, false)) {
+            val chrome = "com.android.chrome"
+            val home = Page(chrome, "Page d'accueil", "#Découvrir", "Changer d'onglet", "Personnaliser et contrôler Google Chrome").apply { zones["Personnaliser et contrôler Google Chrome"] = Zone(940, 90, 1070, 220) }
+            val erase = if (direct) "Supprimer les données de navigation" else "Effacer les données de navigation…"
+            val menu = Page(chrome, *(listOf("Nouvel onglet", "Nouvel onglet nav. privée", "Historique") + (if (direct) listOf(erase) else emptyList()) + listOf("Téléchargements", "Paramètres")).toTypedArray())
+            val history = Page(chrome, "#Historique", "Fermer", "Rechercher", "#Aucun historique", erase)
+            val period = Page(chrome, "#Effacer les données de navigation", "Dernière heure", "Historique de navigation", "Cookies", "Effacer les données").apply { zones["Effacer les données"] = Zone(600, 2100, 1040, 2260) }
+            val phone = Phone(home)
+            phone.link(home, "Personnaliser et contrôler Google Chrome", menu); phone.link(menu, "Historique", history)
+            phone.link(if (direct) menu else history, erase, period); phone.link(period, "Effacer les données", Page(chrome, "#Découvrir", "Page d'accueil", "Changer d'onglet"))
+            assertEquals("Ton historique est effacé.", known("effacer l'historique dans Chrome", "Chrome", phone).text)
+            assertEquals(listOfNotNull("Personnaliser et contrôler Google Chrome", "Historique".takeIf { !direct }, erase, "Effacer les données"), phone.touches.map { it.second })
+            assertEquals("pas de détour annoncé pour rien", !direct, phone.cards.any { it.second.text == "Touche Historique." })
+        }
+    }
+
     // ------------------------------------------------------------------ quand l'écran n'est pas celui prévu
 
     @Test

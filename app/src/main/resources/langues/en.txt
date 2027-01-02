@@ -1967,6 +1967,8 @@ Touche S'abonner.
 = Tap Subscribe.
 Tu es abonné à cette chaîne.
 = You are subscribed to this channel.
+Touche Historique.
+= Tap History.
 Touche Supprimer les données de navigation.
 = Tap Delete browsing data.
 Choisis la période, puis touche Supprimer les données.
@@ -3281,6 +3283,7 @@ Ajouter = Add
 Modifier le contact = Edit contact
 Placer dans la corbeille = Move to trash | Move to bin
 Récents = Recents | Calls
+Historique = History
 Bloquer/Signaler comme spam = Block/report spam | Block
 Partager = Share
 Ajouter à l'album = Add to album | Add to
