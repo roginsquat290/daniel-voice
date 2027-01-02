@@ -246,3 +246,5 @@ Le nom réunit « guide » et « âge ». L'emblème est un G dont la barre 
 `app/src/androidTest` active le contrôle de l'écran, demande un pas à pas et touche chaque endroit entouré. Il faut un appareil : il ne se lance pas avec les autres tests.
 
 `./gradlew :app:assembleCompletDebug :app:assembleCompletDebugAndroidTest` produit les deux fichiers à déposer dans Firebase Test Lab (test d'instrumentation, un téléphone physique, langue française). Aucun compte n'est utilisé sur le téléphone.
+
+`RealPhoneTest` suit les pas à pas les plus demandés. `RealPhoneTestMore` essaie le reste : internet, réflexes, tours de main, voix, et un téléphone réglé autrement ou dérangé en route. `RealPhone` tient ce qu'ils partagent. Choisir 45 minutes : au bout de 40, les essais restants sont sautés pour ne pas perdre les autres.
