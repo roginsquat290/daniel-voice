@@ -64,6 +64,10 @@
             android:exported="false"
             android:launchMode="singleTop" />
         <activity
+            android:name=".VoiceActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+        <activity
             android:name=".ScreenSetupActivity"
             android:exported="false"
             android:launchMode="singleTop" />

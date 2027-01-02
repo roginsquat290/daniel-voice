@@ -77,7 +77,8 @@ class LanguagesUiTest : Screens() {
         prefs.apiKey = "cle-d-essai"; prefs.remoteHelp = true; prefs.relatives = setOf("Claire")
         see("accueil", MainActivity::class.java); see("tours de main", KnacksActivity::class.java); see("réflexes", AutomationsActivity::class.java)
         Gestures.seen = Gestures.Seen(emptyList(), false); see("nommer une tâche", KnacksActivity::class.java); Gestures.seen = null
-        see("aider", HelpActivity::class.java); see("paramètres", SettingsActivity::class.java); prefs.apiKey = ""; see("paramètres, sans IA", SettingsActivity::class.java)
+        see("aider", HelpActivity::class.java); see("paramètres", SettingsActivity::class.java); see("voix, téléphone modeste", VoiceActivity::class.java)
+        VoicePack.fits.let { f -> VoicePack.fits = { true }; try { see("voix", VoiceActivity::class.java) } finally { VoicePack.fits = f } }; prefs.apiKey = ""; see("paramètres, sans IA", SettingsActivity::class.java)
         see("signaler", AiReportActivity::class.java)
         see("questions", AnswerActivity::class.java)
         for (k in ReadyAnswers.LIST) see("réponse, $k", AnswerActivity::class.java, AnswerActivity.intent(app, ReadyAnswers.question(k)))

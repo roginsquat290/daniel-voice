@@ -11,6 +11,12 @@ class App : Application() {
         Lang.load(this)
     }
 
+    /** Le téléphone manque de mémoire. Quand Guidâge est seulement caché ([TRIM_MEMORY_UI_HIDDEN]), il guide peut-être : la voix reste. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level != TRIM_MEMORY_UI_HIDDEN && level >= TRIM_MEMORY_RUNNING_LOW && !Speaker.talking) NaturalVoice.sleep()
+    }
+
     /** La langue du téléphone vient peut-être de changer. */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)

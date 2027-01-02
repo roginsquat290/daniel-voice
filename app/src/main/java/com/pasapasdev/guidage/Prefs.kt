@@ -138,6 +138,27 @@ class Prefs(context: Context) : Tour.Memory {
         get() = sp.getFloat("speech_rate", DEFAULT_RATE)
         set(v) = sp.edit().putFloat("speech_rate", v.coerceIn(0.6f, 2f)).apply()
 
+    /** La voix naturelle choisie ([Reader]) ; "" = une voix du téléphone. */
+    var reader: String
+        get() = text("lecteur")
+        set(v) = sp.edit().putString("lecteur", v).apply()
+    /** Les téléchargements en cours des voix naturelles. */
+    var voiceDownloads: List<Long>
+        get() = text("voix_dl").split(',').mapNotNull { it.toLongOrNull() }
+        set(v) = sp.edit().putString("voix_dl", v.joinToString(",")).apply()
+    /** Essais de suite qui n'ont rien donné. Écrit tout de suite : la suite peut arrêter Guidâge. */
+    var voiceTries: Int
+        get() = sp.getInt("voix_essais", 0)
+        set(v) { sp.edit().putInt("voix_essais", v).commit() }
+    /** Secondes de calcul pour une seconde de voix, mesurées sur ce téléphone ; 0 = pas encore. */
+    var voicePace: Float
+        get() = sp.getFloat("voix_allure", 0f)
+        set(v) = sp.edit().putFloat("voix_allure", v).apply()
+    /** La personne a repris une voix naturelle en sachant qu'elle est lente. */
+    var voiceKept: Boolean
+        get() = bool("voix_gardee", false)
+        set(v) = sp.edit().putBoolean("voix_gardee", v).apply()
+
     companion object {
         const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
         const val DEFAULT_RATE = 1.12f

@@ -12,12 +12,14 @@ import java.util.Locale
 import java.util.UUID
 
 /**
- * Synthèse vocale : Guidâge répond à voix haute, avec une voix masculine naturelle.
- *  - choisit tout seul la meilleure voix installée dans la langue de Guidâge, masculine en français (ou celle choisie dans [VoicePicker]) ;
- *  - parle un peu plus vite que la normale, avec un ton légèrement grave ;
+ * Guidâge parle à voix haute :
+ *  - avec une voix naturelle, si la personne en a installé une ([NaturalVoice]) ;
+ *  - sinon avec le téléphone : la meilleure voix dans la langue de Guidâge, masculine en français, ou celle choisie dans [VoiceActivity] ;
+ *  - un peu plus vite que la normale, sans changer le ton : une voix déformée est une voix terne ;
  *  - découpe les longues réponses en phrases : la première commence à être dite tout de suite.
  */
 class Speaker(context: Context, private val prefs: Prefs) {
+    private val app = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private var ready = false
 
@@ -38,7 +40,10 @@ class Speaker(context: Context, private val prefs: Prefs) {
     var currentVoice: Voice? = null
         private set
 
-    private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
+    /** Attendent de connaître les voix du téléphone. */
+    private val curious = mutableListOf<(Collection<Voice>) -> Unit>()
+
+    private val tts: TextToSpeech = TextToSpeech(app) { status ->
         if (status == TextToSpeech.SUCCESS) {
             ready = true
             applyVoice()
@@ -60,6 +65,7 @@ class Speaker(context: Context, private val prefs: Prefs) {
             mute = true
             dropPending()
         }
+        main.post { curious.forEach { it(installed()) }; curious.clear() }
     }
 
     init {
@@ -69,7 +75,11 @@ class Speaker(context: Context, private val prefs: Prefs) {
         }
     }
 
-    /** Applique la voix, la vitesse et le ton (à rappeler après un changement dans [VoicePicker]). */
+    /** Les voix du téléphone, dès qu'il les a dites. Aucune si sa synthèse vocale ne répond pas. */
+    fun voices(then: (Collection<Voice>) -> Unit) { if (ready || mute) then(installed()) else curious += then }
+    private fun installed(): Collection<Voice> = try { if (ready) tts.voices.orEmpty() else emptySet() } catch (_: Exception) { emptySet() }
+
+    /** Applique la voix et la vitesse (à rappeler après un changement dans [VoiceActivity]). */
     fun applyVoice() {
         if (!ready) return
         val loc = Locale.forLanguageTag(prefs.language)
@@ -96,16 +106,8 @@ class Speaker(context: Context, private val prefs: Prefs) {
             }
         }
         currentVoice = v
-        val male = v != null && genderOf(v.name, v.features ?: emptySet()) == MALE
         tts.setSpeechRate(prefs.speechRate)
-        // Voix masculine : ton à peine plus grave. Sinon (aucune voix d'homme installée), on grave davantage.
-        tts.setPitch(
-            when {
-                male && deep -> 0.94f
-                v == null || prefs.voiceName.isNotEmpty() || !deep -> 1f   // voix choisie par l'utilisateur : telle quelle
-                else -> 0.82f
-            }
-        )
+        tts.setPitch(1f)
     }
 
     private fun finished(id: String?) {
@@ -120,10 +122,18 @@ class Speaker(context: Context, private val prefs: Prefs) {
 
     /** Dit le texte puis appelle [onDone] (sur le fil principal). [asked] : l'utilisateur vient de toucher « Écouter », même si la voix est coupée. */
     fun speak(text: String, asked: Boolean = false, onDone: (() -> Unit)? = null) {
-        if (text.isBlank() || !(asked || prefs.speakReplies) || mute) {
+        if (text.isBlank() || !(asked || prefs.speakReplies)) {
             onDone?.let { main.post(it) }
             return
         }
+        VoicePack.reader(app, prefs)?.let { natural(it, text, onDone); return }
+        phone(text, onDone)
+    }
+
+    /** Avec la voix du téléphone. */
+    private fun phone(text: String, onDone: (() -> Unit)?) {
+        NaturalVoice.stop()
+        if (mute) { lastId = null; speaking = false; onDone?.let { main.post(it) }; return }
         if (!ready) {
             pending.add(text to onDone)
             // Une synthèse qui ne démarre pas ne bloque rien : le texte reste écrit
@@ -146,7 +156,25 @@ class Speaker(context: Context, private val prefs: Prefs) {
         }
     }
 
+    private fun natural(reader: Reader, text: String, onDone: (() -> Unit)?) {
+        val id = UUID.randomUUID().toString()
+        synchronized(callbacks) { callbacks.clear(); if (onDone != null) callbacks[id] = onDone }
+        if (ready) tts.stop()
+        lastId = id
+        speaking = true
+        val parts = NaturalVoice.parts(text)
+        NaturalVoice.say(app, parts, reader, Lang.now.code, prefs.speechRate) { left -> main.post {
+            if (left < 0 || lastId != id) finished(id)
+            // Elle n'a pas pu : la voix du téléphone dit le reste
+            else { val cb = synchronized(callbacks) { callbacks.remove(id) }; phone(parts.drop(left).joinToString(" "), cb) }
+        } }
+    }
+
+    /** Ce qui sera sans doute dit ensuite : la voix naturelle le prépare. */
+    fun prepare(text: String) { if (prefs.speakReplies && text.isNotBlank()) VoicePack.reader(app, prefs)?.let { NaturalVoice.prepare(app, NaturalVoice.parts(text), it, Lang.now.code, prefs.speechRate) } }
+
     fun stop() {
+        NaturalVoice.stop()
         pending.clear()
         lastId = null
         tts.stop()
@@ -220,7 +248,7 @@ class Speaker(context: Context, private val prefs: Prefs) {
 
         fun notInstalled(v: Voice) = (v.features ?: emptySet()).contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
 
-        /** En français, Guidâge cherche une voix d'homme. Ailleurs, les noms des voix ne disent pas qui parle : il prend la meilleure, telle quelle. */
+        /** En français, Guidâge cherche une voix d'homme. Ailleurs, les noms des voix ne disent pas qui parle : il prend la meilleure. */
         internal val deep: Boolean get() = Lang.french
 
         /** Voix utilisables dans la langue [language], de la meilleure à la moins bonne pour Guidâge. */
@@ -238,7 +266,7 @@ class Speaker(context: Context, private val prefs: Prefs) {
             if (v.locale.country.equals(want.country, true)) s += 60 else if (v.locale.country.equals(Lang.home(want.language), true)) s += 40
             s += v.quality / 10                     // 500 (très haute) → +50
             s -= v.latency / 20                     // latence faible = réponse plus rapide
-            if (v.isNetworkConnectionRequired) s -= 45 // une voix en ligne démarre moins vite
+            if (v.isNetworkConnectionRequired) s -= 45 // une voix en ligne démarre moins vite, et envoie la phrase
             return s
         }
 

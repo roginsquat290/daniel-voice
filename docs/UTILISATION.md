@@ -100,7 +100,10 @@ La première fois que tu ouvres une page, des bulles te montrent chaque bouton, 
 
 - **Langue** : français ou anglais. Les boutons de tes applis gardent la langue du téléphone, et Guidâge les nomme comme ils sont écrits.
 - **Grandes lettres** : tout Guidâge s'écrit plus gros, y compris la carte du pas à pas. Le reste du téléphone ne change pas.
-- **Lire les consignes à voix haute** : Guidâge lit les étapes et les bulles. **Choisir la voix et la vitesse** ouvre le choix des voix.
+- **Lire les consignes à voix haute** : Guidâge lit les étapes et les bulles. **Choisir la voix et la vitesse** ouvre « La voix de Guidâge » :
+  - Touche un prénom pour entendre une des dix **voix naturelles**, puis **Installer ces voix** (124 Mo, une seule fois). Sans Wi-Fi, Guidâge te prévient avant de se servir de ton forfait. Ensuite, elles parlent sans internet.
+  - **Moins vite** et **Plus vite** changent la vitesse.
+  - Les voix de ton téléphone restent possibles, plus bas. Sur un téléphone modeste (moins de 3 Go de mémoire, ou un processeur ancien), elles sont les seules proposées.
 - **Gemini peut recevoir une image de l'écran** : utile quand il manque le nom d'un bouton. Tu peux le couper.
 - Le champ de la partie **Vie privée** : des applis ou des sujets à ne jamais envoyer.
 - **Oublier les chemins retenus** : efface les pas à pas déjà montrés.

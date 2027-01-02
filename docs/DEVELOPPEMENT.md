@@ -1,6 +1,6 @@
 # Développer Guidâge
 
-Guidâge est une application Android native, en Kotlin, sans bibliothèque tierce. Son seul serveur est facultatif : c'est [le relais](../relais/README.md) de l'IA incluse. Elle parle français et anglais. Son identifiant, `com.pasapasdev.guidage`, ne doit plus jamais changer : une mise à jour ne s'installerait plus par-dessus.
+Guidâge est une application Android native, en Kotlin, avec une seule bibliothèque : [ONNX Runtime](https://github.com/microsoft/onnxruntime), qui calcule [les voix naturelles](VOIX.md) dans le téléphone. Son seul serveur est facultatif : c'est [le relais](../relais/README.md) de l'IA incluse. Elle parle français et anglais. Son identifiant, `com.pasapasdev.guidage`, ne doit plus jamais changer : une mise à jour ne s'installerait plus par-dessus.
 
 - [Compiler](#compiler)
 - [Les deux éditions](#les-deux-éditions)
@@ -107,7 +107,8 @@ Le code est dans [`app/src/main/java/com/pasapasdev/guidage`](../app/src/main/ja
 - `IncludedAi` : l'IA sans clé, par [le relais](../relais/README.md). Elle n'existe que si l'adresse du relais est donnée à la compilation ([Publier une version](RELEASING.md#lia-incluse)). La clé de la personne, si elle en a une, passe toujours avant
 - `AppScreen` : base des écrans, couleurs, cartes, boutons
 - `MainActivity`, `SettingsActivity`, `ConsentActivity`, `AiReportActivity` : les autres écrans
-- `Say`, `Speaker`, `VoicePicker` : ce que dit Guidâge, et avec quelle voix
+- `Say`, `Speaker`, `VoiceActivity` : ce que dit Guidâge, et avec quelle voix
+- `NaturalVoice`, `VoicePack` : les voix naturelles, calculées dans le téléphone, et leur paquet ([Les voix](VOIX.md))
 - `InstalledApps`, `AppCatalog`, `AppLauncher` : les applis installées
 - `Prefs`, `Permissions`, `Updater` : réglages, accords d'Android, mises à jour
 - `OldApp` : retrouve l'application d'avant, qui avait un autre nom, pour proposer de l'enlever

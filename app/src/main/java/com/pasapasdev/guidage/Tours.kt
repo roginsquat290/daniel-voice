@@ -102,6 +102,12 @@ class Tour(val key: String, vararg steps: Step) {
             s("param:proche", tr("Un proche peut t'aider de loin. Active ceci, puis demande-lui de t'écrire."))
         )
         val LANGUAGE get() = Tour("langue", s("langue", tr("Touche ta langue : tout Guidâge change aussitôt. Tu peux revenir en choisir une autre quand tu veux.")))
+        val VOICE get() = Tour(
+            "voix",
+            s("voix:PAUL", tr("Touche un prénom : tu entends sa voix.")),
+            s("voix:installer", tr("Une voix te plaît ? Touche ici pour l'installer : cela prend quelques minutes.")),
+            s("voix:moins_vite", tr("Je parle trop vite, ou pas assez ? Change ma vitesse ici."))
+        )
         val ADD_AI get() = Tour(
             "gemini",
             s("ia:commencer", tr("Touche ici. J'ouvre la page de Google et j'entoure chaque bouton à toucher.")),
@@ -122,7 +128,7 @@ class Tour(val key: String, vararg steps: Step) {
         /** La première fois qu'un geste est montré, par-dessus l'appli ([Hand]). */
         val GUIDE get() = Tour("guidage", s(null, tr("J'entoure en orange ce qu'il faut toucher. Touche à l'intérieur de l'anneau, et je passe à la suite.")))
 
-        val ALL get() = listOf(HOME, MORE, ANSWERS, ANSWER, KNACKS, NAMING, REDO, REFLEXES, SETTINGS, LANGUAGE, INCLUDED_AI, ADD_AI, HELP, GUIDE)
+        val ALL get() = listOf(HOME, MORE, ANSWERS, ANSWER, KNACKS, NAMING, REDO, REFLEXES, SETTINGS, LANGUAGE, VOICE, INCLUDED_AI, ADD_AI, HELP, GUIDE)
 
         /** Sous ce qu'elle montre si elle y tient, sinon au-dessus, sinon au milieu, sans pointe si elle le recouvre. */
         fun place(top: Float, bottom: Float, height: Int, from: Int, to: Int, gap: Int): Place {

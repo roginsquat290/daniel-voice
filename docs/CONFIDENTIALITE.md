@@ -52,7 +52,9 @@ Guidâge essaie de ne rien envoyer à Gemini de ce qui touche à la banque, à l
 
 ### 3. La voix de Guidâge
 
-Pour lire une consigne, une réponse ou un message, Guidâge donne la phrase au moteur de voix de ton téléphone, souvent celui de Google. Si la voix choisie est une voix « en ligne », la phrase lui est envoyée. Choisis une voix « hors ligne », ou coupe « Lire les consignes à voix haute ». Un réflexe qui lit un message le lit toujours à voix haute : mets-le en pause si tu ne le veux plus.
+Avec une **voix naturelle**, tout se passe dans ton téléphone : la phrase n'en sort pas, et le son n'y est pas enregistré. Pour installer ces voix, quand tu le demandes, ton téléphone télécharge deux fichiers chez GitHub, qui voit ton adresse internet comme pour toute page web. Rien d'autre n'est envoyé.
+
+Sinon, pour lire une consigne, une réponse ou un message, Guidâge donne la phrase au moteur de voix de ton téléphone, souvent celui de Google. Si la voix choisie est une voix « en ligne », la phrase lui est envoyée. Choisis une voix « hors ligne », ou coupe « Lire les consignes à voix haute ». Un réflexe qui lit un message le lit toujours à voix haute : mets-le en pause si tu ne le veux plus.
 
 ### 4. Quand tu parles
 
@@ -141,7 +143,7 @@ Guidâge (`com.pasapasdev.guidage`) is an Android app, in French and in English,
 - **Our server for the included AI** (hosted by Cloudflare) checks the request, adds our key, passes it on to Google and returns the answer. It keeps neither the request nor the answer and writes no logs. To limit the number of requests, it stores a fingerprint of a random number that changes every day and one of your IP address; both are erased every night at midnight UTC. Cloudflare can still restore this count for 30 days at most; we do not use that. The legal basis is your consent, which you can withdraw in Settings. Google and Cloudflare act on our behalf, under EU data protection commitments, and may process data outside Europe.
 - **Sensitive data**: the app tries not to send banking, health, password and code-related content. This detection can fail.
 - **Help from a relative** (off by default): the settings a relative prepares are written in the link itself, after the "#", and are not sent to the web page's host (GitHub). The app shows them and waits for your "yes". If the link offers the AI, the app asks for a separate "yes". On its very first launch only, the app looks in the clipboard for that link. If a relative lends you their Gemini key, your questions go through their Google account and they can see them; if you say no, the app erases that key, and if you never answer, it erases it after 7 days. Every step-by-step proposed by message needs your "yes".
-- **Text-to-speech**: sentences read aloud go to your phone's speech engine, which may be online if you pick an online voice.
+- **Text-to-speech**: with a natural voice, everything is computed on your phone and nothing leaves it. Installing these voices, when you ask for it, downloads two files from GitHub, which sees your IP address. Otherwise, sentences read aloud go to your phone's speech engine, which may be online if you pick an online voice.
 - **Other connections**: official pages, a web search or a report to 33700 only when you tap the button. GitHub edition only: update check on GitHub.
 - **Reporting an AI answer** (Google Play edition): we receive the text you have reviewed, the reason and the app version. Reports are deleted after one year at most.
 - **Storage and deletion**: settings, key, learned tasks (the app, the name of each button, its approximate place and the text you typed, but not the passwords, codes and card numbers the app recognises), reflexes and known routes stay in the app's private storage. Delete them in the app, by clearing its data, or by uninstalling. No cloud backup.

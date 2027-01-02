@@ -735,32 +735,86 @@ Les nouveautés
 = What's new
 Bonjour, je suis Guidâge. Je te montre où toucher, pas à pas.
 = Hello, I'm Guidâge. I show you where to tap, step by step.
-Recherche des voix installées…
-= Looking for installed voices…
-Vitesse de parole : {0}
-= Speaking speed: {0}
-Installer des voix
-= Install voices
-Écouter : {0}
-= Listen: {0}
-Automatique : meilleure voix masculine
-= Automatic: best male voice
-Automatique : la meilleure voix
-= Automatic: the best voice
-Aucune voix n'est installée pour cette langue : {0}. Touche « Installer des voix », puis télécharge-la.
-= No voice is installed for this language: {0}. Tap “Install voices”, then download it.
-Aucune voix d'homme n'est installée : Guidâge utilise une voix rendue plus grave. Pour une vraie voix masculine, touche « Installer des voix » et télécharge « {0} ». De retour ici, touche le bouton lecture à côté de chaque voix pour les comparer.
-= No male voice is installed: Guidâge uses a voice made deeper. For a real male voice, tap “Install voices” and download “{0}”. Back here, tap the play button next to each voice to compare them.
-Touche le bouton lecture à côté d'une voix pour l'écouter, puis sélectionne celle que tu préfères. Les voix hors ligne répondent le plus vite.
-= Tap the play button next to a voice to hear it, then select the one you prefer. Offline voices answer the fastest.
-Le moteur de synthèse vocale ne répond pas. Touche « Installer des voix ».
-= The speech engine isn't answering. Tap “Install voices”.
-Voix de Guidâge
+La voix de Guidâge
 = Guidâge's voice
+Voix naturelles
+= Natural voices
+Touche un prénom pour l'entendre.
+= Tap a name to hear it.
+{0} : voix d'homme
+= {0}: man's voice
+{0} : voix de femme
+= {0}: woman's voice
+Écouter d'autres voix
+= Hear other voices
+Installer ces voix ({0} Mo)
+= Install these voices ({0} MB)
+Télécharger sans Wi-Fi
+= Download without Wi-Fi
+Tu n'es pas en Wi-Fi
+= You're not on Wi-Fi
+Ces voix pèsent {0} Mo. Télécharger maintenant les prend sur ton forfait internet.
+= These voices are {0} MB. Downloading now uses your mobile data plan.
+Télécharger maintenant
+= Download now
+Attendre le Wi-Fi
+= Wait for Wi-Fi
+Supprimer les voix naturelles
+= Delete the natural voices
+Ce sont des voix de synthèse. Elles parlent sans internet : ce qu'elles lisent ne quitte pas ton téléphone.
+= These are computer-made voices. They speak without internet: what they read doesn't leave your phone.
+Conditions d'utilisation des voix
+= Terms of use of the voices
+Tu as choisi {0}.
+= You chose {0}.
+Pour que Guidâge parle avec ces voix, installe-les une seule fois. Cela prend quelques minutes.
+= For Guidâge to speak with these voices, install them once. It takes a few minutes.
+Le téléchargement attend le Wi-Fi.
+= The download is waiting for Wi-Fi.
+Téléchargement : {0} %. Tu peux quitter cet écran.
+= Downloading: {0}%. You can leave this screen.
+Presque prêt : je vérifie les voix.
+= Almost ready: I'm checking the voices.
+Il n'y a pas assez de place dans ton téléphone. Supprime des photos ou des applis, puis réessaie.
+= There isn't enough room on your phone. Delete some photos or apps, then try again.
+Le téléchargement n'a pas marché. Vérifie ta connexion, puis réessaie.
+= The download didn't work. Check your connection, then try again.
+Ce téléphone est trop lent pour ces voix : elles te feraient attendre. J'ai gardé celle du téléphone.
+= This phone is too slow for these voices: they would keep you waiting. I've kept the phone's own voice.
+Cette voix s'est arrêtée toute seule. J'ai repris celle du téléphone.
+= This voice stopped on its own. I've gone back to the phone's own voice.
+Les voix sont installées.
+= The voices are installed.
+Les voix de Guidâge
+= Guidâge's voices
 Enregistrer
 = Save
-Voix enregistrée
-= Voice saved
+Vitesse
+= Speed
+Vitesse de parole : {0}
+= Speaking speed: {0}
+Moins vite
+= Slower
+Plus vite
+= Faster
+Voix du téléphone
+= The phone's voices
+Parler avec la voix du téléphone
+= Speak with the phone's voice
+Choisir une voix du téléphone
+= Choose one of the phone's voices
+Ton téléphone n'a aucune voix dans cette langue : {0}.
+= Your phone has no voice in this language: {0}.
+Automatique
+= Automatic
+Réglages des voix du téléphone
+= Phone voice settings
+Touche un prénom : tu entends sa voix.
+= Tap a name: you hear their voice.
+Une voix te plaît ? Touche ici pour l'installer : cela prend quelques minutes.
+= Like a voice? Tap here to install it: it takes a few minutes.
+Je parle trop vite, ou pas assez ? Change ma vitesse ici.
+= Do I speak too fast, or too slowly? Change my speed here.
 Voix masculine
 = Male voice
 Voix féminine
@@ -779,8 +833,6 @@ qualité normale
 = normal quality
 qualité basique
 = basic quality
-Impossible d'ouvrir les réglages de voix
-= Couldn't open the voice settings
 Les questions que tout le monde se pose
 = The questions everyone asks
 Des réponses prêtes, même sans IA

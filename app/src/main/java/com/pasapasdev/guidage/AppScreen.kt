@@ -116,6 +116,7 @@ abstract class AppScreen : Activity() {
         refreshAll()
         wanted?.let { w -> wanted = null; if (w.settled()) w.go() }
         tour()?.let { Bubbles.first(this, it) }
+        Say.warm(this)
     }
 
     /** Les bulles d'aide de cet écran, tel qu'il est maintenant. */

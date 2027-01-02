@@ -91,6 +91,17 @@ class ScreenCapturesTest : Screens() {
         prefs.apiKey = ""
     }
 
+    @Test fun voix() {
+        val fits = VoicePack.fits
+        try {
+            VoicePack.fits = { true }
+            shot("voix", VoiceActivity::class.java, 1500)
+            shot("bulle-voix", VoiceActivity::class.java) { a -> Bubbles.show(a, Tour.VOICE); idle(); a.touch("bulles:suivant") }
+            VoicePack.dir(app).mkdirs(); prefs.reader = Reader.PAUL.name
+            shot("voix-installees", VoiceActivity::class.java, 2300) { a -> a.touch("voix:autres"); a.touch("voix:liste") }
+        } finally { VoicePack.fits = fits; prefs.reader = ""; VoicePack.delete(app) }
+    }
+
     @Test fun premierLancement() { fresh(); shot("premier-lancement", MainActivity::class.java, 1240) }
 
     @Test fun premiersPas() {
