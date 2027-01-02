@@ -140,12 +140,16 @@ class HomeUiTest : Screens() {
     private fun touchable() {
         FakeApps(app).dictation()
         Knacks(app).keep("écrire à Marie", listOf(TaskStep(TaskStep.Kind.TAP, "Marie")))
-        for (p in pages) {
-            val a = launch(p); val d = a.resources.displayMetrics.density
+        // Un réflexe à relire : des heures, des jours, un nom, un texte, une date
+        val drafts = listOf("Tous les jours à 8 h et à 20 h, rappelle-moi d'arroser les fleurs", "Quand Paul m'écrit, lis-moi son message", "Le 12 mars à 10 h, rappelle-moi le coiffeur", "?").map { ReflexActivity.said(app, it) }
+        for ((p, i) in pages.map { it to android.content.Intent(app, it) } + drafts.map { ReflexActivity::class.java to it }) {
+            val a = launch(p, i); val d = a.resources.displayMetrics.density
+            if (a is AutomationsActivity) for (t in ReflexIdeas.ALL.indices) a.touch("reflexe:theme$t")
             for (v in a.all().filter { it.isShown && it.isClickable && it !is EditText }) {
                 val name = (v as? TextView)?.text?.toString()?.ifBlank { null } ?: v.contentDescription?.toString()
                 assertTrue("${p.simpleName} : un bouton sans nom (${v.tag})", !name.isNullOrBlank())
                 assertTrue("${p.simpleName} : « $name » fait ${v.height / d} dp", v.height >= 40 * d)
+                if (v is android.widget.Button) assertTrue("${p.simpleName} : « $name » fait ${v.height / d} dp", v.height <= 260 * d)
             }
             a.all().filterIsInstance<TextView>().filter { it.isShown }.forEach {
                 assertTrue("${p.simpleName} : texte vide (${it.tag})", it.text.isNotBlank() || it is EditText)

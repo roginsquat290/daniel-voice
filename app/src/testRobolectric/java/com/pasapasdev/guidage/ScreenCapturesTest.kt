@@ -139,7 +139,30 @@ class ScreenCapturesTest : Screens() {
     }
 
     @Test fun tours() { knacks(); shot("tours", KnacksActivity::class.java) }
-    @Test fun reflexesListe() { reflexes(); shot("reflexes", AutomationsActivity::class.java, 1000) }
+    @Test fun reflexesListe() { reflexes(); shot("reflexes", AutomationsActivity::class.java, 1300) }
+
+    /** Un réflexe à relire : compris sans IA, à compléter, proposé par l'IA, et activé. */
+    @Test fun reflexesARelire() {
+        val daily = t("Tous les jours à 8 h et à 20 h, rappelle-moi d'arroser les fleurs", "Every day at 8 am and 8 pm, remind me to water the flowers")
+        shot("reflexe", ReflexActivity::class.java, 1500, ReflexActivity.said(app, daily))
+        shot("reflexe-message", ReflexActivity::class.java, 1300, ReflexActivity.said(app, t("Quand Paul m'écrit, lis-moi son message", "When Paul texts me, read me the message")))
+        shot("reflexe-idee", ReflexActivity::class.java, 1500, ReflexActivity.edit(app, ReflexIdeas.ALL[0].ideas.first { RuleActions.blank(it.rule.actions.first()) != null || it.rule.date.isNotEmpty() }.rule))
+        shot("reflexe-fait", ReflexActivity::class.java, 1000, ReflexActivity.said(app, daily)) { it.touch("reflexe:activer") }
+        shot("reflexe-perdu", ReflexActivity::class.java, 1000, ReflexActivity.said(app, "?"))
+        fresh(); shot("reflexe-accord", ReflexActivity::class.java, 1000, ReflexActivity.said(app, t("Le premier beau jour du printemps, fais quelque chose", "On the first sunny day of spring, do something")))
+        for (i in ReflexIdeas.ALL.indices) shot("idees-$i", AutomationsActivity::class.java, 1700) { it.touch("reflexe:theme$i") }
+    }
+
+    /** La grande carte d'un rappel, telle qu'elle se pose par-dessus les applis. */
+    @Test fun rappel() {
+        val text = t("Arroser les fleurs", "Water the flowers")
+        for ((name, goal) in listOf("rappel" to "", "rappel-montrer" to text)) {
+            val v = Pill(app).panelView(tr("Rappel de {0}", Automations.clock("08:00")), if (goal.isEmpty()) text else t("Écrire à Marie sur WhatsApp", "Text Mary on WhatsApp"), listOfNotNull(
+                if (goal.isEmpty()) null else Pill.Choice(tr("Montre-moi"), "a", true) {}, Pill.Choice(tr("C'est fait"), "b", goal.isEmpty()) {}, Pill.Choice(tr("Dans 10 minutes"), "c", false) {}))
+            v.measure(View.MeasureSpec.makeMeasureSpec((380 * app.resources.displayMetrics.density).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); v.layout(0, 0, v.measuredWidth, v.measuredHeight)
+            save(v, name)
+        }
+    }
     @Test fun questions() = shot("questions", AnswerActivity::class.java, 1000)
 
     @Test fun reponse() {

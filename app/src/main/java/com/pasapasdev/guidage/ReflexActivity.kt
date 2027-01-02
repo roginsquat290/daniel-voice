@@ -479,9 +479,12 @@ class ReflexActivity : AppScreen() {
         }.tag = "reflexe:entre"
     }
 
+    /** Le nom à relire, avec ses majuscules. « Ma fille » n'en est pas encore un. */
+    private fun named() = if (Automations.unnamed(rule)) Lang.cap(rule.param) else Automations.cap(rule.param)
+
     private fun person() {
         val call = rule.kind == Kind.MISSED_CALL
-        written(if (call) tr("L'appel de qui ? Laisse vide pour tout le monde.") else tr("Son nom, comme dans ton téléphone"), tr("Ex. : Marie Martin"), rule.param, "reflexe:nom") { rule = rule.copy(param = it) }
+        written(if (call) tr("L'appel de qui ? Laisse vide pour tout le monde.") else tr("Son nom, comme dans ton téléphone"), tr("Ex. : Marie Martin"), named(), "reflexe:nom") { rule = rule.copy(param = it) }
         button(tr("Choisir dans mes contacts")) {
             try { @Suppress("DEPRECATION") startActivityForResult(Intent(Intent.ACTION_PICK, ContactsContract.Contacts.CONTENT_URI), CONTACT) } catch (_: Exception) { toast(tr("Les contacts ne s'ouvrent pas sur ce téléphone. Écris son nom."), true) }
         }.icon(R.drawable.ic_people).tag = "reflexe:contacts"
@@ -553,7 +556,7 @@ class ReflexActivity : AppScreen() {
         if (!sure && Automations.unnamed(rule)) {
             AlertDialog.Builder(this)
                 .setTitle(tr("Quel est son nom dans ton téléphone ?"))
-                .setMessage(tr("Ses messages arrivent avec le nom que tu lui as donné dans tes contacts. Est-ce bien « {0} » ?", Lang.cap(rule.param)))
+                .setMessage(tr("Ses messages arrivent avec le nom que tu lui as donné dans tes contacts. Est-ce bien « {0} » ?", named()))
                 .setPositiveButton(tr("Oui, c'est ce nom")) { _, _ -> activate(sure = true) }
                 .setNegativeButton(tr("Non, je change le nom")) { _, _ -> write("reflexe:nom") }
                 .show()

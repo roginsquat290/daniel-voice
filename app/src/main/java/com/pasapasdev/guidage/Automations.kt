@@ -226,14 +226,19 @@ object Automations {
         Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, h.toInt()); set(Calendar.MINUTE, m.toInt()) }.let { DateFormat.getTimeInstance(DateFormat.SHORT, Lang.locale).format(it.time) }
     }
 
-    private fun cap(s: String) = s.split(' ').joinToString(" ") { Lang.cap(it) }
+    internal fun cap(s: String) = s.split(' ').joinToString(" ") { Lang.cap(it) }
+
+    /** Le nom tel qu'il se lit dans une phrase de Guidâge : « Paul Martin », ou « ta fille » tant que son nom n'est pas donné. */
+    private fun who(r: Rule): String = if (!unnamed(r)) cap(r.param.ifBlank { RuleActions.HOLE }) else r.param.replace(MINE) { YOURS.getValue(it.value.lowercase()) }
+    private val YOURS = mapOf("ma" to "ta", "mon" to "ton", "mes" to "tes", "my" to "your")
+    private val MINE = Regex("^(?:ma|mon|mes|my)\\b", RegexOption.IGNORE_CASE)
 
     /** La condition, en mots simples. */
     fun whenText(r: Rule): String = eventText(r) + (if (r.kind == Kind.TIME || r.days.isEmpty()) "" else ", " + ReflexTime.onlyText(r.days)) +
         if (r.from.isEmpty() || r.to.isEmpty()) "" else ", " + tr("entre {0} et {1}", clock(r.from), clock(r.to))
 
     private fun eventText(r: Rule): String {
-        val who = cap(r.param.ifBlank { RuleActions.HOLE })
+        val who = who(r)
         return when (r.kind) {
             Kind.BATTERY_FULL -> tr("Quand la batterie est pleine")
             Kind.BATTERY_LOW -> tr("Quand la batterie passe sous {0}$NBSP%", r.param)
@@ -284,7 +289,7 @@ object Automations {
         Kind.CHARGER_OFF -> tr("Le téléphone est débranché.")
         Kind.HEADPHONES -> tr("Ton casque est branché.")
         Kind.BLUETOOTH -> tr("Un appareil Bluetooth est connecté.")
-        Kind.MESSAGE_FROM -> tr("{0} t'a écrit.", cap(r.param))
+        Kind.MESSAGE_FROM -> tr("{0} t'a écrit.", Lang.cap(who(r)))
         Kind.APP_NOTIFICATION -> tr("Nouvelle notification de {0}.", cap(r.param))
         Kind.WIFI_ON -> tr("Tu es connecté au Wi-Fi.")
         Kind.WIFI_OFF -> tr("Tu as perdu le Wi-Fi.")

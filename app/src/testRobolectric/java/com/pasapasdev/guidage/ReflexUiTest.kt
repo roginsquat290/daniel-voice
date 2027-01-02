@@ -92,7 +92,7 @@ class ReflexUiTest : Screens() {
     /** « Ma fille » : ses messages arrivent sous son nom. */
     @Test
     fun aRelativeIsNamed() {
-        val a = say("Quand ma fille m'écrit, lis-moi son message")
+        val a = say("Quand ma fille m'écrit, lis-moi son message"); assertEquals("Quand ta fille t'écrit, je te lis le message.", a.shown); assertEquals("Ma fille", a.tagged<EditText>("reflexe:nom")!!.text.toString())
         a.touch("reflexe:activer"); assertTrue("« Ma fille »" in dialog()!!.message().replace('\u00A0', ' ')); dialog()!!.no(); assertTrue(rules().isEmpty())
         a.tagged<EditText>("reflexe:nom")!!.setText("Sophie"); assertEquals("la phrase suit", "Quand Sophie t'écrit, je te lis le message.", a.shown)
         a.touch("reflexe:activer"); assertEquals("Sophie", rules().single().param)

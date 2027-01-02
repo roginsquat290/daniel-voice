@@ -33,6 +33,7 @@ import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
+import android.widget.Space
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -537,8 +538,8 @@ abstract class AppScreen : Activity() {
                 setOnClickListener { onTap(i) }
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (i % perRow > 0) marginStart = dp(6) })
         }
-        // La dernière ligne garde la largeur des autres, et leur hauteur : une seule case d'une autre hauteur réglerait celle de toute la ligne
-        repeat(if (labels.size > perRow) perRow - line.size else 0) { row.addView(View(this), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(6) }) }
+        // La dernière ligne garde la largeur des autres. Une place vide ([Space]) prend la hauteur des boutons, sans la fixer
+        repeat(if (labels.size > perRow) perRow - line.size else 0) { row.addView(Space(this), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(6) }) }
         container.addView(row, lpFull(dp(6)))
     }
 
