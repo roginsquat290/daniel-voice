@@ -50,7 +50,8 @@ class AutomationEngine(private val ctx: Context, private val fire: (Automations.
         private val MISSED = Regex("\\bappels? (?:manques?|en absence)|\\bmissed (?:voice |video )?calls?\\b")
         private val PHONE = Regex("dialer|\\.phone$|telecom|incallui|contacts")
         private val CODE = Regex("(?<!\\d)\\d{3}[ -]?\\d{3}(?!\\d)|(?<!\\d)\\d{4,8}(?!\\d)|\\b[A-Z]-\\d{4,8}\\b")
-        private val CODE_WORDS = Regex("\\b(?:codes?|otp|2fa|verification|confirmation|password|passcode|pin|cvv|identifiant|mot de passe)\\b")
+        /** Un code arrive aussi sans ce mot : « utilise 482913 pour te connecter ». */
+        private val CODE_WORDS = Regex("\\b(?:codes?|otp|2fa|verifi\\w*|verify\\w*|valid\\w*|confirmation|authenti\\w*|connexion|connecter|login|log in|sign in|signing in|securite|security|usage unique|one time|password|passcode|pin|cvv|identifiant|mot de passe|ne (?:le |la |les |jamais )?(?:partage|communique|donne|divulgue|transmet)\\w*|(?:don t|do not|never) (?:share|give|tell))\\b")
 
         /** Un code reçu, une banque, un soignant : ce message n'est ni lu à voix haute ni affiché par Guidâge. */
         internal fun private(ctx: Context, pkg: String, text: String): Boolean = AiRouter.isSensitive(ctx, text, pkg) || CODE.containsMatchIn(text) && AppCatalog.words(text).let { CODE_WORDS.containsMatchIn(it) || Guards.holds("code", it) }
@@ -220,7 +221,8 @@ class AutomationEngine(private val ctx: Context, private val fire: (Automations.
 
     private fun named(wanted: String, label: String) = TextUtil.norm(label).let { l -> TextUtil.norm(wanted).let { w -> l.isNotEmpty() && w.isNotEmpty() && (l.contains(w) || w.contains(l)) } }
 
-    private var heard = HashMap<Long, Pair<String, Long>>()
+    /** L'empreinte du dernier message de chaque réflexe, jamais ses mots. */
+    private var heard = HashMap<Long, Pair<Int, Long>>()
 
     /** Notification reçue ([ControlService]). [title] : qui écrit. [missed] : Android dit que c'est un appel manqué. */
     fun notification(pkg: String, title: String, body: String, appLabel: String?, missed: Boolean = false) {
@@ -239,8 +241,8 @@ class AutomationEngine(private val ctx: Context, private val fire: (Automations.
             }
         }.filter { now(it) }.forEach { r ->
             val at = System.currentTimeMillis()
-            if (heard[r.id]?.let { it.first == text && at - it.second < SAME_MS } == true) return@forEach
-            heard[r.id] = text to at
+            if (heard[r.id]?.let { it.first == text.hashCode() && at - it.second < SAME_MS } == true) return@forEach
+            heard[r.id] = text.hashCode() to at
             val said = if (private(ctx, pkg, text)) tr("Je ne le lis pas à voix haute : il contient peut-être un code ou quelque chose de privé.") else text
             main.post { fire(r, said) }
         }

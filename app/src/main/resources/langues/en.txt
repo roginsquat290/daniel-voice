@@ -3221,6 +3221,12 @@ Touche « {0} » dans la liste. Passe les lignes « Sponsorisé » : ce sont des
 = Tap “{0}” in the list. Skip the “Sponsored” lines: they're ads.
 Pour chercher sur internet aussi, demande-moi. Je te montre le bon résultat, pas les publicités.
 = To search the internet, just ask me too. I show you the right result, not the ads.
+Ma journée
+= My day
+Me rappeler d'arroser les plantes
+= Remind me to water the plants
+Arroser les plantes
+= Water the plants
 
 [boutons]
 Message vocal = Voice message | Record voice message

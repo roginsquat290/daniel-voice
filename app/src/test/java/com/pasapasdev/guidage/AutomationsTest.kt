@@ -1,6 +1,7 @@
 package com.pasapasdev.guidage
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -122,6 +123,13 @@ class AutomationsTest {
         assertEquals(listOf("coupe la musique", "allume la lampe"), Automations.read("Quand je débranche mon casque, coupe la musique puis allume la lampe")!!.actions)
         assertEquals(listOf("mets le silencieux", "eteins la lampe"), Automations.read("Tous les soirs à 22 h, mets le silencieux et éteins la lampe")!!.actions)
         assertEquals(listOf("affiche:Prendre mes clés et ouvre la fenêtre"), Automations.read("Tous les jours à 8 h, rappelle-moi de prendre mes clés et ouvre la fenêtre")!!.actions)
+    }
+
+    /** Un rappel peut manquer : pour se réveiller, c'est l'horloge du téléphone que Guidâge montre. */
+    @Test
+    fun anAlarmClockIsSafer() {
+        for (s in listOf("Réveille-moi à 7 h", "Tous les matins, peux-tu me réveiller à 7 h ?", "Mets un réveil à 7 h", "Wake me up at 7", "Set an alarm for 7 am")) assertTrue(s, Automations.wakes(s))
+        for (s in listOf("Quand je me réveille, dis-moi la date", "Rappelle-moi d'acheter un réveil demain à 10 h", "When I wake up, tell me the date")) assertFalse(s, Automations.wakes(s))
     }
 
     @Test

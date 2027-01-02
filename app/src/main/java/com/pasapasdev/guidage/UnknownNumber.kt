@@ -130,7 +130,12 @@ object UnknownNumber {
     fun only(text: String): String? = text.trim().takeIf { whole.matches(it) }?.let { digits(it) }
 
     /** [text] sans le numéro d'une personne : une IA qui répond à une question n'a pas à le recevoir. */
-    fun hide(text: String): String = whole.replace(text) { if (about(digits(it.value)).kind.named) it.value else ai("[numéro caché]", "[hidden number]") }
+    fun hide(text: String): String = whole.replace(text) { if (ofService(it.value)) it.value else ai("[numéro caché]", "[hidden number]") }
+
+    /** Les numéros que [hide] cache, tels qu'ils sont écrits. */
+    fun hidden(text: String): List<String> = whole.findAll(text).map { it.value }.filterNot { ofService(it) }.toList()
+
+    private fun ofService(written: String) = about(digits(written)).kind.named
 
     /** Le numéro écrit dans [text], quel qu'il soit, ou null. */
     fun first(text: String): String? = (if (home) FULL.find(text) ?: WRONG.find(text) ?: CODE.find(text) ?: SHORT.find(text) else LONG.find(text) ?: CODE.find(text) ?: BRIEF.find(text))?.let { digits(it.value) }

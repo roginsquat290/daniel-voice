@@ -6,8 +6,8 @@ Ce qui a été vérifié sur la version 2.3, et ce qui reste à essayer. Rien n'
 
 | Quoi | Résultat |
 | --- | --- |
-| Tests de l'édition complète | 499, aucun échec |
-| Tests de l'édition Google Play | 495, aucun échec |
+| Tests de l'édition complète | 631, aucun échec |
+| Tests de l'édition Google Play | 627, aucun échec |
 | Lint, les deux éditions | aucune erreur |
 | Poids de l'APK | 1,3 Mo |
 | Exemples de la documentation | tous compris, sans IA, en français et en anglais |

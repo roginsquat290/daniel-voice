@@ -79,6 +79,17 @@ class ReflexAiTest {
         assertEquals("affiche:Appeler le 06 12 34 56 78", rule("""{"when":"time","do":[{"act":"remind","text":"Appeler le 06 12 34 56 78"}]}""", "rappelle-moi d'appeler le 0612345678")!!.actions.single())
     }
 
+    /** Le numéro d'une personne reste sur le téléphone : il reprend sa place dans le brouillon. Celui d'un service peut partir. */
+    @Test
+    fun aPrivateNumberStaysOnThePhone() {
+        val said = Said("le premier du mois, que je pense à appeler le 06 12 34 56 78", listOf("Quand ?" to "le matin, au 06 12 34 56 78"))
+        assertEquals("Phrase : « le premier du mois, que je pense à appeler le [numéro caché] »\nTu as demandé : « Quand ? » Réponse : « le matin, au [numéro caché] »", ReflexAi.prompt(said))
+        val draft = """{"when":"time","date":"01","do":[{"act":"remind","text":"Appeler le [numéro caché]"}]}"""
+        assertEquals("affiche:Appeler le 06 12 34 56 78", rule(draft, said.phrase)!!.actions.single())
+        assertNull("deux numéros : lequel ?", read(draft, "appeler le 06 12 34 56 78 ou le 06 98 76 54 32")); assertNull("aucun", read(draft, "appeler Paul"))
+        assertTrue("3639" in ReflexAi.prompt(Said("que je pense à appeler le 3639 le lundi")))
+    }
+
     /** Un nom vient de la phrase. Sinon la place reste vide, et c'est la personne qui choisit. */
     @Test
     fun aNameIsNeverInvented() {

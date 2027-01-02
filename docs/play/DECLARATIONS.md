@@ -2,7 +2,7 @@
 
 Textes prêts à copier, pour l'**édition Google Play** (`com.pasapasdev.guidage`). Tout se remplit dans **Monitor and improve > App content**.
 
-Règle d'or : ce qui est écrit ici, dans la [politique de confidentialité](../CONFIDENTIALITE.md), sur la [fiche](FICHE.md) et dans l'appli doit dire la même chose. Google compare. Les règles citées ont été lues le 22 décembre 2026, et celles de la partie 3 le 2 janvier 2027 : relis-les avant l'envoi.
+Règle d'or : ce qui est écrit ici, dans la [politique de confidentialité](../CONFIDENTIALITE.md), sur la [fiche](FICHE.md) et dans l'appli doit dire la même chose. Google compare. Les règles citées ont été lues le 22 décembre 2026, et celles sur la santé et la partie 3 le 2 janvier 2027 : relis-les avant l'envoi.
 
 Ces textes valent pour une version qui contient l'IA incluse. Sans elle (`guidage.relayUrl` vide à la compilation), enlève partout les mots « **ou l'IA incluse, qui passe par notre serveur** » et « **or the included AI, which goes through our own server** ».
 
@@ -16,7 +16,10 @@ Pas de micro, de caméra, de contacts, d'appels ni de service au premier plan : 
 | Sécurité des données | Des données partent, seulement si l'utilisateur ajoute l'IA ([3](#3-sécurité-des-données-data-safety)) |
 | Classification du contenu | Appli utilitaire, sans contenu sensible ([4](#4-classification-public-accès)) |
 | Public visé | 18 ans et plus |
-| Annonces, finance, santé, actualités | Non partout |
+| Santé (« Health apps ») | **My app doesn't provide any health features.** Le formulaire se remplit même sans fonction de santé |
+| Annonces, finance, actualités | Non partout |
+
+**Aucune fonction de santé.** Pour Google, un rappel de médicament est une fonction de santé ([formulaire](https://support.google.com/googleplay/android-developer/answer/14738291?hl=en)), et les applis de santé, comme les applis médicales, demandent un compte d'organisation ([types de compte](https://support.google.com/googleplay/android-developer/answer/13634885?hl=en)). Dans l'édition Google Play, les idées de réflexes n'en parlent donc pas : la personne écrit elle-même ce qu'elle veut se rappeler. N'écris rien sur la santé dans la fiche, les notes de version ou les captures.
 
 ## 1. Accessibilité (API AccessibilityService)
 

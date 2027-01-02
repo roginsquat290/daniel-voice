@@ -11,7 +11,8 @@ import java.time.LocalTime
 import java.time.format.TextStyle
 
 /**
- * Une phrase que Guidâge ne comprend pas seul : l'IA la met en forme, et rien d'autre. Elle reçoit la phrase, la langue et la date. Son brouillon
+ * Une phrase que Guidâge ne comprend pas seul : l'IA la met en forme, et rien d'autre. Elle reçoit la phrase, sans le numéro d'une personne, la
+ * langue et la date. Son brouillon
  * ne contient que des moments et des actions que Guidâge connaît, ou il est refusé en entier ; le nom d'une personne ou d'une appli vient de la
  * phrase, jamais d'elle. La personne relit et active ([ReflexActivity]) ; ensuite l'IA n'intervient plus. Lecture pure (ReflexAiTest).
  */
@@ -110,9 +111,14 @@ internal object ReflexAi {
     // ------------------------------------------------------------------ ce qui part
 
     fun prompt(said: Said): String = buildString {
-        append(ai("Phrase : « ${said.phrase} »", "Sentence: « ${said.phrase} »"))
-        for ((q, a) in said.answers) append(ai("\nTu as demandé : « $q » Réponse : « $a »", "\nYou asked: « $q » Answer: « $a »"))
+        fun own(t: String) = UnknownNumber.hide(t)
+        append(ai("Phrase : « ${own(said.phrase)} »", "Sentence: « ${own(said.phrase)} »"))
+        for ((q, a) in said.answers) append(ai("\nTu as demandé : « ${own(q)} » Réponse : « ${own(a)} »", "\nYou asked: « ${own(q)} » Answer: « ${own(a)} »"))
     }
+
+    /** Le numéro d'une personne n'est pas parti : au retour, il reprend sa place. */
+    private val HIDDEN = Regex("\\[?(?:num[ée]ro cach[ée]|hidden number)]?", RegexOption.IGNORE_CASE)
+    private fun back(t: String, said: Said): String = if (!HIDDEN.containsMatchIn(t)) t else UnknownNumber.hidden(said.own).distinct().singleOrNull()?.let { n -> HIDDEN.replace(t) { n } } ?: no()
 
     /** [now] : pour « demain » et « lundi prochain ». */
     fun system(now: LocalDateTime = LocalDateTime.now()): String {
@@ -289,7 +295,7 @@ Example: « don't let me forget the gym on Monday and Thursday around 10 » give
     /** Un texte écrit par l'IA, sur une ligne, sans dessin. Trop long, ou avec une adresse que la personne n'a pas donnée : refusé. */
     private fun words(o: JSONObject, key: String, most: Int, said: Said): String = clean(if (o.has(key)) o.get(key) as? String ?: no() else "", most, said)
     private fun clean(s: String, most: Int, said: Said): String {
-        val t = s.filter { c -> !c.isSurrogate() && Character.getType(c).toByte() != Character.OTHER_SYMBOL && c != '\uFE0F' && c != '\u200D' }.replace(Regex("[*_`\\s]+"), " ").trim()
+        val t = back(s.filter { c -> !c.isSurrogate() && Character.getType(c).toByte() != Character.OTHER_SYMBOL && c != '\uFE0F' && c != '\u200D' }.replace(Regex("[*_`\\s]+"), " ").trim(), said)
         val own = said.own.filter { it.isDigit() }
         if (t.length > most || ADDRESS.findAll(t).any { m -> m.value.filter { it.isDigit() }.let { it.isEmpty() || it !in own } }) no()
         return t

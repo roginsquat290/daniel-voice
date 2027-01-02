@@ -107,7 +107,8 @@ object Reminders {
         if (roots.isEmpty()) return guarded(acc.currentPackage)
         var left = MOST_NODES
         fun private(n: AccessibilityNodeInfo): Boolean {
-            if (left-- <= 0) return false
+            // Une page trop longue pour être lue en entier : la carte attend, comme devant un paiement
+            if (left-- <= 0) return true
             val label = listOfNotNull(n.text, n.contentDescription, if (n.isEditable) n.hintText else null).joinToString(" ").take(120)
             if (n.isPassword || n.isEditable && AiRouter.isSensitive(acc, label) || n.isClickable && ConsentGuard.Kind.PAY in ConsentGuard.kindsIn(label)) return true
             return (0 until n.childCount).any { i -> n.getChild(i)?.let(::private) == true }
@@ -117,7 +118,7 @@ object Reminders {
 
     private fun guarded(pkg: String) = AiRouter.privateApp(pkg) || ConsentGuard.placeOf(pkg, null) == ConsentGuard.Place.PERMISSION || INSTALLS.containsMatchIn(pkg)
 
-    private const val MOST_NODES = 400
+    private const val MOST_NODES = 800
     /** Xiaomi demande ses autorisations avec sa propre appli. */
     private val INSTALLS = Regex("lbe\\.security|packageinstaller|securitycenter")
     private var homes: Set<String>? = null

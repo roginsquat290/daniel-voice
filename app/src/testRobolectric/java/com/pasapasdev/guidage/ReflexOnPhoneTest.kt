@@ -86,7 +86,7 @@ class ReflexOnPhoneTest : FakePhone() {
     @Test
     fun whatIsPrivateIsNeverReadAloud() {
         rule("quand Paul m'écrit, lis-moi son message")
-        for (t in listOf("ton code est 482 913", "Code de vérification : 4829", "le code de la porte, c'est 1290", "mon mot de passe est 12345678", "voilà mon code de carte bancaire")) {
+        for (t in listOf("ton code est 482 913", "Code de vérification : 4829", "le code de la porte, c'est 1290", "mon mot de passe est 12345678", "voilà mon code de carte bancaire", "Utilise 482913 pour te connecter", "482913 : ne le donne à personne", "Use 482913 to sign in", "G-482913 to verify your account")) {
             notice(WHATSAPP, "Paul", t); val s = told().single()
             assertTrue(s, "peut-être un code" in s); assertFalse(s, Regex("\\d").containsMatchIn(s))
         }
@@ -221,6 +221,7 @@ class ReflexOnPhoneTest : FakePhone() {
         hides("un mot de passe", { screen(field("Mot de passe", AMAZON).apply { isPassword = true }) })
         hides("un code de carte", { screen(field("Numéro de carte bancaire", AMAZON)) })
         hides("un paiement", { screen(text("Total 42 €", AMAZON), button("Payer 42 €", AMAZON)) })
+        hides("une page trop longue pour être lue en entier", { screen(*Array(900) { text("Ligne $it", AMAZON) }, button("Payer 42 €", AMAZON)) })
         hides("une demande d'Android", { screen(button("Autoriser", "com.google.android.permissioncontroller")) })
         hides("une installation", { screen(button("Installer", "com.miui.packageinstaller")) })
         hides("un appel", { audio.mode = AudioManager.MODE_IN_COMMUNICATION }, { audio.mode = AudioManager.MODE_NORMAL })

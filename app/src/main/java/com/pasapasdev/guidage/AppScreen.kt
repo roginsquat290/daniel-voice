@@ -41,7 +41,7 @@ import android.widget.ToggleButton
 
 /**
  * Base commune des écrans : les couleurs (papier, sapin et corail), de quoi construire l'interface (titres, cartes, boutons, champs…),
- * et la porte d'entrée de « Pas à pas » et des réflexes, que plusieurs écrans partagent.
+ * et la porte d'entrée de « Pas à pas », que plusieurs écrans partagent.
  */
 abstract class AppScreen : Activity() {
 

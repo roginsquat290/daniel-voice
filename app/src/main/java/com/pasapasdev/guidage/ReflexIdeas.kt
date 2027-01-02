@@ -20,13 +20,21 @@ internal object ReflexIdeas {
     /** Toutes les deux heures, dans la journée. */
     private const val OFTEN = "09:00 11:00 13:00 15:00 17:00 19:00"
 
+    /**
+     * Pour Google Play, une appli qui propose un rappel de médicament est une appli de santé, avec ses propres règles (docs/play/DECLARATIONS.md).
+     * Dans cette édition, la personne écrit ce rappel elle-même.
+     */
+    private fun health(): List<Idea> = if (Edition.PLAY) emptyList() else listOf(
+        remind(tr("Me rappeler mes médicaments"), "08:00 20:00", tr("Prendre mes médicaments")),
+        remind(tr("Me rappeler de boire de l'eau"), OFTEN, tr("Boire un verre d'eau")),
+        remind(tr("Me rappeler de marcher un peu"), "10:00 16:00", tr("Marcher un peu"))
+    )
+
     val ALL: List<Theme> get() = listOf(
-        Theme(tr("Ma santé et ma journée"), R.drawable.ic_check, listOf(
-            remind(tr("Me rappeler mes médicaments"), "08:00 20:00", tr("Prendre mes médicaments")),
-            remind(tr("Me rappeler de boire de l'eau"), OFTEN, tr("Boire un verre d'eau")),
-            remind(tr("Me rappeler de marcher un peu"), "10:00 16:00", tr("Marcher un peu")),
+        Theme(if (Edition.PLAY) tr("Ma journée") else tr("Ma santé et ma journée"), R.drawable.ic_check, health() + listOf(
             remind(tr("Me rappeler un rendez-vous"), "", tr("Rendez-vous : {0}", RuleActions.HOLE), date = ReflexTime.SOME_DAY),
             remind(tr("Me rappeler de sortir les poubelles"), "19:00", tr("Sortir les poubelles"), days = setOf(LocalDate.now().dayOfWeek.value)),
+            remind(tr("Me rappeler d'arroser les plantes"), "18:00", tr("Arroser les plantes"), date = ReflexTime.spaced(LocalDate.now(), 2)),
             remind(tr("Me rappeler une facture, chaque mois"), "10:00", tr("Payer {0}", RuleActions.HOLE), date = ReflexTime.SOME_MONTHLY),
             Idea(tr("Me dire la date chaque matin"), on(Automations.Kind.UNLOCK, "", "dis moi la date"))
         )),
