@@ -90,7 +90,8 @@ object RuleActions {
     private val RING = Regex("(?:mets|regle|baisse|monte|augmente)(?: le volume de)? la sonnerie (?:a (\\d{1,3})(?: pour ?cents?)?|au max(?:imum)?|a fond)")
     private val LOUDEST = Regex("(?:mets|regle|monte|augmente)(?: le)? (?:volume|son) (?:au max(?:imum)?|a fond)")
     private val REMIND = Regex("(?:rappelle|rappelez)(?: moi)?(?: de| d| que| qu)? (.+)|fais(?: moi)? penser (?:a|au|aux|de|d|que) (.+)|(?:previens|avertis)(?: moi)? (?:de|d|que|qu) (.+)|affiche(?: moi)?(?: en grand)? (.+)")
-    private val SPEAK = Regex("(?:dis|annonce)(?: moi)? (?:de |d |que |qu )?(.+)")
+    /** « Dis-lui que j'arrive » : c'est écrire à quelqu'un, pas parler. */
+    private val SPEAK = Regex("(?:dis|annonce)(?! (?:lui|leur|a) )(?: moi)? (?:de |d |que |qu )?(.+)")
     private val GUIDE = Regex("(?:montre|explique)(?: moi)? comment (.+)|guide(?: moi)? pour (.+)|aide(?: moi)? a (.+)|propose(?: moi)? (?:de |d )(.+)")
     private val OPEN = Regex("(?:ouvre|lance|demarre)(?: moi)?(?: l application| l appli)? (.+)")
     private val REDO = Regex("(?:refais|fais|rejoue)(?: moi)?(?: le tour de main)? (.+)")
@@ -172,7 +173,7 @@ object RuleActions {
     }
     /** La phrase donne un ordre au téléphone. Sinon, « mes gouttes » ou « prendre le pain » sont à rappeler. */
     internal fun orders(written: String): Boolean = Folded(written).text.let { LED.containsMatchIn(it) || TOLD.containsMatchIn(it) }
-    private val TOLD = Regex("^(?:reponds|envoie|appelle|telephone|ecris|bloque|supprime|efface|ferme|transfere|decroche|raccroche|partage|telecharge|installe|filme|enregistre|cherche|change|verrouille|deverrouille|vibre|sonne|ne|n|reply|answer|send|call|text|write|phone|block|delete|close|turn|set|put|switch|play|open|start|stop|mute|launch|share|download|install|record|search|change|lock|unlock|vibrate|ring|stay|don|do not)\\b")
+    private val TOLD = Regex("^(?:reponds|envoie|appelle|telephone|ecris|bloque|supprime|efface|ferme|transfere|decroche|raccroche|partage|telecharge|installe|filme|enregistre|cherche|change|verrouille|deverrouille|vibre|sonne|ne|n|reply|answer|send|call|text|write|phone|block|delete|close|turn|set|put|switch|play|open|start|stop|mute|launch|share|download|install|record|search|change|lock|unlock|vibrate|ring|stay|tell|inform|warn|notify|let|don|do not)\\b")
     private val LED = Regex("^(?:mets|met|lance|joue|demarre|remets|relance|coupe|arrete|stoppe|passe|active|desactive|retablis|enleve|regle|baisse|monte|augmente|allume|eteins|dis|donne|annonce|rappelle|previens|lis|ouvre|affiche|montre|refais)\\b")
 
     /** Ces morceaux sont autant d'actions. Après un texte libre, « et » en fait partie : « rappelle-moi de sortir et fermer la porte ». */
@@ -185,7 +186,7 @@ object RuleActions {
     fun pick(command: String): Pick? = PICKS.firstOrNull { p -> when (p.command) { in WORDS, OPENS, REDOES, LOUD, LOUD_RING -> command.startsWith(p.command.trim()); else -> fixed(Folded(command).text).let { d -> d != null && if (d is Do.Volume) command.startsWith(p.command.trimEnd { it.isDigit() }) else d == fixed(p.command) } } }
 
     /** Ce que fait cette action, à la première personne : « je mets de la musique ». Ce qu'il lui manque s'y lit « … ». Null : Guidâge ne sait plus la faire. */
-    fun say(command: String): String? = if (command.isBlank()) HOLE else (if (command.trim() == REDOES.trim()) Do.Redo(HOLE) else (if (blank(command) != null && HOLE !in command) command.trimEnd() + " " + HOLE else command).let { c -> Folded(c).text.let { all -> parse(c, { k -> k.takeIf { Folded(it).text != all } }, { it }) } })?.let { d ->
+    fun say(command: String): String? = if (command.isBlank()) HOLE else (if (command.trim() == REDOES.trim()) Do.Redo(HOLE) else if (command.trim() == OPENS.trim()) Do.Open(HOLE) else (if (blank(command) != null && HOLE !in command) command.trimEnd() + " " + HOLE else command).let { c -> Folded(c).text.let { all -> parse(c, { k -> k.takeIf { Folded(it).text != all } }, { it }) } })?.let { d ->
         when (d) {
             Do.Notify -> tr("je te préviens")
             Do.Read -> tr("je te lis le message")

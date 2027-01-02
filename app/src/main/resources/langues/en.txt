@@ -3027,6 +3027,10 @@ aujourd'hui
 = today
 demain
 = tomorrow
+Ce rappel peut avoir quelques minutes de retard, ou manquer si le téléphone est éteint. Mets aussi un minuteur.
+= This reminder can be a few minutes late, or not come at all if the phone is off. Set a timer too.
+Vérifie bien le jour et l'heure : je ne suis pas sûr d'avoir tout compris.
+= Check the day and the time carefully: I'm not sure I understood everything.
 
 [boutons]
 Message vocal = Voice message | Record voice message

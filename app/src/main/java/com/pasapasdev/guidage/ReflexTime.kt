@@ -384,6 +384,10 @@ internal object ReflexTime {
     /** La phrase dit un moment, que [read] n'a pas compris : « le premier lundi du mois ». */
     fun odd(phrase: String): Boolean = Folded(phrase).text.let { t -> words.run { never.containsMatchIn(t) || odd.containsMatchIn(t) || hours.containsMatchIn(t) || days(t, LocalDate.now()) != null } }
 
+    /** Ce texte parle encore de jours ou de moments. */
+    fun vague(text: String): Boolean = VAGUE.containsMatchIn(Folded(text).text)
+    private val VAGUE = Regex("\\b(?:semaines?|mois|chaque|tous les|toutes les|matins?|soirs?|sauf|sur deux|quand|lorsque|weeks?|months?|every|each|mornings?|evenings?|nights?|except|daily|weekly|when|whenever)\\b")
+
     /** Null : la phrase ne dit pas de moment, ou le dit d'une façon que Guidâge ne comprend pas. */
     fun read(phrase: String, now: LocalDateTime = LocalDateTime.now()): Found? {
         val w = words

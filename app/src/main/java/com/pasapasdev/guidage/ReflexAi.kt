@@ -56,8 +56,18 @@ internal object ReflexAi {
     private val main by lazy { Handler(Looper.getMainLooper()) }
     private var last: Asking? = null
 
-    /** Une IA peut lire cette phrase. Ce qui touche à la santé, à l'argent ou à un mot de passe ne part jamais. */
-    fun ready(ctx: Context, said: Said): Boolean = (brain != null || AiRouter.ready(ctx)) && !AiRouter.isSensitive(ctx, said.own)
+    /** Une IA peut lire cette phrase. */
+    fun ready(ctx: Context, said: Said): Boolean = (brain != null || AiRouter.ready(ctx)) && !private(ctx, said)
+
+    /** Ce qui touche à la santé, à l'argent ou à un mot de passe ne part jamais. */
+    fun private(ctx: Context, said: Said): Boolean = AiRouter.isSensitive(ctx, said.own) || health(said.own)
+
+    /** Un médicament ou un soin. */
+    fun health(text: String): Boolean = HEALTH.containsMatchIn(Folded(text).text)
+    private val HEALTH = Regex(
+        "medicament|comprime|gelule|pilule|cachet|goutte|piqure|insuline|pommade|sirop|vitamine|traitement|ordonnance|inhalateur|\\bpatch|tension|glycemie|" +
+            "medicine|medication|\\bpills?\\b|tablet|capsule|\\b(?:my|the|some|eye|ear|nose) ?drops?\\b|insulin|injection|\\bshots?\\b|inhaler|syrup|treatment|prescription|blood (?:pressure|sugar)"
+    )
 
     /** Demande à l'IA, ou rejoint la demande en cours : l'écran a pu tourner. [then] : sur le fil principal, une fois. */
     fun ask(ctx: Context, said: Said, then: (Asking) -> Unit): Asking {

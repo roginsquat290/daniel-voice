@@ -135,6 +135,8 @@ internal object Reflexes {
         return gloss.read(todo).takeIf { it.isNotEmpty() }?.let { action(todo, it) }
     }
 
+    private val TELLS = Regex("^(?:please )?(?:tell|inform|warn|notify) (?!me\\b)")
+
     private fun numbers(bits: List<Gloss.Bit>) = bits.filter { it.unknown }.flatMap { it.words }.mapNotNull { it.toIntOrNull() }
     private fun isNumber(b: Gloss.Bit) = b.unknown && b.words.all { w -> w.all { it.isDigit() } }
 
@@ -199,6 +201,8 @@ internal object Reflexes {
         }
         val numbers = numbers(bits)
         if (numbers.size == 1 && bits.none { it.unknown && !isNumber(it) } && VOLUME.fits(words)) return RuleActions.LOUD + numbers[0]
+        // « Tell him I'm coming » : c'est écrire à quelqu'un, pas parler
+        if (TELLS.containsMatchIn(Folded(phrase).text)) return text(phrase, bits)
         // Le reste est le nom d'une appli, d'un tour de main, ou ce qu'il faut dire
         val after = bits.drop(bits.indexOf(verb) + 1)
         val rest = text(phrase, if (verb.says("dire")) after else after.dropWhile { !it.useful && it.mark != ">" && it.raw.isNotEmpty() })

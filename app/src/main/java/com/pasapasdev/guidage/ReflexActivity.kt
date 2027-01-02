@@ -49,11 +49,8 @@ class ReflexActivity : AppScreen() {
         /** Tout choisir dans les listes. */
         fun blank(ctx: Context): Intent = edit(ctx, Automations.someday(listOf("")))
 
-        /** Un rappel de santé : ce qu'il ne faut pas en attendre est écrit. */
-        private val HEALTH = Regex(
-            "medicament|comprime|gelule|pilule|cachet|goutte|piqure|insuline|pommade|sirop|vitamine|traitement|ordonnance|inhalateur|\\bpatch|tension|glycemie|" +
-                "medicine|medication|\\bpills?\\b|tablet|capsule|\\bdrops?\\b|insulin|injection|inhaler|syrup|treatment|prescription|blood (?:pressure|sugar)"
-        )
+        /** Oublier de l'éteindre est grave : il ne faut pas compter sur un seul rappel. */
+        private val DANGER = Regex("\\b(?:four|gaz|gaziniere|plaques?|cuisson|cuisiniere|fer a repasser|bougies?|oven|stove|gas|burners?|iron|candles?)\\b")
     }
 
     /** Ce que montre l'écran. */
@@ -117,20 +114,26 @@ class ReflexActivity : AppScreen() {
     private fun understand() {
         note = ""; byAi = false
         val r = Automations.read(said.phrase)
+        val reminder = r != null && !RuleActions.orders(r.shown)
         when {
             said.phrase.isEmpty() -> draft(Automations.someday(listOf("")))
             Automations.wakes(said.phrase) -> lost(tr("Pour te réveiller, l'horloge de ton téléphone est plus sûre qu'un réflexe. Je te montre comment faire ?"), instead = tr("Mettre un réveil"))
-            r != null && r.actions.none { RuleActions.blank(it) == null && RuleActions.parse(this, it) == null } -> draft(r)
+            r != null && r.actions.none { RuleActions.blank(it) == null && RuleActions.parse(this, it) == null } -> { if (r.kind == Kind.TIME && r.actions.any { a -> ReflexTime.vague(a) }) note = UNSURE; draft(r) }
             // « Tous les jours à 8 h, mes gouttes » : ce n'est pas un ordre, c'est à rappeler
-            r != null && !RuleActions.orders(r.shown) -> draft(r.doing(listOf(RuleActions.SHOW + Lang.cap(r.shown)), said.phrase))
+            reminder && !ReflexTime.vague(r!!.shown) -> remind(r)
             ReflexAi.ready(this, said) -> if (prefs.reflexAi) think() else go(Step.ALLOW)
+            reminder -> { note = UNSURE; remind(r!!) }
             // Le moment est compris, pas ce qu'il faut faire : il ne reste que cela à choisir
             r != null -> { note = tr("J'ai compris la condition, pas l'action « {0} ».", r.shown); draft(r.doing(listOf(""))) }
-            AiRouter.isSensitive(this, said.own) -> lost(PRIVATE)
+            ReflexAi.private(this, said) -> lost(PRIVATE)
             else -> lost(tr("Je n'ai pas compris cette phrase."))
         }
     }
 
+    private fun remind(r: Automations.Rule) = draft(r.doing(listOf(RuleActions.SHOW + Lang.cap(r.shown)), said.phrase))
+
+    /** « Les débuts de semaine » est resté dans le texte : le jour n'est peut-être pas le bon. */
+    private val UNSURE get() = tr("Vérifie bien le jour et l'heure : je ne suis pas sûr d'avoir tout compris.")
     private val PRIVATE get() = tr("Ta phrase parle de santé, d'argent ou d'un mot de passe : je ne l'envoie pas à l'IA. Choisis toi-même, je t'accompagne.")
 
     private fun think() {
@@ -261,7 +264,7 @@ class ReflexActivity : AppScreen() {
             if (instead.isNotEmpty()) button(tr("Me montrer comment faire"), primary = true) { askHow(instead) }.icon(R.drawable.ic_hand).apply { big(); tag = "reflexe:montrer" }
             sendRow(tr("Quand…, alors…"), tr("Créer ce réflexe"), "reflexe") { said = ReflexAi.Said(it.take(MOST_PHRASE)); understand(); false }.setText(said.phrase)
             myself(primary = instead.isEmpty())
-            if (!AiRouter.ready(this) && !AiRouter.isSensitive(this, said.own)) {
+            if (!AiRouter.ready(this) && !ReflexAi.private(this, said)) {
                 para(tr("Avec l'IA, je comprends presque toutes les phrases."), 15f)
                 button(IncludedAi.add) { waited = true; open(AiSetupActivity.intent(this)) }.icon(R.drawable.ic_ai).tag = "reflexe:ajouter_ia"
             }
@@ -313,7 +316,8 @@ class ReflexActivity : AppScreen() {
     private fun hints(): List<String> {
         val all = rule.actions.map { a -> RuleActions.WORDS.firstOrNull { a.startsWith(it) }?.let { a.removePrefix(it) }.orEmpty() }
         return listOfNotNull(
-            if (rule.kind == Kind.TIME && all.any { HEALTH.containsMatchIn(TextUtil.norm(it)) }) tr("Ce rappel peut avoir quelques minutes de retard, ou manquer si le téléphone est éteint. Il ne remplace pas l'avis de ton médecin.") else null,
+            if (rule.kind != Kind.TIME) null else if (all.any { ReflexAi.health(it) }) tr("Ce rappel peut avoir quelques minutes de retard, ou manquer si le téléphone est éteint. Il ne remplace pas l'avis de ton médecin.")
+                else if (all.any { DANGER.containsMatchIn(Folded(it).text) }) tr("Ce rappel peut avoir quelques minutes de retard, ou manquer si le téléphone est éteint. Mets aussi un minuteur.") else null,
             if (prefs.speakReplies && (RuleActions.READ in rule.actions || all.any { it.isNotBlank() })) tr("Je le dis à voix haute, même si le téléphone est verrouillé.") else null
         )
     }
