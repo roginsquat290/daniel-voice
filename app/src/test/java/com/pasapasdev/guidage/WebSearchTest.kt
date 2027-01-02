@@ -61,6 +61,9 @@ Regarder la télé sur internet = Regarder la télé
 Jouer au scrabble sur internet = Jouer au scrabble
 Faire mes courses sur internet = Faire mes courses
 Demander une carte vitale sur internet = Demander une carte vitale
+Cherche sur internet mon compte formation = mon compte formation
+Chercher mon compte Ameli sur internet = mon compte Ameli
+Chercher mon compte Facebook sur internet = non
 """)
 
     @Test
@@ -269,10 +272,30 @@ Install Chrome = non
     fun anAddressIsReadExactly() {
         for ((a, h) in listOf("https://www.Marmiton.org/recettes?x=1" to "marmiton.org", "marmiton.org" to "marmiton.org", "HTTP://WWW.IMPOTS.GOUV.FR" to "impots.gouv.fr", "fr.wikipedia.org/wiki/Cr%C3%AApe" to "fr.wikipedia.org", " www.gov.uk " to "gov.uk")) assertEquals(a, h, WebSearch.host(a))
         for (a in listOf("", "marmiton", "marmiton.org:443", "a@marmiton.org", "https://impots.gouv.fr@exemple.com", "impôts.gouv.fr", "xn--impts-mta.fr", "127.0.0.1", "marmiton…", "marmiton.org…", "marmiton..org", "-a.com", "chrome://newtab", "about:blank", "recette de crêpes", "ftp://exemple.com")) assertNull(a, WebSearch.host(a))
-        assertEquals(listOf("marmiton.org"), WebSearch.hosts("Crêpes Marmiton https://www.marmiton.org › recettes › recette_crepes")); assertEquals(listOf("impots.gouv.fr", "exemple.com"), WebSearch.hosts("impots.gouv.fr : remboursement https://exemple.com › x"))
-        assertEquals("un texte coupé ne dit peut-être pas tout", emptyList<String>(), WebSearch.hosts("impots.gouv.fr " + "x ".repeat(200)))
+        for (a in listOf("www.impots.gouv.fr - Accueil", "impots.gouv.fr\u00A0Accueil", "recette de crêpes", "impots.gouv.fr⁄x", "")) assertNull(a, WebSearch.whole(a))
+        assertEquals("impots.gouv.fr", WebSearch.whole(" https://www.impots.gouv.fr/accueil "))
         for (h in listOf("google.com", "google.fr", "google.co.uk", "google.com.au", "bing.com", "fr.search.yahoo.com", "duckduckgo.com", "qwant.com", "ecosia.org", "consent.google.com", "search.brave.com")) assertTrue(h, WebSearch.engine(h))
         for (h in listOf("maps.google.com", "google.exemple.com", "notgoogle.com", "googleexemple.com", "google.com.exemple.fr", "marmiton.org", "accounts.google.com")) assertFalse(h, WebSearch.engine(h))
+    }
+
+    /** Tous les sites nommés par un texte de la page. Une adresse qui s'y lit mal le rend douteux en entier. */
+    @Test
+    fun whatALineNames() {
+        fun clear(t: String, vararg hosts: String) = WebSearch.named(t).let { assertTrue(t, it.clear); assertEquals(t, hosts.toList(), it.hosts) }
+        clear("Crêpes Marmiton https://www.marmiton.org › recettes › recette_crepes", "marmiton.org"); clear("impots.gouv.fr : remboursement https://exemple.com › x", "impots.gouv.fr", "exemple.com")
+        clear("L'accueil d'impots.gouv.fr (www.impots.gouv.fr).", "impots.gouv.fr"); clear("https://www.impots.gouv.fr › portail › dema...", "impots.gouv.fr"); clear("https://www.impots.gouv.fr/particulier/ques…", "impots.gouv.fr")
+        // Une phrase n'est pas une adresse, même s'il y manque un espace
+        clear("La pâte.Ajoutez 3.5 g de sel, 12.01.2027, M.Dupont, J.K.Rowling, etc... 01.23.45.67.89 S.N.C.F. av. J.-C. 10.50 €"); clear("")
+        for (t in listOf("https://www.impôts-gouv.com › compte", "impôts-gouv.com", "impots.fr@exemple.com", "https://exemple.com:8080/x", "https://xn--impts-mta.com", "https://service-tres-long-impots…", "impots.gouv.fr…", "https://impots.gouv.fr... ", "exemple。com",
+            "https://192.168.1.1/impots", "192.168.1.1", "impots.gouv.fr⁄exemple.com", "impots.gouv.fr\u200B.exemple.com", "www.impots", "http://")) assertFalse(t, WebSearch.named("www.impots.gouv.fr : accueil $t").clear)
+        assertFalse("un texte coupé ne dit peut-être pas tout", WebSearch.named("impots.gouv.fr " + "x ".repeat(200)).clear)
+        // Où mène un lien que Google fait passer par une de ses pages
+        assertEquals("https://www.marmiton.org/recettes?x=1", WebSearch.behind("https://www.google.com/url?sa=t&url=https%3A%2F%2Fwww.marmiton.org%2Frecettes%3Fx%3D1&ved=2")); assertEquals("https://www.impots.gouv.fr/", WebSearch.behind("https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.impots.gouv.fr%2F"))
+        for (l in listOf("https://exemple.com/url?q=https://www.impots.gouv.fr", "https://www.google.com/search?q=https://www.impots.gouv.fr", "https://www.google.com/aclk?adurl=https://www.impots.gouv.fr", "")) assertEquals(l, WebSearch.behind(l))
+    }
+
+    @Test
+    fun aStrangeAddressIsSeen() {
         assertTrue(WebSearch.strange("va sur exemple.com")); assertTrue(WebSearch.strange("ouvre impots.gouv.fr.exemple.com")); assertFalse(WebSearch.strange("va sur www.impots.gouv.fr")); assertFalse(WebSearch.strange("envoyer une photo")); assertFalse(WebSearch.strange("écrire à m.dupont"))
         for (s in listOf("ouvre bit.ly/abc", "va sur www.gains", "va sur http://192.168.1.1/x", "va sur HTTP://EXEMPLE.COM")) assertTrue(s, WebSearch.strange(s))
         for (s in listOf("envoie la photo.De rien", "écrire à marie.dupont@exemple.fr", "mettre le réveil à 7.30", "aller sur gov.uk")) assertFalse(s, WebSearch.strange(s))

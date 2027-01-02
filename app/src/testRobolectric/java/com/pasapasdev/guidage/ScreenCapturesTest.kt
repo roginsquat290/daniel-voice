@@ -77,8 +77,8 @@ class ScreenCapturesTest : Screens() {
         Knacks(app).keep(t("Lancer ma radio", "Start my radio"), tap("Radios", t("Mes favoris", "My favorites"), t("Écouter", "Listen")))
     }
 
-    private fun reflexes() = (if (english) listOf("When Paul texts me, read me the message", "Every day at 10 pm, turn on silent mode", "When the battery is full, let me know")
-        else listOf("Quand Paul m'écrit, lis-moi son message", "Tous les jours à 22 h, mets le silencieux", "Quand la batterie est pleine, préviens-moi")).forEach { Automations.add(app, Automations.read(it)!!) }
+    private fun reflexes() = (if (english) listOf("Remind me to take out the trash every Tuesday at 7 pm", "When Paul texts me, read me the message", "Let me know if a stranger sends me a link")
+        else listOf("Rappelle-moi de sortir les poubelles tous les mardis à 19 h", "Quand Paul m'écrit, lis-moi son message", "Préviens-moi si un inconnu m'envoie un lien")).forEach { Automations.add(app, Automations.read(it)!!) }
 
     @Test fun accueil() { knacks(); reflexes(); shot("accueil", MainActivity::class.java, 1240) }
 
@@ -154,11 +154,11 @@ class ScreenCapturesTest : Screens() {
 
     /** Un réflexe à relire : compris sans IA, à compléter, proposé par l'IA, et activé. */
     @Test fun reflexesARelire() {
-        val daily = t("Tous les jours à 8 h et à 20 h, rappelle-moi d'arroser les fleurs", "Every day at 8 am and 8 pm, remind me to water the flowers")
-        shot("reflexe", ReflexActivity::class.java, 1500, ReflexActivity.said(app, daily))
+        val weekly = t("Rappelle-moi de sortir les poubelles tous les mardis à 19 h", "Remind me to take out the trash every Tuesday at 7 pm")
+        shot("reflexe", ReflexActivity::class.java, 1230, ReflexActivity.said(app, weekly))
         shot("reflexe-message", ReflexActivity::class.java, 1300, ReflexActivity.said(app, t("Quand Paul m'écrit, lis-moi son message", "When Paul texts me, read me the message")))
         shot("reflexe-idee", ReflexActivity::class.java, 1500, ReflexActivity.edit(app, ReflexIdeas.ALL[0].ideas.first { RuleActions.blank(it.rule.actions.first()) != null || it.rule.date.isNotEmpty() }.rule))
-        shot("reflexe-fait", ReflexActivity::class.java, 1000, ReflexActivity.said(app, daily)) { it.touch("reflexe:activer") }
+        shot("reflexe-fait", ReflexActivity::class.java, 1000, ReflexActivity.said(app, weekly)) { it.touch("reflexe:activer") }
         shot("reflexe-perdu", ReflexActivity::class.java, 1000, ReflexActivity.said(app, "?"))
         fresh(); shot("reflexe-accord", ReflexActivity::class.java, 1000, ReflexActivity.said(app, t("Le premier beau jour du printemps, fais quelque chose", "On the first sunny day of spring, do something")))
         for (i in ReflexIdeas.ALL.indices) shot("idees-$i", AutomationsActivity::class.java, 1700) { it.touch("reflexe:theme$i") }

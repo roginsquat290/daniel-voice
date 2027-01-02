@@ -43,7 +43,9 @@ class DocsTest {
     fun everySiteHasItsSource() {
         val rows = read("docs/SITES.md").lines().filter { it.startsWith("| `") }.associate { l -> l.split('`')[1] to Regex("]\\((https://[^)]+)\\)").findAll(l).map { it.groupValues[1] }.toList() }
         assertEquals(WebSites.all.map { it.address }, rows.keys.toList())
-        assertEquals("sources", emptyList<String>(), rows.filter { (_, from) -> from.isEmpty() || from.any { WebSearch.host(it)?.let(WebSites::verified) != true } }.keys.toList())
+        // Deux administrations nationales publient sous le nom de leur État, sans fin qui lui soit réservée partout
+        val states = setOf("bosa.belgium.be", "ctie.public.lu")
+        assertEquals("sources", emptyList<String>(), rows.filter { (_, from) -> from.isEmpty() || from.any { s -> WebSearch.host(s)?.let { it in states || WebSites.verified(it) } != true } }.keys.toList())
         assertEquals("nombre annoncé", 2, Regex("\\b${WebSites.all.size} (?:sites|of)").findAll(read("docs/SITES.md")).count())
     }
 

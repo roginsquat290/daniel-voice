@@ -34,13 +34,14 @@ data class Zone(val left: Int, val top: Int, val right: Int, val bottom: Int) {
 
 /**
  * Un élément visible : bouton, champ, texte. [text] : ce qui est écrit dans un champ. [view] : le nom que l'appli lui donne. [web] : il est
- * dans une page internet, et non dans le navigateur lui-même. [ref] : l'élément d'Android.
+ * dans une page internet, et non dans le navigateur lui-même. [link] : où il mène, si le navigateur le dit ; cela ne sort pas du téléphone.
+ * [ref] : l'élément d'Android.
  */
 data class Spot(
     val label: String, val zone: Zone,
     val clickable: Boolean = false, val long: Boolean = false, val editable: Boolean = false, val focused: Boolean = false,
     val scrollable: Boolean = false, val checked: Boolean? = null, val password: Boolean = false,
-    val pkg: String = "", val text: String = "", val ref: Any? = null, val view: String = "", val web: Boolean = false
+    val pkg: String = "", val text: String = "", val ref: Any? = null, val view: String = "", val web: Boolean = false, val link: String = ""
 )
 
 /** L'écran à un instant, sans les fenêtres de Guidâge ni le clavier. */

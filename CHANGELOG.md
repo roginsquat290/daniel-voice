@@ -1,5 +1,20 @@
 # Nouveautés
 
+## 2.3 (2 janvier 2027)
+
+**Les réflexes comprennent presque tout, et Guidâge t'accompagne sur internet.**
+
+- **Réflexes, avec tes mots.** « Rappelle-moi de sortir les poubelles tous les mardis à 19 h », « quand un inconnu m'envoie un lien, préviens-moi » : Guidâge te montre ce qu'il a compris, tu corriges d'une touche, puis tu l'actives.
+  - Une phrase qu'il ne comprend pas ? L'IA l'aide à la mettre en forme, si tu dis oui. Elle ne reçoit que ta phrase, ta langue et la date.
+  - Nouveaux moments : une date, un jour sur deux, chaque mois, chaque année, un appel manqué, un mot dans un message, une appli ouverte, la sonnerie coupée, le matin au réveil, la maison, la voiture.
+  - Un rappel reste en grand sur l'écran jusqu'à « C'est fait ». Plus de vingt idées, rangées par thème, et des listes pour tout choisir sans écrire.
+- **Chercher sur internet.** L'IA prépare la recherche, puis Guidâge te guide dans ton navigateur : où toucher, quoi écrire, et quel résultat choisir. Il n'entoure jamais une publicité.
+- **Les bons sites.** Impôts, santé, retraite, papiers, amendes : il connaît [46 sites officiels](docs/SITES.md), et refuse ceux qui les imitent. Une application se télécharge dans le Play Store, jamais sur une page internet.
+- **Dix voix naturelles**, d'homme et de femme, calculées dans ton téléphone. À installer depuis les paramètres, avec ou sans Wi-Fi.
+- **Des mains dessinées aux vraies proportions**, dans toutes les animations.
+- **Créer une adresse mail** : le pas à pas ne se bloque plus quand le téléphone demande ton empreinte ou ton code. Il t'attend, puis reprend.
+- **Modifier un PDF** : Guidâge te montre comment changer le texte, avec Word. Remplir, signer ou surligner est une autre réponse.
+
 ## 2.2 (2 janvier 2027)
 
 **L'application s'appelle maintenant Guidâge**, comme « guide » et « âge ». Elle a été revue de près après ses premiers essais sur un vrai téléphone.

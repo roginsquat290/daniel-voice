@@ -38,6 +38,10 @@ Chaque phrase de cette page marche sans intelligence artificielle. Un test le v�
 
 ### Internet, cartes et horloge
 
+- « Chercher une recette sur internet »
+- « Aller sur le site des impôts »
+- « Renouveler ma carte d'identité »
+- « Télécharger l'application Doctolib »
 - « Effacer mon historique dans Chrome »
 - « Ouvrir la navigation privée dans Chrome »
 - « Faire un itinéraire »
@@ -75,13 +79,37 @@ La bonne page s'ouvre, sans étape à suivre.
 
 ## Réflexes
 
+Guidâge te montre toujours ce qu'il a compris avant de l'activer. Avec l'IA, il comprend aussi presque toutes les autres phrases.
+
+### Se souvenir
+
+- « Rappelle-moi de sortir les poubelles tous les mardis à 19 h »
+- « Rappelle-moi de boire un verre d'eau toutes les 2 heures »
+- « Rappelle-moi l'anniversaire de Marie le 12 mars »
+- « Rappelle-moi d'appeler le plombier demain à 10 h »
+- « Un jour sur deux à 18 h, rappelle-moi d'arroser les plantes »
+- « Tous les 5 du mois à 9 h, rappelle-moi de payer le loyer »
+- « Dans 20 minutes, rappelle-moi de sortir le linge »
+- « Tous les dimanches à 18 h, propose-moi d'appeler Paul en vidéo »
+
+### Les messages et les appels
+
+- « Quand Paul m'écrit, lis-moi son message »
+- « Quand je reçois un message de Marie, préviens-moi »
+- « Quand j'ai un appel manqué, préviens-moi »
+- « Quand un inconnu m'envoie un lien, préviens-moi »
+- « Quand un message parle d'un colis, dis-moi de ne pas toucher au lien »
+
+### Le téléphone, la maison, la voiture
+
 - « Quand la batterie est pleine, préviens-moi »
 - « Quand la batterie est à 20 %, préviens-moi »
+- « Quand la sonnerie est coupée, préviens-moi »
+- « Quand je quitte la maison, dis-moi de prendre mes clés »
+- « Quand je monte en voiture, mets de la musique »
 - « Quand je branche le chargeur, dis-moi l'heure »
 - « Quand je branche mon casque, mets de la musique »
 - « Quand je débranche le chargeur, coupe la musique »
-- « Quand Paul m'écrit, lis-moi son message »
-- « Quand je reçois un message de Marie, préviens-moi »
 - « Tous les jours à 8 heures, dis-moi la date »
 - « Tous les jours à 22 h, mets le silencieux »
 - « Tous les jours à 22 h, active Ne pas déranger »

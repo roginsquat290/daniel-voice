@@ -49,10 +49,17 @@ object Hand {
     }
 
     private fun onPaper(ctx: Context, goal: String): List<GuideStep>? =
-        web(ctx, goal)?.let { a -> WebSearch.steps(WebSearch.plan(a, Lang.country) ?: WebSearch.plain(a), browser(ctx)?.label ?: tr("ton navigateur internet"), paper = true) }
+        web(ctx, goal)?.let { a ->
+            Helper.takesOver(a.subject, a.address)?.let { return@let listOf(GuideStep(Act.END, say = it)) }
+                ?: WebSearch.steps(WebSearch.plan(a, Lang.country) ?: WebSearch.plain(a), browser(ctx)?.label ?: tr("ton navigateur internet"), paper = true)
+        }
 
-    /** Celui qu'Android ouvre d'habitude, sinon le premier. */
-    private fun browser(ctx: Context): InstalledApp? = InstalledApps.of(ctx).run { AppFamily.byKey("navigateur")?.let { defaultFor(it) } ?: all().firstOrNull { AppRole.BROWSER in it.roles } }
+    /** Celui qu'Android ouvre d'habitude. Si Guidâge ne sait pas y lire l'adresse, un autre où il le sait. */
+    private fun browser(ctx: Context): InstalledApp? = InstalledApps.of(ctx).run {
+        val all = all().filter { AppRole.BROWSER in it.roles }
+        val usual = AppFamily.byKey("navigateur")?.let { defaultFor(it) } ?: all.firstOrNull()
+        usual?.takeIf { WebCoach.knows(it.pkg) } ?: all.firstOrNull { WebCoach.knows(it.pkg) } ?: usual
+    }
 
     /** Ce qu'on fait d'une demande. */
     sealed interface Way {
@@ -250,12 +257,14 @@ object Hand {
      * mène ensuite jusqu'aux résultats ([GuideRunner]), et jusqu'au site ([WebCoach]). [found] : ce que l'IA a déjà trouvé.
      */
     private fun search(ctx: Context, phone: GuidePhone, a: WebSearch.Ask, found: WebAi.Reply?, ask: (String, List<String>) -> String?, left: () -> Boolean): String {
+        Helper.takesOver(a.subject, a.address)?.let { return it }
         val browser = browser(ctx) ?: return tr("Je ne trouve pas d'application pour aller sur internet.")
         fun yes(question: String, yes: String, no: String): Boolean? = ask(question, listOf(yes, no))?.let { it == yes }
         var plan = WebSearch.plan(a, Lang.country)
         if (plan == null) {
-            if (found == null && WebAi.ready(ctx, a)) { val t = tr("Je cherche le meilleur site pour toi. Un instant."); phone.show(GuideCard(t)); phone.say(t) }
+            if (found == null && WebAi.ready(ctx, a)) { val t = tr("Je demande à l'IA le meilleur site. Un instant."); phone.show(GuideCard(t)); phone.say(t) }
             val r = found ?: WebAi.ask(ctx, a, left)
+            if (r != null) Helper.takesOver(r.words, r.host, r.name)?.let { return it }
             plan = when {
                 left() -> return GuideText.STOPPED
                 r == null -> WebSearch.plain(a)

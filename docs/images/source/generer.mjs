@@ -96,7 +96,7 @@ const DOCS = {
   // L'aperçu du lien dans une messagerie : c'est le grand-parent qui le voit
   [t("../aide/apercu", "../../aide/en/apercu")]: [1200, 630, scene(1200, 630, C.papier, rond(960, 330, 300, C.menthe) + dessin("embleme", 80, 84, 120) + texte("Guidâge", 76, 232, 128) + texte(SIGNATURE, 80, 410, 58, 500, "#B23F14") + dessin("pas-a-pas", 740, 110, 400), 0)],
   // Les écrans seuls illustrent les guides, qui sont en français
-  ...Object.fromEntries((ANGLAIS ? [] : ["accueil", "reglage", "questions", "tours", "aider", "parametres"]).map((n) => [`ecrans/${n}`, [520, 0, `<div style="width:520px;border:2px solid #E2D8C4;border-radius:36px;overflow:hidden">${ecran(n, "width:100%")}</div>`]])),
+  ...Object.fromEntries((ANGLAIS ? [] : ["accueil", "reglage", "questions", "tours", "reflexe", "aider", "parametres"]).map((n) => [`ecrans/${n}`, [520, 0, `<div style="width:520px;border:2px solid #E2D8C4;border-radius:36px;overflow:hidden">${ecran(n, "width:100%")}</div>`]])),
 };
 
 const affiche = (titre, fond, contenu, taille = 104) => scene(1080, 1920, fond, `<h1 style="left:40px;right:40px;top:110px;text-align:center;font-size:${taille}px;line-height:1.06;font-weight:600;letter-spacing:-.015em">${titre}</h1>` + telephone(126, 440, 800, 2000, contenu), 0);

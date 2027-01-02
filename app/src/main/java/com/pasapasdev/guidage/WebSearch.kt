@@ -129,7 +129,8 @@ internal object WebSearch {
         val parts = ArrayList<IntRange>()
         for (i in said.indices) if (gone.none { i in it }) { if (parts.lastOrNull()?.last == i - 1) parts[parts.lastIndex] = parts.last().first..i else parts.add(i..i) }
         val subject = parts.map { trim(said, it) }.filter { !it.isEmpty() }.joinToString(" ") { f.words(from + it.first..from + it.last) }
-        return if (g.mine.containsMatchIn(Folded(subject).text)) null else Ask(tidy(subject, g))
+        // « Mon compte » est dans une appli, sauf « mon compte Ameli » ou « mon compte formation »
+        return if (Folded(subject).text.let { g.mine.containsMatchIn(it) && !WebSites.known(it) }) null else Ask(tidy(subject, g))
     }
 
     /** « Faire une recherche sur les dauphins », “look up the weather” : rien d'autre ne se cherche ainsi, sauf ce que dit [ELSE]. */
@@ -297,9 +298,13 @@ internal object WebSearch {
         }),
         GuideStep(Act.TYPE, BAR, text = p.words, say = if (p.words.isEmpty()) tr("Écris ce que tu cherches, en deux ou trois mots.") else ""),
         GuideStep(Act.ENTER),
-        GuideStep(Act.LOOK, say = if (p.hosts.isNotEmpty()) tr("Touche le résultat dont l'adresse est {0}. Passe les lignes « Sponsorisé » : ce sont des publicités.", p.hosts.let { h -> if (h.size > 1) tr("{0} ou {1}", h[0], h[1]) else h[0] }) else CHOOSE).takeIf { paper && !p.direct },
+        GuideStep(Act.LOOK, say = pick(p)).takeIf { paper && !p.direct },
         GuideStep(Act.END)
     )
+
+    /** Quoi choisir dans les résultats, quand rien n'y est entouré. */
+    fun pick(p: Plan): String = if (p.hosts.isEmpty()) CHOOSE
+        else tr("Touche le résultat dont l'adresse est {0}. Passe les lignes « Sponsorisé » : ce sont des publicités.", p.hosts.let { h -> if (h.size > 1) tr("{0} ou {1}", h[0], h[1]) else h[0] })
 
     val CHOOSE: String get() = tr("Voici les résultats. Touche celui qui te convient, mais pas les lignes « Sponsorisé » : ce sont des publicités.")
 
@@ -320,16 +325,44 @@ internal object WebSearch {
         val t = shown.trim().replace(Regex("^https?://", RegexOption.IGNORE_CASE), "")
         val h = t.substringBefore('/').substringBefore('?').substringBefore('#').substringBefore(' ').lowercase(java.util.Locale.ROOT)
         if (!HOST.matches(h) || h.split('.').any { it.startsWith("xn--") }) return null
-        return h.removePrefix("www.")
+        return h.removePrefix("www.").takeIf { '.' in it }
     }
+
+    /** Le même site, si ce texte n'est rien d'autre qu'une adresse : « www.impots.gouv.fr - Accueil » est un titre. */
+    fun whole(text: String): String? = text.trim().let { t -> if (t.any { it.isWhitespace() }) null else host(t) }
 
     /** Le résultat montre son adresse : « https://www.marmiton.org › recettes ». Une recherche proposée, « impots.gouv.fr mon compte », n'en est pas un. */
     fun addressed(label: String): Boolean = SHOWN.containsMatchIn(label)
     private val SHOWN = Regex("(?<![\\w.@-])(?:https?://|www\\.)[\\w-]|[\\w-]\\.[a-z]{2,24}(?:\\s*›|/\\w)", RegexOption.IGNORE_CASE)
 
-    /** Les sites nommés par ce texte de la page de résultats. Un texte coupé ne dit peut-être pas tout. */
-    fun hosts(label: String): List<String> =
-        if (label.length >= GuidePhone.MAX_LABEL) emptyList() else label.split(' ', '\u00A0', '\u202F', '›', '»', '«', '(', ')', ',', '|').filter { '.' in it }.mapNotNull { host(it.trimEnd('.', ':', ';', '!', '?')) }.distinct()
+    /** Ce qui sépare les mots d'une page. Aucun de ces signes n'existe dans une adresse. */
+    private val BREAKS = Regex("[\\s\\p{Z}›»«(),|\"“”<>'’·•–—]+")
+    /** Les points qu'un navigateur accepte dans une adresse, ou qui leur ressemblent. */
+    private const val DOT = ".\\u3002\\uFF0E\\uFF61\\u2024"
+    private val STARTS = Regex("://|^www[$DOT]", RegexOption.IGNORE_CASE)
+    /** L'allure d'une adresse, même écrite avec d'autres lettres que les nôtres : « impôts-gouv.com », « impots.fr@exemple.com », « 192.168.1.1 ». */
+    private val LIKE = Regex("[\\p{L}\\p{M}\\p{N}-][$DOT][\\p{L}\\p{M}][\\p{L}\\p{M}\\p{N}-]+|^(?:\\d{1,3}\\.){3}\\d{1,3}(?:[:/]|$)")
+    /** « la pâte.Ajoutez », « M.Dupont » : il manque un espace. Une adresse, elle, s'affiche en minuscules. */
+    private val STUCK = Regex("[^@:/]*[\\p{L}\\p{N}]\\.\\p{Lu}[\\p{Ll}\\p{M}]+")
+
+    /** Les sites que nomme un texte de la page. [clear] : tout s'y lit. Faux s'il est coupé, ou si une adresse y est illisible : elle mène peut-être ailleurs. */
+    class Named(val hosts: List<String>, val clear: Boolean)
+
+    fun named(label: String): Named {
+        var clear = label.length < GuidePhone.MAX_LABEL
+        val hosts = label.split(BREAKS).mapNotNull { piece ->
+            val w = piece.trimEnd('.', '…', ':', ';', '!', '?')
+            if (!STARTS.containsMatchIn(w) && (!LIKE.containsMatchIn(w) || STUCK.matches(w))) return@mapNotNull null
+            // « impots.gouv.fr… » : la suite du nom est cachée
+            val cut = piece.drop(w.length).let { '…' in it || ".." in it } && '/' !in w.substringAfter("://")
+            (if (cut) null else host(w)).also { if (it == null) clear = false }
+        }
+        return Named(hosts.distinct(), clear)
+    }
+
+    private val REDIRECT = Regex("^https?://[^/?#]+/(?:url|l/?)\\?(?:[^#]*&)?(?:q|url|uddg)=(https?[^&#]+)", RegexOption.IGNORE_CASE)
+    /** Où mène ce lien. Google le fait parfois passer par une de ses pages : la vraie adresse est dedans. */
+    fun behind(link: String): String = link.takeIf { l -> host(l)?.let(::engine) == true }?.let { REDIRECT.find(it) }?.let { m -> try { java.net.URLDecoder.decode(m.groupValues[1], "UTF-8") } catch (_: Exception) { null } } ?: link
 
     private val ENGINES = Regex("(?:google\\.(?:com?\\.)?[a-z]{2,3}|(?:.+\\.)?bing\\.com|duckduckgo\\.com|(?:.+\\.)?qwant\\.com|(?:.+\\.)?ecosia\\.org|(?:.+\\.)?search\\.yahoo\\.com|search\\.brave\\.com|startpage\\.com|lilo\\.org|consent\\.google\\.[a-z.]{2,6})")
 
@@ -341,11 +374,12 @@ internal object WebSearch {
     private val IS_AD = Regex("(?:^| )(?:sponsorises?|sponsored)(?: |$)")
     private val ADS_END = Regex("^(?:masquer|hide) .*sponsor")
 
-    /** Ce résultat est une publicité, ou rien ne permet de dire le contraire : une ligne « Sponsorisé » le précède à l'écran. */
+    /** Ce résultat est une publicité, ou rien ne permet de dire le contraire : une ligne « Sponsorisé » le précède à l'écran, ou « Masquer les résultats sponsorisés » le suit. */
     fun ad(spot: Spot, s: GuideScreen): Boolean {
-        fun said(b: Spot) = Folded(b.label.take(60)).text
         if (IS_AD.containsMatchIn(Folded(spot.label).text)) return true
-        val last = s.spots.filter { it.zone.top <= spot.zone.bottom && said(it).let { w -> AD.containsMatchIn(w) && !ADS_END.containsMatchIn(w) } }.maxByOrNull { it.zone.top } ?: return false
-        return s.spots.none { it.zone.top in last.zone.top..spot.zone.top && ADS_END.containsMatchIn(said(it)) }
+        // Du haut vers le bas : vrai là où les publicités commencent, faux là où elles finissent
+        val marks = s.spots.mapNotNull { b -> Folded(b.label.take(60)).text.let { w -> if (ADS_END.containsMatchIn(w)) b.zone.top to false else if (AD.containsMatchIn(w)) b.zone.top to true else null } }.sortedBy { it.first }
+        val before = marks.lastOrNull { (top, starts) -> top <= if (starts) spot.zone.bottom else spot.zone.top }
+        return before?.second ?: (marks.firstOrNull()?.second == false)
     }
 }

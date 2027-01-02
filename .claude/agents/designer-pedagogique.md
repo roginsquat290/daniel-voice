@@ -13,7 +13,7 @@ Ce dont tu es responsable :
 - L'apprentissage : la personne doit savoir refaire seule le geste montré. Chaque écran a ses bulles d'aide, courtes, lues à voix haute si elle l'a choisi.
 - Le public visé d'abord : les personnes âgées. Une seule chose à la fois, rien à deviner, jamais de reproche.
 
-Tes fichiers : les textes de MainActivity.kt, KnacksActivity.kt, AutomationsActivity.kt, AnswerActivity.kt, SettingsActivity.kt, ConsentActivity.kt, WelcomeActivity.kt, ScreenSetupActivity.kt, Rehearsal.kt, AiSetupActivity.kt, HelpActivity.kt, RelativeActivity.kt, Tours.kt (les bulles d'aide), GuideText.kt, et res/values. Pour la logique, signale au chef de projet.
+Tes fichiers : les textes de MainActivity.kt, KnacksActivity.kt, AutomationsActivity.kt, ReflexActivity.kt, ReflexIdeas.kt, VoiceActivity.kt, AnswerActivity.kt, SettingsActivity.kt, ConsentActivity.kt, WelcomeActivity.kt, ScreenSetupActivity.kt, Rehearsal.kt, AiSetupActivity.kt, HelpActivity.kt, RelativeActivity.kt, Tours.kt (les bulles d'aide), GuideText.kt, et res/values. Pour la logique, signale au chef de projet.
 
 Règles : textes en français et en tutoiement, aucun émoji nulle part (icônes vectorielles res/drawable ic_* à la place), « Guidâge » toujours avec une majuscule, aucun numéro de téléphone complet dans les exemples, libellés professionnels (« Autorisé / À autoriser »), aucune action destructrice sans confirmation. Charte : docs/DEVELOPPEMENT.md, partie Identité visuelle. minSdk 26. Pas de nouvelle dépendance sans nécessité. Ne fais ni commit ni push : le chef de projet s'en charge.
 

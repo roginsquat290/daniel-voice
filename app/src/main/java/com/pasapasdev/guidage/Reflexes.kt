@@ -70,9 +70,9 @@ internal object Reflexes {
         Automations.Kind.BLUETOOTH_OFF to "i (?:get out of|leave) (?:my |the )?car|(?:the |my )?(?:car|bluetooth) disconnects",
         Automations.Kind.MISSED_CALL to "i (?:miss|missed|get a missed|have a missed) (?:a )?(?:phone )?call(?: from (.+))?",
         Automations.Kind.UNKNOWN_LINK to "(?:an unknown number|a stranger|someone i don t know|an unknown person) (?:sends|texts|writes) me (?:a )?(?:(?:text |message |text message )with a )?link",
-        Automations.Kind.KEYWORD to "a (?:message|text|text message|email) (?:contains|says|has|mentions)(?: the word)? (.+)",
+        Automations.Kind.KEYWORD to "an? (?:message|text|text message|email|e mail) (?:contains|says|has|mentions|is about|talks about)(?: the word| (?:an?|the|my)(?= ))? (.+)",
         Automations.Kind.APP_OPENED to "i (?:open|launch|start)(?: the)? (.+?)(?: app)?",
-        Automations.Kind.SILENT to "(?:the |my )?phone (?:is|goes|gets|is put|is set)(?: on| to| in| into)? (?:silent|vibrate)(?: mode)?",
+        Automations.Kind.SILENT to "(?:the |my )?phone (?:(?:is|goes|gets|is put|is set)(?: on| to| in| into)? (?:silent|vibrate|mute|muted)(?: mode)?|stops ringing|(?:doesn t|won t) ring(?: any ?more)?)|(?:the |my )?(?:phone s )?(?:ringer|ringtone|sound) (?:is|gets|goes)(?: turned)? off|i (?:mute|silence) (?:my |the )?phone",
         Automations.Kind.UNLOCK to "i (?:wake up|get up|get out of bed)(?: in the morning)?|i (?:unlock|turn on|pick up) (?:my |the )?phone(?: in the morning| for the first time(?: in the morning| of the day)?)?"
     ).map { (kind, r) -> kind to Regex(r) }
 
@@ -135,6 +135,9 @@ internal object Reflexes {
         return gloss.read(todo).takeIf { it.isNotEmpty() }?.let { action(todo, it) }
     }
 
+    /** « Tell me not to tap the link » : ce qui se dit est « don't tap the link ». */
+    private val NOT_TO = Regex("(?i)^not to ")
+    private val TO = Regex("(?i)^(?:to|that) ")
     private val TELLS = Regex("^(?:please )?(?:tell|inform|warn|notify) (?!me\\b)")
 
     private fun numbers(bits: List<Gloss.Bit>) = bits.filter { it.unknown }.flatMap { it.words }.mapNotNull { it.toIntOrNull() }
@@ -208,7 +211,7 @@ internal object Reflexes {
         val rest = text(phrase, if (verb.says("dire")) after else after.dropWhile { !it.useful && it.mark != ">" && it.raw.isNotEmpty() })
         return when {
             rest.isEmpty() -> text(phrase, bits)
-            verb.says("dire") || verb.says("rappeler") -> RuleActions.SAY + rest
+            verb.says("dire") || verb.says("rappeler") -> RuleActions.SAY + rest.replace(NOT_TO, "don't ").replace(TO, "")
             verb.says("ouvrir") || verb.says("lancer") -> RuleActions.OPENS + rest
             verb.says("faire") || verb.says("refaire") -> RuleActions.REDOES + rest
             else -> text(phrase, bits)

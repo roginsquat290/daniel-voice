@@ -99,7 +99,11 @@ class AutomationsTest {
             "Préviens-moi quand j'ai un appel manqué" to "MISSED_CALL NOTIFY", "Quand un inconnu m'envoie un lien, préviens-moi" to "UNKNOWN_LINK NOTIFY", "Quand un message contient urgent, lis-moi le message" to "KEYWORD urgent READ",
             "Quand j'ouvre WhatsApp, mets le volume à 80" to "APP_OPENED whatsapp COMMAND mets le volume a 80", "Quand le téléphone est en silencieux, préviens-moi" to "SILENT NOTIFY", "Quand je déverrouille mon téléphone le matin, dis-moi la date" to "UNLOCK COMMAND dis moi la date",
             "Tous les dimanches à 18 h, montre-moi comment appeler Paul en vidéo" to "TIME 18:00 COMMAND montre:appeler Paul en vidéo", "Tous les matins à 8 h, mets la sonnerie à fond" to "TIME 08:00 COMMAND mets la sonnerie a fond",
-            "Tous les jours à 8 h, préviens-moi de prendre mes gouttes" to "TIME 08:00 COMMAND affiche:Prendre mes gouttes"
+            "Tous les jours à 8 h, préviens-moi de prendre mes gouttes" to "TIME 08:00 COMMAND affiche:Prendre mes gouttes",
+            "Quand un message parle d'un colis, dis-moi de ne pas toucher au lien" to "KEYWORD colis COMMAND dis:Ne pas toucher au lien", "Quand un message parle de la livraison, préviens-moi" to "KEYWORD livraison NOTIFY", "Quand un SMS contient le mot urgent, préviens-moi" to "KEYWORD urgent NOTIFY",
+            "Quand la sonnerie est coupée, préviens-moi" to "SILENT NOTIFY", "Si mon téléphone ne sonne plus, préviens-moi" to "SILENT NOTIFY", "Quand le son est coupé, préviens-moi" to "SILENT NOTIFY",
+            "Préviens-moi si un inconnu m'envoie un lien" to "UNKNOWN_LINK NOTIFY", "Dis-moi si la batterie est faible" to "BATTERY_LOW 20 NOTIFY", "Lis-moi le message si Paul m'écrit" to "MESSAGE_FROM paul READ", "Préviens-moi s'il y a un appel manqué de Marie" to "MISSED_CALL marie NOTIFY",
+            "Dès qu'un inconnu m'envoie un lien, préviens-moi" to "UNKNOWN_LINK NOTIFY", "Rappelle-moi de fermer la porte si je quitte la maison" to "WIFI_OFF COMMAND affiche:Fermer la porte"
         )) assertEquals(s, want, said(s))
     }
 

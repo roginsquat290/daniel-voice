@@ -20,7 +20,7 @@ class DocsPhrasesTest {
         .flatMap { line -> Regex("« ([^»]+) »").findAll(line.replace(Regex(" » :.*$"), " »")).map { it.groupValues[1] } }
 
     private fun understood(app: Application, p: String): Boolean {
-        if (Regex("^(?:Quand|Si|Tous|Toutes|Chaque|À \\d|Dans \\d|Rappelle-moi|[Ww]hen|Every|Remind me|In \\d).*").matches(p)) {
+        if (Regex("^(?:Quand|Si|Tous|Toutes|Chaque|Un jour sur|À \\d|Dans \\d|Rappelle-moi|[Ww]hen|Every|Remind me|In \\d).*").matches(p)) {
             val a = Automations.read(p) ?: return false
             return a.actions.all { RuleActions.parse(app, it) != null }
         }
@@ -52,7 +52,7 @@ class DocsPhrasesTest {
         FakeApps(app).apply { chrome(); install("WhatsApp", "com.whatsapp"); install("Contacts", "com.google.android.contacts"); install("Photos", "com.google.android.apps.photos") }
         val home = File(root, "README.en.md").readLines().filter { it.startsWith("- “") }.flatMap { line -> Regex("“([^”]+)”").findAll(line).map { it.groupValues[1] } }
         val play = Regex("type: ([^.]+)\\.").findAll(File(root, "docs/play/DECLARATIONS.md").readText()).map { it.groupValues[1] }.toList()
-        assertTrue("trop peu d'exemples lus : $home, $play", home.size >= 6 && play.size == 2)
+        assertTrue("trop peu d'exemples lus : $home, $play", home.size >= 6 && play.size == 3)
         assertEquals(emptyList<String>(), (home + play).filterNot { understood(app, it) })
     }
 }

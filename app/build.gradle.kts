@@ -30,8 +30,8 @@ android {
         applicationId = "com.pasapasdev.guidage"
         minSdk = 26
         targetSdk = 36
-        versionCode = 33
-        versionName = "2.2"
+        versionCode = 34
+        versionName = "2.3"
         // Essai sur un vrai téléphone (src/androidTest)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Adresse de contact et formulaire de signalement de l'éditeur : dans local.properties, jamais dans le dépôt public

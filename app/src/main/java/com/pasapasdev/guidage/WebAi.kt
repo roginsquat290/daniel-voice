@@ -18,8 +18,8 @@ internal object WebAi {
     /** Tests : tient le rôle de l'IA (reçoit la consigne et la demande). */
     internal var brain: ((String, String) -> String)? = null
 
-    /** Une IA peut lire cette demande : ni banque, ni santé, ni mot de passe. */
-    fun ready(ctx: Context, a: WebSearch.Ask): Boolean = (brain != null || AiRouter.ready(ctx)) && a.subject.isNotEmpty() && !AiRouter.isSensitive(ctx, a.subject)
+    /** Une IA peut lire cette demande : ni banque, ni santé, ni mot de passe, ni le numéro de téléphone d'une personne, ni appli qui prend la main sur le téléphone. */
+    fun ready(ctx: Context, a: WebSearch.Ask): Boolean = (brain != null || AiRouter.ready(ctx)) && a.subject.isNotEmpty() && !AiRouter.isSensitive(ctx, a.subject) && UnknownNumber.hide(a.subject) == a.subject && Helper.takesOver(a.subject) == null
 
     /** Attend la réponse, sur un fil qui peut attendre. Null : pas de réponse utilisable, ou plus personne ne l'attend ([left]). */
     fun ask(ctx: Context, a: WebSearch.Ask, left: () -> Boolean): Reply? {
@@ -73,7 +73,7 @@ Prefer a site everyone knows, free, in English, and the one for the person's cou
     fun reply(words: String, site: String, name: String): Reply? {
         val w = line(words).trim('"', '«', '»', ' ', '.')
         if (w.length !in 2..MOST_WORDS || w.none { it.isLetterOrDigit() } || WebSearch.address(w) != null) return null
-        val h = WebSearch.host(site)?.takeIf { '.' in it && !WebSearch.engine(it) && !WebSites.lookalike(it) } ?: return Reply(w)
+        val h = WebSearch.host(site)?.takeIf { !WebSearch.engine(it) && !WebSites.lookalike(it) } ?: return Reply(w)
         val n = line(name).trim('"', '«', '»', ' ', '.').takeIf { it.length in 2..30 && WebSearch.address(it) == null && it.any { c -> c.isLetter() } }.orEmpty()
         return Reply(w, h, n)
     }

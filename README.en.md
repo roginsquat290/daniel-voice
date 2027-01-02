@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  Version 2.2 · Android 8 or later · less than 10 MB<br>
+  Version 2.3 · Android 8 or later · less than 10 MB<br>
   Free, no ads, no account, in English and in French
 </p>
 
@@ -35,6 +35,8 @@ Say what you want to do, or type it. Guidâge circles the spot to tap and tells 
 - “How do I send a photo on WhatsApp?”
 - “Add a contact”
 - “Share my internet connection”: the right settings page opens directly
+- “Search for a recipe on the internet”: it circles the right result, never an ad
+- “Renew my passport”: it knows [the official sites](docs/SITES.md), and refuses the ones that imitate them
 
 About fifty common requests work without internet. For the others, you can add Google's free AI.
 
@@ -48,13 +50,15 @@ Show a task once and give it a name. Guidâge does it again whenever you want, w
 
 ## Reflexes
 
-<p align="center"><img src="docs/images/en/reflexes.png" width="100%" alt="Three reflexes: when Paul texts you, I read you the message; every day at 10 pm, turn on silent mode; when the battery is full, I let you know."></p>
+<p align="center"><img src="docs/images/en/reflexes.png" width="100%" alt="The Reflexes page: write or say what you want, in your own words. Below, a reflex that is already on: every Tuesday at 7 pm, I remind you in large letters to take out the trash."></p>
 
-Write “when… then…”, and it happens without you thinking about it.
+Say what you want, in your own words. Guidâge shows you what it understood, you turn it on, and it's off your mind.
 
+- “Remind me to take out the trash every Tuesday at 7 pm”
 - “When Paul texts me, read me the message”
-- “When the battery is full, let me know”
-- “Every day at 10 pm, turn on silent mode”
+- “When a stranger sends me a link, let me know”
+
+No idea? It suggests more than twenty, sorted by theme. And if you have added the AI, it helps with the sentences Guidâge doesn't understand: you check before you turn it on.
 
 ## Help a loved one
 
@@ -80,7 +84,7 @@ Always download Guidâge from this page. Never install an app because someone as
 
 ## Your privacy
 
-Guidâge has no server: we receive nothing from your phone. It doesn't ask for your microphone, camera, contacts or files: when you speak, your phone's own dictation listens. Your screen is read on your phone. If you add Gemini, Google's AI, your question and the names of the buttons on screen are sent to it when Guidâge doesn't know the way. Everything is in the [privacy policy](docs/CONFIDENTIALITE.md#privacy-policy-of-guidâge-short-version).
+Guidâge has no server: we receive nothing from your phone. It doesn't ask for your microphone, camera, contacts or files: when you speak, your phone's own dictation listens. Your screen is read on your phone. If you add Gemini, Google's AI, it receives what you ask and, when Guidâge doesn't know the way, the names of the buttons on screen. Everything is in the [privacy policy](docs/CONFIDENTIALITE.md#privacy-policy-of-guidâge-short-version).
 
 ## A question, a problem, an idea
 

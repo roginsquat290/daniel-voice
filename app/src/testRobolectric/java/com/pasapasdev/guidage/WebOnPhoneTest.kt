@@ -124,7 +124,7 @@ class WebOnPhoneTest : FakePhone() {
             done.clear(); show(q)
             searches(WebSearch.plan(WebSearch.of(q) ?: WebSearch.official(q, "FR")!!, "FR")!!.words); while (shadowOf(app).nextStartedActivity != null) {}
             chrome(bar("google.com/search?q=x"), link("www.service-public.gouv.fr https://aide-papiers.exemple.com › cni", 300), link("Le site https://www.service-public.gouv.fr › vosdroits", 700))
-            until("le site officiel") { "service-public.gouv.fr est un site officiel" in sentence() }
+            until("le site officiel") { "service-public.gouv.fr est une adresse officielle" in sentence() }
             Hand.stop(); end(); screen(button("Chrome", HOME))
         }
         assertTrue("$asked $seen", asked.isEmpty() && seen.isEmpty())
@@ -136,7 +136,7 @@ class WebOnPhoneTest : FakePhone() {
         show("aller sur le site des impôts")
         searches("www.impots.gouv.fr"); chrome(bar("impots.gouv.fr/accueil"), text("Bienvenue", CHROME))
         end()
-        assertTrue("$said", "Voilà, tu es sur impots.gouv.fr, un site officiel." in said)
+        assertTrue("$said", "Voilà, tu es sur impots.gouv.fr. C'est une adresse officielle." in said)
     }
 
     /** Un proche, ou un escroc, a donné une adresse qui imite celle des impôts. */
@@ -156,6 +156,21 @@ class WebOnPhoneTest : FakePhone() {
         until("la mise en garde") { "De faux numéros" in sentence() }
         choose("Arrêter"); end()
         assertNull("rien ne s'est ouvert", shadowOf(app).nextStartedActivity); assertTrue(asked.isEmpty())
+    }
+
+    /** Une appli de prise de contrôle : ni son site, ni l'IA, ni une réponse de l'IA n'y mènent. Le numéro d'une personne ne part pas non plus. */
+    @Test
+    fun whatIsNeverSearchedWithTheAi() {
+        ai("""{"words":"anydesk telecharger","site":"anydesk.com","name":"AnyDesk"}""")
+        for (q in listOf("cherche anydesk sur internet", "va sur le site anydesk.com", "va sur le site de teamviewer", "ouvre anydesk.com", "télécharger anydesk sur internet")) {
+            said.clear(); show(q); end()
+            assertTrue("$q : $said", said.any { "commander ton téléphone" in it }); assertNull(q, shadowOf(app).nextStartedActivity)
+        }
+        assertTrue("$asked", asked.isEmpty())
+        said.clear(); show("cherche sur internet comment voir l'écran de ma fille"); end()
+        assertEquals("l'IA l'a proposée : même arrêt", 1, asked.size); assertTrue("$said", said.any { "AnyDesk laisse quelqu'un d'autre" in it }); assertNull(shadowOf(app).nextStartedActivity)
+        asked.clear(); show("cherche sur internet à qui est le 06 12 34 56 78")
+        searches("à qui est le 06 12 34 56 78"); assertTrue("$asked", asked.isEmpty()); Hand.stop(); end()
     }
 
     /** L'IA du pas à pas a compris qu'il fallait chercher sur internet : le même chemin, avec les mêmes contrôles. */
@@ -188,7 +203,7 @@ class WebOnPhoneTest : FakePhone() {
         done.clear(); while (shadowOf(app).nextStartedActivity != null) {}; screen(button("Chrome", HOME))
         show("how do I renew my passport"); searches("renew my passport")
         chrome(bar("google.com/search?q=x"), link("Renew your passport https://www.passport-help.exemple.com › renew", 300), link("Renew an Adult Passport U.S. Department of State https://travel.state.gov › passports", 700))
-        until("le site officiel") { "travel.state.gov is an official site" in sentence() }
+        until("le site officiel") { "travel.state.gov is an official address" in sentence() }
         Hand.stop(); end(); assertEquals(1, asked.size)
     }
 

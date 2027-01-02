@@ -16,7 +16,7 @@ import android.widget.TextView
 class MainActivity : AppScreen() {
 
     companion object {
-        /** Connus d'avance : ils marchent sans IA ni internet. */
+        /** Connus d'avance : ils marchent sans IA. */
         val EXAMPLES get() = listOf(tr("Envoyer une photo sur WhatsApp"), tr("Faire une capture d'écran"), tr("Chercher une recette sur internet"))
         private const val LATER_MS = 3 * 3_600_000L
     }
@@ -41,8 +41,11 @@ class MainActivity : AppScreen() {
         }
     }
 
-    /** L'essentiel la première fois ; le reste quelques heures plus tard. */
-    override fun tour() = if (prefs.seen(Tour.HOME.key) && System.currentTimeMillis() - prefs.seenAt(Tour.HOME.key) > LATER_MS) Tour.MORE else Tour.HOME
+    /** L'essentiel la première fois ; le reste quelques heures plus tard, un peu à la fois. */
+    override fun tour(): Tour {
+        fun known(t: Tour) = prefs.seen(t.key) && System.currentTimeMillis() - prefs.seenAt(t.key) > LATER_MS
+        return if (!known(Tour.HOME)) Tour.HOME else if (!known(Tour.MORE)) Tour.MORE else Tour.SEARCH
+    }
 
     private fun header() {
         val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(4), 0, dp(4)) }

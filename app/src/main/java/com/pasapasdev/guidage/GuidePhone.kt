@@ -237,7 +237,8 @@ class GuidePhone(
             if (!cut && (label.isNotEmpty() || touch || field) || n.isScrollable) spots.add(Spot(
                 label, zone, clickable = n.isClickable && n.isEnabled, long = n.isLongClickable, editable = field, focused = n.isFocused, scrollable = n.isScrollable,
                 checked = if (n.isCheckable) n.isChecked else null, password = n.isPassword, pkg = pkg,
-                text = if (!field || n.isPassword || n.isShowingHintText) "" else n.text?.toString().orEmpty(), ref = n, view = n.viewIdResourceName.orEmpty(), web = page
+                text = if (!field || n.isPassword || n.isShowingHintText) "" else n.text?.toString().orEmpty(), ref = n, view = n.viewIdResourceName.orEmpty(), web = page,
+                link = if (page && n.isClickable) n.extras?.getCharSequence(TARGET)?.toString().orEmpty().take(MAX_LINK) else ""
             ))
             for (i in 0 until n.childCount) walk(n.getChild(i) ?: continue, depth + 1, page)
         }
@@ -412,6 +413,9 @@ class GuidePhone(
         const val MAX_LABEL = 300
         /** Ce que Chrome, Firefox et les autres appellent la page, dans leur fenêtre. */
         private const val WEB_PAGE = "android.webkit.WebView"
+        /** Là où Chrome et les navigateurs faits comme lui écrivent l'adresse d'un lien. */
+        private const val TARGET = "AccessibilityNodeInfo.targetUrl"
+        private const val MAX_LINK = 2_000
         /** Tests : la hauteur d'une barre à trois boutons. */
         internal var bar: Int? = null
         /** Le nom que Gboard donne à la touche qui valide. */

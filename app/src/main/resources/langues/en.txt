@@ -385,8 +385,8 @@ Non, continuer sans
 = No, continue without it
 Tu peux changer d'avis à tout moment dans Paramètres, Vie privée.
 = You can change your mind at any time in Settings, Privacy.
-Ce que j'envoie : ta question, la marque et la langue de ton téléphone. Pour chercher un chemin, j'ajoute ta version d'Android, le nom de tes applis, et celui des boutons, des titres et des personnes affichés à l'écran, sans le texte de tes messages. S'il manque le nom d'un bouton, j'envoie aussi une image de l'écran.
-= What I send: your question, and the make and language of your phone. To find a way, I add your Android version, the names of your apps, and the names of the buttons, titles and people shown on the screen, without the text of your messages. If the name of a button is missing, I also send a picture of the screen.
+Ce que j'envoie : ta question, la marque et la langue de ton téléphone. Pour chercher un chemin, j'ajoute ta version d'Android, le nom de tes applis, et celui des boutons, des titres et des personnes affichés à l'écran, sans le texte de tes messages. S'il manque le nom d'un bouton, j'envoie aussi une image de l'écran. Pour écrire un réflexe ou chercher sur internet : ta phrase, ta langue, la date et ton pays.
+= What I send: your question, and the make and language of your phone. To find a way, I add your Android version, the names of your apps, and the names of the buttons, titles and people shown on the screen, without the text of your messages. If the name of a button is missing, I also send a picture of the screen. To write a reflex or search the internet: your sentence, your language, the date and your country.
 Ce que je n'envoie pas : ce que je reconnais comme une banque, une appli de santé ou un mot de passe. Je peux me tromper.
 = What I don't send: what I recognize as a bank, a health app or a password. I can be wrong.
 Où ça va : au serveur de Guidâge, puis chez Google, qui écrit la réponse. Ils peuvent travailler hors d'Europe.
@@ -3129,8 +3129,8 @@ ton navigateur internet
 = your internet browser
 Je ne trouve pas d'application pour aller sur internet.
 = I can't find an app for browsing the internet.
-Je cherche le meilleur site pour toi. Un instant.
-= I'm looking for the best site for you. One moment.
+Je demande à l'IA le meilleur site. Un instant.
+= I'm asking the AI for the best site. One moment.
 Je te propose le site {0}. Je te le montre dans les résultats ?
 = I suggest the site {0}. Shall I show it to you in the results?
 Oui, montre-moi
@@ -3143,8 +3143,8 @@ Continuer quand même
 = Continue anyway
 La page s'ouvre. Patiente un instant.
 = The page is opening. Wait a moment.
-Touche ce résultat : {0} est un site officiel.
-= Tap this result: {0} is an official site.
+Touche ce résultat : {0} est une adresse officielle.
+= Tap this result: {0} is an official address.
 Touche ce résultat : c'est le site {0}.
 = Tap this result: it's the site {0}.
 Les résultats arrivent.
@@ -3157,8 +3157,8 @@ Je ne vois pas de site officiel dans ces résultats. Je peux te montrer comment 
 = I don't see an official site in these results. I can show you how to go straight to {0}.
 Je ne vois pas {0} ici.
 = I don't see {0} here.
-Voilà, tu es sur {0}, un site officiel.
-= There, you're on {0}, an official site.
+Voilà, tu es sur {0}. C'est une adresse officielle.
+= There, you're on {0}. That's an official address.
 Voilà, tu es sur {0}.
 = There, you're on {0}.
 Attention : {0} ressemble à un site officiel, mais je ne le connais pas. N'y écris rien, et reviens en arrière.
@@ -3219,6 +3219,8 @@ Une application s'installe depuis le magasin d'applications de ton téléphone. 
 = “{0}” is already on your phone.
 Touche « {0} » dans la liste. Passe les lignes « Sponsorisé » : ce sont des publicités.
 = Tap “{0}” in the list. Skip the “Sponsored” lines: they're ads.
+Pour chercher sur internet aussi, demande-moi. Je te montre le bon résultat, pas les publicités.
+= To search the internet, just ask me too. I show you the right result, not the ads.
 
 [boutons]
 Message vocal = Voice message | Record voice message

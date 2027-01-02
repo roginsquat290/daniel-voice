@@ -95,7 +95,7 @@ object GuideLibrary {
     /** « Télécharger Doctolib », même « sur internet » : depuis le Play Store. Null si la demande est autre, ou si ce téléphone n'a pas ce magasin. */
     fun install(goal: String, apps: List<InstalledApp>): Found? {
         val name = WebSearch.install(goal) ?: return null
-        if (Helper.remote(name)) return Found(null, listOf(end(tr("{0} laisse quelqu'un d'autre commander ton téléphone. C'est ce que demandent les escrocs par téléphone. Raccroche, et parles-en d'abord à un proche.", name))))
+        Helper.takesOver(name)?.let { return Found(null, listOf(end(it))) }
         if (name.isNotEmpty()) AppNames.exact(name, apps)?.let { return Found(it, listOf(GuideStep(Act.OPEN, app = it.label), end(tr("« {0} » est déjà sur ton téléphone.", it.label)))) }
         val store = apps.firstOrNull { it.pkg in Place.PLAY.pkgs } ?: return null
         return found(store, ways.first { w -> w.place == Place.PLAY && w.steps.any { it.say == APP_NAME } }.steps, name)

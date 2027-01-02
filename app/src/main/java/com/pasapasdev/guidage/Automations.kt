@@ -87,7 +87,7 @@ object Automations {
             return if (t.rest.isEmpty()) null else Rule(0, "", Kind.TIME, t.hours, Act.NOTIFY, "", days = t.days, date = t.date).done(t.rest)
         }
         // « Préviens-moi quand la batterie est pleine » : la condition d'abord
-        val said = TURNED.matchEntire(phrase.trim())?.let { m -> "${m.groupValues[2]}, ${m.groupValues[1]}" } ?: phrase
+        val said = if (LED.containsMatchIn(Folded(phrase).text)) phrase else TURNED.matchEntire(phrase.trim())?.let { m -> "${m.groupValues[2]}, ${m.groupValues[1]}" } ?: phrase
         // La virgule sépare la condition de l'action, comme le ferait « alors » : « un message de mon petit-fils, lis-le-moi »
         for (s in listOfNotNull(if (',' in said) said.replaceFirst(",", " alors ") else null, said)) {
             val f = Folded(s)
@@ -112,7 +112,7 @@ object Automations {
     private val ASKED = Regex("^(?:est ce|faut il|dois je)\\b|\\b(?:comment|pourquoi|combien|quel(?:le)?s?|how|why|what|which|should i|do i)\\b")
     private val REMINDS = Regex("^(?:rappelle|fais moi penser|remind)\\b")
 
-    private val TURNED = Regex("(?i)(.+?),? ((?:quand|lorsque|lorsqu['’]|dès que|dès qu['’]|chaque fois que|chaque fois qu['’]) ?.+)")
+    private val TURNED = Regex("(?i)(.+?),? ((?:quand|lorsque|lorsqu['’]|dès que|dès qu['’]|chaque fois que|chaque fois qu['’]|si(?= )|s['’](?=ils?\\b)) ?.+)")
 
     /** L'action écrite [written], découpée s'il y en a plusieurs : « coupe la musique puis allume la lampe ». Null : il n'y a pas de message à lire. */
     private fun Rule.done(written: String): Rule? = RuleActions.split(written).let { if (RuleActions.READ in it && !kind.hears) null else doing(it, written) }
@@ -123,7 +123,8 @@ object Automations {
 
     fun isMessageApp(pkg: String): Boolean = pkg.lowercase().let { p -> MESSAGE_APPS.any { it in p } }
 
-    private const val LEAD = "^(?:guidage )?(?:quand|lorsque|des que|chaque fois que|a chaque fois que|si|au moment ou) "
+    private const val LEAD = "^(?:guidage )?(?:quand|lorsque?|des que?|(?:a )?chaque fois que?|si|s(?= ils? )|au moment ou) "
+    private val LED = Regex(LEAD)
 
     private fun clean(n: String) = n.replace("'", " ").replace(Regex("[,.;:!?]"), " ").replace(Regex("\\s+"), " ").trim()
 
@@ -166,7 +167,7 @@ object Automations {
             val h = hour(if (evening && (hh.toIntOrNull() ?: 0) in 4..11) "${hh.toInt() + 12}" else hh, mm.ifEmpty { null }) ?: return null
             return finish(n0, Kind.TIME, h, then)
         }
-        val lead = Regex(LEAD).find(n) ?: return null
+        val lead = LED.find(n) ?: return null
         val body = n.substring(lead.range.last + 1)
         fun on(k: Kind, p: String, paramOf: (MatchResult) -> String = { "" }): Boolean {
             val m = Regex("^(?:$p)(?: (.*))?$").find(body) ?: return false
@@ -180,7 +181,7 @@ object Automations {
                 on(Kind.BATTERY_LOW, "(?:la |ma )?batterie (?:est |devient )?(?:faible|basse|presque vide)") { "20" } ||
                 on(Kind.HEADPHONES, "je (?:branche|connecte|mets|met)(?: mon| mes| le| les)? (?:casque|ecouteurs|oreillettes|airpods|buds)|(?:mon |mes |le |les )?(?:casque|ecouteurs|airpods) (?:est |sont )?(?:branches?|connectes?)") ||
                 on(Kind.HEADPHONES_OFF, "je (?:debranche|retire|enleve|deconnecte)(?: mon| mes| le| les)? (?:casque|ecouteurs|oreillettes|airpods|buds)|(?:mon |mes |le |les )?(?:casque|ecouteurs|airpods) (?:est |sont |se )?(?:debranches?|deconnectent?|deconnectes?)") ||
-                on(Kind.SILENT, "(?:le |mon )?telephone (?:est|passe|se met|se retrouve) (?:en|sur) (?:mode )?(?:silencieux|vibreur)|je mets (?:le |mon )?telephone en silencieux") ||
+                on(Kind.SILENT, "(?:le |mon )?telephone (?:est|passe|se met|se retrouve) (?:en|sur) (?:mode )?(?:silencieux|vibreur)|je mets (?:le |mon )?telephone en silencieux|(?:la |ma )?sonnerie (?:est |se )(?:coupee?|eteinte)|(?:le |mon )?son (?:est |se )coupe|(?:le |mon )?telephone (?:ne sonne (?:plus|pas)|est muet)|je coupe (?:la |ma |le )?(?:sonnerie|son)") ||
                 on(Kind.UNLOCK, "(?:j allume|je deverrouille)(?: le| mon)? telephone(?: le matin| pour la premiere fois| pour la premiere fois de la journee)?|je me (?:reveille|leve)(?: le matin)?") ||
                 on(Kind.CHARGER_OFF, "je (?:debranche|retire|enleve)(?: le| mon)?(?: telephone| chargeur| cable)?|(?:le |mon )?telephone (?:est )?debranche|(?:le |mon )?chargeur (?:est )?debranche") ||
                 on(Kind.CHARGER_ON, "je (?:branche|mets|met)(?: le| mon)? (?:telephone|chargeur|portable)(?: a charger| en charge| sur secteur)?|je (?:le )?mets (?:a|en) charge(?:r)?|(?:le |mon )?telephone (?:est )?(?:branche|en charge)|je le branche") ||
@@ -191,7 +192,7 @@ object Automations {
                 on(Kind.APP_NOTIFICATION, "(?:je recois|j ai|il y a) une notification (?:de|d|sur) ([\\p{L}0-9]+(?: $NOT_ACTION[\\p{L}0-9]+)?)") { it.groupValues[1] } ||
                 on(Kind.MISSED_CALL, "(?:je (?:recois|rate|manque)|j ai|il y a) un appel(?: manque)?(?: (?:de|d) ($NAMED))?") { it.groupValues[1] } ||
                 on(Kind.UNKNOWN_LINK, "(?:un (?:numero )?inconnu|un numero que je ne connais pas|quelqu un que je ne connais pas) m (?:envoie|ecrit)(?: un)?(?: message)?(?: avec)?(?: un)? lien") ||
-                on(Kind.KEYWORD, "un (?:message|mail|sms) (?:contient|dit|parle de)(?: le mot)? ($NAMED)") { it.groupValues[1] } ||
+                on(Kind.KEYWORD, "un (?:message|mail|sms) (?:(?:contient|dit|mentionne)(?: le mot| (?:un|une|la|le|les|l|mon|ma|mes)(?= ))?|parle (?:du|des|de la|de l|d une?|de mon|de ma|de mes|de|d)) ($NAMED)") { it.groupValues[1] } ||
                 on(Kind.APP_OPENED, "j (?:ouvre|lance)(?: l application| l appli)? ($NAMED)") { it.groupValues[1] } ||
                 on(Kind.MESSAGE_FROM, "(?:je recois|j ai|il y a) un (?:message|sms|mail|texto) (?:de|d) ($NAMED)") { it.groupValues[1] } ||
                 on(Kind.MESSAGE_FROM, "(\\p{L}+(?: \\p{L}+){0,3}) m (?:ecrit|envoie (?:une? )?(?:message|sms|mail|texto|photo|video)|repond|a ecrit|envoie quelque chose)") { it.groupValues[1] }

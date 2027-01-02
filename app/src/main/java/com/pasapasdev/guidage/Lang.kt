@@ -51,7 +51,7 @@ object Lang {
     /** Pour les dates, la voix et la dictée : celle du téléphone si c'est la même langue (« français du Québec »), sinon la plus courante. */
     @Volatile var locale: Locale = Locale.FRANCE
         internal set
-    /** Le pays où l'on se trouve, en deux lettres : les numéros de téléphone n'y sont pas les mêmes. */
+    /** Le pays de la carte SIM, sinon celui des réglages, en deux lettres. Jamais celui du réseau : ce serait dire où se trouve la personne. */
     @Volatile var country: String = "FR"
         internal set
 
@@ -84,7 +84,7 @@ object Lang {
         now = byCode(Prefs(ctx).tongue) ?: usual()
         phone = spoken.firstOrNull()?.let { byCode(it.language) }
         locale = spoken.firstOrNull { it.language == now.code && it.country in now.regions } ?: Locale.forLanguageTag(now.tag)
-        country = try { ctx.getSystemService(TelephonyManager::class.java)?.run { simCountryIso.orEmpty().ifEmpty { networkCountryIso.orEmpty() } } } catch (_: Exception) { null }
+        country = try { ctx.getSystemService(TelephonyManager::class.java)?.simCountryIso } catch (_: Exception) { null }
             .orEmpty().ifEmpty { spoken.firstOrNull()?.country.orEmpty() }.ifEmpty { home(now.code) }.uppercase(Locale.ROOT)
     }
 

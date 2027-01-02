@@ -66,8 +66,10 @@ class Tour(val key: String, vararg steps: Step) {
             s("accueil:reflexes", tr("Un réflexe marche tout seul. Par exemple : quand Paul m'écrit, lis-moi son message.")),
             s("accueil:aider", tr("Un proche a du mal avec son téléphone ? Aide-le d'ici, même de loin."))
         )
+        /** Une nouveauté, montrée seule à qui connaît déjà l'accueil. */
+        val SEARCH get() = Tour("accueil_recherche", s("pas:exemple2", tr("Pour chercher sur internet aussi, demande-moi. Je te montre le bon résultat, pas les publicités.")))
         /** Tout l'accueil, quand la personne le demande. */
-        val WHOLE get() = Tour(HOME.key, *(HOME.steps.dropLast(1) + MORE.steps + HOME.steps.last()).toTypedArray())
+        val WHOLE get() = HOME.steps.let { h -> Tour(HOME.key, *(h.take(4) + SEARCH.steps + h[4] + MORE.steps + h.last()).toTypedArray()) }
         val ANSWERS get() = Tour(
             "reponses",
             s("question:micro", tr("Touche ici, puis pose ta question à voix haute.")),
@@ -137,7 +139,7 @@ class Tour(val key: String, vararg steps: Step) {
         /** La première fois qu'un geste est montré, par-dessus l'appli ([Hand]). */
         val GUIDE get() = Tour("guidage", s(null, tr("J'entoure en orange ce qu'il faut toucher. Touche à l'intérieur de l'anneau, et je passe à la suite.")))
 
-        val ALL get() = listOf(HOME, MORE, ANSWERS, ANSWER, KNACKS, NAMING, REDO, REFLEXES, DRAFT, SETTINGS, LANGUAGE, VOICE, INCLUDED_AI, ADD_AI, HELP, GUIDE)
+        val ALL get() = listOf(HOME, MORE, SEARCH, ANSWERS, ANSWER, KNACKS, NAMING, REDO, REFLEXES, DRAFT, SETTINGS, LANGUAGE, VOICE, INCLUDED_AI, ADD_AI, HELP, GUIDE)
 
         /** Sous ce qu'elle montre si elle y tient, sinon au-dessus, sinon au milieu, sans pointe si elle le recouvre. */
         fun place(top: Float, bottom: Float, height: Int, from: Int, to: Int, gap: Int): Place {

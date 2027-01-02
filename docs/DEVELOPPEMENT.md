@@ -42,6 +42,9 @@ flowchart TD
     B -->|réglage du téléphone| C["SettingsGuide<br>ouvre la page"]
     B -->|question connue| D["AnswerActivity<br>Gemini, sinon la réponse prête"]
     B -->|trajet connu| E["GuideLibrary ou RouteBook"]
+    B -->|recherche internet| K["WebSearch<br>les mots et le site"]
+    K --> L["WebCoach<br>entoure le bon résultat"]
+    L --> I
     B -->|autre demande| F["GuideAi<br>Gemini écrit le trajet"]
     F -->|sujet sensible| G["Refus, rien ne part"]
     B -->|plusieurs sens possibles| J["Une question,<br>avec de grands boutons"]
@@ -64,13 +67,21 @@ Le code est dans [`app/src/main/java/com/pasapasdev/guidage`](../app/src/main/ja
 - `GuideSight` : ce qui n'était pas prévu : une fenêtre à fermer, des profils entre lesquels choisir, la touche du clavier qui valide
 - `GuideField` : quoi écrire dans un champ comme « À » ou « Objet »
 - `GuideOverlay`, `GuidePlace`, `GuideText` : l'anneau, la main et la consigne, sa place, ses mots
-- `SettingsGuide` : les pages de réglages par leur nom
+- `SettingsGuide` : les pages de réglages par leur nom
+
+**Recherche internet**
+
+- `WebSearch` : reconnaît une recherche, choisit ce qu'il faut écrire, et lit les adresses affichées
+- `WebSites` : les sujets où un faux site coûte cher, et [les sites officiels](SITES.md) montrés à la place. Sur ces sujets, rien ne part vers l'IA
+- `WebAi` : pour le reste, les mots et le site demandés à l'IA en silence. Guidâge n'ouvre jamais son adresse : la personne dit oui, puis le site n'est entouré que s'il est dans les résultats
+- `WebCoach` : le bon résultat entouré, jamais une publicité, puis l'adresse lue dans la barre du navigateur
 
 **Réponses**
 
 - `AnswerActivity`, `AnswerAi`, `AnswerText` : la page, la question posée à Gemini, la lecture de sa réponse
 - `ReadyAnswers`, `UnknownNumber`, `Numbers` : les faits vérifiés, et la réponse sans IA
-- `Demo`, `DemoPainter`, `DemoView` : les gestes dessinés et animés, quand le guidage est impossible : les boutons du téléphone, un ordinateur
+- `Demo`, `DemoPainter`, `DemoView` : les gestes dessinés et animés, quand le guidage est impossible : les boutons du téléphone, un ordinateur
+- `HandShape` : la main de tous les dessins, tracée en millimètres, aux vraies proportions
 
 **Tours de main**
 
@@ -81,9 +92,12 @@ Le code est dans [`app/src/main/java/com/pasapasdev/guidage`](../app/src/main/ja
 
 **Réflexes**
 
-- `Automations`, `Reflexes`, `AutomationEngine` : la phrase comprise, en français et en anglais, puis son déclenchement
-- `RuleActions` : la liste fermée des actions
-- `AutomationsActivity` : la page
+- `Automations`, `Reflexes` : la phrase comprise, en français et en anglais
+- `ReflexTime` : son moment, comme « tous les lundis à 8 h et 20 h » ou « le 12 mars à 10 h »
+- `AutomationEngine`, `Reminders` : son déclenchement, et le rappel affiché en grand
+- `RuleActions` : la liste fermée des actions. Aucune n'écrit à quelqu'un, n'appelle ou ne paie
+- `ReflexAi` : une phrase que Guidâge ne comprend pas, mise en forme par l'IA. Le code refuse en entier un brouillon qui contient autre chose que les déclencheurs et les actions de ces listes, et le nom d'une personne doit venir de la phrase
+- `ReflexIdeas`, `ReflexActivity`, `AutomationsActivity` : les idées toutes prêtes, l'écran où un réflexe se relit avant d'être activé, la liste
 
 **Premiers pas et bulles d'aide**
 
@@ -110,7 +124,8 @@ Le code est dans [`app/src/main/java/com/pasapasdev/guidage`](../app/src/main/ja
 - `Say`, `Speaker`, `VoiceActivity` : ce que dit Guidâge, et avec quelle voix
 - `NaturalVoice`, `VoicePack` : les voix naturelles, calculées dans le téléphone, et leur paquet ([Les voix](VOIX.md))
 - `InstalledApps`, `AppCatalog`, `AppLauncher` : les applis installées
-- `Prefs`, `Permissions`, `Updater` : réglages, accords d'Android, mises à jour
+- `Prefs`, `Permissions`, `Updater` : réglages, accords d'Android, mises à jour
+- `Folded`, `TextUtil` : comparer une phrase sans ses accents, et la relire avec ses vrais mots
 - `OldApp` : retrouve l'application d'avant, qui avait un autre nom, pour proposer de l'enlever
 
 ## Les trajets connus d'avance

@@ -57,15 +57,20 @@ ENERGY : chèque énergie | MaPrimeRénov | pompe à chaleur
 JOB : Pôle emploi | inscription au chômage
 PENSION : demander ma retraite | relevé de carrière | pension de réversion
 BENEFITS : la CAF | demander l'APL | prime d'activité
+STICKER : vignette Crit'Air | commander ma pastille Crit'Air
+TOLL : payer un péage | péage en flux libre
+TRAINING : mon compte formation | CPF
 LEGAL : trouver un notaire | règlement d'une succession | faire un testament
 INVEST : acheter des bitcoins | placement sûr | livret A | assurance vie
 STATE : acte de naissance | liste électorale | service public | faire une procuration
 HELPLINE : numéro du service client d'Orange | service après-vente Darty | appeler un conseiller Free
+CONTACT : le numéro d'Orange | numéro de téléphone d'Orange | le numéro de EDF | numéro Amazon | comment joindre Amazon | joindre Amazon | contacter Free | appeler SFR | comment contacter Netflix par téléphone | contact Leboncoin | coordonnées de Cdiscount | assistance de Microsoft
 BANK : site de ma banque | Crédit agricole | faire un virement | crédit immobilier
 POST : bureau de poste | lettre recommandée
 PARCEL : suivre mon colis | Mondial Relay | Chronopost
 REPAIR : plombier à Nantes | serrurier pas cher | dépannage chaudière
 - : recette de crêpes | météo à Brest | horaires de la piscine | billet de train | hôtel à Biarritz | film de pirates | recette pour diabétique | coloriage de pirate | paroles de La Vie en rose | résultats du loto
+- : numéro de la mairie de Nantes | téléphone du restaurant Chez Paul | numéro de téléphone de la pizzeria Bella | contacter la piscine | appeler un taxi | numéro de série de ma télé | numéros gagnants du loto | joindre un fichier | lentilles de contact pas chères | numéro de vol
 - : banque d'images gratuites | épisodes de Plus belle la vie | fleuriste ouvert | date de Pâques | traduire bonjour en anglais | tricoter une écharpe | programme télé | livraison de pizza | bourse aux vêtements | permis de construire un nid
 """.replace("permis de construire un nid", "construire un nid"))
 
@@ -85,10 +90,12 @@ LEGAL : make a will | probate
 INVEST : buy bitcoin | savings account
 STATE : birth certificate | register to vote
 HELPLINE : Amazon customer service | phone number for Apple support
+CONTACT : Amazon phone number | phone number for British Gas | contact Verizon | how to call Comcast | talk to a human at Amazon | the number for Sky | get hold of Virgin Media
 BANK : bank website | credit card | mortgage
 POST : post office | USPS
 PARCEL : track my parcel | UPS
 REPAIR : plumber in Leeds | locksmith
+- : phone number for the town hall | pizza phone number | contact lenses | number of people in Spain | call of duty | call a taxi
 - : pancake recipe | weather in Boston | cheap flights | benefits of green tea | bank holidays | pirate movie | train times | lyrics of Yesterday
 """)
     }
@@ -111,8 +118,16 @@ REPAIR : plumber in Leeds | locksmith
             assertTrue(h, WebSites.lookalike(h)); assertFalse(h, WebSites.verified(h))
         }
         for (h in listOf("marmiton.org", "wikipedia.org", "lemonde.fr", "sncf-connect.com", "bbc.co.uk", "allrecipes.com", "doctissimo.fr", "meteofrance.com", "nantes.fr")) assertFalse(h, WebSites.lookalike(h))
-        for (h in listOf("loire-atlantique.gouv.fr", "cdc.gov", "servicesaustralia.gov.au", "111.nhs.uk", "tax.service.gov.uk")) { assertTrue(h, WebSites.verified(h)); assertFalse(h, WebSites.lookalike(h)) }
+        for (h in listOf("service-public.fr", "entreprendre.service-public.fr", "loire-atlantique.gouv.fr", "cdc.gov", "servicesaustralia.gov.au", "111.nhs.uk", "tax.service.gov.uk")) { assertTrue(h, WebSites.verified(h)); assertFalse(h, WebSites.lookalike(h)) }
         for (h in listOf("gouv.fr.exemple.com", "xgouv.fr", "notgov", "gov.exemple.com")) assertFalse(h, WebSites.verified(h))
+    }
+
+    /** AnyDesk, TeamViewer : demandés par leur nom, par leur adresse ou par l'IA, Guidâge prévient et n'y mène pas. */
+    @Test
+    fun noRemoteControlEver() {
+        for (s in listOf("anydesk", "AnyDesk", "anydesk.com", "https://www.anydesk.com/fr", "getanydesk.com", "teamviewer", "télécharger Team Viewer", "quicksupport", "rustdesk.com/fr", "bureau à distance Chrome")) assertNotNull(s, Helper.takesOver("", s))
+        assertEquals("AnyDesk laisse", Helper.takesOver("anydesk.com")!!.substringBefore(" quelqu"))
+        for (s in listOf("marmiton.org", "recette de crêpes", "bureau de poste", "télé", "")) assertNull(s, Helper.takesOver(s))
     }
 
     // ------------------------------------------------------------------ une démarche, sans « sur internet »
@@ -121,7 +136,7 @@ REPAIR : plumber in Leeds | locksmith
     fun anEverydayProcedureFindsItsSite() {
         fun hosts(s: String, c: String) = WebSearch.official(Phrases.goal(s)!!, c)?.let { WebSearch.plan(it, c)!!.hosts }
         for ((s, h) in listOf("comment renouveler ma carte d'identité ?" to "ants.gouv.fr", "payer mes impôts" to "impots.gouv.fr", "demander l'APL" to "caf.fr", "contester une amende" to "antai.gouv.fr", "demander ma retraite" to "info-retraite.fr",
-            "me connecter à mon compte Ameli" to "ameli.fr", "demander un acte de naissance" to "service-public.gouv.fr", "signaler une arnaque" to "cybermalveillance.gouv.fr")) assertTrue("$s ${hosts(s, "FR")}", hosts(s, "FR").orEmpty().contains(h))
+            "me connecter à mon compte Ameli" to "ameli.fr", "demander un acte de naissance" to "service-public.gouv.fr", "commander ma vignette Crit'Air" to "certificat-air.gouv.fr", "payer un péage" to "peage-flux-libre.gouv.fr", "signaler une arnaque" to "cybermalveillance.gouv.fr")) assertTrue("$s ${hosts(s, "FR")}", hosts(s, "FR").orEmpty().contains(h))
         // Ce qui se fait dans une appli, ou n'a pas de site officiel ici
         for (s in listOf("envoyer une photo de ma carte d'identité", "prendre ma carte grise en photo", "mettre un rappel pour payer mes impôts", "envoyer un mail à la CAF", "appeler la CAF", "contacter mon médecin", "prendre rendez-vous chez le dentiste", "suivre mon colis", "trouver un plombier",
             "scanner mon passeport", "envoyer une photo sur WhatsApp", "payer avec mon téléphone", "trouver une recette")) assertNull("$s", hosts(s, "FR"))

@@ -19,8 +19,9 @@ class WebCoachTest {
     private fun bar(text: String, focused: Boolean = false, id: String = "com.android.chrome:id/url_bar") =
         Spot("Rechercher ou saisir une URL", Zone(120, 90, 900, 190), clickable = true, editable = true, focused = focused, pkg = chrome, text = text, view = id)
     private var row = 0
-    private fun zone(h: Int = 200) = Zone(40, 300 + row, 1040, 300 + row + h).also { row += h + 40 }
-    private fun link(t: String, h: Int = 200) = Spot(t, zone(h), clickable = true, pkg = chrome, web = true)
+    private fun zone(h: Int = 200) = Zone(40, 360 + row, 1040, 360 + row + h).also { row += h + 40 }
+    /** [to] : où mène le lien, si le navigateur le dit. */
+    private fun link(t: String, h: Int = 200, to: String = "") = Spot(t, zone(h), clickable = true, pkg = chrome, web = true, link = to)
     private fun text(t: String, h: Int = 60) = Spot(t, zone(h), pkg = chrome, web = true)
     private fun screen(vararg spots: Spot?, pkg: String = chrome, shade: Boolean = false, keys: Int = 0) = GuideScreen(pkg, spots.filterNotNull(), 1080, 2400, shade = shade, keyboardTop = keys).also { row = 0 }
 
@@ -58,21 +59,44 @@ class WebCoachTest {
         for (t in listOf(
             "impots.gouv.fr : votre remboursement https://impots-remboursement.info › dossier", "Impôts https://www.impots.gouv.fr.exemple.com › compte", "Impôts https://impots-gouv.fr › compte", "Impôts https://www.impôts.gouv.fr › compte",
             "Impôts https://impots.gouv.fr@exemple.com/compte", "Impôts https://www.impots.gouv.fr:8080/compte", "Impôts https://xn--impts-mta.gouv.fr › compte", "Payer ses impôts Sponsorisé https://www.impots.gouv.fr › compte",
-            "impots.gouv.fr " + "remboursement ".repeat(25)
+            "impots.gouv.fr " + "remboursement ".repeat(25),
+            // Le titre cite le vrai site, et la vraie adresse se lit mal
+            "www.impots.gouv.fr : accueil https://www.impôts-gouv.com › compte", "impots.gouv.fr https://impots.fr@exemple.com/x", "www.impots.gouv.fr https://exemple.com:8080/x", "www.impots.gouv.fr https://xn--impts-mta.com › x",
+            "www.impots.gouv.fr https://service-tres-long-impots…", "www.impots.gouv.fr https://www.impots.gouv.fr…"
         )) assertEquals(t, Move.SCROLL, settled(WebSearch.Plan("payer mes impôts", listOf("impots.gouv.fr"), official = true), screen(bar(results), link(t))).move)
         val good = "Impôts https://www.impots.gouv.fr › compte"
         val p = WebSearch.Plan("payer mes impôts", listOf("impots.gouv.fr"), official = true)
         assertEquals(Move.RESULT, settled(p, screen(bar(results), link(good))).move)
         // Le titre d'un côté, la vraie adresse de l'autre
         assertEquals(Move.SCROLL, settled(p, screen(bar(results), text("https://remboursement-impots.info › dossier"), link("www.impots.gouv.fr"))).move)
+        for (beside in listOf("https://www.impôts-gouv.com › x", "https://exemple.com › x " + "a".repeat(280), "impots.fr@exemple.com", "https://remboursement-tres-long…")) assertEquals(beside, Move.SCROLL, settled(p, screen(bar(results), text(beside), link("www.impots.gouv.fr"))).move)
+        // Tout en haut de la page, l'adresse écrite au-dessus du titre est peut-être cachée ; au bord de l'écran, la ligne se voit à peine
+        assertEquals(Move.SCROLL, settled(p, screen(bar(results), Spot("www.impots.gouv.fr", Zone(40, 200, 1040, 300), clickable = true, pkg = chrome, web = true))).move)
+        assertEquals(Move.SCROLL, settled(p, screen(bar(results), Spot(good, Zone(40, 2370, 1040, 2400), clickable = true, pkg = chrome, web = true))).move)
         // Sous « Sponsorisé », rien ; après « Masquer les résultats sponsorisés », les vrais résultats
         for (ad in listOf("Résultats sponsorisés", "Sponsorisé", "Annonce", "Sponsored results", "Ad")) assertEquals(ad, Move.SCROLL, settled(p, screen(bar(results), text(ad), link(good))).move)
         assertEquals(Move.RESULT, settled(p, screen(bar(results), text("Résultats sponsorisés"), link("Crédit d'impôt https://exemple.com › impot"), link("Masquer les résultats sponsorisés"), link(good))).move)
+        assertEquals("avant « Masquer… », ce sont encore des publicités", Move.SCROLL, settled(p, screen(bar(results), link(good), link("Masquer les résultats sponsorisés"))).move)
         // Une recherche proposée, ou le titre de la page elle-même, n'est pas un résultat
         val whole = Spot("www.impots.gouv.fr - Recherche Google", Zone(0, 200, 1080, 2400), pkg = chrome, web = true)
         assertEquals(Move.SCROLL, settled(p, screen(bar(results), whole, link("impots.gouv.fr mon espace particulier"), link("Essayez avec impots.gouv.fr"), link("Autre chose https://exemple.com › x"))).move)
         // « Annonces légales » est un titre, pas une publicité
         assertEquals(Move.RESULT, settled(p, screen(bar(results), text("Annonces légales de l'administration"), link(good))).move)
+    }
+
+    /** Le navigateur sait où mène un lien : cela passe avant ce que la page écrit. */
+    @Test
+    fun theLinkItselfIsTrusted() {
+        val p = WebSearch.Plan("payer mes impôts", listOf("impots.gouv.fr"), official = true)
+        fun move(t: String, to: String) = settled(p, screen(bar(results), link(t, to = to))).move
+        for (to in listOf("https://www.impots.gouv.fr/accueil", "https://cfspart.impots.gouv.fr/", "https://www.google.com/url?q=https://www.impots.gouv.fr/accueil&sa=U")) { assertEquals(to, Move.RESULT, move("Accueil", to)); assertEquals(to, Move.RESULT, move("Impôts https://www.impots.gouv.fr › accueil", to)) }
+        for (to in listOf("https://www.impots-gouv.info/", "https://www.impots.gouv.fr.exemple.com/", "https://www.impots.gouv.fr@exemple.com/", "https://www.google.com/aclk?adurl=https://www.impots.gouv.fr", "https://www.google.com/url?q=https://exemple.com/", "javascript:void(0)"))
+            assertEquals(to, Move.SCROLL, move("Impôts https://www.impots.gouv.fr › accueil", to))
+        assertEquals("une page de Google ne dit rien de plus", Move.RESULT, move("Impôts https://www.impots.gouv.fr › accueil", "https://www.google.com/search?q=x#y"))
+        assertEquals("une publicité reste une publicité", Move.SCROLL, settled(p, screen(bar(results), text("Résultats sponsorisés"), link("Impôts", to = "https://www.impots.gouv.fr/"))).move)
+        // L'ancienne adresse du service public est la sienne, et pas une imitation
+        assertEquals(Move.RESULT, settled(official, screen(bar(results), link("Carte d'identité https://www.service-public.fr › particuliers"))).move)
+        assertEquals(Move.THERE, settled(official, screen(bar("www.service-public.fr/particuliers"), text("Bienvenue"))).move)
     }
 
     @Test
@@ -91,13 +115,13 @@ class WebCoachTest {
     fun whereThePersonArrives() {
         fun at(p: WebSearch.Plan, address: String) = settled(p, screen(bar(address), text("Bienvenue")))
         at(recipe, "marmiton.org/recettes/crepes").let { assertEquals(Move.THERE, it.move); assertEquals("Voilà, tu es sur marmiton.org.", it.text) }
-        at(official, "www.service-public.gouv.fr/particuliers").let { assertEquals(Move.THERE, it.move); assertEquals("Voilà, tu es sur service-public.gouv.fr, un site officiel.", it.text) }
+        at(official, "www.service-public.gouv.fr/particuliers").let { assertEquals(Move.THERE, it.move); assertEquals("Voilà, tu es sur service-public.gouv.fr. C'est une adresse officielle.", it.text) }
         assertEquals("tout site d'une administration", Move.THERE, at(official, "loire-atlantique.gouv.fr/passeport").move)
         assertEquals(Move.ELSEWHERE, at(open, "cuisineactuelle.fr").move); assertEquals(Move.ELSEWHERE, at(recipe, "cuisineactuelle.fr").move)
         at(official, "carte-facile.exemple.com/cni").let { assertEquals(Move.OTHER, it.move); assertTrue(it.text, "ni mot de passe" in it.text) }
         for (fake in listOf("ants-gouv.fr", "service-public.gouv.fr.exemple.com", "impots-gouv.info", "ameli-remboursement.com")) assertEquals(fake, Move.FAKE, at(open, fake).move)
         assertTrue("ni mot de passe" in at(WebSearch.Plan("plombier Nantes", care = "x"), "exemple.com").text)
-        for (odd in listOf("impôts.fr", "192.168.1.1", "marmiton.org:8080", "chrome://flags", "xn--pple-43d.com")) assertEquals(odd, Move.UNSURE, at(recipe, odd).move)
+        for (odd in listOf("impôts.fr", "192.168.1.1", "marmiton.org:8080", "chrome://flags", "xn--pple-43d.com", "about:blank", "data:text/html,impots.gouv.fr", "www.marmiton.org - Accueil", "marmiton.org exemple.com")) assertEquals(odd, Move.UNSURE, at(recipe, odd).move)
         for (l in Lang.ALL) { language(l); for (a in listOf(at(recipe, "marmiton.org"), at(official, "ants.gouv.fr"), at(open, "exemple.com"), at(recipe, "x:y"))) assertTrue(a.text, !Regex("sûr(?!e)|sécuris|\\bsafe\\b|\\bsecure\\b").containsMatchIn(a.text)) }
     }
 
@@ -109,7 +133,31 @@ class WebCoachTest {
         // Un navigateur que Guidâge ne connaît pas : sa barre est hors de la page
         val other = Spot("impots-gouv.info", Zone(40, 2200, 1000, 2300), clickable = true, pkg = chrome, view = "com.navigateur:id/adresse")
         assertEquals(Move.FAKE, settled(official, screen(fake, text("Votre remboursement"), other)).move)
-        assertEquals("sans barre, rien n'est confirmé", Move.WAIT, settled(official, screen(fake, text("Votre remboursement"))).move)
+        settled(official, screen(fake, text("Votre remboursement"))).let { assertEquals("sans barre, rien n'est confirmé", Move.CHOOSE, it.move); assertNull(it.zone) }
+    }
+
+    /** Ailleurs que dans une barre connue, ce qui ressemble à l'adresse est peut-être le titre de la page, écrit par le site. */
+    @Test
+    fun aTitleProvesNothing() {
+        val page = text("Bienvenue")
+        fun at(browser: String, view: String, shown: String, p: WebSearch.Plan = official): WebCoach.Advice {
+            fun s(t: String) = GuideScreen(browser, listOf(Spot(t, Zone(100, 90, 900, 190), pkg = browser, view = view), page), 1080, 2400)
+            val look = WebCoach.Look(p, browser, setOf(home)) { it }
+            for (t in listOf(1_000L, 5_000L)) look.advice(s("Résultats"), t, 0)
+            look.advice(s(shown), 9_000, 0)
+            return look.advice(s(shown), 12_000, 0)
+        }
+        val mi = "com.mi.globalbrowser"
+        for (view in listOf("$mi:id/title_text", "$mi:id/url", "$mi:id/url_bar", "")) for (t in listOf("www.service-public.gouv.fr - Accueil", "www.service-public.gouv.fr")) assertEquals("$view $t", Move.UNSURE, at(mi, view, t).move)
+        for (view in listOf("$chrome:id/title_bar", "com.exemple:id/url_bar", "url_bar")) assertEquals(view, Move.UNSURE, at(chrome, view, "www.service-public.gouv.fr").move)
+        assertEquals("une imitation se signale partout", Move.FAKE, at(mi, "$mi:id/url", "service-public-gouv.com").move)
+        assertEquals(Move.THERE, at(chrome, "$chrome:id/url_bar", "service-public.gouv.fr").move)
+        assertEquals(Move.THERE, at("com.sec.android.app.sbrowser", "com.sec.android.app.sbrowser:id/location_bar_edit_text", "service-public.gouv.fr").move)
+        // Dans les résultats, l'adresse à chercher est dite, et rien n'est entouré
+        val good = Spot("Carte d'identité https://www.service-public.gouv.fr › vosdroits", Zone(40, 500, 1040, 700), clickable = true, pkg = mi, web = true)
+        val look = WebCoach.Look(official, mi, setOf(home)) { it }
+        val s = GuideScreen(mi, listOf(Spot("google.com/search?q=x", Zone(100, 90, 900, 190), pkg = mi, view = "$mi:id/url"), good), 1080, 2400)
+        look.advice(s, 1_000, 0); look.advice(s, 9_000, 0).let { assertEquals(Move.CHOOSE, it.move); assertNull(it.zone); assertTrue(it.text, "ants.gouv.fr ou service-public.gouv.fr" in it.text) }
     }
 
     @Test

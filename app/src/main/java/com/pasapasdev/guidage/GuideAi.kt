@@ -86,7 +86,7 @@ class GuideAi(private val context: Context, private val prefs: Prefs, private va
     private fun outline(s: GuideScreen) = GuideMatch.outline(s, letters = ConsentGuard.placeOf(s.pkg, AppCatalog.byPackage(s.pkg)?.kind, index.byPackage(s.pkg)?.roles.orEmpty()) in LETTERS)
 
     /** L'image montrerait tout ce qui est écrit, et pas seulement les boutons : elle ne part que si rien de cela n'est sensible. */
-    private fun harmless(s: GuideScreen) = !AiRouter.isSensitive(context, "", s.pkg, s.spots.joinToString("\n") { "${it.label} ${it.text}" }.take(4000), s.spots.any { it.password })
+    private fun harmless(s: GuideScreen) = !AiRouter.isSensitive(context, "", s.pkg, s.spots.joinToString("\n") { "${it.label} ${it.text}" }, s.spots.any { it.password })
 
     /** Interroge une IA. Chaque geste est donné à [give] dès qu'il est écrit ; faux : on n'en veut plus. */
     private fun talk(me: AiRelay.Racer, r: GuidePlanner.Request, call: CloudAi.Call, sight: () -> ByteArray?, give: (GuideStep) -> Boolean) {

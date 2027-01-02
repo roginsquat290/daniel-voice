@@ -64,7 +64,9 @@ class ReflexesTest {
             "When I get out of the car, turn the sound on" to "BLUETOOTH_OFF voiture COMMAND remets le son", "When I miss a call from Paul, let me know" to "MISSED_CALL Paul NOTIFY", "Let me know when I miss a call" to "MISSED_CALL NOTIFY",
             "When a stranger sends me a link, let me know" to "UNKNOWN_LINK NOTIFY", "When a message contains urgent, read it to me" to "KEYWORD urgent READ", "When I open WhatsApp, set the volume to 80" to "APP_OPENED WhatsApp COMMAND mets le volume a 80",
             "Set the volume to 80 when I open WhatsApp" to "APP_OPENED WhatsApp COMMAND mets le volume a 80", "When my phone goes silent, let me know" to "SILENT NOTIFY", "When I unlock my phone in the morning, tell me the date" to "UNLOCK COMMAND dis moi la date",
-            "Every Sunday at 6 pm, show me how to call Paul on video" to "TIME 18:00 COMMAND montre:call Paul on video", "When I plug in my phone, set the ringer to full" to "CHARGER_ON COMMAND mets la sonnerie a 100"
+            "Every Sunday at 6 pm, show me how to call Paul on video" to "TIME 18:00 COMMAND montre:call Paul on video", "When I plug in my phone, set the ringer to full" to "CHARGER_ON COMMAND mets la sonnerie a 100",
+            "When a message mentions a parcel, tell me not to tap the link" to "KEYWORD parcel COMMAND dis:don't tap the link", "When a text is about my delivery, let me know" to "KEYWORD delivery NOTIFY", "When the battery is full, tell me to unplug the charger" to "BATTERY_FULL COMMAND dis:unplug the charger",
+            "When the ringer is off, let me know" to "SILENT NOTIFY", "If my phone doesn't ring anymore, let me know" to "SILENT NOTIFY", "When the sound is turned off, let me know" to "SILENT NOTIFY"
         )) assertEquals(s, want, said(s))
     }
 

@@ -6,7 +6,7 @@ Textes à copier dans la Play Console, pour l'**édition Google Play** : **Grow 
 |---|---|---|---|
 | Titre conseillé | 30 | 27 | 29 |
 | Description courte conseillée | 80 | 66 | 72 |
-| Description longue | 4 000 | 3 682 | 3 337 |
+| Description longue | 4 000 | 3 957 | 3 597 |
 | Notes de version | 500 | 330 | 293 |
 
 Limites : [créer et configurer son appli](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en) et [préparer une version](https://support.google.com/googleplay/android-developer/answer/9859348?hl=en), lues le 22 décembre 2026.
@@ -44,6 +44,7 @@ Pas à pas
 - Guidâge ouvre l'appli nommée et entoure chaque endroit, l'un après l'autre. C'est toujours toi qui touches.
 - Une cinquantaine de demandes courantes marchent sans internet : photos, messages, contacts, mails, réveil, carte…
 - Pour un réglage du téléphone, la bonne page s'ouvre directement.
+- Pour chercher sur internet, il entoure le bon résultat, pas les publicités. Pour tes démarches, il connaît les sites officiels.
 
 Réponses
 Les questions que tout le monde se pose, montrées pas à pas, dessinées ou expliquées simplement : faire une capture d'écran, appeler en masqué, supprimer un compte, scanner un QR code. Et « à qui est ce numéro ? » : portable, démarchage, numéro surtaxé ou étranger, et quoi faire. Personne ne peut donner tous les noms, et Guidâge le dit.
@@ -52,13 +53,13 @@ Tours de main
 Montre une tâche une fois et donne-lui un nom. Guidâge refait les mêmes gestes quand tu le demandes. Avant d'envoyer, de payer, de publier ou de supprimer, il attend ton « oui ».
 
 Réflexes
-Écris « quand… alors… » :
+Dis ce que tu veux, avec tes mots. Guidâge te montre ce qu'il a compris, et tu l'actives :
+- rappelle-moi de sortir les poubelles tous les mardis à 19 h ;
 - quand Paul m'écrit, lis-moi son message ;
-- quand la batterie est pleine, préviens-moi ;
-- tous les jours à 22 h, active Ne pas déranger.
+- quand un inconnu m'envoie un lien, préviens-moi.
 
 Simple à prendre en main
-- De grandes lettres et des consignes lues à voix haute, si tu le choisis.
+- De grandes lettres et des consignes lues à voix haute, si tu le choisis. Dix voix naturelles sur les téléphones assez récents.
 - Des bulles d'aide montrent chaque bouton, la première fois.
 - Un dessin pour s'entraîner avant le seul réglage nécessaire.
 
@@ -74,7 +75,7 @@ Guidâge utilise l'API AccessibilityService d'Android pour entourer l'endroit à
 Ta vie privée
 - Pas de compte, pas de publicité, aucune vente de données.
 - Ni micro, ni appareil photo, ni contacts, ni fichiers. Quand tu parles, c'est la dictée de ton téléphone qui écoute.
-- Ton écran est lu sur ton téléphone. Si tu ajoutes l'IA, ta question et les noms affichés à l'écran peuvent partir chez Google. Guidâge essaie d'écarter la banque, la santé et les mots de passe, mais il peut se tromper.
+- Ton écran est lu sur ton téléphone. Si tu ajoutes l'IA, ce que tu demandes et les noms affichés à l'écran peuvent partir chez Google. Guidâge essaie d'écarter la banque, la santé et les mots de passe, mais il peut se tromper.
 - Ce qu'il retient reste sur ton téléphone, et tu peux l'effacer.
 
 Bon à savoir
@@ -103,6 +104,7 @@ Step by step
 - Guidâge opens the app you named and circles each spot, one after the other. You always do the tapping.
 - About fifty common requests work without internet: photos, messages, contacts, emails, alarm, maps…
 - For a phone setting, the right page opens directly.
+- To search the internet, it circles the right result, not the ads. For official paperwork, it knows the official sites.
 
 Answers
 The questions everyone asks, shown step by step, drawn or explained in plain words: taking a screenshot, hiding your number, deleting an account, scanning a QR code. And "whose number is this?": mobile, premium rate or foreign, and what to do. Nobody can name every owner, and Guidâge says so.
@@ -111,13 +113,13 @@ Learned tasks
 Show a task once and name it. Guidâge repeats the same steps when you ask. Before sending, paying, publishing or deleting, it waits for your "yes".
 
 Reflexes
-Write "when… then…":
+Say what you want, in your own words. Guidâge shows you what it understood, and you turn it on:
+- remind me to take out the trash every Tuesday at 7 pm;
 - when Paul texts me, read me the message;
-- when the battery is full, let me know;
-- every day at 10 pm, turn on silent mode.
+- when a stranger sends me a link, let me know.
 
 Easy to start with
-- Large letters and instructions read aloud, if you choose so.
+- Large letters and instructions read aloud, if you choose so. Ten natural voices on fairly recent phones.
 - Help bubbles show each button the first time.
 - A drawing to practice on before the one setting you need.
 
@@ -133,7 +135,7 @@ Guidâge uses Android's AccessibilityService API to circle the spot to tap, to r
 Your privacy
 - No account, no ads, no sale of data.
 - No microphone, camera, contacts or files. When you speak, your phone's own dictation listens.
-- Your screen is read on your phone. If you add the AI, your question and the names on your screen may go to Google. Guidâge tries to leave out banking, health and passwords, but it can be wrong.
+- Your screen is read on your phone. If you add the AI, what you ask and the names on your screen may go to Google. Guidâge tries to leave out banking, health and passwords, but it can be wrong.
 - What it remembers stays on your phone, and you can delete it.
 
 Good to know

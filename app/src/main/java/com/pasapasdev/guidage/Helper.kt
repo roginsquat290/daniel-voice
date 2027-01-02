@@ -40,7 +40,16 @@ object Helper {
     private val TAKES_OVER = Regex("\\b(?:$REMOTE)\\b")
 
     /** Cette appli en est une : la faire installer est la première demande d'un faux technicien ou d'un faux banquier. */
-    fun remote(app: String): Boolean = TAKES_OVER.containsMatchIn(AppCatalog.words(app))
+    fun remote(app: String): Boolean = taken(app) != null
+
+    /** Dans une adresse, le nom se colle à d'autres mots : « getanydesk.com ». */
+    private val STUCK = Regex("anydesk|teamviewer|quicksupport|rustdesk|airdroid|airmirror|ultraviewer|ammyy|splashtop|logmein|getscreen|iperius|hoptodesk")
+    private val SPELLED = mapOf("anydesk" to "AnyDesk", "teamviewer" to "TeamViewer", "quicksupport" to "QuickSupport", "rustdesk" to "RustDesk", "airdroid" to "AirDroid")
+    private fun taken(said: String): String? = (STUCK.find(AppCatalog.compact(said)) ?: TAKES_OVER.find(AppCatalog.words(said)))?.value?.let { SPELLED[it] ?: Lang.cap(it) }
+
+    /** Une demande, une adresse ou une réponse de l'IA nomme une de ces applis : ce qu'il faut dire, au lieu d'y mener. Null si aucune ne le fait. */
+    fun takesOver(vararg said: String): String? = said.firstNotNullOfOrNull { taken(it) }
+        ?.let { tr("{0} laisse quelqu'un d'autre commander ton téléphone. C'est ce que demandent les escrocs par téléphone. Raccroche, et parles-en d'abord à un proche.", it) }
 
     /** Argent, codes, prise de contrôle du téléphone, applis venues d'ailleurs, protections coupées : ce que demande un escroc. */
     private val RISKY = Regex(
