@@ -103,6 +103,7 @@ object GuideText {
             }
             Act.ENTER -> enter(null, false)
             Act.ASK -> tr("Que veux-tu faire exactement ?")
+            Act.WEB -> tr("Cherche « {0} » sur internet.", step.text)
             Act.SCROLL -> when (step.dir) {
                 "up", "haut" -> if (step.on.isEmpty()) tr("Fais défiler vers le haut.") else tr("Fais défiler vers le haut jusqu'à « {0} ».", name)
                 "left", "gauche" -> if (step.on.isEmpty()) tr("Fais défiler vers la gauche.") else tr("Fais défiler vers la gauche jusqu'à « {0} ».", name)

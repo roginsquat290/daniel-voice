@@ -19,8 +19,8 @@ object GuideSight {
     /** Ces mots ne se lisent que sur une fenêtre que personne n'a demandée : une publicité, une nouveauté, les cookies. */
     private val LATER = setOf(
         "plus tard", "peut etre plus tard", "me le rappeler plus tard", "rappeler plus tard", "me rappeler plus tard", "non merci", "pas maintenant", "pas cette fois", "ignorer", "passer",
-        "continuer sans accepter", "tout refuser", "refuser tout", "refuser tous les cookies", "ne plus afficher", "passer l annonce", "ignorer l annonce", "fermer l annonce", "fermer la publicite",
-        "not now", "no thanks", "no thank you", "later", "maybe later", "remind me later", "skip", "skip ad", "dismiss", "reject all", "reject all cookies", "decline all", "continue without accepting", "close ad"
+        "continuer sans accepter", "utiliser sans compte", "continuer sans compte", "rester deconnecte", "tout refuser", "refuser tout", "refuser tous les cookies", "ne plus afficher", "passer l annonce", "ignorer l annonce", "fermer l annonce", "fermer la publicite",
+        "not now", "no thanks", "no thank you", "later", "maybe later", "remind me later", "skip", "skip ad", "dismiss", "reject all", "reject all cookies", "decline all", "continue without accepting", "close ad", "use without an account", "continue without an account", "stay signed out"
     )
     private val CROSS = Regex(
         "(?:(?:bouton|icone|image|btn|button|iv|ic|icon|img|action|dialog|popup|pop up|modal|banner|toolbar|view) )*(?:fermer|croix|close|cross|dismiss)" +

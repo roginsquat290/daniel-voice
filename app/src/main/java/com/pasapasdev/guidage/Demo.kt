@@ -61,7 +61,7 @@ object Demo {
     // ------------------------------------------------------------------ d'après un trajet
 
     /** Les gestes d'un trajet connu. Ce qui n'a peut-être pas lieu d'être reste dans le texte. */
-    fun of(steps: List<GuideStep>): List<Scene> = steps.filter { it.act != Act.END && it.act != Act.ASK && it.skip != Skip.NO_CHAT && it.skip != Skip.ABSENT }.map { s ->
+    fun of(steps: List<GuideStep>): List<Scene> = steps.filter { it.act != Act.END && it.act != Act.ASK && it.act != Act.WEB && it.skip != Skip.NO_CHAT && it.skip != Skip.ABSENT }.map { s ->
         val say = GuideText.with(GuideText.expected(s.at), GuideText.of(s))
         val named = s.on.take(1)
         when (s.act) {
@@ -77,7 +77,7 @@ object Demo {
             Act.NOTIFICATIONS -> Scene(say, Move.SHADE)
             Act.QUICK -> Scene(say, Move.SHADE, two = true)
             Act.PICK -> Scene(say, Move.PICK)
-            Act.RECENTS, Act.LOOK, Act.END, Act.ASK -> Scene(say, Move.NONE)
+            Act.RECENTS, Act.LOOK, Act.END, Act.ASK, Act.WEB -> Scene(say, Move.NONE)
         }
     }
 

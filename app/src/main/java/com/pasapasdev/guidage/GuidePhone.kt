@@ -214,7 +214,7 @@ class GuidePhone(
         /** Ordre de lecture : haut vers bas, gauche vers droite. */
         fun sorted() = spots.sortedWith(compareBy({ it.zone.top / 24 }, { it.zone.left }))
 
-        fun walk(n: AccessibilityNodeInfo, depth: Int) {
+        fun walk(n: AccessibilityNodeInfo, depth: Int, web: Boolean = false) {
             if (depth > 60 || spots.size >= 400 || ++met > 1500 || met % 50 == 0 && now() - from > 900 || !n.isVisibleToUser) return
             val b = Rect()
             n.getBoundsInScreen(b)
@@ -236,9 +236,10 @@ class GuidePhone(
             if (!cut && (label.isNotEmpty() || touch || field) || n.isScrollable) spots.add(Spot(
                 label, zone, clickable = n.isClickable && n.isEnabled, long = n.isLongClickable, editable = field, focused = n.isFocused, scrollable = n.isScrollable,
                 checked = if (n.isCheckable) n.isChecked else null, password = n.isPassword, pkg = pkg,
-                text = if (!field || n.isPassword || n.isShowingHintText) "" else n.text?.toString().orEmpty(), ref = n, view = n.viewIdResourceName.orEmpty()
+                text = if (!field || n.isPassword || n.isShowingHintText) "" else n.text?.toString().orEmpty(), ref = n, view = n.viewIdResourceName.orEmpty(), web = web
             ))
-            for (i in 0 until n.childCount) walk(n.getChild(i) ?: continue, depth + 1)
+            val page = web || n.className == WEB_PAGE
+            for (i in 0 until n.childCount) walk(n.getChild(i) ?: continue, depth + 1, page)
         }
     }
 
@@ -353,9 +354,9 @@ class GuidePhone(
 
     override fun open(pkg: String): Boolean = index.byPackage(pkg)?.let { launcher.launch(it) } == true
 
-    /** Un champ déjà rempli contient peut-être un brouillon : Guidâge n'y touche pas. */
+    /** Un champ déjà rempli contient peut-être un brouillon : Guidâge n'y touche pas. Dans la barre d'un navigateur, c'est l'adresse de la page ouverte. */
     override fun write(field: Spot, text: String): Boolean =
-        Edition.GUIDE_ACTS && field.text.isBlank() && !field.password && (field.ref as? AccessibilityNodeInfo)?.let { acc.setText(it, text) } == true
+        Edition.GUIDE_ACTS && (field.text.isBlank() || WebCoach.isBar(field)) && !field.password && (field.ref as? AccessibilityNodeInfo)?.let { acc.setText(it, text) } == true
 
     private var sight: Pair<GuideScreen, ConsentGuard.Sight>? = null
 
@@ -408,7 +409,9 @@ class GuidePhone(
         private val SIDEWAYS = Regex("Pager|Horizontal")
         const val SYSTEM_UI = "com.android.systemui"
         const val PART = " – "
-        const val MAX_LABEL = 120
+        const val MAX_LABEL = 300
+        /** Ce que Chrome, Firefox et les autres appellent la page, dans leur fenêtre. */
+        private const val WEB_PAGE = "android.webkit.WebView"
         /** Tests : la hauteur d'une barre à trois boutons. */
         internal var bar: Int? = null
         /** Le nom que Gboard donne à la touche qui valide. */

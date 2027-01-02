@@ -3123,6 +3123,92 @@ Tu veux ouvrir {0} ?
 = Do you want to open {0}?
 Tu veux que je refasse « {0} » ?
 = Do you want me to do “{0}” again?
+Cherche « {0} » sur internet.
+= Search the internet for “{0}”.
+ton navigateur internet
+= your internet browser
+Je ne trouve pas d'application pour aller sur internet.
+= I can't find an app for browsing the internet.
+Je cherche le meilleur site pour toi. Un instant.
+= I'm looking for the best site for you. One moment.
+Je te propose le site {0}. Je te le montre dans les résultats ?
+= I suggest the site {0}. Shall I show it to you in the results?
+Oui, montre-moi
+= Yes, show me
+Non, je choisirai
+= No, I'll choose
+Aller sur {0}
+= Go to {0}
+Continuer quand même
+= Continue anyway
+La page s'ouvre. Patiente un instant.
+= The page is opening. Wait a moment.
+Touche ce résultat : {0} est un site officiel.
+= Tap this result: {0} is an official site.
+Touche ce résultat : c'est le site {0}.
+= Tap this result: it's the site {0}.
+Les résultats arrivent.
+= The results are coming.
+Fais défiler doucement vers le bas. J'entoure un site officiel dès que j'en vois un.
+= Scroll down slowly. I'll circle an official site as soon as I see one.
+Fais défiler doucement vers le bas. J'entoure {0} dès que je le vois.
+= Scroll down slowly. I'll circle {0} as soon as I see it.
+Je ne vois pas de site officiel dans ces résultats. Je peux te montrer comment aller directement sur {0}.
+= I don't see an official site in these results. I can show you how to go straight to {0}.
+Je ne vois pas {0} ici.
+= I don't see {0} here.
+Voilà, tu es sur {0}, un site officiel.
+= There, you're on {0}, an official site.
+Voilà, tu es sur {0}.
+= There, you're on {0}.
+Attention : {0} ressemble à un site officiel, mais je ne le connais pas. N'y écris rien, et reviens en arrière.
+= Careful: {0} looks like an official site, but I don't know it. Don't type anything there, and go back.
+Tu es sur {0}. Je ne connais pas ce site : n'y écris ni mot de passe ni numéro de carte sans en parler à un proche.
+= You're on {0}. I don't know this site: don't type a password or a card number there without talking to someone you trust.
+Pour revoir les résultats, reviens en arrière.
+= To see the results again, go back.
+Je ne peux pas vérifier l'adresse de cette page. Lis-la en haut de l'écran avant d'écrire quoi que ce soit.
+= I can't check the address of this page. Read it at the top of the screen before you type anything.
+Ta recherche est dans {0}.
+= Your search is in {0}.
+Y revenir
+= Go back to it
+Ce résultat s'est ouvert dans l'application {0}.
+= This result opened in the {0} app.
+Cette adresse est écrite d'une façon inhabituelle : {0}. Vérifie-la auprès d'un proche avant d'y écrire quoi que ce soit.
+= This address is written in an unusual way: {0}. Check it with someone you trust before you type anything there.
+{0} n'est pas une adresse officielle. Le site officiel est {1}.
+= {0} isn't an official address. The official site is {1}.
+Je ne connais pas l'adresse {0}. Compare-la avec celle écrite sur un papier de cet organisme, avant d'y écrire quoi que ce soit.
+= I don't know the address {0}. Compare it with the one printed on a letter from that organization before you type anything there.
+{0} site officiel
+= {0} official site
+Le site officiel est {0}. Touche cette barre pour écrire son adresse.
+= The official site is {0}. Tap this bar to type its address.
+Touche cette barre pour écrire l'adresse du site.
+= Tap this bar to type the site's address.
+Touche cette barre : c'est là que l'on écrit ce que l'on cherche.
+= Tap this bar: it's where you type what you're looking for.
+Écris ce que tu cherches, en deux ou trois mots.
+= Type what you're looking for, in two or three words.
+Touche le résultat dont l'adresse est {0}. Passe les lignes « Sponsorisé » : ce sont des publicités.
+= Tap the result whose address is {0}. Skip the lines marked “Sponsored”: they're ads.
+Voici les résultats. Touche celui qui te convient, mais pas les lignes « Sponsorisé » : ce sont des publicités.
+= Here are the results. Tap the one that suits you, but not the lines marked “Sponsored”: they're ads.
+Un message qui annonce un virus et donne un numéro à appeler est une arnaque. N'appelle pas, et ne laisse personne prendre la main sur ton téléphone.
+= A message that announces a virus and gives a number to call is a scam. Don't call, and don't let anyone take control of your phone.
+Pour ta banque, passe plutôt par son application, ou par l'adresse écrite sur tes relevés. Les faux sites de banque sont nombreux.
+= For your bank, use its app instead, or the address printed on your statements. There are many fake bank sites.
+De faux numéros de service client circulent sur internet. Le bon est écrit sur ta facture, ou dans l'application de l'entreprise.
+= Fake customer service numbers circulate on the internet. The right one is printed on your bill, or in the company's app.
+Pour un colis, pars plutôt du site ou de l'application où tu as commandé : le suivi y est. Un message qui réclame quelques euros pour livrer est une arnaque.
+= For a parcel, start instead from the site or app where you ordered: the tracking is there. A message asking for a small fee to deliver it is a scam.
+Pour un dépannage chez toi, demande d'abord à un proche ou à ton assurance habitation. Fais-toi toujours dire le prix avant.
+= For a repair at home, first ask someone you trust or your home insurance. Always get the price beforehand.
+Un gain rapide et sans risque n'existe pas. Avant de placer de l'argent, parles-en à ta banque ou à un proche.
+= Fast, risk-free gains don't exist. Before you invest money, talk to your bank or to someone you trust.
+Sur ce sujet, des sites imitent ceux de l'administration, et certains font payer ce qui est gratuit. Regarde bien l'adresse avant d'écrire quoi que ce soit.
+= On this subject, some sites imitate government sites, and some charge for what is free. Look carefully at the address before you type anything.
 
 [boutons]
 Message vocal = Voice message | Record voice message

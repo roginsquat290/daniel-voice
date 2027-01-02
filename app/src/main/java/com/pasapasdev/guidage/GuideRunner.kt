@@ -129,11 +129,12 @@ class GuideRunner(
     /** Le trajet commence sur une page qui vient de s'ouvrir : le temps qu'on lui laisse pour arriver. */
     private val patience: Long = 0
 ) {
-    enum class End { DONE, ANSWER, ASK, STOPPED, IDLE, FAILED }
+    enum class End { DONE, ANSWER, ASK, WEB, STOPPED, IDLE, FAILED }
 
     /**
      * [steps] : le trajet vraiment suivi, avec les noms lus à l'écran ; vide s'il n'est pas à retenir. [lost] : l'endroit cherché n'était
-     * nulle part. [choices] : la demande n'est pas claire, et voici ce qu'elle peut vouloir dire ([End.ASK]).
+     * nulle part. [choices] : la demande n'est pas claire, et voici ce qu'elle peut vouloir dire ([End.ASK]). [End.WEB] : cela se cherche sur
+     * internet, et l'unique geste dit quoi écrire.
      */
     class Result(val end: End, val text: String, val steps: List<GuideStep> = emptyList(), val lost: Boolean = false, val choices: List<String> = emptyList())
 
@@ -209,6 +210,7 @@ class GuideRunner(
             val step = arrive() ?: rest() ?: return over(null)
             if (stop) return stopped()
             if (step.act == Act.ASK) return Result(End.ASK, step.say.ifEmpty { GuideText.of(step) }, choices = step.on)
+            if (step.act == Act.WEB) return Result(End.WEB, step.text, listOf(step))
             if (step.act == Act.END) {
                 // L'appli est ouverte, et c'est tout : la personne voulait savoir comment faire la suite
                 if (opened() && !OPENS.containsMatchIn(TextUtil.norm(goal)) && rest() != null) continue
