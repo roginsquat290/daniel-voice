@@ -65,7 +65,7 @@ internal class DemoView(ctx: Context, private val scenes: List<Demo.Scene>, bran
 
     private fun draw() {
         val s = scenes[at]
-        bubble.said = if (scenes.size > 1 && !ways) tr("{0} sur {1}. {2}", at + 1, scenes.size, s.say) else s.say
+        bubble.said = words(at)
         bubble.points = s.move != Demo.Move.NONE
         before.visibility = if (at > 0) View.VISIBLE else View.GONE
         after.text = when { last -> tr("Revoir"); scenes[at + 1].other -> tr("Voir une autre façon"); else -> tr("Suivant") }
@@ -75,7 +75,9 @@ internal class DemoView(ctx: Context, private val scenes: List<Demo.Scene>, bran
         stage.play()
     }
 
-    private fun go(to: Int) { at = to.coerceIn(0, scenes.lastIndex); draw(); onSay(said) }
+    private fun words(i: Int) = scenes[i].say.let { if (scenes.size > 1 && !ways) tr("{0} sur {1}. {2}", i + 1, scenes.size, it) else it }
+
+    private fun go(to: Int) { at = to.coerceIn(0, scenes.lastIndex); draw(); onSay(said); if (!last) Say.prepare(context, words(at + 1)) }
     /** Un seul geste repasse ; à la fin de plusieurs, on repart du premier. */
     private fun forward() = go(if (last) 0 else at + 1)
 

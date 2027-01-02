@@ -15,7 +15,7 @@ class DocsTest {
 
     /** Les pages que lit la personne qui utilise Guidâge : le gras y désigne toujours un bouton ou une page de l'appli. */
     private val guide = listOf("INSTALLATION", "UTILISATION", "EXEMPLES", "DEPANNAGE").map { "docs/$it.md" }
-    private val pages = listOf("README.md", "README.en.md", "CHANGELOG.md", "docs/CONFIDENTIALITE.md", "docs/DEVELOPPEMENT.md", "docs/RELEASING.md", "relais/README.md") + guide
+    private val pages = listOf("README.md", "README.en.md", "CHANGELOG.md", "docs/CONFIDENTIALITE.md", "docs/DEVELOPPEMENT.md", "docs/RELEASING.md", "docs/VOIX.md", "relais/README.md") + guide
 
     private fun read(path: String) = File(root, path).readText().replace('\u00A0', ' ')
     /** Sans les blocs de code, où rien n'est un lien ni un titre. */

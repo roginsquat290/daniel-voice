@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  Version 2.2 · Android 8 ou plus récent · moins de 2 Mo<br>
+  Version 2.2 · Android 8 ou plus récent · moins de 10 Mo<br>
   Gratuit, sans publicité, sans compte, en français et en anglais
 </p>
 

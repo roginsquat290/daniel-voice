@@ -117,7 +117,7 @@ Un test du projet (`ManifestPlayTest`) échoue si une autre apparaît.
 
 | Permission | En français | In English |
 |---|---|---|
-| `INTERNET`, `ACCESS_NETWORK_STATE` | Joindre Gemini si l'utilisateur a ajouté l'IA, et dire quand il n'y a pas d'internet | Reach Gemini if the user has added the AI, and say when there is no internet |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | Joindre Gemini si l'utilisateur a ajouté l'IA, télécharger les voix naturelles s'il le demande (des données, aucun programme), et dire quand il n'y a pas d'internet | Reach Gemini if the user has added the AI, download the natural voices if they ask for it (data only, no code), and say when there is no internet |
 | `ACCESS_NOTIFICATION_POLICY` | Activer « Ne pas déranger » ou le silencieux quand une règle de l'utilisateur le demande | Turn Do Not Disturb or silent mode on when the user's own rule asks for it |
 
 ## 3. Sécurité des données (« Data safety »)

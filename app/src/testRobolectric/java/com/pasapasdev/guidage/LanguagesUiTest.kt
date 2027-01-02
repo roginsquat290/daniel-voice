@@ -82,7 +82,8 @@ class LanguagesUiTest : Screens() {
         for (d in listOf("2027-03-12", "2030-03-12+2", "03-12", "05", "31", ReflexTime.SOME_DAY)) see("un réflexe, le $d", ReflexActivity::class.java, ReflexActivity.edit(app, Automations.someday(listOf("dis:${tr("Mon téléphone")}", "allume la lampe")).copy(param = "08:00 20:00", date = d)))
         see("réflexe incompris", ReflexActivity::class.java, ReflexActivity.said(app, "?")); see("réflexe enregistré", ReflexActivity::class.java, ReflexActivity.edit(app, ReflexIdeas.ALL[0].ideas[0].rule)) { it.touch("reflexe:activer") }
         Gestures.seen = Gestures.Seen(emptyList(), false); see("nommer une tâche", KnacksActivity::class.java); Gestures.seen = null
-        see("aider", HelpActivity::class.java); see("paramètres", SettingsActivity::class.java); prefs.apiKey = ""; see("paramètres, sans IA", SettingsActivity::class.java)
+        see("aider", HelpActivity::class.java); see("paramètres", SettingsActivity::class.java); see("voix, téléphone modeste", VoiceActivity::class.java)
+        VoicePack.fits.let { f -> VoicePack.fits = { true }; try { see("voix", VoiceActivity::class.java) } finally { VoicePack.fits = f } }; prefs.apiKey = ""; see("paramètres, sans IA", SettingsActivity::class.java)
         see("signaler", AiReportActivity::class.java)
         see("questions", AnswerActivity::class.java)
         for (k in ReadyAnswers.LIST) see("réponse, $k", AnswerActivity::class.java, AnswerActivity.intent(app, ReadyAnswers.question(k)))

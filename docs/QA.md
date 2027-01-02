@@ -37,6 +37,9 @@ La version 2.1 a servi sur un Xiaomi, et un test automatique l'a essayée sur un
 - La page de Google où se crée la clé : l'anneau entoure-t-il les bons boutons ? Elle change souvent.
 - Une personne âgée, seule avec le téléphone : où s'arrête-t-elle ?
 - Le temps de réponse de Gemini : il n'a pas été mesuré.
+- Les voix naturelles : combien de temps avant le premier mot, sur un téléphone d'entrée de gamme ? Le son est-il assez fort ? Le téléchargement passe-t-il chez Xiaomi ?
+- Un PDF changé dans Word : l'anneau tombe-t-il sur les bons boutons, et Word demande-t-il un abonnement ?
+- Une adresse mail créée avec un compte déjà connecté : Guidâge reprend-il après l'empreinte ?
 - Un réflexe à heure fixe, écran éteint depuis plusieurs heures.
 
 ## Problèmes connus
