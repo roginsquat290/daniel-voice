@@ -18,6 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
 import java.util.concurrent.TimeUnit
 
@@ -232,6 +233,22 @@ class GuideCardOnPhoneTest : FakePhone() {
         end()
         assertEquals("Ta photo est partie.", said.last())
     }
+
+    /** « Ne donne ce code à personne » est au milieu d'une longue consigne : elle doit tenir en entier, même en grandes lettres. */
+    private fun wholeWarning() {
+        // Avec les vraies lettres (NATIVE), dans les deux langues
+        for (tongue in listOf(Lang.ENGLISH, Lang.FRENCH)) for (text in Lang.let { it.now = tongue; listOf(GuideText.LOCK, GuideText.OPENING) }) {
+            val card = GuideOverlay(app, {}, {}).build()
+            val told = card.findViewWithTag<TextView>("guide:consigne").apply { this.text = text }
+            card.measure(View.MeasureSpec.makeMeasureSpec(minOf(w - 24, 400).let { (it * d).toInt() }, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+            card.layout(0, 0, card.measuredWidth, card.measuredHeight)
+            assertEquals("${told.lineCount} lignes : $text", 0, (0 until told.lineCount).sumOf { told.layout.getEllipsisCount(it) })
+        }
+    }
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) fun theWarningIsWhole() = wholeWarning()
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = XIAOMI, fontScale = 1.3f) fun theWarningIsWholeInBiggerText() = wholeWarning()
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = XIAOMI, fontScale = 1.6f) fun theWarningIsWholeInLargeText() = wholeWarning()
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "fr-rFR-w320dp-h568dp-xhdpi", fontScale = 1.3f) fun theWarningIsWholeOnASmallPhone() = wholeWarning()
 
     // ------------------------------------------------------------------ d'autres applis
 
