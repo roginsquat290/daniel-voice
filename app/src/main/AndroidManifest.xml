@@ -109,6 +109,11 @@
             android:name=".AutomationsActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <!-- Un réflexe à relire : aucune autre appli ne peut en proposer un -->
+        <activity
+            android:name=".ReflexActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".SettingsActivity"
             android:exported="false"

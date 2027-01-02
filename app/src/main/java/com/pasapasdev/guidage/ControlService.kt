@@ -82,12 +82,13 @@ class ControlService : AccessibilityService() {
         }, 700)
     }
 
+    /** Fait ce que dit [r], dans l'ordre. Ce qui se dit à voix haute se dit d'un trait : une parole coupe la précédente. */
     private fun fire(r: Automations.Rule, text: String?) {
-        when (r.act) {
-            Automations.Act.NOTIFY -> Say.tell(this, Automations.notifyText(r))
-            Automations.Act.READ -> Say.tell(this, Automations.notifyText(r) + (text?.let { " $it" } ?: ""))
-            Automations.Act.COMMAND -> r.commands.forEach { c -> if (RuleActions.parse(this, c)?.let { RuleActions.run(this, it) } != true) Say.tell(this, tr("Je n'ai pas pu faire : {0}.", RuleActions.say(c) ?: r.shown)) }
+        val said = r.actions.mapNotNull { c ->
+            val d = RuleActions.parse(this, c)
+            if (d == null || !RuleActions.run(this, d)) tr("Je n'ai pas pu faire : {0}.", RuleActions.say(c) ?: r.shown) else RuleActions.spoken(this, d, r, text)
         }
+        if (said.isNotEmpty()) Say.tell(this, said.joinToString(" "))
     }
 
     /** L'application vient d'être désactivée par l'utilisateur, ou Android l'arrête. */

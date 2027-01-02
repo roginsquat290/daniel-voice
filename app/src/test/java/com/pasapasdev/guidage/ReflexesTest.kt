@@ -71,9 +71,9 @@ class ReflexesTest {
     /** Plusieurs actions se suivent, mais un texte à rappeler ne se coupe pas. */
     @Test
     fun severalActions() {
-        rule("When I plug in my headphones, play music and set the volume to 40")!!.let { assertEquals(listOf("mets de la musique", "mets le volume a 40"), it.commands) }
-        rule("Every evening at 10, turn on silent mode then turn off the flashlight")!!.let { assertEquals(listOf("mets le silencieux", "eteins la lampe"), it.commands) }
-        rule("Every day at 8 am, remind me to take my keys and open the windows")!!.let { assertEquals(listOf(RuleActions.SHOW + "Take my keys and open the windows"), it.commands) }
+        rule("When I plug in my headphones, play music and set the volume to 40")!!.let { assertEquals(listOf("mets de la musique", "mets le volume a 40"), it.actions) }
+        rule("Every evening at 10, turn on silent mode then turn off the flashlight")!!.let { assertEquals(listOf("mets le silencieux", "eteins la lampe"), it.actions) }
+        rule("Every day at 8 am, remind me to take my keys and open the windows")!!.let { assertEquals(listOf(RuleActions.SHOW + "Take my keys and open the windows"), it.actions) }
     }
 
     @Test

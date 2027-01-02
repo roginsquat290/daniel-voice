@@ -95,6 +95,11 @@ class Prefs(context: Context) : Tour.Memory {
         get() = bool("ai_enabled", true)
         set(v) = sp.edit().putBoolean("ai_enabled", v).apply()
 
+    /** L'IA peut lire la phrase d'un réflexe que Guidâge ne comprend pas seul : la personne a dit oui la première fois ([ReflexActivity]). */
+    var reflexAi: Boolean
+        get() = bool("reflex_ai", false)
+        set(v) = sp.edit().putBoolean("reflex_ai", v).apply()
+
     /** Modèle Gemini utilisé. */
     val aiModel: String get() = text("ai_model", DEFAULT_MODEL).ifEmpty { DEFAULT_MODEL }
 

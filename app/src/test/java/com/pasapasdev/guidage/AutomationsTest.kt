@@ -89,7 +89,7 @@ class AutomationsTest {
         assertEquals("мария NOTIFY", said("Quand Мария m'écrit, préviens-moi"))
     }
 
-    private fun said(s: String) = Automations.read(s)?.let { r -> (listOf(r.kind.name, r.param, r.act.name) + r.commands).filter { it.isNotEmpty() }.joinToString(" ") }
+    private fun said(s: String) = Automations.read(s)?.let { r -> (listOf(r.kind.name, r.param, r.act.name) + if (r.act == Automations.Act.COMMAND) r.actions else emptyList()).filter { it.isNotEmpty() }.joinToString(" ") }
 
     @Test
     fun theOtherTriggers() {
@@ -115,9 +115,9 @@ class AutomationsTest {
     /** Plusieurs actions se suivent, mais un texte à rappeler ne se coupe pas. */
     @Test
     fun severalActions() {
-        assertEquals(listOf("coupe la musique", "allume la lampe"), Automations.read("Quand je débranche mon casque, coupe la musique puis allume la lampe")!!.commands)
-        assertEquals(listOf("mets le silencieux", "eteins la lampe"), Automations.read("Tous les soirs à 22 h, mets le silencieux et éteins la lampe")!!.commands)
-        assertEquals(listOf("affiche:Prendre mes clés et ouvre la fenêtre"), Automations.read("Tous les jours à 8 h, rappelle-moi de prendre mes clés et ouvre la fenêtre")!!.commands)
+        assertEquals(listOf("coupe la musique", "allume la lampe"), Automations.read("Quand je débranche mon casque, coupe la musique puis allume la lampe")!!.actions)
+        assertEquals(listOf("mets le silencieux", "eteins la lampe"), Automations.read("Tous les soirs à 22 h, mets le silencieux et éteins la lampe")!!.actions)
+        assertEquals(listOf("affiche:Prendre mes clés et ouvre la fenêtre"), Automations.read("Tous les jours à 8 h, rappelle-moi de prendre mes clés et ouvre la fenêtre")!!.actions)
     }
 
     @Test

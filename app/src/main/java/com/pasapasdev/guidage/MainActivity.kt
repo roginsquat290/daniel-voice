@@ -121,7 +121,11 @@ class MainActivity : AppScreen() {
     }
 
     private fun steps() = feature(R.drawable.ill_pas_a_pas, 104, Features.STEPS, tr("Dis-moi ce que tu veux faire. J'entoure le bouton à toucher, geste après geste."), "accueil:pas", big = true) {
-        sendRow(tr("Comment…"), tr("Me montrer comment faire"), "pas", mic = tr("Poser ma question à la voix")) { askHow(it); false }
+        sendRow(tr("Comment…"), tr("Me montrer comment faire"), "pas", mic = tr("Poser ma question à la voix")) {
+            // « Rappelle-moi mes gouttes à 8 h » : c'est un réflexe, à relire. Jamais depuis un lien : la personne l'écrit ici elle-même
+            if (Automations.sure(this, it)) open(ReflexActivity.said(this, it)) else askHow(it)
+            false
+        }
         EXAMPLES.forEachIndexed { i, e -> row(R.drawable.ic_hand, e, "pas:exemple$i") { askHow(e) } }
         button(tr("{0} aux questions fréquentes", Features.ANSWERS)) { open(AnswerActivity.intent(this)) }.icon(R.drawable.ic_help).tag = "accueil:reponses"
     }
@@ -135,14 +139,15 @@ class MainActivity : AppScreen() {
     }
 
     private fun reflexes() = feature(R.drawable.ill_reflexes, 76, Features.REFLEXES, tr("Quand il se passe ceci, je fais cela, sans que tu y penses."), "accueil:reflexes") {
-        sendRow(tr("Quand…, alors…"), tr("Créer ce réflexe"), "reflexe") { addReflex(it).also { ok -> if (ok) refreshAll() } }
-        list("accueil:mes_reflexes", tr("Mes réflexes"), { Automations.all(this).size }) { open(AutomationsActivity.intent(this)) }
+        sendRow(tr("Quand…, alors…"), tr("Créer ce réflexe"), "reflexe") { open(ReflexActivity.said(this, it)); true }
+        list("accueil:mes_reflexes", tr("Mes réflexes"), { Automations.all(this).size }, none = tr("Des idées de réflexes")) { open(AutomationsActivity.intent(this)) }
     }
 
-    private fun list(tag: String, name: String, count: () -> Int, onClick: () -> Unit) {
+    /** [none] : le nom du bouton tant que la liste est vide. */
+    private fun list(tag: String, name: String, count: () -> Int, none: String = name, onClick: () -> Unit) {
         val b = button(name) { onClick() }.icon(R.drawable.ic_list)
         b.tag = tag
-        refreshers.add { b.text = count().let { if (it == 0) name else "$name ($it)" } }
+        refreshers.add { b.text = count().let { if (it == 0) none else "$name ($it)" } }
     }
 
     // ---------------------------------------------------------------- mises à jour

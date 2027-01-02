@@ -89,8 +89,17 @@ class Tour(val key: String, vararg steps: Step) {
         val REDO get() = Tour("refaire", s("tour:refaire", tr("C'est retenu. Touche ici quand tu veux que je refasse cette tâche.")))
         val REFLEXES get() = Tour(
             "reflexes",
-            s("reflexe", tr("Écris ou dis une phrase : d'abord quand, puis ce que je dois faire.")),
-            s("reflexe:exemples", tr("Pas d'idée ? Ouvre les exemples, et touche celui qui te plaît."))
+            s("reflexe", tr("Écris ou dis ce que tu veux, avec tes mots : quand, puis ce que je dois faire.")),
+            s("reflexe:choisir", tr("Tu préfères ne rien écrire ? Touche ici, et choisis dans des listes.")),
+            s("reflexe:idees", tr("Pas d'idée ? En voici. Touche celle qui te plaît."))
+        )
+        /** Un réflexe à relire ([ReflexActivity]). */
+        val DRAFT get() = Tour(
+            "reflexe_relire",
+            s("reflexe:compris", tr("Lis d'abord ceci. C'est exactement ce que je ferai, ni plus ni moins.")),
+            s("reflexe:quand", tr("Ici, tu changes l'heure, le jour ou le nom.")),
+            s("reflexe:quoi", tr("Et ici, ce que je dois faire.")),
+            s("reflexe:activer", tr("Touche ce bouton quand tout te va. Avant cela, rien n'est enregistré."))
         )
         val SETTINGS get() = Tour(
             "parametres",
@@ -122,7 +131,7 @@ class Tour(val key: String, vararg steps: Step) {
         /** La première fois qu'un geste est montré, par-dessus l'appli ([Hand]). */
         val GUIDE get() = Tour("guidage", s(null, tr("J'entoure en orange ce qu'il faut toucher. Touche à l'intérieur de l'anneau, et je passe à la suite.")))
 
-        val ALL get() = listOf(HOME, MORE, ANSWERS, ANSWER, KNACKS, NAMING, REDO, REFLEXES, SETTINGS, LANGUAGE, INCLUDED_AI, ADD_AI, HELP, GUIDE)
+        val ALL get() = listOf(HOME, MORE, ANSWERS, ANSWER, KNACKS, NAMING, REDO, REFLEXES, DRAFT, SETTINGS, LANGUAGE, INCLUDED_AI, ADD_AI, HELP, GUIDE)
 
         /** Sous ce qu'elle montre si elle y tient, sinon au-dessus, sinon au milieu, sans pointe si elle le recouvre. */
         fun place(top: Float, bottom: Float, height: Int, from: Int, to: Int, gap: Int): Place {

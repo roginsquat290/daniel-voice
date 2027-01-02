@@ -156,6 +156,21 @@ Tous les soirs à 9 h, allume la lampe = Every evening at 9, turn on the flashli
 Tous les jours à 7 h, éteins la lampe = Every day at 7, turn off the flashlight | every day at 7, turn the flashlight off
 Tous les jours à 20 h, coupe la musique = Every day at 8 pm, stop the music | every evening at 8, turn off the music
 Tous les jours à 9 h, ouvre Spotify = Every day at 9, open Spotify
+Quand la batterie arrive à 80 %, préviens-moi = When the battery reaches 80%, let me know | Let me know when the battery is charged to 80 percent
+Quand je débranche mon casque, coupe la musique = When I unplug my headphones, stop the music | Stop the music when I take off my headphones
+Quand je sors de la voiture, coupe la musique = When I get out of the car, stop the music | Stop the music when I leave the car
+Quand un message contient urgent, lis-moi le message = When a message contains urgent, read me the message | When a text says urgent, read it to me
+Quand un inconnu m'envoie un lien, préviens-moi = When a stranger sends me a link, warn me | Let me know when an unknown number texts me a link
+Quand j'ai un appel manqué, préviens-moi = When I miss a call, let me know | Tell me when I have a missed call
+Quand j'ai un appel manqué de Paul, préviens-moi = When I miss a call from Paul, let me know
+Quand mon téléphone passe en silencieux, préviens-moi = When my phone goes silent, tell me | Let me know when the phone is on silent
+Quand j'allume mon téléphone le matin, dis-moi la date = When I unlock my phone in the morning, tell me the date | When I turn on my phone in the morning, tell me the date
+Quand j'ouvre YouTube, mets le son à 50 = When I open YouTube, set the volume to 50 | When I launch the YouTube app, set the volume to 50
+Rappelle-moi de sortir les poubelles tous les mardis à 19 h = Remind me to take out the trash every Tuesday at 7 pm | Every Tuesday at 7 pm, remind me to take out the trash | On Tuesdays at 7 pm, remind me to take out the trash
+Tous les jours à 8 h et à 20 h, rappelle-moi de prendre mes gouttes = Every day at 8 am and 8 pm, remind me to take my drops | Remind me to take my drops every day at 8 am and 8 pm
+Rappelle-moi d'appeler Paul = Remind me to call Paul
+Le premier de chaque mois à 10 h, rappelle-moi de payer le loyer = On the first of every month at 10 am, remind me to pay the rent | Remind me to pay the rent on the 1st of every month at 10 am
+Quand je me connecte au Wi-Fi, remets le son et mets de la musique = When I get home, turn the sound back on and play music | When I get home, turn the sound back on, then play music
 
 # Ce n'est pas un réflexe
 = when Paul texts me | play music | every day | send a photo to Marie

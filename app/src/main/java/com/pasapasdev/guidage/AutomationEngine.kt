@@ -307,7 +307,7 @@ class AutomationEngine(private val ctx: Context, private val fire: (Automations.
         Automations.all(ctx).filter { it.enabled && it.kind == Automations.Kind.TIME }.forEach { r ->
             val at = before.optLong("${r.id}")
             if (at <= 0L || now - at !in 60_000L..MISSED_MS) return@forEach
-            r.commands.forEach { c -> when (val d = RuleActions.parse(ctx, c)) { is RuleActions.Do.Show -> Reminders.add(ctx, d.text, at = at); is RuleActions.Do.Guide -> Reminders.add(ctx, Lang.cap(d.goal), d.goal, at); else -> {} } }
+            r.actions.forEach { c -> when (val d = RuleActions.parse(ctx, c)) { is RuleActions.Do.Show -> Reminders.add(ctx, d.text, at = at); is RuleActions.Do.Guide -> Reminders.add(ctx, Lang.cap(d.goal), d.goal, at); else -> {} } }
             if (ReflexTime.next(r, LocalDateTime.now()) == null) Automations.remove(ctx, r.id)
         }
     }
