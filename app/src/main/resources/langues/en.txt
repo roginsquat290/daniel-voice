@@ -1359,10 +1359,10 @@ Une fenêtre s'est ouverte. Ferme-la avec la croix.
 = A window has opened. Close it with the cross.
 Une fenêtre s'est ouverte. Pour continuer, touche « {0} ».
 = A window has opened. To carry on, tap “{0}”.
-Ton téléphone vérifie que c'est bien toi. Pose ton doigt sur le capteur, ou écris ton code. Je reprends juste après.
-= Your phone is checking that it's really you. Put your finger on the sensor, or type your code. I'll carry on right after.
-La page s'ouvre. Si ton téléphone demande ton empreinte ou ton code, réponds-lui : je reprends juste après.
-= The page is opening. If your phone asks for your fingerprint or your code, answer it: I'll carry on right after.
+Ton téléphone vérifie que c'est bien toi. Pose ton doigt sur le capteur, ou écris ton code. Ne donne ce code à personne. Je reprends juste après.
+= Your phone is checking that it's really you. Put your finger on the sensor, or type your code. Never give this code to anyone. I'll carry on right after.
+La page s'ouvre. Si une fenêtre de ton téléphone demande ton empreinte ou ton code, réponds-lui. Ne donne ce code à personne. Je reprends juste après.
+= The page is opening. If a window on your phone asks for your fingerprint or your code, answer it. Never give this code to anyone. I'll carry on right after.
 {0} S'il n'y est pas, touche la loupe du clavier.
 = {0} If you can't see it, tap the magnifying glass on the keyboard.
 Touche ce champ : le clavier revient.

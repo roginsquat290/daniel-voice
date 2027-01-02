@@ -8,7 +8,8 @@ Dix voix, cinq d'homme et cinq de femme, en français et en anglais. Ce sont des
 |---|---|
 | Modèle | [Supertonic 3](https://huggingface.co/Supertone/supertonic-3), de Supertone Inc. |
 | Licence du modèle | [BigScience Open RAIL-M](licences/OpenRAIL-M.txt) |
-| Nombres de 8 bits | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Guidâge n'a changé aucun fichier |
+| Nombres de 8 bits | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), archive [`sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2`](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models), empreinte SHA-256 `82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427` |
+| Changements | Aucun, sauf le nom des fichiers. Les empreintes des six fichiers utilisés sont les mêmes que dans cette archive (comparées le 2 janvier 2027) |
 | Calcul | [ONNX Runtime](https://github.com/microsoft/onnxruntime), de Microsoft, licence MIT |
 | Fichiers | branche [`voix`](https://github.com/roginsquat290/guidage/tree/voix) de ce dépôt, 124 Mo |
 
