@@ -129,7 +129,8 @@ Comment appeler en masqué ? = How do I hide my number when I call? | call with 
 Comment savoir si on m'a bloqué sur WhatsApp ? = How do I know if someone blocked me on WhatsApp? | has someone blocked me on WhatsApp | am I blocked on WhatsApp
 Comment supprimer un compte Instagram ? = How do I delete an Instagram account? | delete my Instagram account | deactivate my Instagram account
 Comment supprimer un compte Facebook ? = How do I delete a Facebook account? | close my Facebook account
-Comment modifier un PDF ? = How do I edit a PDF? | fill in a PDF | sign a PDF document
+Comment modifier un PDF ? = How do I edit a PDF? | edit the text of a PDF | change the text in a PDF | change a PDF file
+Comment remplir ou signer un PDF ? = How do I fill in or sign a PDF? | fill in a PDF | sign a PDF document
 Comment créer une adresse mail ? = How do I create an email address? | create an email account | create a Gmail account
 
 # Ce que Guidâge ne sait pas faire de lui-même doit partir à l'IA, pas à côté

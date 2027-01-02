@@ -167,12 +167,13 @@ class GuidePhone(
         val b = Rect()
         var keyboard = 0
         var system: AccessibilityWindowInfo? = null
+        val small = ArrayList<AccessibilityWindowInfo>()
         val apps = ArrayList<AccessibilityWindowInfo>()
         for (w in acc.windows) {
             w.getBoundsInScreen(b)
             when (w.type) {
                 AccessibilityWindowInfo.TYPE_INPUT_METHOD -> if (b.height() > size.height() / 8) keyboard = b.top
-                AccessibilityWindowInfo.TYPE_SYSTEM -> if (system == null && b.width() > size.width() / 2 && b.height() > size.height() * 2 / 5) system = w
+                AccessibilityWindowInfo.TYPE_SYSTEM -> if (b.width() > size.width() / 2) { if (b.height() > size.height() * 2 / 5) { if (system == null) system = w } else if (b.height() > size.height() / 8) small.add(w) }
                 AccessibilityWindowInfo.TYPE_APPLICATION -> if (!w.isInPictureInPictureMode) apps.add(w)
             }
         }
@@ -180,6 +181,11 @@ class GuidePhone(
         system?.root?.let { root ->
             val seen = Reader(page, now()).apply { walk(root, 0) }.sorted()
             if (seen.count { it.label.isNotBlank() } >= 2) { roots = listOf(root); return GuideScreen(SYSTEM_UI, seen, size.width(), size.height(), shade = true, keyboardTop = keyboard) }
+        }
+        // L'empreinte se demande parfois dans une petite fenêtre, en bas de l'écran
+        for (w in small) w.root?.let { root ->
+            val asks = GuideScreen(root.packageName?.toString().orEmpty(), Reader(page, now()).apply { walk(root, 0) }.sorted(), size.width(), size.height(), shade = true, keyboardTop = keyboard)
+            if (GuideSight.lock(asks)) { roots = listOf(root); return asks }
         }
         val front = apps.firstOrNull { it.isFocused } ?: apps.firstOrNull { it.isActive } ?: apps.firstOrNull()
         val rootOf = apps.mapNotNull { w -> w.root?.let { w to it } }.toMap()

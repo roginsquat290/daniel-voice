@@ -9,7 +9,8 @@ import java.io.File
 internal object Sentences {
 
     private val SAID = Regex("""(?:\btr|\bsys|\.say)\(\s*"((?:[^"\\]|\\.)*)"""")
-    private val COMMENT = Regex("""/\*[\s\S]*?\*/|(?m)^\s*//[^\n]*""")
+    // Un type de fichier, comme « toutes les images », n'ouvre pas un commentaire
+    private val COMMENT = Regex("""(?<![\w*])/\*[\s\S]*?\*/|(?m)^\s*//[^\n]*""")
 
     /** Avec le premier fichier qui la dit. */
     val written: Map<String, String> by lazy {

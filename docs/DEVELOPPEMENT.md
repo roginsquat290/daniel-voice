@@ -150,7 +150,8 @@ Pour ajouter une réponse, écris-la dans `ReadyAnswers`, puis des façons de po
 | Numéro masqué | [Samsung](https://www.samsung.com/fr/support/mobile-devices/comment-masquer-mon-numero-lorsque-j-appelle-avec-mon-smartphone/). Le code `#31#` est le même chez tous les opérateurs |
 | Bloqué sur WhatsApp | [WhatsApp](https://faq.whatsapp.com/666362298345682) |
 | Supprimer un compte | [Instagram](https://help.instagram.com/139886812848894), [Facebook](https://www.facebook.com/help/224562897555674) |
-| Modifier un PDF | [formulaire](https://support.google.com/drive/answer/9463834?hl=fr) et [annotations](https://support.google.com/drive/answer/13207179?hl=fr) dans Google Drive, [Word](https://support.microsoft.com/fr-fr/word/opening-pdfs-in-word) |
+| Modifier le texte d'un PDF | [Word pour Android](https://play.google.com/store/apps/details?id=com.microsoft.office.word), [Word](https://support.microsoft.com/fr-fr/word/opening-pdfs-in-word) |
+| Remplir ou signer un PDF | [formulaire](https://support.google.com/drive/answer/9463834?hl=fr) et [annotations](https://support.google.com/drive/answer/13207179?hl=fr) dans Google Drive |
 | Adresse mail | [Google](https://support.google.com/accounts/answer/27441?hl=fr) |
 | Origine et prix d'un numéro | [Arcep](https://www.arcep.fr/la-regulation/grands-dossiers-thematiques-transverses/la-numerotation.html), [annuaire des numéros surtaxés](https://www.surmafacture.fr/) |
 | Appels indésirables | Service Public : [signaler un appel](https://www.service-public.gouv.fr/particuliers/vosdroits/F36525/0?idFicheParent=F33267), [démarchage interdit sans accord](https://www.service-public.gouv.fr/particuliers/actualites/A19003). CNIL : [prix du 33700](https://cnil.fr/cnil-direct/question/185) |

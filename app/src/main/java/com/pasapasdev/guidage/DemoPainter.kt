@@ -18,27 +18,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-/** La main de Guidâge (brand/source/dessins.py), le bout du doigt en (0, 0) : dans un dessin, ou par-dessus l'appli ([GuideOverlay]). */
-internal class HandShape {
-    private val shape = Path().apply {
-        moveTo(-5.6f, 5.6f); arcTo(RectF(-5.6f, 0f, 5.6f, 11.2f), 180f, 180f); lineTo(5.6f, 21f); lineTo(20f, 21f); arcTo(RectF(12f, 21f, 28f, 37f), -90f, 90f); lineTo(28f, 39f)
-        arcTo(RectF(-2f, 24f, 28f, 54f), 0f, 90f); lineTo(6f, 54f); cubicTo(-1f, 54f, -6f, 51f, -9.5f, 45.5f); lineTo(-17.5f, 33f); arcTo(RectF(-18.5f, 25.15f, -8.7f, 34.95f), 142.9f, 180f); lineTo(-5.6f, 31.5f); close()
-    }
-    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = SKIN }
-    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; color = AppScreen.INK }
-
-    fun draw(c: Canvas, size: Float) {
-        c.save()
-        c.scale(size, size)
-        c.drawPath(shape, fill)
-        line.strokeWidth = 3f; c.drawPath(shape, line)
-        line.strokeWidth = 2.3f; c.drawLine(5.6f, 21f, 5.6f, 30f, line); c.drawLine(13f, 22f, 13f, 30f, line); c.drawLine(20.4f, 22f, 20.4f, 30f, line)
-        c.restore()
-    }
-
-    companion object { const val SKIN = 0xFFFFF3E6.toInt() }
-}
-
 /**
  * Dessine un geste ([Demo.Scene]) à un instant donné : le téléphone vu de près ou en entier, le doigt qui arrive, touche, et ce qui se passe
  * ensuite. Toutes les mesures sont en dp, sur une scène haute de [HEIGHT]. [icon] : la vraie icône d'une appli installée. [low] : sur ce
@@ -48,10 +27,11 @@ internal class DemoPainter(private val ctx: Context, private val brand: ReadyAns
 
     companion object {
         const val HEIGHT = 300f
+        /** Un doigt d'adulte, à l'échelle du téléphone dessiné en entier : la main n'est ni celle d'un géant, ni celle d'une poupée. */
+        private const val SIZE = 1.6f
         private const val WHITE = 0xFFFFFFFF.toInt()
         private const val MINT = 0xFFCFE6DA.toInt()
         private const val PINK = 0xFFFFD9C7.toInt()
-        private const val SKIN = HandShape.SKIN
         private const val GREY = 0xFFE3DCCD.toInt()
         private val INK = AppScreen.INK
         private val CORAL = AppScreen.CORAL
@@ -80,7 +60,6 @@ internal class DemoPainter(private val ctx: Context, private val brand: ReadyAns
     }
 
     private val d = ctx.resources.displayMetrics.density
-    private val palm = HandShape()
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     private val ink = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD }
@@ -156,11 +135,14 @@ internal class DemoPainter(private val ctx: Context, private val brand: ReadyAns
         block(l - g, t - g, r + g, b + g, round + g, 0, alpha(CORAL, k), 4f)
     }
 
-    /** La main, le bout du doigt en ([x], [y]). [down] : de 0 (levée) à 1 (posée). [angle] : -16, elle vient d'en bas ; -74, de la droite. */
-    private fun hand(x: Float, y: Float, down: Float = 0f, size: Float = 1.5f, angle: Float = -16f) {
+    /**
+     * La main, le bout du doigt en ([x], [y]). [down] : de 0 (levée) à 1 (posée). [angle] : -16, elle vient d'en bas ; -66, de la droite.
+     * [size] : ce que mesure un millimètre ; le doigt est aussi large à côté du téléphone que dans la vraie vie.
+     */
+    private fun hand(x: Float, y: Float, down: Float = 0f, size: Float = SIZE, angle: Float = -16f, shape: HandShape = HandShape.POINT) {
         c.save()
-        c.translate(x, y); c.rotate(angle); c.translate(0f, (1 - down) * 7)
-        palm.draw(c, size * (1.12f - 0.12f * down))
+        c.translate(x, y + (1 - down) * 7)
+        shape.draw(c, size, angle, 1 - down)
         c.restore()
     }
 
@@ -173,16 +155,6 @@ internal class DemoPainter(private val ctx: Context, private val brand: ReadyAns
 
     /** Ce que fait le doigt en touchant : un cercle qui s'ouvre. */
     private fun wave(x: Float, y: Float, k: Float) { if (k > 0f && k < 1f) circle(x, y, 8 + 26 * k, alpha(CORAL, 1 - k), 4f) }
-
-    /** Un doigt seul, la pointe en ([x], [y]). [angle] 0 : il pointe vers le haut ; -90 : vers la gauche. */
-    private fun finger(x: Float, y: Float, angle: Float, long: Float, thick: Float = 27f) {
-        c.save()
-        c.translate(x, y); c.rotate(angle)
-        block(-thick / 2, 0f, thick / 2, long, thick / 2, SKIN, INK, 3f)
-        // L'ongle
-        block(-thick * 0.24f, 5f, thick * 0.24f, 19f, thick * 0.2f, PINK)
-        c.restore()
-    }
 
     private fun arrow(x0: Float, y0: Float, x1: Float, y1: Float, k: Float) {
         if (k <= 0f) return
@@ -468,7 +440,7 @@ internal class DemoPainter(private val ctx: Context, private val brand: ReadyAns
         val (px, py) = if (busy && step > 0) keyAt(scr, top, typed[step - 1]) else x to y
         val m = if (busy) ease(part(within, 0f, 0.35f)) else 1f
         val away = ease(part(t, 0.88f, 1f)); val come = ease(part(t, 0.06f, 0.16f))
-        hand(mix(px, x, m), mix(HEIGHT + 30, mix(py, y, m) + 4, come) + 90 * away, if (busy && within > 0.35f && within < 0.8f) 1f else 0.3f, 1.25f)
+        hand(mix(px, x, m), mix(HEIGHT + 30, mix(py, y, m) + 4, come) + 90 * away, if (busy && within > 0.35f && within < 0.8f) 1f else 0.3f, 1.4f)
     }
 
     private fun keyAt(scr: RectF, top: Float, key: Int): Pair<Float, Float> {
@@ -542,7 +514,8 @@ internal class DemoPainter(private val ctx: Context, private val brand: ReadyAns
         }
         arrow(w / 2 + 96, 30f, w / 2 + 96, mix(50f, 168f, k), part(t, 0.16f, 0.24f) * (1 - part(t, 0.84f, 0.94f)))
         val down = part(t, 0.16f, 0.22f) - part(t, 0.7f, 0.78f)
-        if (s.two) { val lift = 24 * (1 - down); finger(w / 2 - 17, y + lift, 0f, 400f); finger(w / 2 + 17, y + 6 + lift, 0f, 400f) } else hand(w / 2, y, down)
+        val come = 1 - ease(part(t, 0f, 0.16f)); val go = ease(part(t, 0.8f, 0.96f))
+        hand(w / 2 + 90 * come, y + 260 * come + 200 * go, down, angle = if (s.two) -6f else -16f, shape = if (s.two) HandShape.TWO else HandShape.POINT)
     }
 
     /** La barre du bas : le triangle du retour, ou le rond de l'accueil. Chaque marque a son ordre. */
@@ -584,52 +557,47 @@ internal class DemoPainter(private val ctx: Context, private val brand: ReadyAns
         val edge = x + 73
         val volume = if (low) 158f else 76f; val power = if (low) 92f else 178f
         val up = tr("Volume plus"); val down = tr("Volume moins")
-        val far = 46 * (1 - ease(part(t, 0.04f, 0.24f))) + 46 * ease(part(t, if (s.long) 0.84f else 0.62f, if (s.long) 0.94f else 0.72f))
+        val leave = if (s.long) 0.86f else 0.62f
+        val far = 190 * (1 - ease(part(t, 0.02f, 0.24f))) + 190 * ease(part(t, leave, leave + 0.13f))
         val push = part(t, 0.24f, 0.3f) - part(t, if (s.long) 0.8f else 0.56f, if (s.long) 0.86f else 0.62f)
         // Les boutons dépassent du bord ; enfoncés, ils rentrent
         fun side(y0: Float, y1: Float, on: Boolean) = block(edge - 3, y0, edge + 7 - (if (on) 4 * push else 0f), y1, 3f, if (on) CORAL else INK)
         side(volume, volume + 32, up in s.names); side(volume + 34, volume + 66, down in s.names); side(power, power + 38, tr("Marche") in s.names)
         val both = s.names.size > 1
         whole(x) { scr -> if (both) shot(scr, part(t, 0.56f, 0.7f), part(t, 0.68f, 0.82f)) else picture(scr.left, scr.top, scr.right, scr.bottom, 0f) }
-        for (name in s.names) {
-            val y = when (name) { up -> volume + 16; down -> volume + 50; else -> power + 19 }
-            if (push > 0) for (k in -1..1) { line.color = alpha(CORAL, push); line.strokeWidth = 3.5f; c.drawLine(edge - 14, y + k * 11, edge - 24, y + k * 17, line) }
-            finger(edge + 9 - 4 * push + far, y, -90f, w, 29f)
-        }
+        // Ceux que l'on cherche, du plus haut au plus bas
+        val found = s.names.map { n -> n to when (n) { up -> volume + 16; down -> volume + 50; else -> power + 19 } }.sortedBy { it.second }
+        if (push > 0) for ((_, y) in found) for (k in -1..1) { line.color = alpha(CORAL, push); line.strokeWidth = 3.5f; c.drawLine(edge - 14, y + k * 11, edge - 24, y + k * 17, line) }
+        // Une seule main, un doigt par bouton. Légèrement penchée, elle laisse la place d'écrire le nom du bouton du haut
+        val angle = if (both && !low) -80f else -90f
+        val hand = press.getOrPut(found.map { it.second } to angle) { HandShape.press(found.map { it.second / SIZE }.reversed(), angle) }
+        hand(edge + 9 - 4 * push + far, found.map { it.second }.average().toFloat() - 7 * (1 - push), push, angle = angle, shape = hand)
         // Le nom de chaque bouton, du côté où il n'y a pas de doigt
-        val tops = s.names.map { n -> n to when (n) { up -> volume + 16; down -> volume + 50; else -> power + 19 } }.sortedBy { it.second }
-        tops.forEachIndexed { i, (n, y) -> label(n, edge + 22, y + (if (i == 0) -31 else 31), 19f, room = w - edge - 28) }
+        found.forEachIndexed { i, (n, y) -> label(n, edge + 14, y + (if (both && i == 0) -32 else 32), 19f, room = if (both && i == 0) 104f else w - edge - 20) }
     }
+    private val press = HashMap<Pair<List<Float>, Float>, HandShape>()
 
     private fun three(s: Demo.Scene, t: Float) {
         val k = ease(part(t, 0.2f, 0.54f))
         val up = s.dir == "up"
         whole(w / 2) { scr -> if (up) picture(scr.left, scr.top, scr.right, scr.bottom, 0f) else shot(scr, part(t, 0.58f, 0.72f), part(t, 0.7f, 0.84f)) }
-        val on = part(t, 0.1f, 0.18f) - part(t, 0.56f, 0.64f)
-        val y = if (up) mix(190f, 90f, k) else mix(84f, 178f, k)
-        arrow(w / 2 + 100, if (up) 200f else 84f, w / 2 + 100, if (up) mix(180f, 90f, k) else mix(104f, 200f, k), part(t, 0.12f, 0.2f) * (1 - part(t, 0.8f, 0.92f)))
-        arrow(w / 2 - 100, if (up) 200f else 84f, w / 2 - 100, if (up) mix(180f, 90f, k) else mix(104f, 200f, k), part(t, 0.12f, 0.2f) * (1 - part(t, 0.8f, 0.92f)))
-        val lift = (1 - on) * 260
-        finger(w / 2 - 34, y + 8 + lift, 0f, 400f, 29f); finger(w / 2, y + lift, 0f, 400f, 29f); finger(w / 2 + 34, y + 10 + lift, 0f, 400f, 29f)
+        // La main arrive d'en bas, se pose, glisse, se lève et repart
+        val on = part(t, 0.14f, 0.19f) - part(t, 0.55f, 0.61f)
+        val away = 300 * (1 - ease(part(t, 0f, 0.15f)) + ease(part(t, 0.58f, 0.74f)))
+        val y = if (up) mix(150f, 72f, k) else mix(72f, 150f, k)
+        for (x in listOf(w / 2 - 100, w / 2 + 100)) arrow(x, if (up) 190f else 84f, x, if (up) mix(170f, 90f, k) else mix(104f, 190f, k), part(t, 0.12f, 0.2f) * (1 - part(t, 0.8f, 0.92f)))
+        hand(w / 2, y + away, on, angle = 0f, shape = HandShape.THREE)
     }
 
     /** La tranche de la main passe d'un bord à l'autre. */
     private fun side(t: Float) {
         whole(w / 2) { scr -> shot(scr, part(t, 0.58f, 0.72f), part(t, 0.7f, 0.84f)) }
-        val k = ease(part(t, 0.1f, 0.56f))
-        val x = mix(w / 2 + 104, w / 2 - 108, k)
-        val seen = 1 - part(t, 0.58f, 0.66f)
-        if (seen <= 0f) return
-        for (i in 0..2) { line.color = alpha(CORAL, 0.8f * part(k, 0.1f, 0.3f) * seen); line.strokeWidth = 5f; c.drawLine(x + 30, 96f + i * 44, min(x + 30 + 60 * k + 12, w / 2 + 110), 96f + i * 44, line) }
-        c.save()
-        c.translate(x, 150f + (1 - seen) * 160); c.rotate(6f)
-        // La main vue de côté : le petit doigt devant, le poignet en bas
-        path.rewind()
-        path.moveTo(-23f, -76f); path.cubicTo(-23f, -116f, 25f, -116f, 25f, -76f); path.lineTo(25f, 54f); path.cubicTo(25f, 84f, 17f, 88f, 17f, 116f); path.lineTo(17f, 280f); path.lineTo(-13f, 280f); path.lineTo(-13f, 116f)
-        path.cubicTo(-13f, 92f, -23f, 84f, -23f, 54f); path.close()
-        fill.color = SKIN; c.drawPath(path, fill); line.color = INK; line.strokeWidth = 3f; c.drawPath(path, line)
-        line.strokeWidth = 2.4f; path.rewind(); path.moveTo(3f, -84f); path.cubicTo(6f, -44f, 6f, -6f, -1f, 18f); c.drawPath(path, line)
-        c.restore()
+        val k = ease(part(t, 0.16f, 0.54f))
+        // Elle se pose à droite du téléphone, balaie l'écran, puis s'en va du même élan
+        val x = mix(w / 2 + 92, w / 2 - 92, k) + 130 * (1 - ease(part(t, 0f, 0.14f))) - 180 * ease(part(t, 0.56f, 0.7f))
+        val seen = 1 - part(t, 0.56f, 0.66f)
+        for (i in 0..2) { line.color = alpha(CORAL, 0.8f * part(k, 0.1f, 0.3f) * seen); line.strokeWidth = 5f; if (seen > 0f) c.drawLine(x + 34, 96f + i * 44, min(x + 34 + 60 * k + 12, w / 2 + 110), 96f + i * 44, line) }
+        hand(x, 168f, part(t, 0.12f, 0.17f) - part(t, 0.55f, 0.62f), angle = 5f, shape = HandShape.EDGE)
     }
 
     // ------------------------------------------------------------------ viser un code, appeler

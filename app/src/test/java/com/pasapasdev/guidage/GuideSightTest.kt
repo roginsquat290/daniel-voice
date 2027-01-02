@@ -90,4 +90,18 @@ class GuideSightTest {
         assertEquals("Écris ici ce qui est demandé : « Référence du dossier ».", said("Référence du dossier", ""))
         GuideField.entries.forEach { f -> assertTrue("$f", f.text.endsWith(".") || f.text.endsWith("?")); assertNotNull(f.text) }
     }
+
+    /** Android vérifie qui est là. Ses réglages parlent aussi d'empreinte et de code : rien n'y est demandé. */
+    @Test
+    fun theFingerprintRequestIsNotASettingsPage() {
+        fun lock(vararg labels: String, pkg: String = SETTINGS, shade: Boolean = false) = GuideSight.lock(Page(pkg, *labels, shade = shade).screen())
+        assertTrue(lock("#Confirmez votre schéma", "Annuler")); assertTrue(lock("#Dessinez votre schéma pour continuer")); assertTrue(lock("#Confirm your PIN", "Cancel"))
+        assertTrue(lock("#Gmail", "#Touchez le capteur d'empreinte digitale", "Annuler", pkg = "com.android.systemui", shade = true))
+        assertTrue(lock("#Vérification", "#Confirmez que c'est bien vous", pkg = "com.google.android.gms"))
+        assertFalse("la liste des réglages", lock("Wi-Fi", "Bluetooth", "Affichage", "Empreinte, visage et code", "Utiliser un mot de passe", "Batterie", "Son", "Applications"))
+        assertFalse("l'ajout d'une empreinte", lock("#Ajouter une empreinte", "#Posez votre doigt sur le capteur", "Plus tard"))
+        assertFalse("une autre appli", lock("#Confirmez votre code", "Valider", pkg = WHATSAPP))
+        assertFalse("le volet", lock("Wi-Fi", "Bluetooth", "Lampe torche", pkg = "com.android.systemui", shade = true))
+        assertFalse("la page de Google", lock("#Connexion", "Créer un compte", "Suivant", pkg = "com.google.android.gms"))
+    }
 }
