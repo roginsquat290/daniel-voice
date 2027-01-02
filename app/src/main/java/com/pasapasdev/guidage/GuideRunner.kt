@@ -956,12 +956,14 @@ class GuideRunner(
             // Un profil nommé dans la demande peut être montré ; sinon, lui seul sait lequel est le sien
             if (step.on.none { n -> GuideMatch.words(n).let { it in who.names && " $it " in " ${GuideMatch.words(goal)} " } }) { w.who = who; return GuideCard(GuideText.who(who), zone = who.zone) }
         }
+        // Une petite fenêtre est venue par-dessus le bouton : d'abord la fermer, sinon le doigt tombe sur elle
+        if (step.located && (w.aside.isNotEmpty() || now - marks.last >= 300)) GuideMatch.find(step, s)?.let { GuideSight.over(it.zone, s) }?.let { return GuideCard(GuideText.close(it), zone = it.zone, place = GuideText.place(it.zone, s)) }
         if (w.aside.isEmpty() && (now - w.t0 < 500 || now - marks.last < 300 || w.seenAt != 0L)) return null
         // Elle s'est ouverte avec l'appli, ou longtemps après le dernier toucher : personne ne l'a demandée
         val alone = step.act != Act.PICK && (last == null || last.step.act == Act.OPEN || marks.touch in 1 until marks.window - 2500)
         val closer = GuideSight.closer(s, alone)
-        if (closer == null) return GuideSight.gate(s)?.takeIf { (last == null || last.step.act == Act.OPEN) && !(step.located && GuideMatch.find(step, s) != null) }
-            ?.let { GuideCard(GuideText.gate(it), zone = it.zone, place = GuideText.place(it.zone, s)) }
+        if (closer == null) return GuideSight.gate(s)?.takeIf { (it.update || last == null || last.step.act == Act.OPEN) && !(step.located && GuideMatch.find(step, s) != null) }
+            ?.let { GuideCard(GuideText.gate(it), zone = it.zone, place = it.zone?.let { z -> GuideText.place(z, s) }.orEmpty()) }
         if (step.located && GuideMatch.find(step, s) != null || nextSure(s)) return null
         return GuideCard(GuideText.close(closer), zone = closer.zone, place = GuideText.place(closer.zone, s))
     }

@@ -315,7 +315,7 @@ class GuidePhone(
         val b = Rect()
         val page = Rect()
         for (root in roots) for (name in names.take(3)) for (n in try { root.findAccessibilityNodeInfosByText(name) } catch (_: Exception) { null }.orEmpty()) {
-            if (n.isVisibleToUser || GuideMatch.name(listOf(name), own(n)) < GuideMatch.SURE) continue
+            if (n.isVisibleToUser || GuideMatch.name(listOf(name), own(n).ifEmpty { n.hintText?.toString().orEmpty() }) < GuideMatch.SURE) continue
             n.getBoundsInScreen(b)
             var p = n.parent
             while (p != null && !p.isScrollable) p = p.parent

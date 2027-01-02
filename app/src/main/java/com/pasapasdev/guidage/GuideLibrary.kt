@@ -468,7 +468,7 @@ object GuideLibrary {
         only(Place.YOUTUBE, "abonner( a chaine)?( youtube)?",
             unlessDone(pick("Ouvre une vidéo de la chaîne.")), tap("Touche S'abonner.", "S'abonner", "Subscribe"), end("Tu es abonné à cette chaîne."))
 
-        val dots = tap("Touche les trois points.", "Personnaliser et contrôler Google Chrome", "Plus d'options", "Customize and control Google Chrome", at = "haut droite").copy(own = true)
+        val dots = tap("Touche les trois points.", "Personnaliser et contrôler Google Chrome", "Plus d'options", "Customize and control Google Chrome", "Mise à jour disponible. Plus d'options", "Update available. More options", at = "haut droite").copy(own = true)
         way(Place.CHROME, "(effacer|supprimer|vider|nettoyer) (historique|historique (navigation|internet|recherche)|donnee navigation|cookie)",
             dots, unlessDone(tap("Touche Historique.", "Historique", "History")), // un Chrome plus ancien ne l'a pas dans ce menu, seulement dans la page Historique
             tap("Touche Supprimer les données de navigation.", "Supprimer les données de navigation", "Effacer les données de navigation", "Delete browsing data", "Clear browsing data"),

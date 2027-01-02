@@ -482,6 +482,42 @@ class GuideRunnerTest {
         assertTrue("${phone.cards.map { it.second.text }.distinct()}", phone.cards.any { it.second.text.startsWith("Écris") })
     }
 
+    /** Chrome propose de traduire la page : son « Plus d'options » n'est pas celui de Chrome. */
+    @Test
+    fun theTranslationBarIsNotTheMenu() {
+        val step = GuideLibrary.find("effacer l'historique dans Chrome", listOf(InstalledApp("Chrome", "com.android.chrome")))!!.steps.first { it.act == Act.TAP }
+        for (name in listOf(dotsName, "Plus d'options", "Personnaliser et contrôler Google Chrome")) {
+            val page = Page("com.android.chrome", "Nouvel onglet", name, "Plus d'options dans Traduire la page ?", "Toujours traduire les pages rédigées en anglais").apply {
+                zones[name] = dots(90); zones["Plus d'options dans Traduire la page ?"] = dots(260)
+            }
+            assertEquals(name, GuideMatch.find(step, page.screen())?.spot?.label)
+        }
+    }
+
+    /** L'onglet Alarme n'est pas encore à l'écran : l'alarme de la liste n'est pas entourée à sa place. */
+    @Test
+    fun anAlarmIsNeverTheTabEvenAlone() {
+        val step = GuideLibrary.find("mettre une alarme", listOf(InstalledApp("Horloge", "com.google.android.deskclock")))!!.steps.first { it.act == Act.TAP }
+        val row = "Alarme samedi, dimanche 09:00 L'alarme est actuellement désactivée."
+        val list = Page("com.google.android.deskclock", row).apply { zones[row] = Zone(40, 700, 1040, 1000) }
+        assertNull(GuideMatch.find(step, list.screen()))
+        val tabs = Page("com.google.android.deskclock", row, "Alarme", "Horloge").apply { zones[row] = Zone(40, 700, 1040, 1000); zones["Alarme"] = Zone(0, 2200, 270, 2380); zones["Horloge"] = Zone(270, 2200, 540, 2380) }
+        assertEquals("Alarme", GuideMatch.find(step, tabs.screen())?.spot?.label)
+    }
+
+    /** Messages parle du spam par-dessus « Démarrer une discussion » : toucher là ouvrirait ses réglages. */
+    @Test
+    fun aNoticeOverTheButtonIsClosedFirst() {
+        val app = "com.google.android.apps.messaging"
+        val start = "Démarrer une discussion"
+        fun home(vararg more: String) = Page(app, "#Messages", start, *more).apply { zones[start] = Zone(560, 2050, 1040, 2200) }
+        val clear = home()
+        val notice = home("#Protection contre le spam", "Gérer les paramètres", "OK").apply { zones["Gérer les paramètres"] = Zone(380, 2080, 860, 2220); zones["OK"] = Zone(880, 2080, 1060, 2220) }
+        val phone = Phone(notice).apply { link(notice, "OK", clear); link(clear, start, Page(app, "#Nouvelle discussion", fields = listOf("À"))) }
+        known("envoyer un SMS", "Messages", phone)
+        assertEquals("${phone.cards.map { it.second.text }}", listOf("OK", start), phone.touches.map { it.second }.take(2))
+    }
+
     /** Un Play Store sans compte : la carte le dit, puis le guidage reprend une fois la personne connectée. */
     @Test
     fun anAccountIsAskedFirst() {

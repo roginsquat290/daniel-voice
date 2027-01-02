@@ -63,6 +63,7 @@ abstract class RealPhone {
         }
         // Samsung fait découvrir « Entourer pour rechercher » par-dessus tout le reste, et attend que l'on réponde
         shell("settings put secure search_all_entrypoints_enabled 0"); tips()
+        shell("cmd location set-location-enabled true")
         val on = until(20_000) { ControlService.instance != null }
         assertTrue(
             "Le contrôle de l'écran ne démarre pas sur ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.SDK_INT}). Réglage lu : " +
@@ -204,7 +205,8 @@ abstract class RealPhone {
             val types = card.said.contains("écris", true)
             if (card.zone == null && SystemClock.uptimeMillis() - (picked[card.text] ?: 0L) < 8000) continue
             val zone = card.zone ?: when {
-                types && words.isNotEmpty() -> null
+                // Le champ n'est pas encore prêt : ce qui serait écrit se perdrait
+                types && words.isNotEmpty() -> if (spots().any { it.editable && it.focused }) null else continue
                 else -> spots().firstOrNull { it.label.isNotBlank() && !it.editable && choose(it) }?.zone ?: continue
             }
             if (stopAt.isNotEmpty() && card.zone != null && card.said.contains(stopAt)) { told.add("${card.said} -> ${nameAt(card.zone!!)} (pas touché)"); reached = true; break }
@@ -254,7 +256,24 @@ abstract class RealPhone {
         .minByOrNull { it.zone.width.toLong() * it.zone.height }?.label ?: "sans nom"
 
     /** L'écran du moment, pour comprendre un échec sans voir le téléphone. */
-    protected fun seenNow(): String = "${ui.rootInActiveWindow?.packageName} ${spots().map { s -> s.label.take(60).ifBlank { if (s.editable) "(champ sans nom ${s.view.substringAfterLast('/')} ${s.zone}${if (s.focused) ", choisi" else ""})" else "" } }.filter { it.isNotBlank() }.distinct().take(40)}"
+    protected fun seenNow(): String = "${ui.rootInActiveWindow?.packageName} ${spots().map { s -> s.label.take(60).ifBlank { if (s.editable) "(champ sans nom ${s.view.substringAfterLast('/')} ${s.zone}${if (s.focused) ", choisi" else ""})" else "" } }.filter { it.isNotBlank() }.distinct().take(40)} ; champs : ${fields(ui.rootInActiveWindow)}"
+
+    /** Tous les champs, même ceux qu'Android dit cachés : pour comprendre un champ que Guidâge ne trouve pas. */
+    private fun fields(n: AccessibilityNodeInfo?): List<String> {
+        if (n == null) return emptyList()
+        val me = if (!n.isEditable) emptyList() else Rect().let { b -> n.refresh(); n.getBoundsInScreen(b); listOf("${n.hintText}|${n.text}|${n.contentDescription}|${n.viewIdResourceName?.substringAfter('/')}|$b|${if (n.isVisibleToUser) "visible" else "caché"}") }
+        return me + (0 until n.childCount).flatMap { fields(n.getChild(it)) }
+    }
+
+    /** Un contact inventé, pour les essais qui en ont besoin même si celui qui l'ajoute a échoué. */
+    protected fun addContact() {
+        val raw = "content://com.android.contacts/raw_contacts"
+        if ("Essai" in shell("content query --uri $raw --projection display_name")) return
+        shell("content insert --uri $raw --bind account_type:n: --bind account_name:n:")
+        val id = Regex("_id=(\\d+)").findAll(shell("content query --uri $raw --projection _id")).lastOrNull()?.groupValues?.get(1) ?: run { log("contact refusé"); return }
+        log("contact ajouté : " + shell("content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:$id --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:Essai"))
+        SystemClock.sleep(1500)
+    }
 
     /** Ce que l'appli exige avant de s'ouvrir : un compte, une mise à jour. */
     private fun gate() = ControlService.instance?.let { GuideSight.gate(GuidePhone(it, AppLauncher(ctx), speak = {}, onButton = {}, onLost = {}).screen()) }

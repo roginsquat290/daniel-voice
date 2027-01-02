@@ -45,12 +45,25 @@ object GuideSight {
     }
 
     /** Ce que l'appli exige avant de s'ouvrir, et le bouton qui y mène : une mise à jour, ou un compte. */
-    class Gate(val zone: Zone, val name: String, val update: Boolean)
+    class Gate(val zone: Zone?, val name: String, val update: Boolean)
 
     private val UPDATE = setOf("mettre a jour maintenant", "mettre a jour", "update now", "update")
-    private val OUTDATED = Regex("\\b(?:cette version n est plus|n est plus disponible|n est plus prise en charge|version (?:obsolete|is no longer)|no longer (?:available|supported)|update required|mise a jour (?:requise|necessaire|obligatoire))\\b")
+    private val OUTDATED = Regex("\\b(?:cette version n est plus|n est plus disponible|n est plus prise en charge|version (?:obsolete|is no longer)|no longer (?:available|supported)|update required|mise a jour (?:requise|necessaire|obligatoire)|mettez a jour votre application|mettez votre application a jour|update your app)\\b")
     private val SIGN_IN = setOf("se connecter", "connexion", "sign in", "log in")
     private val ACCOUNT = Regex("\\b(?:connectez vous|connecte toi|sign in|log in)\\b|\\bsauvegardee?s\\b|\\bbacked up\\b")
+
+    private val ASKS = Regex("^(?:connectez vous|connecte toi|sign in|log in) (?:a|avec|pour|to|with) .*")
+    /** « D'accord », sur une petite fenêtre qui informe seulement. */
+    private val FINE = setOf("ok", "j ai compris", "compris", "d accord", "got it")
+
+    /** Une petite fenêtre couvre l'endroit à toucher : le doigt tomberait sur un de ses boutons. Ce qui la ferme, ou null. */
+    fun over(z: Zone, s: GuideScreen): Closer? {
+        if (s.shade) return null
+        // Un bouton dans une ligne, ou la ligne autour : ce n'est pas une fenêtre par-dessus
+        fun inside(a: Zone, b: Zone) = a.left >= b.left && a.top >= b.top && a.right <= b.right && a.bottom <= b.bottom
+        if (s.spots.none { it.touch() && it.head.isNotEmpty() && it.zone.holds(z) && !inside(it.zone, z) && !inside(z, it.zone) }) return null
+        return closer(s, alone = false)?.takeIf { it.zone != z } ?: s.spots.firstOrNull { it.touch() && it.head in FINE && it.zone != z }?.let { Closer(it.zone, it.label.substringBefore(" – ").trim()) }
+    }
 
     /** Une page qui ne propose que cela, ou presque. Un simple bouton « Se connecter » dans une appli qui marche n'en est pas une. */
     fun gate(s: GuideScreen): Gate? {
@@ -58,8 +71,11 @@ object GuideSight {
         val touched = s.spots.filter { it.touch() && it.head.isNotEmpty() }
         if (touched.size > 3) return null
         fun says(r: Regex) = s.spots.any { r.containsMatchIn(words(it.label)) && it.head !in SIGN_IN }
-        touched.firstOrNull { it.head in UPDATE }?.takeIf { says(OUTDATED) }?.let { return Gate(it.zone, it.label.substringBefore(" – ").trim(), true) }
-        return touched.firstOrNull { it.head in SIGN_IN }?.takeIf { says(ACCOUNT) }?.let { Gate(it.zone, it.label.substringBefore(" – ").trim(), false) }
+        // Le bouton peut être dans une autre langue que la phrase : seul sur la page, c'est lui
+        (touched.firstOrNull { it.head in UPDATE } ?: touched.singleOrNull())?.takeIf { says(OUTDATED) }?.let { return Gate(it.zone, it.label.substringBefore(" – ").trim(), true) }
+        touched.firstOrNull { it.head in SIGN_IN }?.takeIf { says(ACCOUNT) }?.let { return Gate(it.zone, it.label.substringBefore(" – ").trim(), false) }
+        // Le Play Store le demande parfois sans montrer de bouton
+        return if (touched.size <= 2 && says(ASKS)) Gate(null, "", false) else null
     }
 
     /** Petit et à peu près carré : une icône, pas un mot. */

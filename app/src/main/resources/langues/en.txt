@@ -1311,6 +1311,8 @@ Une fenêtre s'est ouverte. Pour continuer, touche « {0} ».
 = A window has opened. To carry on, tap “{0}”.
 Cette application doit d'abord être mise à jour. Touche « {0} », puis reviens ici.
 = This app must be updated first. Tap “{0}”, then come back here.
+Cette application demande d'abord un compte. Connecte-toi si tu en as un. Je reprends ensuite.
+= This app asks for an account first. Sign in if you have one. I continue afterwards.
 Cette application demande d'abord un compte. Touche « {0} » si tu en as un. Je reprends ensuite.
 = This app asks for an account first. Tap “{0}” if you have one. I continue afterwards.
 Ton téléphone vérifie que c'est bien toi. Pose ton doigt sur le capteur, ou écris ton code. Ne donne ce code à personne. Je reprends juste après.

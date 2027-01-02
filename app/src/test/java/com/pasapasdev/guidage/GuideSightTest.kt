@@ -18,6 +18,8 @@ class GuideSightTest {
         GuideSight.gate(page("#Mettre à jour Google Photos", "#Cette version n'est plus disponible. Pour continuer à utiliser Photos, mettez à jour", "Mettre à jour maintenant"))!!.let { assertTrue(it.update); assertEquals("Mettre à jour maintenant", it.name) }
         GuideSight.gate(page("#Conservez vos souvenirs en lieu sûr", "#Vos photos et vidéos seront sauvegardées de manière sécurisée", "Se connecter"))!!.let { assertFalse(it.update); assertEquals("Se connecter", it.name) }
         assertEquals("Connexion", GuideSight.gate(page("Options", "#Connectez-vous à votre compte pour accéder à des applications", "Connexion"))?.name)
+        GuideSight.gate(page("Options", "#Connectez-vous à votre compte pour accéder à des applications"))!!.let { assertFalse(it.update); assertNull(it.zone) }
+        GuideSight.gate(page("#Mettez à jour votre application", "#Hay una actualización disponible con funciones nuevas", "ACTUALIZAR"))!!.let { assertTrue(it.update); assertEquals("ACTUALIZAR", it.name) }
         assertNull("une appli qui marche sans compte", GuideSight.gate(page("Rechercher", "Notifications", "Se connecter", "Accueil", "Vous")))
         assertNull(GuideSight.gate(page("#Wi-Fi", "Mettre à jour")))
     }

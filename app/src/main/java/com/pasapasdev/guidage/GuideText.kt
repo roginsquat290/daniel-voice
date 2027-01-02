@@ -39,6 +39,7 @@ object GuideText {
     /** Une fenêtre s'est ouverte d'elle-même. */
     fun close(c: GuideSight.Closer): String = if (c.name.isEmpty()) tr("Une fenêtre s'est ouverte. Ferme-la avec la croix.") else tr("Une fenêtre s'est ouverte. Pour continuer, touche « {0} ».", c.name)
     fun gate(g: GuideSight.Gate): String = if (g.update) tr("Cette application doit d'abord être mise à jour. Touche « {0} », puis reviens ici.", g.name)
+        else if (g.name.isEmpty()) tr("Cette application demande d'abord un compte. Connecte-toi si tu en as un. Je reprends ensuite.")
         else tr("Cette application demande d'abord un compte. Touche « {0} » si tu en as un. Je reprends ensuite.", g.name)
     /** La flèche « précédent » : rien à refaire si c'est déjà fait. */
     val RESUME: String get() = tr("Continuer")

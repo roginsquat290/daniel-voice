@@ -476,6 +476,8 @@ document, documents, fichier, fichiers, file, files
 
     /** « Plus » en bas d'une fenêtre fait lire la suite : ce n'est pas le menu « Plus d'options » attendu en haut. */
     private fun vague(step: GuideStep, c: Candidate, screen: GuideScreen): Boolean =
+        // Un onglet déjà ouvert peut-être : « Alarme samedi, 09:00 », au milieu de la page, n'est pas l'onglet « Alarme » du bas
+        step.skip == Skip.NEXT_HERE && "bas" in step.at && c.found.zone.cy < screen.height * 0.75 && step.on.none { words(it) == words(c.found.spot.label) } ||
         words(c.found.spot.label).let { it == "plus" || it == "more" } && ("haut" in step.at || "top" in step.at) && c.found.zone.cy > screen.height / 2 && step.on.none { n -> words(n).let { it == "plus" || it == "more" } }
 
     /** Ce que cherche ce geste porte le même nom à plusieurs endroits : ils sont là, et c'est à l'utilisateur de choisir. */

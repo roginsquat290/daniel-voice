@@ -58,14 +58,14 @@ class RealPhoneTest : RealPhone() {
     @Test
     fun f_guide_pour_faire_un_itineraire() {
         welcomeScreens("com.google.android.apps.maps")
-        follow("faire un itinéraire", "com.google.android.apps.maps", write = listOf("Tour Eiffel"), stopAt = "Démarrer") { it.label.contains("Tour Eiffel", true) }
+        follow("faire un itinéraire", "com.google.android.apps.maps", write = listOf("Tour Eiffel"), stopAt = "Démarrer") { it.clickable && it.label.contains("Tour Eiffel", true) && it.label.contains("Paris") }
     }
 
     @Test
-    fun g_guide_pour_modifier_un_contact() = follow("modifier un contact", "com.google.android.contacts") { it.label.contains("Essai") }
+    fun g_guide_pour_modifier_un_contact() { addContact(); follow("modifier un contact", "com.google.android.contacts") { it.label.contains("Essai") } }
 
     @Test
-    fun h_guide_pour_supprimer_un_contact() = follow("supprimer un contact", "com.google.android.contacts") { it.label.contains("Essai") }
+    fun h_guide_pour_supprimer_un_contact() { addContact(); follow("supprimer un contact", "com.google.android.contacts") { it.label.contains("Essai") } }
 
     @Test
     fun i_guide_pour_effacer_l_historique() {
