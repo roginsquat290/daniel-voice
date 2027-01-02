@@ -10,6 +10,14 @@ import com.pasapasdev.guidage.RuleActions.Do
 
 /** Une action est comprise à la création, ou refusée : jamais devinée. */
 class RuleActionsTest {
+
+    /** « Mes gouttes » est à rappeler, « envoie un message » est un ordre que Guidâge ne sait pas suivre. */
+    @Test
+    fun anOrderIsNotSomethingToRemember() {
+        for (s in listOf("envoie un message à Paul", "ferme WhatsApp", "ouvre la porte du garage", "reply to Paul", "don't ring")) assertTrue(s, RuleActions.orders(s))
+        for (s in listOf("mes gouttes", "prendre le pain", "anniversaire de Léa", "water the plants")) assertFalse(s, RuleActions.orders(s))
+    }
+
     private fun p(s: String) = RuleActions.parse(TextUtil.norm(s).replace(Regex("['-]"), " "), { n -> "voir mes commandes".takeIf { n == it } }, { n -> "Spotify".takeIf { n == "spotify" } })
 
     @Test

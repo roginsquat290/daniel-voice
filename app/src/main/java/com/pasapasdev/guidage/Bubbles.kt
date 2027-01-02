@@ -104,7 +104,7 @@ class Bubbles private constructor(private val activity: Activity, private val ru
         background = RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), null, GradientDrawable().apply { cornerRadius = 24 * d; setColor(Color.WHITE) })
         setOnClickListener { Say.read(activity, message.text.toString()) {} }
     }
-    private val message = TextView(activity).apply { textSize = 20f; setTextColor(Color.WHITE); setLineSpacing(0f, 1.15f); setPaddingRelative(0, 0, dp(8), dp(14)); tag = "bulles:texte" }
+    private val message = TextView(activity).steady().apply { textSize = 20f; setTextColor(Color.WHITE); setLineSpacing(0f, 1.15f); setPaddingRelative(0, 0, dp(8), dp(14)); tag = "bulles:texte" }
     private val skip = choice(false, "bulles:passer") { close() }.apply { text = tr("Passer") }
     private val next = choice(true, "bulles:suivant") { if (run.next() == null) close() else step() }
     private val bubble = LinearLayout(activity).apply {

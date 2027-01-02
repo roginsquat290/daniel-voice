@@ -30,8 +30,8 @@ android {
         applicationId = "com.pasapasdev.guidage"
         minSdk = 26
         targetSdk = 36
-        versionCode = 33
-        versionName = "2.2"
+        versionCode = 34
+        versionName = "2.3"
         // Essai sur un vrai téléphone (src/androidTest)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Adresse de contact et formulaire de signalement de l'éditeur : dans local.properties, jamais dans le dépôt public
@@ -93,6 +93,12 @@ android {
                 "META-INF/io.netty.versions.properties"
             )
         }
+        // Les voix naturelles se calculent sur un processeur de 64 bits. Ailleurs, seul reste le petit fichier sans lequel
+        // Android refuserait d'installer Guidâge ; VoicePack.fits ne les propose alors pas.
+        jniLibs {
+            useLegacyPackaging = true   // compressé : 7 Mo à télécharger au lieu de 19
+            excludes += listOf("armeabi-v7a", "x86", "x86_64").map { "lib/$it/libonnxruntime.so" }
+        }
     }
 
     testOptions {
@@ -101,9 +107,13 @@ android {
             it.maxHeapSize = "2g"
             // Plusieurs classes de tests à la fois : -PtestForks=3 (2 Go chacune)
             it.maxParallelForks = (findProperty("testForks") as String?)?.toIntOrNull() ?: 1
-            // Captures d'écran Robolectric (ScreenCapturesTest) : -Pcaptures=true, dossier facultatif -PcapturesDir=...
+            // Captures d'écran Robolectric (ScreenCapturesTest) : -Pcaptures=true, dossier facultatif -PcapturesDir=..., -PcapturesLang=en
             findProperty("captures")?.let { v -> it.systemProperty("guidage.captures", v.toString()) }
             findProperty("capturesDir")?.let { v -> it.systemProperty("guidage.captures.dir", v.toString()) }
+            // Les vraies voix naturelles (NaturalVoiceTest) : -Pvoix=/dossier/du/paquet/ouvert -PvoixMoteur=/dossier/de/libonnxruntime.so pour cet ordinateur
+            findProperty("voix")?.let { v -> it.systemProperty("guidage.voix", v.toString()) }
+            findProperty("voixMoteur")?.let { v -> it.systemProperty("onnxruntime.native.path", v.toString()) }
+            findProperty("capturesLang")?.let { v -> it.systemProperty("guidage.captures.langue", v.toString()) }
         }
     }
 
@@ -140,6 +150,9 @@ kotlin {
 }
 
 dependencies {
+    // Calcule les voix naturelles dans le téléphone (NaturalVoice). Microsoft, licence MIT. À partir de la 1.32, le paquet pour
+    // Android envoie des statistiques à Microsoft : relire son manifeste avant de changer de version.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.23.2")
     testImplementation("junit:junit:4.13.2")
     // org.json réel pour les tests JVM (celui d'android.jar n'est qu'un squelette)
     testImplementation("org.json:json:20250517")

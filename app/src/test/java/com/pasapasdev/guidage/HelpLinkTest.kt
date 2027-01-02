@@ -27,6 +27,14 @@ class HelpLinkTest {
         assertEquals(url, HelpLink.inside("Voici Guidâge : $url Bisous")); assertNull(HelpLink.inside("https://exemple.fr/#de=Claire&lettres=1")); assertNull(HelpLink.inside(HelpLink.PAGE))
     }
 
+    /** Un proche choisit l'anglais : la page s'ouvre en anglais, et Guidâge aussi. */
+    @Test
+    fun theLinkOpensThePageInTheRightLanguage() {
+        val l = HelpLink("Claire", tongue = "en", letters = true)
+        assertEquals(HelpLink.PAGE + "en/#de=Claire&langue=en&lettres=1", l.url()); assertEquals(l, HelpLink.of(l.url()))
+        assertEquals(l.url(), HelpLink.inside("This is Guidâge: ${l.url()} See you soon")); assertNull(HelpLink.inside(HelpLink.PAGE + "en/"))
+    }
+
     @Test
     fun whatIsWrongIsDropped() {
         assertNull(HelpLink.of("")); assertNull(HelpLink.of("guidage://aide")); assertNull(HelpLink.of("guidage://aide?de=Claire"))
@@ -50,8 +58,14 @@ class HelpLinkTest {
     @Test
     fun whatACrookWouldAsk() {
         for (g in listOf("installer AnyDesk", "télécharger TeamViewer QuickSupport", "partager mon écran", "faire un virement à Paul", "payer avec PayPal", "acheter des cartes cadeaux Steam", "envoyer le code reçu par SMS",
-            "donner mon mot de passe", "autoriser les sources inconnues", "désactiver Play Protect", "prise de contrôle à distance", "envoyer de l'argent sur Lydia", "installer un apk")) assertTrue(g, Helper.risky(g))
-        for (g in listOf("envoyer une photo sur WhatsApp", "faire une capture d'écran", "agrandir les lettres", "appeler Paul en vidéo", "scanner un QR code", "partager ma position", "ajouter un contact", "couper le son", "écouter la radio",
-            "bloquer un numéro", "supprimer une application", "mettre à jour WhatsApp")) assertFalse(g, Helper.risky(g))
+            "donner mon mot de passe", "autoriser les sources inconnues", "désactiver Play Protect", "prise de contrôle à distance", "envoyer de l'argent sur Lydia", "installer un apk",
+            "donner le code que tu as reçu", "dicter le code que tu viens de recevoir", "lire le code qui vient d'arriver par SMS", "envoyer 200 euros à Paul", "aller sur impots-gouv.info", "ouvrir bit.ly/abc", "chercher sur internet www.gains-faciles.com")) assertTrue(g, Helper.risky(g))
+        for (g in listOf("envoyer une photo sur WhatsApp", "faire une capture d'écran", "agrandir les lettres", "appeler Paul en vidéo", "scanner un QR code", "scanner le QR code que j'ai reçu", "partager ma position", "ajouter un contact", "couper le son", "écouter la radio",
+            "bloquer un numéro", "supprimer une application", "mettre à jour WhatsApp", "aller sur le site de la mairie", "aller sur www.service-public.gouv.fr", "chercher une recette sur internet")) assertFalse(g, Helper.risky(g))
+        for (g in listOf("install AnyDesk", "download TeamViewer QuickSupport", "share my screen", "make a bank transfer to Paul", "pay with PayPal", "buy Steam gift cards", "send the code I got by text", "send the verification code",
+            "tell me the code you just got", "read the code from the text message", "send 200 dollars to Paul",
+            "give my password", "allow unknown sources", "install an unknown app", "turn off Play Protect", "turn on remote control", "send money on Venmo", "install an APK", "buy Google Play cards", "go to irs-refund.com")) assertTrue(g, Helper.risky(g))
+        for (g in listOf("send a photo on WhatsApp", "take a screenshot", "make the letters bigger", "make a video call to Paul", "scan a QR code", "scan the QR code I got", "share my location", "add a contact", "mute the sound", "listen to the radio",
+            "block a number", "delete an app", "update WhatsApp")) assertFalse(g, Helper.risky(g))
     }
 }

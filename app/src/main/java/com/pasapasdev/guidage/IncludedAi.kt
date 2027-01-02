@@ -18,7 +18,7 @@ internal object IncludedAi {
     fun url(model: String) = address.trimEnd('/') + "/ia/" + model
 
     /** Ce qui part vers Gemini, avec ou sans relais. Dit la même chose que docs/CONFIDENTIALITE.md. */
-    val SENT get() = tr("Ce que j'envoie : ta question et la marque de ton téléphone. Pour chercher un chemin, j'ajoute ta version d'Android, le nom de tes applis, et celui des boutons, des titres et des personnes affichés à l'écran, sans le texte de tes messages. S'il manque le nom d'un bouton, j'envoie aussi une image de l'écran.")
+    val SENT get() = tr("Ce que j'envoie : ta question, la marque et la langue de ton téléphone. Pour chercher un chemin, j'ajoute ta version d'Android, le nom de tes applis, et celui des boutons, des titres et des personnes affichés à l'écran, sans le texte de tes messages. S'il manque le nom d'un bouton, j'envoie aussi une image de l'écran. Pour écrire un réflexe ou chercher sur internet : ta phrase, ta langue, la date et ton pays.")
     val SPARED get() = tr("Ce que je n'envoie pas : ce que je reconnais comme une banque, une appli de santé ou un mot de passe. Je peux me tromper.")
 
     /** À lire avant de dire oui : ce qui part, où ça va, ce qui est gardé. */

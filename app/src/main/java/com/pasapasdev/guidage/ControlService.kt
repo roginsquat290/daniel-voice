@@ -41,6 +41,9 @@ class ControlService : AccessibilityService() {
         var watcher: ((AccessibilityEvent) -> Unit)? = null
 
         val isRunning: Boolean get() = instance != null
+
+        /** Notification.CATEGORY_MISSED_CALL, qu'Android nomme depuis sa version 12. */
+        private const val MISSED_CALL = "missed_call"
     }
 
     /** Édition Google Play : activé depuis les réglages d'Android sans l'accord donné dans l'application, le service ne lit rien. */
@@ -64,6 +67,7 @@ class ControlService : AccessibilityService() {
         InstalledApps.of(this).warmUp()
         reflexes?.stop()
         reflexes = AutomationEngine(this) { r, text -> fire(r, text) }.also { it.start() }
+        Reminders.look()
         comeBack()
     }
 
@@ -78,19 +82,20 @@ class ControlService : AccessibilityService() {
         }, 700)
     }
 
+    /** Fait ce que dit [r], dans l'ordre. Ce qui se dit à voix haute se dit d'un trait : une parole coupe la précédente. */
     private fun fire(r: Automations.Rule, text: String?) {
-        when (r.act) {
-            Automations.Act.NOTIFY -> Say.tell(this, Automations.notifyText(r))
-            Automations.Act.READ -> Say.tell(this, Automations.notifyText(r) + (text?.let { " $it" } ?: ""))
-            Automations.Act.COMMAND -> if (RuleActions.parse(this, r.command)?.let { RuleActions.run(this, it) } != true) Say.tell(this, tr("Je n'ai pas pu faire : {0}.", r.shown))
+        val said = r.actions.mapNotNull { c ->
+            val d = RuleActions.parse(this, c)
+            if (d == null || !RuleActions.run(this, d)) tr("Je n'ai pas pu faire : {0}.", RuleActions.say(c) ?: r.shown) else RuleActions.spoken(this, d, r, text)
         }
+        if (said.isNotEmpty()) Say.tell(this, said.joinToString(" "))
     }
 
     /** L'application vient d'être désactivée par l'utilisateur, ou Android l'arrête. */
     private fun close() {
         if (instance === this) instance = null
         reflexes?.stop(); reflexes = null
-        Hand.stop(); Gestures.stop(); Gestures.look(null)
+        Hand.stop(); Gestures.stop(); Gestures.look(null); Reminders.close()
         pill.hide()
     }
 
@@ -114,10 +119,11 @@ class ControlService : AccessibilityService() {
         if (instance == null) { if (allowed) onServiceConnected() else return }
         if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.toString()?.let {
-                if (it != packageName) currentPackage = it
+                if (it != packageName) { currentPackage = it; reflexes?.opened(it) }
                 TaskRecorder.page(it, event.className?.toString().orEmpty())?.let { page -> currentPage = page }
             }
             Helper.offer(this)
+            Reminders.look()
         }
         if (event != null && event.packageName?.toString() != packageName) watcher?.invoke(event)
         if (event != null) recorder?.onEvent(event)
@@ -127,8 +133,9 @@ class ControlService : AccessibilityService() {
                 val n = event.parcelableData as? Notification
                 val title = n?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
                 val body = (n?.extras?.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: n?.extras?.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
-                val text = listOf(title, body).filter { it.isNotEmpty() }.joinToString(" : ").ifBlank { event.text.joinToString(" ") }
-                if (text.isNotBlank()) reflexes?.notification(pkg, text, InstalledApps.of(this).byPackage(pkg)?.label)
+                // Un avis sans titre ni texte : ce qu'Android en dit
+                val said = if (title.isEmpty() && body.isEmpty()) event.text.joinToString(" ") else body
+                if (title.isNotBlank() || said.isNotBlank()) reflexes?.notification(pkg, title, said, InstalledApps.of(this).byPackage(pkg)?.label, n?.category == MISSED_CALL)
                 // Un message d'une seule personne : dans un groupe, n'importe qui écrit
                 if (n != null && n.flags and Notification.FLAG_GROUP_SUMMARY == 0 && !n.extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION)) Helper.onMessage(this, pkg, title, body, n.`when`)
             }

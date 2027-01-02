@@ -47,7 +47,7 @@ object GuideLibrary {
         fun match(text: String): String? = pattern.matchEntire(text)?.let { m -> m.groupValues.drop(1).lastOrNull { it.isNotEmpty() }.orEmpty() }
 
         /** Chaque façon de le demander, sans l'ordre des mots, et si elle peut nommer quelqu'un : pour les langues où cet ordre change ([Gloss]). */
-        private val bags: List<Pair<Set<String>, Boolean>> by lazy { expand(asks).map { s -> bag(s.split(' ').map { it.trimEnd('@', '&') }) to (s.last() in "@&") }.distinct() }
+        private val bags: List<Pair<Set<String>, Boolean>> by lazy { expand(asks).map { s -> bag(s.split(' ').map { it.trimEnd('@', '&') }) to s.any { it in "@&" } }.distinct() }
 
         /** [words] : les mots français de la demande. [someone] : elle nomme une personne. */
         fun asked(words: Set<String>, someone: Boolean): Boolean {
@@ -84,12 +84,22 @@ object GuideLibrary {
 
     /** Le trajet de cette demande, ou null si elle n'est pas connue mot pour mot. [here] : l'appli que l'utilisateur a sous les yeux. */
     fun find(goal: String, apps: List<InstalledApp>, here: String = ""): Found? {
+        install(goal, apps)?.let { return it }
         hit(goal, apps, here)?.let { return it.found }
         return ReadyAnswers.key(goal)?.takeIf { it in AT_ONCE }?.let { answer(it, apps) }
     }
 
     /** La demande est claire, mais deux applis ou plus la font : « envoyer un mail » avec Gmail et Outlook. Vide s'il n'y a rien à demander. */
     fun which(goal: String, apps: List<InstalledApp>, here: String = ""): List<InstalledApp> = hit(goal, apps, here)?.which.orEmpty()
+
+    /** « Télécharger Doctolib », même « sur internet » : depuis le Play Store. Null si la demande est autre, ou si ce téléphone n'a pas ce magasin. */
+    fun install(goal: String, apps: List<InstalledApp>): Found? {
+        val name = WebSearch.install(goal) ?: return null
+        Helper.takesOver(name)?.let { return Found(null, listOf(end(it))) }
+        if (name.isNotEmpty()) AppNames.exact(name, apps)?.let { return Found(it, listOf(GuideStep(Act.OPEN, app = it.label), end(tr("« {0} » est déjà sur ton téléphone.", it.label)))) }
+        val store = apps.firstOrNull { it.pkg in Place.PLAY.pkgs } ?: return null
+        return found(store, ways.first { w -> w.place == Place.PLAY && w.steps.any { it.say == APP_NAME } }.steps, name)
+    }
 
     private fun hit(goal: String, apps: List<InstalledApp>, here: String): Hit? {
         if (!Lang.french) return elsewhere(goal, apps, here)
@@ -205,8 +215,10 @@ object GuideLibrary {
         val n = short.split(' ')
         if (n.size > 3 || n.any { it in NOT_A_NAME }) return null
         // Ses mots d'origine : « ma » dans « ma fille », les majuscules et les accents
-        val from = said.words.indices.firstOrNull { i -> said.words.drop(i).filter { it !in SMALL }.map { short(it) } == n } ?: return null
-        return said.raw.drop(from).joinToString(" ")
+        val from = said.words.indices.firstOrNull { i -> said.words.drop(i).filter { it !in SMALL }.take(n.size).map { short(it) } == n } ?: return null
+        var left = n.size
+        // « Appeler Marie en vidéo » : le nom n'est pas toujours à la fin
+        return said.raw.subList(from, said.words.size).zip(said.words.drop(from)).takeWhile { (_, w) -> (left > 0).also { if (w !in SMALL) left-- } }.joinToString(" ") { it.first }
     }
 
     /** La phrase où se dit la personne. */
@@ -216,6 +228,9 @@ object GuideLibrary {
     private const val TO_MAIL = "Écris sur la ligne « À » le nom ou l'adresse e-mail de la personne."
     private const val TO_SMS = "Écris le nom ou le numéro de la personne."
     private const val CHOSEN = "Touche la bonne personne dans la liste."
+    /** L'appli à installer : si la demande la nomme, c'est ce nom qu'il faut écrire, puis toucher. */
+    private const val APP_NAME = "Écris le nom de l'application."
+    private const val APP_LINE = "Touche la bonne application. Passe les lignes « Sponsorisé » : ce sont des publicités."
 
     /** Ce geste, dit à cette personne : « Touche la discussion avec Marie. », dans sa langue, avec les noms que les boutons portent dans celle du téléphone. */
     private fun GuideStep.told(who: String): GuideStep {
@@ -224,6 +239,8 @@ object GuideLibrary {
             return copy(on = listOf(who), say = tr("Touche la discussion avec {0}.", if (Lang.french) YOURS[first.lowercase()]?.let { it + who.drop(first.length) } ?: who else who))
         }
         if ((say == TO_MAIL || say == TO_SMS) && who.isNotEmpty() && !(Lang.french && who.substringBefore(' ').lowercase() in YOURS)) return copy(say = tr("Écris « {0} ».", who))
+        if (say == APP_NAME && who.isNotEmpty()) return copy(text = who, say = "")
+        if (say == APP_LINE && who.isNotEmpty()) return copy(say = tr("Touche « {0} » dans la liste. Passe les lignes « Sponsorisé » : ce sont des publicités.", who))
         val names = Lang.phone?.book?.let { b -> on.flatMap { b.button(it) } }.orEmpty()
         val name = names.firstOrNull() ?: on.firstOrNull().orEmpty()
         val text = when {
@@ -300,7 +317,7 @@ object GuideLibrary {
             CHAT, type("Touche ici, puis écris ton message.", "Message"), send("ton message"), end("Ton message est parti."))
 
         val confirm = maybe(tap("Confirme, l'appel part.", "Appeler", "Call"))
-        way(app, "(faire|passer|lancer|demarrer) (appel video|appel en video|video|visio|appel visio)@|appeler( quelqu| personne| contact)? en (video|visio)",
+        way(app, "(faire|passer|lancer|demarrer) (appel video|appel en video|video|visio|appel visio)@|appeler& en (video|visio)",
             CHAT, tap("Touche la caméra, l'appel part.", "Appel vidéo", "Video call", at = "haut droite"), confirm, end("Ça sonne."))
         way(app, "(faire|passer|lancer|demarrer) (appel|appel vocal|appel audio)@|(appeler|telephoner a)&",
             CHAT, tap("Touche le téléphone, l'appel part.", "Appel vocal", "Voice call", at = "haut droite"), confirm, end("Ça sonne."))
@@ -432,7 +449,7 @@ object GuideLibrary {
             profile, tap("Touche Gérer les applis et l'appareil.", "Gérer les applis et l'appareil", "Gérer les applications et l'appareil", "Manage apps & device"),
             tap("Touche Tout mettre à jour. Sans ce bouton, tout est à jour.", "Tout mettre à jour", "Update all"), end("Tes applications se mettent à jour."))
         only(app, "(installer|telecharger|ajouter) (application|appli|app|nouvelle application|nouvelle appli|jeu)",
-            tap("Touche Rechercher.", "Rechercher", "Search", at = "bas"), type("Écris le nom de l'application.", "Rechercher des applis et des jeux", "Search apps & games"), GuideStep(Act.ENTER, say = LOOK), pick("Touche la bonne application."),
+            tap("Touche Rechercher.", "Rechercher", "Search", at = "bas"), type(APP_NAME, "Rechercher des applis et des jeux", "Search apps & games"), GuideStep(Act.ENTER, say = LOOK), pick(APP_LINE),
             tap("Touche Installer.", "Installer", "Install"), end("Elle s'installe."))
         only(app, "(annuler|resilier|arreter|supprimer) (abonnement|abonnement ($apps|google play|play store))",
             profile, tap("Touche Paiements et abonnements.", "Paiements et abonnements", "Payments & subscriptions"), tap("Touche Abonnements.", "Abonnements", "Subscriptions"), pick("Touche l'abonnement à arrêter."),
@@ -503,8 +520,13 @@ object GuideLibrary {
             ReadyAnswers.FACEBOOK to listOf(Shown(Place.FACEBOOK, listOf(
                 tap("Touche les trois traits.", "Menu", at = "haut droite"), scroll("Paramètres et confidentialité", "Settings & privacy"),
                 tap("Touche Paramètres et confidentialité.", "Paramètres et confidentialité", "Settings & privacy"), tap("Touche Paramètres.", "Paramètres", "Settings")) + account)),
-            // Le PDF vient de s'ouvrir dans Google Drive
+            // Le PDF vient de s'ouvrir dans Word, qui en fait un document
             ReadyAnswers.PDF to listOf(Shown(null, listOf(
+                tap("Touche l'icône avec un crayon.", "Modifier", "Convertir en Word", "Convertir", "Edit", "Convert to Word"),
+                maybe(tap("Accepte de convertir le PDF.", "Convertir", "Accepter", "Continuer", "OK", "Convert")),
+                end("Touche le texte et change-le. À la fin, enregistre-le en PDF.")))),
+            // Celui-ci, dans Google Drive
+            ReadyAnswers.PDF_FILL to listOf(Shown(null, listOf(
                 tap("Touche Modifier.", "Modifier", "Annoter", "Edit", "Annotate", at = "bas droite"), end("Choisis le formulaire, le stylo ou le surligneur. À la fin, touche Enregistrer.")))),
             // La page de Google où se crée une adresse. La suite demande un mot de passe : la personne la fait seule
             ReadyAnswers.MAIL to listOf(Shown(null, listOf(

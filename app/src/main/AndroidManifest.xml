@@ -64,6 +64,10 @@
             android:exported="false"
             android:launchMode="singleTop" />
         <activity
+            android:name=".VoiceActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+        <activity
             android:name=".ScreenSetupActivity"
             android:exported="false"
             android:launchMode="singleTop" />
@@ -107,6 +111,11 @@
         <!-- « Réflexes » -->
         <activity
             android:name=".AutomationsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- Un réflexe à relire : aucune autre appli ne peut en proposer un -->
+        <activity
+            android:name=".ReflexActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity

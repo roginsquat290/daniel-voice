@@ -4,6 +4,8 @@ package com.pasapasdev.guidage
 internal object AnswerSamples {
     const val CAPTURE = "Appuie en même temps sur le bouton Marche et sur Volume moins, une seconde environ. L'image se range dans tes photos.\n\n" +
         "1. Affiche ce que tu veux garder.\n2. Appuie en même temps sur Marche et Volume moins.\n3. Relâche : un aperçu apparaît au bord de l'écran.\n4. Touche-le pour modifier ou partager l'image."
+    const val SCREENSHOT = "Press Power and Volume down at the same time, for about one second. The picture goes into your photos.\n\n" +
+        "1. Show what you want to keep.\n2. Press Power and Volume down at the same time.\n3. Let go: a small preview appears at the edge of the screen.\n4. Tap it to share or crop it."
     const val NUMBER = "Ce numéro commence par 01 62 : ces numéros sont réservés aux appels automatiques, souvent du démarchage. Personne ne peut te dire le nom de celui qui appelle. " +
         "Ne rappelle pas, et bloque-le s'il insiste."
     const val PHOTO = "Ouvre la discussion, touche le trombone puis Galerie, et choisis ta photo.\n\n1. Ouvre WhatsApp.\n2. Touche la discussion voulue.\n3. En bas à droite, touche le trombone.\n" +

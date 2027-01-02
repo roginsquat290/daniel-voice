@@ -37,10 +37,11 @@ class AnswerActivity : AppScreen() {
         private const val NUMBER = "numero"
         private const val PICK_PDF = 7
         private const val DRIVE = "com.google.android.apps.docs"
+        private const val WORD = "com.microsoft.office.word"
         private const val DIRECTORY_URL = "https://www.surmafacture.fr/"
         private val WHATSAPP = listOf("com.whatsapp", "com.whatsapp.w4b")
-        /** Ces boutons commencent ce que la personne demande. Les deux premiers ouvrent une page où les gestes continuent. */
-        private val STARTS = setOf(ReadyAnswers.Go.PickPdf, ReadyAnswers.Go.AddGoogle, ReadyAnswers.Go.Camera)
+        /** Ces boutons commencent ce que la personne demande. Les trois premiers ouvrent une page où les gestes continuent. */
+        private val STARTS = setOf(ReadyAnswers.Go.PickPdf, ReadyAnswers.Go.EditPdf, ReadyAnswers.Go.AddGoogle, ReadyAnswers.Go.Camera)
 
         /** [question] : telle qu'elle a été posée. Null : la liste. */
         fun intent(ctx: Context, question: String? = null): Intent = Intent(ctx, AnswerActivity::class.java).putExtra(Intent.EXTRA_TEXT, question)
@@ -150,7 +151,7 @@ class AnswerActivity : AppScreen() {
         ReadyAnswers.HOTSPOT -> R.drawable.ic_network
         ReadyAnswers.QR -> R.drawable.ic_qr
         ReadyAnswers.MAIL -> R.drawable.ic_edit
-        ReadyAnswers.PDF -> R.drawable.ic_pdf
+        ReadyAnswers.PDF, ReadyAnswers.PDF_FILL -> R.drawable.ic_pdf
         else -> R.drawable.ic_smartphone
     }
 
@@ -334,7 +335,7 @@ class AnswerActivity : AppScreen() {
         is ReadyAnswers.Go.Page -> R.drawable.ic_web
         is ReadyAnswers.Go.Other -> icon(go.key)
         ReadyAnswers.Go.Photos -> R.drawable.ic_camera
-        ReadyAnswers.Go.PickPdf -> R.drawable.ic_pdf
+        ReadyAnswers.Go.PickPdf, ReadyAnswers.Go.EditPdf -> R.drawable.ic_pdf
         ReadyAnswers.Go.AddGoogle -> R.drawable.ic_edit
         ReadyAnswers.Go.WhatsApp -> R.drawable.ic_apps
         ReadyAnswers.Go.Camera -> R.drawable.ic_camera
@@ -355,12 +356,10 @@ class AnswerActivity : AppScreen() {
                 Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY),
                 Intent(Intent.ACTION_VIEW).setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*")
             )
-            ReadyAnswers.Go.PickPdf -> try {
-                chosen = then
-                @Suppress("DEPRECATION")
-                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf"), PICK_PDF)
-            } catch (_: Exception) {
-                toast(tr("Je n'ai pas pu ouvrir tes fichiers sur ce téléphone."), true)
+            ReadyAnswers.Go.PickPdf -> pickPdf(DRIVE, then)
+            ReadyAnswers.Go.EditPdf -> if (packageManager.getLaunchIntentForPackage(WORD) != null) pickPdf(WORD, then) else {
+                toast(tr("Installe Word, puis reviens ici et touche à nouveau « Changer le texte »."), true)
+                first(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$WORD")), Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$WORD")))
             }
             ReadyAnswers.Go.AddGoogle -> first(
                 Intent(Settings.ACTION_ADD_ACCOUNT).putExtra(Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google")),
@@ -372,11 +371,23 @@ class AnswerActivity : AppScreen() {
         }
     }
 
+    /** L'appli à qui le PDF choisi est confié. */
+    private var editor = DRIVE
+
+    private fun pickPdf(app: String, then: () -> Unit) = try {
+        editor = app
+        chosen = then
+        @Suppress("DEPRECATION")
+        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf"), PICK_PDF)
+    } catch (_: Exception) {
+        toast(tr("Je n'ai pas pu ouvrir tes fichiers sur ce téléphone."), true)
+    }
+
     /** Ouvre le premier que ce téléphone accepte. Null : aucun. */
     private fun first(vararg intents: Intent): Intent? = intents.firstOrNull { try { startActivity(it); true } catch (_: Exception) { false } }
         .also { if (it == null) toast(tr("Impossible d'ouvrir cet écran sur ce téléphone"), true) }
 
-    /** Le PDF choisi s'ouvre dans Google Drive, qui sait le remplir et l'annoter ; sans Drive, dans l'appli de son choix. */
+    /** Le PDF choisi s'ouvre dans Word, qui sait en changer le texte, ou dans Google Drive, qui sait le remplir ; sinon, dans l'appli de son choix. */
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
@@ -384,8 +395,8 @@ class AnswerActivity : AppScreen() {
         val uri = data?.data ?: return
         if (requestCode != PICK_PDF || resultCode != RESULT_OK) return
         val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        val drive = Intent(view).setPackage(DRIVE)
-        if (first(drive, Intent.createChooser(view, tr("Ouvrir le PDF avec"))) === drive && ControlService.isRunning) chosen()
+        val app = Intent(view).setPackage(editor)
+        if (first(app, Intent.createChooser(view, tr("Ouvrir le PDF avec"))) === app && ControlService.isRunning) chosen()
     }
 
     // ------------------------------------------------------------------ appeler en masqué
@@ -448,7 +459,7 @@ class AnswerActivity : AppScreen() {
         result.visibility = View.VISIBLE
         val careful = v.kind == UnknownNumber.Kind.AUTOMATIC || v.kind == UnknownNumber.Kind.PAID || v.kind == UnknownNumber.Kind.FOREIGN
         inside(result) {
-            result.addView(TextView(this).apply {
+            result.addView(TextView(this).steady().apply {
                 tag = "numero:titre"
                 text = v.title; textSize = 19f; setTypeface(typeface, Typeface.BOLD); setTextColor(INK)
                 icon(if (careful) R.drawable.ic_warning else R.drawable.ic_phone, if (careful) RUST else RUST)

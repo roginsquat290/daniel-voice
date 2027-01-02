@@ -146,7 +146,7 @@ class WelcomeActivity : AppScreen() {
     private fun headline(title: String, text: String, ill: Int = 0) {
         spoken = "$title $text"
         if (ill != 0) page.addView(illustration(ill, 110).apply { (layoutParams as LinearLayout.LayoutParams).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(18) } })
-        page.addView(TextView(this).apply {
+        page.addView(TextView(this).steady().apply {
             this.text = title; textSize = 27f; setTypeface(typeface, Typeface.BOLD); setTextColor(INK); setPadding(0, dp(18), 0, dp(6)); tag = "pas1:titre"
             if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
         })

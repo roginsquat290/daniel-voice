@@ -167,12 +167,13 @@ class GuidePhone(
         val b = Rect()
         var keyboard = 0
         var system: AccessibilityWindowInfo? = null
+        val small = ArrayList<AccessibilityWindowInfo>()
         val apps = ArrayList<AccessibilityWindowInfo>()
         for (w in acc.windows) {
             w.getBoundsInScreen(b)
             when (w.type) {
                 AccessibilityWindowInfo.TYPE_INPUT_METHOD -> if (b.height() > size.height() / 8) keyboard = b.top
-                AccessibilityWindowInfo.TYPE_SYSTEM -> if (system == null && b.width() > size.width() / 2 && b.height() > size.height() * 2 / 5) system = w
+                AccessibilityWindowInfo.TYPE_SYSTEM -> if (b.width() > size.width() / 2) { if (b.height() > size.height() * 2 / 5) { if (system == null) system = w } else if (b.height() > size.height() / 8) small.add(w) }
                 AccessibilityWindowInfo.TYPE_APPLICATION -> if (!w.isInPictureInPictureMode) apps.add(w)
             }
         }
@@ -180,6 +181,11 @@ class GuidePhone(
         system?.root?.let { root ->
             val seen = Reader(page, now()).apply { walk(root, 0) }.sorted()
             if (seen.count { it.label.isNotBlank() } >= 2) { roots = listOf(root); return GuideScreen(SYSTEM_UI, seen, size.width(), size.height(), shade = true, keyboardTop = keyboard) }
+        }
+        // L'empreinte se demande parfois dans une petite fenêtre, en bas de l'écran
+        for (w in small) w.root?.let { root ->
+            val asks = GuideScreen(root.packageName?.toString().orEmpty(), Reader(page, now()).apply { walk(root, 0) }.sorted(), size.width(), size.height(), shade = true, keyboardTop = keyboard)
+            if (GuideSight.lock(asks)) { roots = listOf(root); return asks }
         }
         val front = apps.firstOrNull { it.isFocused } ?: apps.firstOrNull { it.isActive } ?: apps.firstOrNull()
         val rootOf = apps.mapNotNull { w -> w.root?.let { w to it } }.toMap()
@@ -208,7 +214,7 @@ class GuidePhone(
         /** Ordre de lecture : haut vers bas, gauche vers droite. */
         fun sorted() = spots.sortedWith(compareBy({ it.zone.top / 24 }, { it.zone.left }))
 
-        fun walk(n: AccessibilityNodeInfo, depth: Int) {
+        fun walk(n: AccessibilityNodeInfo, depth: Int, web: Boolean = false) {
             if (depth > 60 || spots.size >= 400 || ++met > 1500 || met % 50 == 0 && now() - from > 900 || !n.isVisibleToUser) return
             val b = Rect()
             n.getBoundsInScreen(b)
@@ -223,6 +229,7 @@ class GuidePhone(
             if (id == "expandableNotificationRow") { spots.add(Spot("Notification", zone, clickable = true, pkg = pkg)); return }
             val field = n.isEditable
             val touch = n.isClickable || n.isLongClickable || n.isCheckable
+            val page = web || n.className == WEB_PAGE
             val label = when {
                 field -> listOfNotNull(n.hintText, n.contentDescription, if (n.isShowingHintText) n.text else null).firstOrNull { it.isNotBlank() }?.toString() ?: id.replace('_', ' ')
                 else -> own(n).ifEmpty { if (!touch) "" else inside(n).ifEmpty { id.replace('_', ' ') } }
@@ -230,9 +237,10 @@ class GuidePhone(
             if (!cut && (label.isNotEmpty() || touch || field) || n.isScrollable) spots.add(Spot(
                 label, zone, clickable = n.isClickable && n.isEnabled, long = n.isLongClickable, editable = field, focused = n.isFocused, scrollable = n.isScrollable,
                 checked = if (n.isCheckable) n.isChecked else null, password = n.isPassword, pkg = pkg,
-                text = if (!field || n.isPassword || n.isShowingHintText) "" else n.text?.toString().orEmpty(), ref = n, view = n.viewIdResourceName.orEmpty()
+                text = if (!field || n.isPassword || n.isShowingHintText) "" else n.text?.toString().orEmpty(), ref = n, view = n.viewIdResourceName.orEmpty(), web = page,
+                link = if (page && n.isClickable) n.extras?.getCharSequence(TARGET)?.toString().orEmpty().take(MAX_LINK) else ""
             ))
-            for (i in 0 until n.childCount) walk(n.getChild(i) ?: continue, depth + 1)
+            for (i in 0 until n.childCount) walk(n.getChild(i) ?: continue, depth + 1, page)
         }
     }
 
@@ -347,9 +355,9 @@ class GuidePhone(
 
     override fun open(pkg: String): Boolean = index.byPackage(pkg)?.let { launcher.launch(it) } == true
 
-    /** Un champ déjà rempli contient peut-être un brouillon : Guidâge n'y touche pas. */
+    /** Un champ déjà rempli contient peut-être un brouillon : Guidâge n'y touche pas. Dans la barre d'un navigateur, c'est l'adresse de la page ouverte. */
     override fun write(field: Spot, text: String): Boolean =
-        Edition.GUIDE_ACTS && field.text.isBlank() && !field.password && (field.ref as? AccessibilityNodeInfo)?.let { acc.setText(it, text) } == true
+        Edition.GUIDE_ACTS && (field.text.isBlank() || WebCoach.isBar(field)) && !field.password && (field.ref as? AccessibilityNodeInfo)?.let { acc.setText(it, text) } == true
 
     private var sight: Pair<GuideScreen, ConsentGuard.Sight>? = null
 
@@ -402,7 +410,12 @@ class GuidePhone(
         private val SIDEWAYS = Regex("Pager|Horizontal")
         const val SYSTEM_UI = "com.android.systemui"
         const val PART = " – "
-        const val MAX_LABEL = 120
+        const val MAX_LABEL = 300
+        /** Ce que Chrome, Firefox et les autres appellent la page, dans leur fenêtre. */
+        private const val WEB_PAGE = "android.webkit.WebView"
+        /** Là où Chrome et les navigateurs faits comme lui écrivent l'adresse d'un lien. */
+        private const val TARGET = "AccessibilityNodeInfo.targetUrl"
+        private const val MAX_LINK = 2_000
         /** Tests : la hauteur d'une barre à trois boutons. */
         internal var bar: Int? = null
         /** Le nom que Gboard donne à la touche qui valide. */

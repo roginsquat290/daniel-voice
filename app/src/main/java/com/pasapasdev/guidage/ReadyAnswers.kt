@@ -34,7 +34,10 @@ object ReadyAnswers {
         /** Une autre de ces réponses. */
         data class Other(val key: String) : Go
         data object Photos : Go
+        /** Un PDF à choisir, puis à remplir dans Google Drive. */
         data object PickPdf : Go
+        /** Un PDF à choisir, puis à changer dans Word. */
+        data object EditPdf : Go
         data object AddGoogle : Go
         data object WhatsApp : Go
         data object Camera : Go
@@ -59,7 +62,9 @@ object ReadyAnswers {
     const val BLOCKED = "bloque"
     const val INSTAGRAM = "instagram"
     const val FACEBOOK = "facebook"
+    /** Changer le texte d'un PDF ; puis le remplir, le signer, le surligner. */
     const val PDF = "pdf"
+    const val PDF_FILL = "pdf_remplir"
     const val MAIL = "mail"
     /** Un réglage : Guidâge ouvre la page au lieu d'expliquer ([SettingsGuide]). */
     const val HOTSPOT = "partage"
@@ -70,7 +75,7 @@ object ReadyAnswers {
     val HIDE_ME: String get() = when (Lang.country) { "US", "CA" -> "*67"; "GB" -> "141"; else -> "#31#" }
 
     /** La liste « Questions fréquentes », de la plus posée à la moins posée. */
-    val LIST = listOf(NUMBER, CAPTURE, COMPUTER, INSTAGRAM, HIDDEN, BLOCKED, HOTSPOT, QR, FACEBOOK, MAIL, PDF)
+    val LIST = listOf(NUMBER, CAPTURE, COMPUTER, INSTAGRAM, HIDDEN, BLOCKED, HOTSPOT, QR, FACEBOOK, MAIL, PDF, PDF_FILL)
 
     fun question(key: String): String = tr(asked(key))
 
@@ -85,6 +90,7 @@ object ReadyAnswers {
         INSTAGRAM -> "Comment supprimer un compte Instagram ?"
         FACEBOOK -> "Comment supprimer un compte Facebook ?"
         PDF -> "Comment modifier un PDF ?"
+        PDF_FILL -> "Comment remplir ou signer un PDF ?"
         MAIL -> "Comment créer une adresse mail ?"
         HOTSPOT -> "Comment partager ma connexion internet ?"
         NUMBER -> "À qui est ce numéro ?"
@@ -139,6 +145,7 @@ object ReadyAnswers {
     private val COMPUTERS = "ordinateur|pc|ordi|windows|mac|macbook|imac|clavier"
 
     private const val DELETE = "supprimer|suppression|supprime|fermer|fermeture|ferme|cloturer|effacer|efface|desactiver|desactivation|desactive|resilier|quitter|enlever|retirer|desinscrire|desinscription|detruire"
+    private const val PAPER = "document|documents|fichier|fichiers|doc|texte|formulaire|ligne|word|drive|internet|application|appli|logiciel|payer|ordinateur|pc|ordi|windows|mac"
     private const val ACCOUNT = "compte|comptes|profil|definitivement|definitif|definitive|completement|temporairement|totalement|ligne|internet|application|appli"
     /** Sans le mot « compte », « supprime Instagram » et « supprimer Instagram de mon téléphone » parlent de l'appli. */
     private val AN_ACCOUNT = Regex("\\b(?:comptes?|profil)\\b|^(?!.*\\b(?:appli|application|app|d[eu] (?:mon |ton |son |ce )?(?:telephone|portable|smartphone|mobile|tel))\\b).*\\b(?:supprimer|suppression|fermer|cloturer|desactiver|resilier|quitter|desinscrire|desinscription)\\b")
@@ -169,7 +176,9 @@ object ReadyAnswers {
         ),
         Topic(INSTAGRAM, DELETE, "instagram", may = "$ACCOUNT|page", sign = AN_ACCOUNT, also = "compte"),
         Topic(FACEBOOK, DELETE, "facebook", may = ACCOUNT, sign = AN_ACCOUNT, also = "compte"),
-        Topic(PDF, "modifier|modification|modifie|modifiable|editer|edition|changer|remplir|remplis|rempli|annoter|signer|signature|ecrire|surligner|corriger|completer", "pdf", may = "document|documents|fichier|fichiers|doc|texte|formulaire|ligne|word|drive|internet|application|appli|logiciel|payer|ordinateur|pc|ordi|windows|mac"),
+        // « Modifier un formulaire pour le signer » : on le remplit, son texte ne change pas
+        Topic(PDF_FILL, "remplir|remplis|rempli|annoter|signer|signature|ecrire|surligner|completer", "pdf", may = "$PAPER|modifier|editer|ou"),
+        Topic(PDF, "modifier|modification|modifie|modifiable|editer|edition|changer|corriger", "pdf", may = PAPER),
         Topic(MAIL, "creer|cree|creation|avoir|nouvelle|nouveau|obtenir|faire", "adressemail", may = "gratuite|deuxieme|seconde|autre|personnelle|perso|premiere|internet|electronique"),
         Topic(HOTSPOT, "partage|partager", "partage|connexion", may = "activer|active|mettre|mets|place|utiliser|configurer|lancer|allumer|connexion|wifi|wi|fi|usb|bluetooth|cable|vers|ordinateur|pc|ordi|tele|tv|televiseur|console|autre|appareil|quelqu|internet|donnees|mobiles|4g|5g")
     )
@@ -251,6 +260,7 @@ object ReadyAnswers {
         INSTAGRAM -> instagram()
         FACEBOOK -> facebook()
         PDF -> pdf()
+        PDF_FILL -> fill()
         MAIL -> mail()
         else -> null
     }
@@ -395,33 +405,46 @@ object ReadyAnswers {
     )
 
     private fun pdf() = answer(
-        PDF, "Ouvre-le avec Google Drive et touche « Modifier » : tu peux le remplir, y écrire à la main et surligner. Pour changer le texte lui-même, il faut un ordinateur.",
-        listOf(
-            Part("Remplir, signer ou surligner, sur ton téléphone", listOf(
-                "Touche « Choisir un PDF » et prends ton fichier.",
-                "Ouvre-le avec Google Drive.",
-                "Touche « Modifier », en bas à droite, puis le formulaire, le stylo ou le surligneur.",
-                "Touche « Enregistrer »."
-            )),
-            Part("Changer le texte, sur un ordinateur", listOf("Ouvre le PDF avec Word : il en fait un document que tu peux changer.", "Enregistre-le en PDF quand tu as fini."))
-        ),
+        PDF, "Ouvre-le avec l'appli Word : elle en fait un document, et tu changes le texte comme tu veux. Google Drive, lui, sait seulement remplir et surligner.",
+        listOf(Part("Changer le texte, sur ton téléphone", listOf(
+            "Installe l'appli Microsoft Word si tu ne l'as pas.",
+            "Touche « Changer le texte » et prends ton fichier : il s'ouvre dans Word.",
+            "Touche l'icône avec un crayon, puis accepte de convertir le PDF.",
+            "Touche le texte et change-le.",
+            "Enregistre-le en PDF quand tu as fini."
+        ))),
         listOf(
             "Dans Word, la mise en page peut bouger un peu.",
+            "Word peut demander un compte Microsoft, et parfois un abonnement. Sur un ordinateur, Google Docs fait la même chose gratuitement.",
             "Évite les sites inconnus qui demandent ton fichier : il contient peut-être des informations privées."
         ),
-        Button("Choisir un PDF", Go.PickPdf)
+        Button("Changer le texte", Go.EditPdf), Button("Le remplir ou le signer", Go.Other(PDF_FILL))
+    )
+
+    private fun fill() = answer(
+        PDF_FILL, "Ouvre-le avec Google Drive et touche « Modifier » : tu peux le remplir, y écrire à la main et surligner.",
+        listOf(Part("Remplir, signer ou surligner, sur ton téléphone", listOf(
+            "Touche « Choisir un PDF » et prends ton fichier.",
+            "Ouvre-le avec Google Drive.",
+            "Touche « Modifier », en bas à droite, puis le formulaire, le stylo ou le surligneur.",
+            "Touche « Enregistrer »."
+        ))),
+        listOf("Évite les sites inconnus qui demandent ton fichier : il contient peut-être des informations privées."),
+        Button("Choisir un PDF", Go.PickPdf), Button("Changer le texte", Go.Other(PDF))
     )
 
     private fun mail() = answer(
         MAIL, "Le plus simple est une adresse Gmail, gratuite. Touche « Créer mon adresse » et suis les étapes.",
         listOf(Part("Les étapes", listOf(
-            "Touche « Créer mon adresse », puis « Créer un compte » et « Pour mon usage personnel ».",
+            "Touche « Créer mon adresse ». Si ton téléphone demande ton empreinte ou ton code, réponds-lui : il vérifie que c'est bien toi.",
+            "Touche « Créer un compte », puis « Pour mon usage personnel ».",
             "Écris ton prénom, puis ta date de naissance.",
             "Choisis une adresse proposée, ou écris celle que tu veux.",
             "Choisis un mot de passe que tu n'utilises nulle part ailleurs, et garde-le en lieu sûr.",
             "Lis les conditions, puis accepte."
         ))),
         listOf(
+            "Un compte Google est déjà sur ton téléphone ? Tu as sans doute déjà une adresse Gmail : ouvre Gmail et touche ta photo, en haut à droite, pour la voir.",
             "Si l'adresse est déjà prise, ajoute un mot ou un chiffre.",
             "Google peut demander ton numéro de téléphone : il sert à retrouver ton compte si tu perds le mot de passe."
         ),

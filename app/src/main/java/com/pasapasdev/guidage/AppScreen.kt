@@ -33,13 +33,15 @@ import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
+import android.widget.Space
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.ToggleButton
 
 /**
  * Base commune des écrans : les couleurs (papier, sapin et corail), de quoi construire l'interface (titres, cartes, boutons, champs…),
- * et la porte d'entrée de « Pas à pas » et des réflexes, que plusieurs écrans partagent.
+ * et la porte d'entrée de « Pas à pas », que plusieurs écrans partagent.
  */
 abstract class AppScreen : Activity() {
 
@@ -116,6 +118,7 @@ abstract class AppScreen : Activity() {
         refreshAll()
         wanted?.let { w -> wanted = null; if (w.settled()) w.go() }
         tour()?.let { Bubbles.first(this, it) }
+        Say.warm(this)
     }
 
     /** Les bulles d'aide de cet écran, tel qu'il est maintenant. */
@@ -178,7 +181,7 @@ abstract class AppScreen : Activity() {
     protected fun refreshAll() = refreshers.toList().forEach { it() }
 
     /** Sous une réponse d'IA : qui l'a écrite, et de quoi la signaler. */
-    protected fun reportLink(label: String, answer: String) = TextView(this).apply {
+    protected fun reportLink(label: String, answer: String) = TextView(this).steady().apply {
         text = label; textSize = 13f; setTextColor(SOFT); gravity = Gravity.CENTER_VERTICAL
         minHeight = dp(40); isClickable = true; isFocusable = true
         paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
@@ -231,44 +234,6 @@ abstract class AppScreen : Activity() {
             .show()
     }
 
-    // ---------------------------------------------------------------- réflexes
-
-    /** Crée un réflexe à partir d'une phrase. Faux, et dit pourquoi, si elle n'est pas comprise : le texte reste en place. */
-    protected fun addReflex(text: String, sure: Boolean = false): Boolean {
-        val phrase = text.trim()
-        val rule = Automations.read(phrase)
-        if (rule == null) {
-            say(tr("Je n'ai pas compris"), tr("Écris une condition, puis une action, comme :") + "\n\n" + Automations.EXAMPLES.joinToString("\n") { "• $it" })
-            return false
-        }
-        val action = if (rule.act == Automations.Act.COMMAND) RuleActions.parse(this, rule.command) else null
-        if (rule.act == Automations.Act.COMMAND && action == null) {
-            say(tr("Je ne sais pas faire cela tout seul"), tr("J'ai compris la condition, pas l'action « {0} ».", rule.shown) + "\n\n" + tr("Voici ce que je sais faire :") + "\n" + RuleActions.KNOWN.joinToString("\n") { "• $it" })
-            return false
-        }
-        // « Quand ma fille m'écrit » : ses messages arrivent sous le nom qu'elle a dans le téléphone, et c'est lui que le réflexe attend
-        if (!sure && Automations.unnamed(rule)) {
-            AlertDialog.Builder(this)
-                .setTitle(tr("Quel est son nom dans ton téléphone ?"))
-                .setMessage(tr("Ses messages arrivent avec le nom que tu lui as donné dans tes contacts. Est-ce bien « {0} » ?", Lang.cap(rule.param)))
-                .setPositiveButton(tr("Oui, c'est ce nom")) { _, _ -> if (addReflex(phrase, sure = true)) { page.findViewWithTag<EditText>("reflexe:champ")?.setText(""); refreshAll() } }
-                .setNegativeButton(tr("Non, je change le nom"), null)
-                .show()
-            return false
-        }
-        Automations.add(this, rule)
-        when {
-            action != null && RuleActions.needsQuietAccess(this, action) -> AlertDialog.Builder(this)
-                .setTitle(tr("Encore un réglage"))
-                .setMessage(tr("Pour changer la sonnerie ou « {0} », Android demande ton accord. Active Guidâge dans la liste qui s'ouvre.", sys("Ne pas déranger")))
-                .setPositiveButton(tr("Ouvrir la liste")) { _, _ -> open(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
-                .setNegativeButton(tr("Plus tard"), null).show()
-            !accessibilityEnabled() -> askForScreen(tr("Ton réflexe est enregistré. Pour qu'il se déclenche"))
-            else -> toast(if (Lang.french) "C'est noté : " + Automations.describe(rule).replaceFirstChar { it.lowercaseChar() } else tr("C'est noté.") + " " + Automations.describe(rule), true)
-        }
-        return true
-    }
-
     /**
      * Champ + bouton « envoyer » sur une ligne. [tag] identifie la ligne (le champ porte « tag:champ », le bouton « tag:envoyer »).
      * [submit] : ce qu'on fait du texte ; s'il rend vrai, le champ se vide. [mic] : le nom d'un grand bouton, au-dessus, pour le dire à voix haute ; sinon le champ a un petit micro.
@@ -316,9 +281,9 @@ abstract class AppScreen : Activity() {
 
     protected fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-    /** Fond papier, défilement, marges hors des barres système. */
+    /** Fond papier, défilement, marges hors des barres système. [foot] : reste en bas, sous la page qui défile. */
     @Suppress("DEPRECATION")
-    protected fun setupScreen() {
+    protected fun setupScreen(foot: View? = null) {
         actionBar?.hide()
         window.setBackgroundDrawable(ColorDrawable(PAPER))
         window.statusBarColor = PAPER
@@ -328,10 +293,16 @@ abstract class AppScreen : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(14), dp(16), dp(40))
         }
-        val root = ScrollView(this).apply {
+        val scroll = ScrollView(this).apply {
             setBackgroundColor(PAPER)
             isFillViewport = true
             addView(page)
+        }
+        val root = if (foot == null) scroll else LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(PAPER)
+            addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(foot, lpFull())
         }
         root.setOnApplyWindowInsetsListener { v, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
@@ -354,10 +325,10 @@ abstract class AppScreen : Activity() {
         }
         row.addView(iconButton(R.drawable.ic_arrow_back, tr("Retour")) { finish() }, LinearLayout.LayoutParams(dp(48), dp(48)))
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPaddingRelative(dp(8), 0, 0, 0) }
-        col.addView(TextView(this).apply {
+        col.addView(TextView(this).steady().apply {
             text = t; textSize = 24f; setTypeface(typeface, Typeface.BOLD); setTextColor(INK)
         })
-        if (subtitle != null) col.addView(TextView(this).apply { text = subtitle; textSize = 14f; setTextColor(SOFT) })
+        if (subtitle != null) col.addView(TextView(this).steady().apply { text = subtitle; textSize = 14f; setTextColor(SOFT) })
         row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         if (help) row.addView(helpButton(), LinearLayout.LayoutParams(dp(48), dp(48)))
         page.addView(row)
@@ -397,7 +368,7 @@ abstract class AppScreen : Activity() {
      */
     protected fun section(t: String, iconRes: Int = 0, ill: Int = 0, body: () -> Unit): LinearLayout {
         val parent = container
-        val head = TextView(this).apply {
+        val head = TextView(this).steady().apply {
             text = t; textSize = 17f; setTypeface(typeface, Typeface.BOLD); setTextColor(INK)
             setPaddingRelative(dp(4), dp(22), 0, 0)
         }.icon(iconRes, RUST)
@@ -422,24 +393,25 @@ abstract class AppScreen : Activity() {
         return c
     }
 
-    /** Bloc repliable (réglages avancés). */
-    protected fun collapsible(label: String, tag: String? = null, body: () -> Unit) {
+    /** Bloc repliable, ouvert au départ si [open]. [onToggle] : la personne vient de l'ouvrir ou de le fermer. */
+    protected fun collapsible(label: String, tag: String? = null, open: Boolean = false, onToggle: (Boolean) -> Unit = {}, body: () -> Unit) {
         val parent = container
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
-        val head = TextView(this).apply {
+        val head = TextView(this).steady().apply {
             text = label; textSize = 15f; setTextColor(RUST); setTypeface(typeface, Typeface.BOLD); this.tag = tag
             setPadding(0, dp(12), 0, dp(12))
             setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, getDrawable(R.drawable.ic_expand), null)
             compoundDrawableTintList = ColorStateList.valueOf(RUST)
             isClickable = true
-            setOnClickListener {
-                val show = box.visibility != View.VISIBLE
+            fun turn(show: Boolean) {
                 box.visibility = if (show) View.VISIBLE else View.GONE
                 // Flèche vers le haut quand c'est ouvert
                 setCompoundDrawablesRelativeWithIntrinsicBounds(null, null,
                     getDrawable(R.drawable.ic_expand)?.let { d -> if (show) android.graphics.drawable.RotateDrawable().apply {
                         drawable = d; fromDegrees = 180f; toDegrees = 180f; level = 10000 } else d }, null)
             }
+            if (open) turn(true)
+            setOnClickListener { (box.visibility != View.VISIBLE).let { turn(it); onToggle(it) } }
         }
         parent.addView(head, lpFull())
         parent.addView(box, lpFull())
@@ -461,12 +433,12 @@ abstract class AppScreen : Activity() {
         refreshers.add { box.visibility = if (visible()) View.VISIBLE else View.GONE }
     }
 
-    protected fun title(t: String) = TextView(this).apply {
+    protected fun title(t: String) = TextView(this).steady().apply {
         text = t; textSize = 16f; setTypeface(typeface, Typeface.BOLD); setTextColor(INK)
         setPadding(0, dp(14), 0, dp(4))
     }.also { container.addView(it) }
 
-    protected fun para(t: String, size: Float = 14f) = TextView(this).apply {
+    protected fun para(t: String, size: Float = 14f) = TextView(this).steady().apply {
         text = t; textSize = size; setTextColor(SOFT)
         setPadding(0, dp(2), 0, dp(6)); setLineSpacing(0f, 1.1f)
     }.also { container.addView(it) }
@@ -488,7 +460,7 @@ abstract class AppScreen : Activity() {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
         setPadding(dp(8), dp(28), dp(8), dp(16))
         addView(illustration(ill, heightDp))
-        addView(TextView(this@AppScreen).apply {
+        addView(TextView(this@AppScreen).steady().apply {
             text = t; textSize = 15f; setTextColor(SOFT); gravity = Gravity.CENTER; setLineSpacing(0f, 1.1f)
             setPadding(0, dp(16), 0, 0)
         }, lpFull())
@@ -500,7 +472,7 @@ abstract class AppScreen : Activity() {
     protected fun Button.big() { textSize = 18f; minHeight = dp(60); minimumHeight = dp(60) }
 
     protected fun newButton(t: String, primary: Boolean = false) = Button(this).apply {
-        text = t; styleButton(this, primary)
+        text = t; styleButton(this, primary); steady()
     }
 
     protected fun button(t: String, primary: Boolean = false, onClick: () -> Unit) = newButton(t, primary).apply {
@@ -555,6 +527,21 @@ abstract class AppScreen : Activity() {
     private fun EditText.wrapLines() {
         setHorizontallyScrolling(false)
         maxLines = 3
+    }
+
+    /** Des choix côte à côte, [perRow] par ligne. [on] : celui-ci est pris. */
+    protected fun chips(labels: List<String>, perRow: Int, tag: String, on: (Int) -> Boolean, onTap: (Int) -> Unit) = labels.withIndex().chunked(perRow).forEach { line ->
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        line.forEach { (i, label) ->
+            row.addView(ToggleButton(this).apply {
+                textOn = label; textOff = label; isChecked = on(i); styleButton(this, isChecked); steady()
+                setPadding(dp(4), dp(8), dp(4), dp(8)); this.tag = "$tag$i"
+                setOnClickListener { onTap(i) }
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (i % perRow > 0) marginStart = dp(6) })
+        }
+        // La dernière ligne garde la largeur des autres. Une place vide ([Space]) prend la hauteur des boutons, sans la fixer
+        repeat(if (labels.size > perRow) perRow - line.size else 0) { row.addView(Space(this), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(6) }) }
+        container.addView(row, lpFull(dp(6)))
     }
 
     /** Choix unique parmi [options] (id to libellé). */
@@ -621,7 +608,7 @@ abstract class AppScreen : Activity() {
     }
 
     /** Une ligne à toucher : une question, un exemple. */
-    protected fun row(icon: Int, t: String, tag: String, into: LinearLayout = container, onClick: () -> Unit) = TextView(this).apply {
+    protected fun row(icon: Int, t: String, tag: String, into: LinearLayout = container, onClick: () -> Unit) = TextView(this).steady().apply {
         text = t; textSize = 15f; setTextColor(INK)
         gravity = Gravity.CENTER_VERTICAL
         minHeight = dp(48)

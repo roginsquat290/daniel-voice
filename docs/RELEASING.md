@@ -41,6 +41,11 @@ apksigner verify --print-certs app/build/outputs/apk/complet/release/app-complet
 ```
 
 L'APK doit être signé avec la clé de publication, `keystore/guidage/guidage.jks`, conservée hors du dépôt. Signé avec une autre clé, il ne s'installe pas par-dessus la version précédente.
+Son empreinte SHA-256, qui est publique, permet à chacun de vérifier un APK :
+
+```text
+a3621ff74c619cc4809f352958419b0678d64c424740db23ac690731e8d90458
+```
 
 Gradle lit les mots de passe dans `local.properties`, que git ignore :
 
@@ -53,26 +58,26 @@ guidage.keyPassword=…
 
 ### L'IA incluse
 
-Elle a besoin [du relais](../relais/README.md). Une fois installé, ajoute son adresse dans `local.properties`, sans rien après `workers.dev` :
+Elle a besoin [du relais](../relais/README.md). Une fois installé, ajoute son adresse dans `local.properties`, sans rien après `workers.dev` :
 
 ```properties
 guidage.relayUrl=https://guidage-relais.….workers.dev
 ```
 
 - Sans cette ligne, l'application ne propose que la clé Gemini de la personne.
-- Avec elle, mets aussi `const AI = true;` dans [`docs/aide/aide.js`](aide/aide.js) : la page d'aide d'un proche propose alors l'IA. `DocsTest` le rappelle.
-- Ouvre l'adresse du relais avant de publier : elle doit dire que la clé marche.
-- Relis la [politique de confidentialité](CONFIDENTIALITE.md), [les déclarations](play/DECLARATIONS.md) et [la fiche](play/FICHE.md) : elles doivent parler du relais.
+- Avec elle, mets aussi `const AI = true;` dans [`docs/aide/aide.js`](aide/aide.js) : la page d'aide d'un proche propose alors l'IA. `DocsTest` le rappelle.
+- Ouvre l'adresse du relais avant de publier : elle doit dire que la clé marche.
+- Relis la [politique de confidentialité](CONFIDENTIALITE.md), [les déclarations](play/DECLARATIONS.md) et [la fiche](play/FICHE.md) : elles doivent parler du relais.
 
 Installe l'APK sur un vrai téléphone, par-dessus la version précédente, avant de l'envoyer.
 
 ## 4. Mettre la documentation en ligne
 
-La page publique du dépôt est la branche `main`. Ouvre une pull request vers `main` et fusionne-la une fois les tests passés, à chaque version : le bouton « Toutes les notes de version », la politique de confidentialité et la page d'aide (`docs/aide`, servie par GitHub Pages) viennent de cette branche.
+La page publique du dépôt est la branche `main`. Ouvre une pull request vers `main` et fusionne-la une fois les tests passés, à chaque version : le bouton « Toutes les notes de version », la politique de confidentialité et la page d'aide (`docs/aide`, servie par GitHub Pages) viennent de cette branche.
 
 ## 5. Envoyer la mise à jour
 
-Chaque version ajoute un commit à la branche `updates`. Elle est protégée sur GitHub, comme `main` : on ne peut ni la supprimer, ni réécrire son historique.
+Chaque version ajoute un commit à la branche `updates`. Elle est protégée sur GitHub, comme `main` : on ne peut ni la supprimer, ni réécrire son historique.
 
 ```bash
 git clone --branch updates --single-branch https://github.com/roginsquat290/guidage.git ../guidage-updates
@@ -80,16 +85,16 @@ cp app/build/outputs/apk/complet/release/app-complet-release.apk ../guidage-upda
 cd ../guidage-updates
 # modifie guidage.json
 git add Guidage.apk guidage.json
-git commit -m "Guidâge 2.1"
+git commit -m "Guidâge 2.3"
 git push origin updates
 ```
 
 ```json
 {
-  "version": "2.1",
-  "versionCode": 32,
+  "version": "2.3",
+  "versionCode": 34,
   "apk": "https://raw.githubusercontent.com/roginsquat290/guidage/updates/Guidage.apk",
-  "sizeMb": 1,
+  "sizeMb": 9,
   "notes": "Ce qui change, en moins de 300 caractères."
 }
 ```
@@ -100,7 +105,7 @@ git push origin updates
 
 L'application cherche une mise à jour quand on l'ouvre, deux fois par jour au plus. **Rechercher une mise à jour**, sur l'accueil, cherche tout de suite.
 
-Le dépôt s'appelait `daniel-voice` jusqu'au 1er janvier 2027. GitHub renvoie l'ancienne adresse vers la nouvelle, et les versions déjà installées s'en servent encore : ne crée jamais un autre dépôt appelé `daniel-voice`.
+Le dépôt a changé de nom. GitHub renvoie ses anciennes adresses vers celle-ci : ne crée jamais un dépôt qui reprend l'un de ses anciens noms, car ces adresses y mèneraient. La version 2.2 a aussi changé d'identifiant et de clé : elle s'installe à côté de l'application d'avant, et propose de l'enlever.
 
 ## L'édition Google Play
 

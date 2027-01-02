@@ -1,6 +1,5 @@
 package com.pasapasdev.guidage
 
-import android.annotation.SuppressLint
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.res.ColorStateList
@@ -20,7 +19,7 @@ import android.widget.TextView
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
-/** Le bouton posé en haut de l'écran pendant que Guidâge regarde ou refait une tâche, et sa question avant un geste qui engage. */
+/** Ce que Guidâge pose par-dessus les autres applis : le bouton « Je regarde », sa question avant un geste qui engage, et un rappel ([Reminders]). */
 class Pill(private val ctx: Context) {
     private val main = Handler(Looper.getMainLooper())
     private val wm = ctx.getSystemService(WindowManager::class.java)
@@ -78,31 +77,51 @@ class Pill(private val ctx: Context) {
         }
     }
 
-    @SuppressLint("SetTextI18n")
-    internal fun card(question: String, detail: String, onAnswer: (Boolean) -> Unit): View {
-        val openedAt = SystemClock.uptimeMillis()
-        val look = look
-        fun line(t: String, size: Float, color: Int) = TextView(look).apply { text = t; textSize = size; setTextColor(color); setLineSpacing(0f, 1.1f); setPadding(0, 0, 0, dp(8)) }
-        fun choice(t: String, yes: Boolean) = Button(look).apply {
-            text = t; isAllCaps = false; textSize = 17f; setTextColor(Color.WHITE); stateListAnimator = null; minHeight = dp(56); minimumHeight = dp(56)
-            tag = if (yes) "question:oui" else "question:non"
-            background = rect(if (yes) AppScreen.GREEN else AppScreen.NIGHT_FIELD, 24, if (yes) AppScreen.CORAL else AppScreen.NIGHT_STROKE)
-            filterTouchesWhenObscured = true
-            // Un doigt déjà en route vers l'appli ne doit pas répondre à la place de l'utilisateur
-            setOnClickListener { if (SystemClock.uptimeMillis() - openedAt >= 600) onAnswer(yes) }
-        }
-        val card = LinearLayout(look).apply {
+    /** Un bouton de la carte. [primary] : ce qu'elle propose d'abord. */
+    class Choice(val label: String, val tag: String, val primary: Boolean, val onTap: () -> Unit)
+
+    /** Une carte qui reste jusqu'à ce qu'un bouton soit touché : [text] en grand, et ses boutons l'un sous l'autre. */
+    fun panel(title: String, text: String, choices: List<Choice>) = main.post { put(panelView(title, text, choices), Gravity.BOTTOM, wide = true) }.let { }
+
+    internal fun panelView(title: String, text: String, choices: List<Choice>): View = Sheet().run {
+        box.addView(line(title, 15f, AppScreen.NIGHT_SOFT))
+        box.addView(line(text, 24f, Color.WHITE).apply { setTypeface(typeface, Typeface.BOLD); maxLines = 6; tag = "rappel:texte" })
+        choices.forEach { c -> box.addView(choice(c), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }) }
+        whole()
+    }
+
+    internal fun card(question: String, detail: String, onAnswer: (Boolean) -> Unit): View = Sheet().run {
+        box.addView(line(question, 18f, Color.WHITE).apply { setTypeface(typeface, Typeface.BOLD) })
+        if (detail.isNotBlank() && detail !in question) box.addView(line(detail, 15f, AppScreen.NIGHT_SOFT).apply { maxLines = 6 })
+        box.addView(LinearLayout(look).apply {
+            addView(choice(Choice(tr("Non"), "question:non", false) { onAnswer(false) }), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(choice(Choice(tr("Oui"), "question:oui", true) { onAnswer(true) }), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10) })
+        })
+        box.addView(line(tr("Sans réponse, je ne fais rien."), 14f, AppScreen.NIGHT_SOFT).apply { setPadding(0, dp(8), 0, 0) })
+        whole()
+    }
+
+    /** Le fond de ces cartes, et de quoi les remplir. */
+    private inner class Sheet {
+        private val openedAt = SystemClock.uptimeMillis()
+        val look = this@Pill.look
+        val box = LinearLayout(look).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(16), dp(18), dp(16)); background = rect(AppScreen.NIGHT, 22, AppScreen.CORAL); filterTouchesWhenObscured = true
-            addView(line(question, 18f, Color.WHITE).apply { setTypeface(typeface, Typeface.BOLD) })
-            if (detail.isNotBlank() && detail !in question) addView(line(detail, 15f, AppScreen.NIGHT_SOFT).apply { maxLines = 6 })
-            addView(LinearLayout(look).apply {
-                addView(choice(tr("Non"), false), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                addView(choice(tr("Oui"), true), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10) })
-            })
-            addView(line(tr("Sans réponse, je ne fais rien."), 14f, AppScreen.NIGHT_SOFT).apply { setPadding(0, dp(8), 0, 0) })
         }
-        return LinearLayout(look).apply { setPadding(dp(12), 0, dp(12), 0); addView(card, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)) }
+
+        fun line(t: String, size: Float, color: Int) = TextView(look).steady().apply { text = t; textSize = size; setTextColor(color); setLineSpacing(0f, 1.1f); setPadding(0, 0, 0, dp(8)) }
+
+        fun choice(c: Choice) = Button(look).apply {
+            text = c.label; isAllCaps = false; textSize = 17f; setTextColor(Color.WHITE); stateListAnimator = null; minHeight = dp(56); minimumHeight = dp(56)
+            tag = c.tag
+            background = rect(if (c.primary) AppScreen.GREEN else AppScreen.NIGHT_FIELD, 24, if (c.primary) AppScreen.CORAL else AppScreen.NIGHT_STROKE)
+            filterTouchesWhenObscured = true
+            // Un doigt déjà en route vers l'appli ne doit pas répondre à la place de l'utilisateur
+            setOnClickListener { if (SystemClock.uptimeMillis() - openedAt >= 600) c.onTap() }
+        }
+
+        fun whole(): View = LinearLayout(look).apply { setPadding(dp(12), 0, dp(12), 0); addView(box, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)) }
     }
 
     private companion object { const val ANSWER_MS = 60_000L }

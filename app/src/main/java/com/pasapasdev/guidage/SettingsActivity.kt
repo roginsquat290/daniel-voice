@@ -63,7 +63,7 @@ class SettingsActivity : AppScreen() {
         button(tr("Langue : {0}", Lang.now.name)) { open(LanguageActivity.intent(this)) }.icon(R.drawable.ic_web).tag = "param:langue"
         switch(tr("Grandes lettres"), prefs.bigLetters) { prefs.bigLetters = it; recreate() }.tag = "param:lettres"
         switch(tr("Lire les consignes à voix haute"), prefs.speakReplies) { prefs.speakReplies = it; if (!it) Say.hush() }.tag = "param:voix"
-        button(tr("Choisir la voix et la vitesse")) { VoicePicker.show(this) }.icon(R.drawable.ic_volume).tag = "param:choix_voix"
+        button(tr("Choisir la voix et la vitesse")) { open(VoiceActivity.intent(this)) }.icon(R.drawable.ic_volume).tag = "param:choix_voix"
     }
 
     /** Un proche peut proposer un pas à pas par message ([Helper]). */

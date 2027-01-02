@@ -19,8 +19,8 @@ object GuideSight {
     /** Ces mots ne se lisent que sur une fenêtre que personne n'a demandée : une publicité, une nouveauté, les cookies. */
     private val LATER = setOf(
         "plus tard", "peut etre plus tard", "me le rappeler plus tard", "rappeler plus tard", "me rappeler plus tard", "non merci", "pas maintenant", "pas cette fois", "ignorer", "passer",
-        "continuer sans accepter", "tout refuser", "refuser tout", "refuser tous les cookies", "ne plus afficher", "passer l annonce", "ignorer l annonce", "fermer l annonce", "fermer la publicite",
-        "not now", "no thanks", "no thank you", "later", "maybe later", "remind me later", "skip", "skip ad", "dismiss", "reject all", "reject all cookies", "decline all", "continue without accepting", "close ad"
+        "continuer sans accepter", "utiliser sans compte", "continuer sans compte", "rester deconnecte", "tout refuser", "refuser tout", "refuser tous les cookies", "ne plus afficher", "passer l annonce", "ignorer l annonce", "fermer l annonce", "fermer la publicite",
+        "not now", "no thanks", "no thank you", "later", "maybe later", "remind me later", "skip", "skip ad", "dismiss", "reject all", "reject all cookies", "decline all", "continue without accepting", "close ad", "use without an account", "continue without an account", "stay signed out"
     )
     private val CROSS = Regex(
         "(?:(?:bouton|icone|image|btn|button|iv|ic|icon|img|action|dialog|popup|pop up|modal|banner|toolbar|view) )*(?:fermer|croix|close|cross|dismiss)" +
@@ -66,6 +66,26 @@ object GuideSight {
         val group = all.groupBy { it.zone.width / (s.width / 12).coerceAtLeast(1) }.values.maxByOrNull { it.size }.orEmpty().takeIf { it.size >= 2 }.orEmpty()
         val zone = if (group.isEmpty()) null else Zone(group.minOf { it.zone.left }, group.minOf { it.zone.top }, group.maxOf { it.zone.right }, group.maxOf { it.zone.bottom })
         return Who(zone, (group.ifEmpty { all }).map { it.head }, Regex("compte|account").containsMatchIn(words(title.label)))
+    }
+
+    // ------------------------------------------------------------------ le téléphone vérifie qui est là
+
+    /** Ce qui demande l'empreinte, le code ou le schéma : Android lui-même, jamais une autre appli. */
+    private val KEEPERS = setOf("com.android.systemui", "com.android.settings", "com.google.android.gms", "com.miui.securitycenter", "com.samsung.android.biometrics.app.setting", "com.android.credentialmanager")
+    private const val SECRET = "identite|empreinte|schema|code|mot de passe|visage|verrouillage|identity|fingerprint|pattern|pin|passcode|password|face|screen lock"
+    private val CHECKS = Regex(
+        "\\b(?:confirme[rz]?|verifie[rz]?|verification|confirm|verify|verifying) .{0,40}\\b(?:$SECRET|c est (?:bien )?(?:vous|toi)|it s (?:really )?you|you re you)\\b|" +
+            "\\b(?:saisi[rs]|saisissez|entre[rz]?|dessine[rz]?|tracez|trace|utilise[rz]?|enter|draw|use) (?:(?:le|la|l|votre|ton|your|the|device|un|a) )*(?:$SECRET)\\b"
+    )
+    private val SENSOR = Regex("\\b(?:capteur|empreinte|lecteur d empreintes?|fingerprint|sensor|face unlock|reconnaissance faciale)\\b")
+
+    /**
+     * Android demande l'empreinte ou le code avant d'aller plus loin : ajouter un compte, voir un mot de passe. Une page de réglages en parle
+     * aussi, mais elle propose bien plus de choses à toucher.
+     */
+    fun lock(s: GuideScreen): Boolean {
+        if (s.pkg !in KEEPERS || s.spots.count { it.touch() && it.head.length > 2 } > 6) return false
+        return s.spots.any { b -> words(b.label).let { CHECKS.containsMatchIn(it) || s.shade && SENSOR.containsMatchIn(it) } }
     }
 
     // ------------------------------------------------------------------ ce qui se lit

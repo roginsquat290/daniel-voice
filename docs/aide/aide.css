@@ -5,6 +5,7 @@
 body { margin: 0 auto; max-width: 34rem; padding: 1rem 1.1rem 2rem; background: var(--papier); color: var(--encre); font: 1rem/1.45 system-ui, sans-serif; overflow-wrap: break-word; }
 header { display: flex; align-items: center; gap: .7rem; font-size: 1.15rem; }
 header img { border-radius: 14px; }
+header a { margin-left: auto; padding: .7rem .2rem; font: 600 .95rem/1.2 system-ui, sans-serif; }
 h1, h2, header { font-family: Outfit, system-ui, sans-serif; line-height: 1.15; }
 h1 { font-size: 1.75rem; font-weight: 600; margin: 1.2rem 0 .6rem; outline: none; }
 h2 { font-size: 1.25rem; font-weight: 600; margin: 0 0 .5rem; }
@@ -44,7 +45,7 @@ ol li::before { content: counter(n); position: absolute; left: .7rem; top: .55re
 .carte { margin: 1.1rem 0; padding: 1.1rem; border: 2px solid var(--trait); border-radius: 1.4rem; background: #fff; }
 .avis { margin: 1rem 0; padding: .8rem 1rem; border-left: 6px solid var(--corail); border-radius: .6rem; background: #fff; }
 label { display: block; font-weight: 600; margin: .9rem 0 .3rem; }
-input[type=text], input[type=password], textarea { width: 100%; min-height: 3rem; padding: .6rem .8rem; border: 2px solid var(--trait); border-radius: .9rem; background: var(--champ); color: var(--encre); font: 1rem/1.4 system-ui, sans-serif; }
+input[type=text], input[type=password], select, textarea { width: 100%; min-height: 3rem; padding: .6rem .8rem; border: 2px solid var(--trait); border-radius: .9rem; background: var(--champ); color: var(--encre); font: 1rem/1.4 system-ui, sans-serif; }
 label.choix { display: flex; align-items: center; gap: .8rem; min-height: 3rem; margin: .4rem 0; font-weight: 400; cursor: pointer; }
 label.choix input { flex: none; width: 1.6rem; height: 1.6rem; accent-color: var(--sapin); }
 details { margin: .9rem 0; } summary { min-height: 2.6rem; padding: .5rem 0; font-weight: 600; cursor: pointer; color: var(--sapin); }

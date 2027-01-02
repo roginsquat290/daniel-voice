@@ -39,7 +39,7 @@ class GuideLibraryTest {
     @Test
     fun theExamplesOfTheHomePageNeedNoAi() {
         val examples = MainActivity.EXAMPLES.map { Phrases.goal(it)!! }
-        assertEquals(emptyList<String>(), examples.filter { find(it) == null && ReadyAnswers.find("comment $it", ReadyAnswers.Brand.entries.first()) == null && SettingsGuide.find("comment " + TextUtil.norm(it)) == null })
+        assertEquals(emptyList<String>(), examples.filter { find(it) == null && WebSearch.of(it) == null && ReadyAnswers.find("comment $it", ReadyAnswers.Brand.entries.first()) == null && SettingsGuide.find("comment " + TextUtil.norm(it)) == null })
     }
 
     @Test
@@ -58,7 +58,7 @@ class GuideLibraryTest {
         known(WHATSAPP, "Ta position est partie.", "envoyer ma position sur WhatsApp", "partager ma localisation à Marie sur WhatsApp")
         known(WHATSAPP, "Ton message est parti.", "envoyer un message sur WhatsApp", "écrire un message à Marie sur WhatsApp", "envoyer un message WhatsApp à Marie", "écrire à Marie sur WhatsApp", "envoyer un WhatsApp à Marie")
         known(WHATSAPP, "La sauvegarde commence.", "sauvegarder mes discussions sur WhatsApp", "faire une sauvegarde de mes discussions sur WhatsApp", "sauvegarder WhatsApp")
-        known(WHATSAPP, "Ça sonne.", "faire un appel vidéo sur WhatsApp", "appeler Marie sur WhatsApp", "appeler quelqu'un sur WhatsApp", "passer un appel avec WhatsApp", "faire une visio sur WhatsApp", "appeler en vidéo sur WhatsApp")
+        known(WHATSAPP, "Ça sonne.", "faire un appel vidéo sur WhatsApp", "appeler Marie en vidéo sur WhatsApp", "appeler quelqu'un en visio sur WhatsApp", "appeler Marie sur WhatsApp", "appeler quelqu'un sur WhatsApp", "passer un appel avec WhatsApp", "faire une visio sur WhatsApp", "appeler en vidéo sur WhatsApp")
         known(WHATSAPP, "Le message est supprimé.", "supprimer un message sur WhatsApp", "effacer un message WhatsApp", "supprimer un message pour tout le monde sur WhatsApp")
         known(WHATSAPP, "Ton groupe est créé.", "créer un groupe WhatsApp", "faire un groupe sur WhatsApp", "je crée un groupe sur WhatsApp")
         known(WHATSAPP, "Cette personne ne peut plus t'écrire ni t'appeler.", "bloquer quelqu'un sur WhatsApp", "bloquer un contact sur WhatsApp")
@@ -79,6 +79,22 @@ class GuideLibraryTest {
         known(YOUTUBE, "Tu es abonné à cette chaîne.", "m'abonner à une chaîne YouTube", "s'abonner à une chaîne sur YouTube")
         known(CHROME, "Ton historique est effacé.", "effacer l'historique dans Chrome", "effacer l'historique de Chrome", "supprimer mon historique sur Chrome", "effacer mes données de navigation dans Chrome")
         known(null, "Appuie en même temps sur le bouton Marche et sur Volume moins.", "faire une capture d'écran", "je fais une capture d'écran", "prendre une capture d'écran")
+    }
+
+    /** « Télécharger Doctolib sur internet » : depuis le Play Store, avec ce nom à écrire. */
+    @Test
+    fun anAppComesFromThePlayStore() {
+        val steps = find("télécharger l'application Doctolib sur internet")!!.also { assertEquals(PLAY, it.app) }.steps
+        assertEquals(listOf(Act.OPEN, Act.TAP, Act.TYPE, Act.ENTER, Act.PICK, Act.TAP, Act.END), steps.map { it.act })
+        assertEquals("Doctolib", steps[2].text)
+        assertEquals("Touche « Doctolib » dans la liste. Passe les lignes « Sponsorisé » : ce sont des publicités.", steps[4].say)
+        assertEquals("son nom reste à écrire", "Écris le nom de l'application.", find("installer l'application de ma banque")!!.steps[2].say)
+        find("télécharger WhatsApp sur mon téléphone")!!.let { assertEquals(WHATSAPP, it.app); assertEquals("« WhatsApp » est déjà sur ton téléphone.", it.steps.last().say) }
+        for (trap in listOf("installer AnyDesk", "télécharger l'application TeamViewer QuickSupport", "télécharger RustDesk sur internet"))
+            find(trap)!!.let { assertNull(trap, it.app); assertEquals(1, it.steps.size); assertTrue(it.steps[0].say, "Raccroche" in it.steps[0].say) }
+        assertNull("aucun magasin que Guidâge connaisse", find("télécharger l'application Doctolib", PHONE_APPS - PLAY))
+        assertTrue("et la recherche sur internet prévient", "magasin d'applications" in WebSearch.plan(WebSearch.Ask("télécharger l'application Doctolib"), "FR")!!.care)
+        assertTrue("magasin d'applications" in WebSearch.plan(WebSearch.Ask("télécharger WhatsApp"), "FR")!!.care)
     }
 
     /** Un mot de plus change la demande : elle part à l'IA. */
@@ -114,6 +130,7 @@ class GuideLibraryTest {
         chat("envoyer un message vocal sur WhatsApp à Élodie").let { assertEquals("Touche la discussion avec Élodie.", it.say); assertEquals(listOf("Élodie"), it.on) }
         chat("envoyer un vocal à ma fille").let { assertEquals("Touche la discussion avec ta fille.", it.say); assertEquals("ce nom n'est pas forcément dans WhatsApp", listOf("ma fille"), it.on) }
         chat("appeler mon frère sur WhatsApp").let { assertEquals("Touche la discussion avec ton frère.", it.say) }
+        chat("appeler Marie en vidéo sur WhatsApp").let { assertEquals("Touche la discussion avec Marie.", it.say) }
         chat("envoyer un message vocal à quelqu'un").let { assertEquals("Touche la discussion de ton choix.", it.say); assertTrue(it.on.isEmpty()) }
         chat("envoyer un message vocal sur WhatsApp").let { assertEquals("Touche la discussion de ton choix.", it.say); assertTrue(it.on.isEmpty()) }
     }

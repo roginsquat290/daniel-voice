@@ -17,7 +17,7 @@ internal class SpeechBubble(ctx: Context, name: String) : LinearLayout(ctx) {
     private val d = resources.displayMetrics.density
     private fun dp(v: Int) = (v * d).toInt()
 
-    private val message = TextView(ctx).apply {
+    private val message = TextView(ctx).steady().apply {
         textSize = 20f; setTextColor(0xFFFFFFFF.toInt()); setTypeface(typeface, Typeface.BOLD); setLineSpacing(0f, 1.1f); tag = name
         setPadding(dp(18), dp(14), dp(18), dp(14))
         background = GradientDrawable().apply { setColor(AppScreen.NIGHT); cornerRadius = 20 * d; setStroke(dp(2), AppScreen.CORAL) }

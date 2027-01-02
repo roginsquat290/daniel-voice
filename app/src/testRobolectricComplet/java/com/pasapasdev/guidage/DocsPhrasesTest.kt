@@ -20,9 +20,9 @@ class DocsPhrasesTest {
         .flatMap { line -> Regex("« ([^»]+) »").findAll(line.replace(Regex(" » :.*$"), " »")).map { it.groupValues[1] } }
 
     private fun understood(app: Application, p: String): Boolean {
-        if (Regex("^(?:Quand|Si|Tous|Chaque|À \\d)\\b.*").matches(p)) {
-            val a = Automations.parse(TextUtil.norm(p)) ?: return false
-            return a.act != Automations.Act.COMMAND || RuleActions.parse(app, a.command) != null
+        if (Regex("^(?:Quand|Si|Tous|Toutes|Chaque|Un jour sur|À \\d|Dans \\d|Rappelle-moi|[Ww]hen|Every|Remind me|In \\d).*").matches(p)) {
+            val a = Automations.read(p) ?: return false
+            return a.actions.all { RuleActions.parse(app, it) != null }
         }
         val goal = Phrases.goal(p) ?: return false
         return when (Hand.way(app, p, goal)) { is Hand.Way.Setting, Hand.Way.Read, Hand.Way.Steps -> true; else -> ReadyAnswers.find(p, AnswerActivity.brand) != null }
@@ -42,5 +42,17 @@ class DocsPhrasesTest {
         val all = (phrases("README.md") + phrases("docs/EXEMPLES.md")).distinct()
         assertTrue("trop peu d'exemples lus : ${all.size}", all.size >= 60)
         assertEquals(emptyList<String>(), all.filterNot { understood(app, it) })
+    }
+
+    /** La page d'accueil anglaise, et ce que l'examinateur de Google est invité à écrire. */
+    @Test
+    fun everyEnglishExampleIsUnderstood() {
+        val app: Application = ApplicationProvider.getApplicationContext()
+        Lang.now = Lang.ENGLISH; Lang.phone = Lang.ENGLISH
+        FakeApps(app).apply { chrome(); install("WhatsApp", "com.whatsapp"); install("Contacts", "com.google.android.contacts"); install("Photos", "com.google.android.apps.photos") }
+        val home = File(root, "README.en.md").readLines().filter { it.startsWith("- “") }.flatMap { line -> Regex("“([^”]+)”").findAll(line).map { it.groupValues[1] } }
+        val play = Regex("type: ([^.]+)\\.").findAll(File(root, "docs/play/DECLARATIONS.md").readText()).map { it.groupValues[1] }.toList()
+        assertTrue("trop peu d'exemples lus : $home, $play", home.size >= 6 && play.size == 3)
+        assertEquals(emptyList<String>(), (home + play).filterNot { understood(app, it) })
     }
 }

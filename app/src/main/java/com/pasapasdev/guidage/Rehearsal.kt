@@ -78,7 +78,7 @@ class Rehearsal(ctx: Context, private val scenes: List<Scene>, private val onSay
         orientation = VERTICAL
         addView(bubble, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(screen, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4); marginStart = dp(18); marginEnd = dp(18) })
-        addView(TextView(ctx).apply {
+        addView(TextView(ctx).steady().apply {
             text = tr("C'est un dessin pour t'entraîner. Rien ne change sur ton téléphone."); textSize = 15f; setTextColor(AppScreen.SOFT); gravity = Gravity.CENTER
             setPadding(0, dp(10), 0, 0)
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
@@ -98,7 +98,7 @@ class Rehearsal(ctx: Context, private val scenes: List<Scene>, private val onSay
             screen.addView(ImageView(context).apply { setImageResource(R.drawable.ic_check); imageTintList = ColorStateList.valueOf(AppScreen.GREEN); importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }, LayoutParams(dp(72), dp(72)).apply { gravity = Gravity.CENTER_HORIZONTAL })
         } else {
             bubble.said = if (scenes.size > 1) tr("{0} sur {1}. {2}", at + 1, scenes.size, s.say) else s.say
-            val title = TextView(context).apply { text = s.title; textSize = 19f; setTypeface(typeface, Typeface.BOLD); setTextColor(AppScreen.INK); setPadding(dp(6), dp(4), dp(6), dp(8)) }
+            val title = TextView(context).steady().apply { text = s.title; textSize = 19f; setTypeface(typeface, Typeface.BOLD); setTextColor(AppScreen.INK); setPadding(dp(6), dp(4), dp(6), dp(8)) }
             val dots = s.lines.firstOrNull { it.kind == Kind.DOTS }
             if (dots == null) screen.addView(title)
             else screen.addView(LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL; addView(title, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)); addView(line(dots), LayoutParams(dp(52), dp(52))) })
@@ -113,7 +113,7 @@ class Rehearsal(ctx: Context, private val scenes: List<Scene>, private val onSay
             Kind.CHECK -> CheckBox(context).apply { isChecked = !l.hit; buttonTintList = ColorStateList.valueOf(AppScreen.GREEN) }
             else -> TextView(context)
         }
-        v.text = if (l.kind == Kind.DOTS) "⋮" else l.text
+        v.steady().text = if (l.kind == Kind.DOTS) "⋮" else l.text
         if (l.kind == Kind.DOTS) v.contentDescription = tr("Trois points")
         v.textSize = when (l.kind) { Kind.DOTS -> 24f; Kind.CHECK -> 15f; else -> 17f }
         v.minHeight = dp(52); v.setPadding(dp(12), dp(10), dp(12), dp(10))

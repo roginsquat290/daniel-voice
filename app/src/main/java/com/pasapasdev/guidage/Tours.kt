@@ -66,8 +66,10 @@ class Tour(val key: String, vararg steps: Step) {
             s("accueil:reflexes", tr("Un réflexe marche tout seul. Par exemple : quand Paul m'écrit, lis-moi son message.")),
             s("accueil:aider", tr("Un proche a du mal avec son téléphone ? Aide-le d'ici, même de loin."))
         )
+        /** Une nouveauté, montrée seule à qui connaît déjà l'accueil. */
+        val SEARCH get() = Tour("accueil_recherche", s("pas:exemple2", tr("Pour chercher sur internet aussi, demande-moi. Je te montre le bon résultat, pas les publicités.")))
         /** Tout l'accueil, quand la personne le demande. */
-        val WHOLE get() = Tour(HOME.key, *(HOME.steps.dropLast(1) + MORE.steps + HOME.steps.last()).toTypedArray())
+        val WHOLE get() = HOME.steps.let { h -> Tour(HOME.key, *(h.take(4) + SEARCH.steps + h[4] + MORE.steps + h.last()).toTypedArray()) }
         val ANSWERS get() = Tour(
             "reponses",
             s("question:micro", tr("Touche ici, puis pose ta question à voix haute.")),
@@ -89,8 +91,17 @@ class Tour(val key: String, vararg steps: Step) {
         val REDO get() = Tour("refaire", s("tour:refaire", tr("C'est retenu. Touche ici quand tu veux que je refasse cette tâche.")))
         val REFLEXES get() = Tour(
             "reflexes",
-            s("reflexe", tr("Écris ou dis une phrase : d'abord quand, puis ce que je dois faire.")),
-            s("reflexe:exemples", tr("Pas d'idée ? Ouvre les exemples, et touche celui qui te plaît."))
+            s("reflexe", tr("Écris ou dis ce que tu veux, avec tes mots : quand, puis ce que je dois faire.")),
+            s("reflexe:choisir", tr("Tu préfères ne rien écrire ? Touche ici, et choisis dans des listes.")),
+            s("reflexe:idees", tr("Pas d'idée ? En voici. Touche celle qui te plaît."))
+        )
+        /** Un réflexe à relire ([ReflexActivity]). */
+        val DRAFT get() = Tour(
+            "reflexe_relire",
+            s("reflexe:compris", tr("Lis d'abord ceci. C'est exactement ce que je ferai, ni plus ni moins.")),
+            s("reflexe:quand", tr("Ici, tu changes l'heure, le jour ou le nom.")),
+            s("reflexe:quoi", tr("Et ici, ce que je dois faire.")),
+            s("reflexe:activer", tr("Touche ce bouton quand tout te va. Avant cela, rien n'est enregistré."))
         )
         val SETTINGS get() = Tour(
             "parametres",
@@ -102,6 +113,12 @@ class Tour(val key: String, vararg steps: Step) {
             s("param:proche", tr("Un proche peut t'aider de loin. Active ceci, puis demande-lui de t'écrire."))
         )
         val LANGUAGE get() = Tour("langue", s("langue", tr("Touche ta langue : tout Guidâge change aussitôt. Tu peux revenir en choisir une autre quand tu veux.")))
+        val VOICE get() = Tour(
+            "voix",
+            s("voix:PAUL", tr("Touche un prénom : tu entends sa voix.")),
+            s("voix:installer", tr("Une voix te plaît ? Touche ici pour l'installer : cela prend quelques minutes.")),
+            s("voix:moins_vite", tr("Je parle trop vite, ou pas assez ? Change ma vitesse ici."))
+        )
         val ADD_AI get() = Tour(
             "gemini",
             s("ia:commencer", tr("Touche ici. J'ouvre la page de Google et j'entoure chaque bouton à toucher.")),
@@ -122,7 +139,7 @@ class Tour(val key: String, vararg steps: Step) {
         /** La première fois qu'un geste est montré, par-dessus l'appli ([Hand]). */
         val GUIDE get() = Tour("guidage", s(null, tr("J'entoure en orange ce qu'il faut toucher. Touche à l'intérieur de l'anneau, et je passe à la suite.")))
 
-        val ALL get() = listOf(HOME, MORE, ANSWERS, ANSWER, KNACKS, NAMING, REDO, REFLEXES, SETTINGS, LANGUAGE, INCLUDED_AI, ADD_AI, HELP, GUIDE)
+        val ALL get() = listOf(HOME, MORE, SEARCH, ANSWERS, ANSWER, KNACKS, NAMING, REDO, REFLEXES, DRAFT, SETTINGS, LANGUAGE, VOICE, INCLUDED_AI, ADD_AI, HELP, GUIDE)
 
         /** Sous ce qu'elle montre si elle y tient, sinon au-dessus, sinon au milieu, sans pointe si elle le recouvre. */
         fun place(top: Float, bottom: Float, height: Int, from: Int, to: Int, gap: Int): Place {

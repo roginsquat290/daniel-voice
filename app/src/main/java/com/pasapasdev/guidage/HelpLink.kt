@@ -30,15 +30,17 @@ data class HelpLink(
         "de" to from, "langue" to tongue, "lettres" to if (letters) "1" else "", "voix" to if (voice) "1" else "", "aide" to if (remote) "1" else "", "ia" to if (ai) "1" else "", "cle" to key, "pas" to ask
     ).filter { it.second.isNotEmpty() }.joinToString("&") { (k, v) -> k + "=" + URLEncoder.encode(v, "UTF-8").replace("+", "%20") }
 
-    /** À envoyer : une page qui installe Guidâge s'il le faut, puis l'ouvre avec ces réglages. */
-    fun url(): String = "$PAGE#${query()}"
+    /** À envoyer : une page qui installe Guidâge s'il le faut, puis l'ouvre avec ces réglages. Elle est dans la langue choisie, ou dans celle d'ici. */
+    fun url(): String = page(Lang.byCode(tongue) ?: Lang.now) + "#" + query()
 
     companion object {
         const val PAGE = "https://roginsquat290.github.io/guidage/aide/"
+        /** La page française est à l'adresse courte ; l'anglaise, dans son dossier. */
+        fun page(t: Lang.Tongue): String = if (t === Lang.FRENCH) PAGE else PAGE + t.code + "/"
         private val KEY = Regex("[A-Za-z0-9_.\\-]{20,200}")
 
         /** Le lien écrit dans un texte copié : la page d'aide le copie pendant le téléchargement, et le premier lancement le retrouve. */
-        fun inside(text: String): String? = Regex(Regex.escape(PAGE) + "#\\S+").find(text)?.value?.takeIf { of(it) != null }
+        fun inside(text: String): String? = Regex(Regex.escape(PAGE) + "(?:[a-z]{2}/)?#\\S+").find(text)?.value?.takeIf { of(it) != null }
 
         /** Lit un lien. Null s'il ne demande rien. Un texte trop long est coupé, une clé qui n'en est pas une est ignorée. */
         fun of(url: String): HelpLink? {

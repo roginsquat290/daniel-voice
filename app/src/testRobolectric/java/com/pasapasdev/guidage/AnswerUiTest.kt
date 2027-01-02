@@ -178,18 +178,29 @@ class AnswerUiTest {
     }
 
     /** Le fichier choisi, et lui seul, est confié à l'appli qui sait le modifier. */
-    @Test
-    fun thePdfChosenIsOpenedForReading() {
-        val a = open("modifier un pdf"); a.touch("question:bouton0")
+    private fun chosenPdf(question: String): Intent {
+        val a = open(question); a.touch("question:bouton0")
         val pick = shadowOf(a).nextStartedActivityForResult
         assertEquals("application/pdf", pick.intent.type)
         started()
         val file = Uri.parse("content://documents/1")
         shadowOf(a).receiveResult(pick.intent, Activity.RESULT_OK, Intent().setData(file)); idle()
-        started().first().let { i ->
-            val view = if (i.action == Intent.ACTION_CHOOSER) @Suppress("DEPRECATION") i.getParcelableExtra(Intent.EXTRA_INTENT)!! else i
-            assertEquals(file, view.data); assertTrue(view.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
-        }
+        return started().first().let { i -> if (i.action == Intent.ACTION_CHOOSER) @Suppress("DEPRECATION") i.getParcelableExtra(Intent.EXTRA_INTENT)!! else i }
+            .also { assertEquals(file, it.data); assertTrue(it.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0) }
+    }
+
+    /** Changer le texte d'un PDF, c'est Word ; le remplir ou le signer, c'est Google Drive. */
+    @Test
+    fun thePdfChosenIsOpenedWhereItIsAsked() {
+        FakeApps(app).install("Word", "com.microsoft.office.word")
+        assertEquals("com.microsoft.office.word", chosenPdf("modifier un pdf").`package`)
+        assertEquals("com.google.android.apps.docs", chosenPdf("remplir un pdf").`package`)
+    }
+
+    @Test
+    fun wordIsOfferedWhenItIsMissing() {
+        open("modifier un pdf").touch("question:bouton0")
+        assertEquals("market://details?id=com.microsoft.office.word", started().single().dataString)
     }
 
     @Test

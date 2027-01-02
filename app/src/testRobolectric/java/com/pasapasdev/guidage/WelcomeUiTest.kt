@@ -194,7 +194,7 @@ class WelcomeUiTest : Screens() {
         assertEquals("ce qui a été entendu reste écrit", "envoyer une photo sur WhatsApp", a.tagged<EditText>("pas:champ")!!.text.toString())
         speak("pas:micro", null); assertTrue("rien n'a été dit", started().isEmpty())
         speak("reflexe:micro", "quand la batterie est pleine préviens-moi")
-        assertEquals(Automations.Kind.BATTERY_FULL, Automations.all(app).single().kind)
+        started().last().let { assertEquals(ReflexActivity::class.java.name, it.component!!.className); assertTrue("la phrase dite est à relire", it.extras!!.keySet().any { k -> it.getStringExtra(k) == "quand la batterie est pleine préviens-moi" }) }
     }
 
     /** Un téléphone sans dictée : pas de bouton qui ne mène à rien. */

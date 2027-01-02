@@ -129,11 +129,12 @@ class GuideRunner(
     /** Le trajet commence sur une page qui vient de s'ouvrir : le temps qu'on lui laisse pour arriver. */
     private val patience: Long = 0
 ) {
-    enum class End { DONE, ANSWER, ASK, STOPPED, IDLE, FAILED }
+    enum class End { DONE, ANSWER, ASK, WEB, STOPPED, IDLE, FAILED }
 
     /**
      * [steps] : le trajet vraiment suivi, avec les noms lus à l'écran ; vide s'il n'est pas à retenir. [lost] : l'endroit cherché n'était
-     * nulle part. [choices] : la demande n'est pas claire, et voici ce qu'elle peut vouloir dire ([End.ASK]).
+     * nulle part. [choices] : la demande n'est pas claire, et voici ce qu'elle peut vouloir dire ([End.ASK]). [End.WEB] : cela se cherche sur
+     * internet, et l'unique geste dit quoi écrire.
      */
     class Result(val end: End, val text: String, val steps: List<GuideStep> = emptyList(), val lost: Boolean = false, val choices: List<String> = emptyList())
 
@@ -209,6 +210,7 @@ class GuideRunner(
             val step = arrive() ?: rest() ?: return over(null)
             if (stop) return stopped()
             if (step.act == Act.ASK) return Result(End.ASK, step.say.ifEmpty { GuideText.of(step) }, choices = step.on)
+            if (step.act == Act.WEB) return Result(End.WEB, step.text, listOf(step))
             if (step.act == Act.END) {
                 // L'appli est ouverte, et c'est tout : la personne voulait savoir comment faire la suite
                 if (opened() && !OPENS.containsMatchIn(TextUtil.norm(goal)) && rest() != null) continue
@@ -891,6 +893,7 @@ class GuideRunner(
         if (permission(s)) { note(w, GuideText.YOUR_CHOICE); w.missingAt = now; return null }
         if (away(s, last)) { if (now - w.t0 >= 900) comeBack(w, last); w.missingAt = now; return null }
         rerouted(w)?.let { return it }
+        if (made.isEmpty() && patience > 0 && s.spots.size < 2) { if (now - w.t0 >= OPENING_MS) note(w, GuideText.OPENING); w.missingAt = now; return null }
         if (made.isEmpty() && now - w.t0 < patience) return null
         val age = now - w.missingAt
         val calm = now - marks.last
@@ -912,11 +915,17 @@ class GuideRunner(
     // ------------------------------------------------------------------ ce qui se met en travers du chemin
 
     /**
-     * Des profils entre lesquels choisir, une fenêtre venue d'elle-même : l'utilisateur s'en occupe d'abord, et le geste prévu reprend
+     * Android qui vérifie l'empreinte, des profils entre lesquels choisir, une fenêtre venue d'elle-même : l'utilisateur s'en occupe d'abord, et le geste prévu reprend
      * ensuite. Vrai tant que c'est à l'écran.
      */
     private fun hurdle(w: Watch, s: GuideScreen, now: Long, last: Made?): Boolean {
-        val c = if (recording || s.shade || permission(s) || away(s, last)) null else side(w, s, now, last)
+        val c = when {
+            recording -> null
+            // L'empreinte ou le code : rien n'est lu ni cherché ici, et le geste attend
+            GuideSight.lock(s) && !(w.step.located && GuideMatch.find(w.step, s) != null) -> GuideCard(GuideText.LOCK)
+            s.shade || permission(s) || away(s, last) -> null
+            else -> side(w, s, now, last)
+        }
         if (c == null || c.text in w.kept) {
             // La consigne du geste revient, et se redit. Le doigt qui a fermé la fenêtre n'a pas fait ce geste, même au même endroit
             if (w.aside.isNotEmpty()) { w.aside = ""; w.told = false; w.t0 = now; w.missingAt = now; w.tapAt = 0L; if (w.step.skip == null) card(awaited(w.step), own = true) }
@@ -1059,6 +1068,8 @@ class GuideRunner(
         const val LOOK_MS = 2200L
         const val EMPTY_MS = 3500L
         const val BLANK_MS = 400L
+        /** Une page qui vient de s'ouvrir, et où rien ne se lit encore. */
+        const val OPENING_MS = 2500L
         /** L'écran ne bouge plus depuis ce temps ; au-delà de [SLOW_MS], on fait avec ce qui est affiché. */
         const val SETTLED_MS = 250L
         const val SLOW_MS = 900L
